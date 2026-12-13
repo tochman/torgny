@@ -9,15 +9,15 @@ The epic documents are the canonical source for user stories and acceptance crit
 | Epic | Focus | User stories |
 |---|---|---|
 | [EPIC-00](../epics/EPIC-00-bug-fixes-and-minor-tasks.md) | Bug fixes and minor tasks | 0 |
-| [EPIC-01](../epics/EPIC-01-editorial-publishing.md) | Editorial publishing | 6 |
-| [EPIC-02](../epics/EPIC-02-contributor-publishing.md) | Contributor publishing | 9 |
-| [EPIC-03](../epics/EPIC-03-community-and-debate.md) | Community and debate | 7 |
-| [EPIC-04](../epics/EPIC-04-accounts-profiles-and-identity.md) | Accounts, profiles and identity | 5 |
-| [EPIC-05](../epics/EPIC-05-discovery-and-personalization.md) | Discovery and personalization | 6 |
-| [EPIC-06](../epics/EPIC-06-editorial-operations-and-moderation.md) | Editorial operations and moderation | 7 |
-| [EPIC-07](../epics/EPIC-07-political-intelligence-and-analysis.md) | Political intelligence and analysis | 6 |
-| [EPIC-08](../epics/EPIC-08-membership-and-subscriptions.md) | Membership and subscriptions | 7 |
-| [EPIC-09](../epics/EPIC-09-advertising-and-sponsorship.md) | Advertising and sponsorship | 7 |
+| [EPIC-01](../epics/EPIC-01-editorial-publishing.md) | Editorial publishing | 8 |
+| [EPIC-02](../epics/EPIC-02-contributor-publishing.md) | Contributor publishing | 12 |
+| [EPIC-03](../epics/EPIC-03-community-and-debate.md) | Community and debate | 10 |
+| [EPIC-04](../epics/EPIC-04-accounts-profiles-and-identity.md) | Accounts, profiles and identity | 8 |
+| [EPIC-05](../epics/EPIC-05-discovery-and-personalization.md) | Discovery and personalization | 8 |
+| [EPIC-06](../epics/EPIC-06-editorial-operations-and-moderation.md) | Editorial operations and moderation | 11 |
+| [EPIC-07](../epics/EPIC-07-political-intelligence-and-analysis.md) | Political intelligence and analysis | 9 |
+| [EPIC-08](../epics/EPIC-08-membership-and-subscriptions.md) | Membership and subscriptions | 10 |
+| [EPIC-09](../epics/EPIC-09-advertising-and-sponsorship.md) | Advertising and sponsorship | 10 |
 
 ## Story format
 
