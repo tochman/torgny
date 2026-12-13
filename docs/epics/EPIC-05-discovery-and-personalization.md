@@ -16,22 +16,27 @@
 
 **As a** reader, **I want** to browse Torgny by topic and political coverage area, **so that** I can find material relevant to my interests.
 
+- **Epic:** EPIC-05
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+
 **Acceptance Criteria:**
 
 - [ ] **Business:** Swedish and European coverage are both first-class areas.
 - [ ] **User experience:** Readers can browse by topic, content type and coverage area.
 - [ ] **Technical/product behaviour:** Content can have more than one relevant topic or classification.
 - [ ] **Technical/product behaviour:** The same content catalogue supports both languages.
-
-- **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0502: Search across Torgny**
 
 **As a** reader, **I want** to search published content, **so that** I can find articles, analyses, contributors and debates.
+
+- **Epic:** EPIC-05
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -39,16 +44,16 @@
 - [ ] **User experience:** Readers can filter results by language, topic, content type and coverage area.
 - [ ] **Technical/product behaviour:** Search respects publication and access permissions.
 - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article.
-
-- **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0503: Discover content in both languages**
 
 **As a** reader, **I want** to discover relevant Swedish and English material, **so that** I can benefit from the full Torgny publication.
+
+- **Epic:** EPIC-05
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -56,16 +61,16 @@
 - [ ] **User experience:** I can switch to a strict language filter if I want only one language.
 - [ ] **Technical/product behaviour:** Search and discovery distinguish original content from translations.
 - [ ] **Business:** The product does not create two isolated language editions.
-
-- **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0504: Follow topics**
 
 **As a** registered reader, **I want** to follow topics, **so that** I can find new material about subjects I care about.
+
+- **Epic:** EPIC-05
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -73,16 +78,16 @@
 - [ ] **User experience:** Followed topics are available in the reader's account.
 - [ ] **Technical/product behaviour:** New matching content can appear in the reader's personalized experience.
 - [ ] **Business:** Recommendations should include relevant context and should not rely exclusively on past reading behaviour.
-
-- **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0505: See a personalized content feed**
 
 **As a** reader, **I want** a feed informed by my language and followed interests, **so that** I can find useful content efficiently.
+
+- **Epic:** EPIC-05
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -91,25 +96,21 @@
 - [ ] **Technical/product behaviour:** The reader can adjust language and followed topics.
 - [ ] **Business:** The feed should not optimize solely for clicks, outrage or time spent.
 - [ ] **Business:** The experience should make room for important perspectives beyond the reader's existing preferences.
-
-- **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0506: Discover related content and contributors**
 
 **As a** reader, **I want** to discover related articles, debates and contributors, **so that** one useful visit can lead me to other relevant parts of Torgny.
 
+- **Epic:** EPIC-05
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+
 **Acceptance Criteria:**
 
 - [ ] **User experience:** Article pages can present relevant related content and contributor profiles.
 - [ ] **Technical/product behaviour:** Relationships are based on shared topics, series, authorship or editorial selection.
 - [ ] **Business:** Recommendations must not misrepresent sponsored content as an independent editorial recommendation.
-
-- **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
+
