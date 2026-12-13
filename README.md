@@ -1,1 +1,18 @@
-# torgny
+# Torgny
+
+**Politics, ideas and debate for Sweden and Europe.**
+
+Torgny is an online political magazine with a social-liberal outlook. It brings
+together editorial writing and political analysis with reader contributions and
+guest op-eds, making room for both informed perspectives and lively debate.
+
+## A magazine with a conversation
+
+Torgny aims to be more than a publication readers visit: it invites them to
+contribute articles, share ideas and engage with one another in comment-based
+debates. The ambition is a modern, engaging and opinionated space where
+different perspectives can meet.
+
+Inspired by the energy of *Wired*, the political culture of the 1990s
+*George* magazine and the participatory spirit of Medium, Torgny is focused
+on the questions shaping Sweden and Europe.
