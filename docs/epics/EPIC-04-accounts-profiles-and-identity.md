@@ -117,11 +117,13 @@
 - **Complexity:** TBD
 - **Acceptance Criteria:**
   - [ ] The user can review the privacy and communication choices that apply to their account.
+  - [ ] The account experience links to the current privacy policy and explains how to submit a personal data rights request.
+  - [ ] Account communication preferences are kept distinct from cookie consent; accepting one does not imply consent to the other.
   - [ ] Optional communications, such as marketing newsletters, are distinguishable from essential service and security messages.
   - [ ] The user can change optional communication preferences without losing access to unrelated account functions.
   - [ ] The system records the current choice and the relevant change history where required.
   - [ ] The interface does not imply that consent is required where another lawful basis applies; legal basis and exact consent wording remain subject to policy and legal review.
-- **Dependencies:** US-0401, US-0405, US-0805
+- **Dependencies:** US-0401, US-0405, US-0805, US-1002, US-1004, US-1005
 
 **US-0408: Review account security and active sessions**
 
