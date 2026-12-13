@@ -18,15 +18,18 @@ The epic documents are the canonical source for user stories and acceptance crit
 | [EPIC-07](../epics/EPIC-07-political-intelligence-and-analysis.md) | Political intelligence and analysis | 9 |
 | [EPIC-08](../epics/EPIC-08-membership-and-subscriptions.md) | Membership and subscriptions | 10 |
 | [EPIC-09](../epics/EPIC-09-advertising-and-sponsorship.md) | Advertising and sponsorship | 10 |
+| [EPIC-10](../epics/EPIC-10-trust-privacy-and-legal-compliance.md) | Trust, privacy and legal compliance | 11 |
 
 ## Story format
 
 The epic files follow the project convention established in Captain's Log and aligned with the Spec Kit workflow used in the Thadeus development process:
 
 - Stable story identifiers in the form `US-XXYY`, where `XX` is the epic number and `YY` is the sequence within that epic.
-- A user-centred statement: **As a [role], I want [capability], so that [benefit].**
+- A user-centred statement following the Captain's Log convention: **As a [role], in order to [benefit], I would like to [capability].**
 - Epic, status, priority and complexity metadata.
-- Explicit, testable acceptance criteria.
+- Explicit, testable acceptance criteria, grouped by Business, User experience and Technical/product behaviour where useful.
+- Error and edge-case behaviour for important flows, including failure, unavailable data, permission boundaries and state changes.
+- Outstanding product decisions recorded separately; agents must not invent answers.
 - Dependencies recorded separately.
 - Draft status until the product owner has reviewed and accepted the story.
 
