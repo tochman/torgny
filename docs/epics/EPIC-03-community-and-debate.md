@@ -20,15 +20,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** An eligible reader can submit a comment on content where discussion is enabled.
-- [ ] **User experience:** Comments show their author identity and publication time.
-- [ ] **Business:** Community rules are accessible before or during participation.
-- [ ] **Technical/product behaviour:** Comments are associated with the correct content item and language context.
-- [ ] **Technical/product behaviour:** The system supports reporting and moderation of comments.
-- [ ] A comment is not duplicated when a submission is retried after an uncertain response. If comments are disabled or the content is no longer available, the participant receives a clear explanation and the comment is not posted.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** An eligible reader can submit a comment on content where discussion is enabled.
+  - [ ] **User experience:** Comments show their author identity and publication time.
+  - [ ] **Business:** Community rules are accessible before or during participation.
+  - [ ] **Technical/product behaviour:** Comments are associated with the correct content item and language context.
+  - [ ] **Technical/product behaviour:** The system supports reporting and moderation of comments.
+  - [ ] A comment is not duplicated when a submission is retried after an uncertain response. If comments are disabled or the content is no longer available, the participant receives a clear explanation and the comment is not posted.
 - **Dependencies:** TBD
 
 **US-0302: Reply to an argument**
@@ -39,14 +37,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** A participant can reply to an eligible comment.
-- [ ] **User experience:** Replies are visually associated with the comment they address.
-- [ ] **Technical/product behaviour:** The relationship between a reply and its parent comment is preserved.
-- [ ] **Business:** The discussion design avoids unlimited nesting or other patterns that make conversations difficult to follow; exact depth remains a product decision.
-- [ ] A reply remains linked to its intended parent comment. If the parent is hidden or removed, the thread preserves enough context to explain the reply without exposing content that moderators have removed.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** A participant can reply to an eligible comment.
+  - [ ] **User experience:** Replies are visually associated with the comment they address.
+  - [ ] **Technical/product behaviour:** The relationship between a reply and its parent comment is preserved.
+  - [ ] **Business:** The discussion design avoids unlimited nesting or other patterns that make conversations difficult to follow; exact depth remains a product decision.
+  - [ ] A reply remains linked to its intended parent comment. If the parent is hidden or removed, the thread preserves enough context to explain the reply without exposing content that moderators have removed.
 - **Dependencies:** TBD
 
 **US-0303: Participate in a structured debate**
@@ -57,15 +53,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** A debate has a defined question, description, participation rules and relevant content links.
-- [ ] **User experience:** Readers can identify the positions or arguments being discussed.
-- [ ] **User experience:** Participants can submit arguments and respond to other contributions.
-- [ ] **Technical/product behaviour:** Debate contributions retain authorship, language and timestamps.
-- [ ] **Technical/product behaviour:** The debate can be opened, closed or archived by authorized moderators.
-- [ ] A closed or archived debate cannot accept new contributions unless an authorized moderator reopens it. Participants can distinguish the debate's current status and its participation rules.
+- **Acceptance Criteria:**
+  - [ ] **Business:** A debate has a defined question, description, participation rules and relevant content links.
+  - [ ] **User experience:** Readers can identify the positions or arguments being discussed.
+  - [ ] **User experience:** Participants can submit arguments and respond to other contributions.
+  - [ ] **Technical/product behaviour:** Debate contributions retain authorship, language and timestamps.
+  - [ ] **Technical/product behaviour:** The debate can be opened, closed or archived by authorized moderators.
+  - [ ] A closed or archived debate cannot accept new contributions unless an authorized moderator reopens it. Participants can distinguish the debate's current status and its participation rules.
 - **Dependencies:** TBD
 
 **US-0304: Participate across languages**
@@ -76,16 +70,14 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** A discussion may contain contributions in Swedish and English.
-- [ ] **User experience:** Each comment or argument identifies its original language.
-- [ ] **User experience:** A reader may request a translation where translation support is available.
-- [ ] **Technical/product behaviour:** The original comment is always retained and can be viewed.
-- [ ] **Technical/product behaviour:** Machine-translated text is identified as a translation and is never silently substituted for the original.
-- [ ] **Business:** Translation does not remove the need for moderation in the original language.
-- [ ] The original text remains available even when a translation is shown. If translation is unavailable or fails, the original contribution remains readable and the interface does not show fabricated translated text.
+- **Acceptance Criteria:**
+  - [ ] **Business:** A discussion may contain contributions in Swedish and English.
+  - [ ] **User experience:** Each comment or argument identifies its original language.
+  - [ ] **User experience:** A reader may request a translation where translation support is available.
+  - [ ] **Technical/product behaviour:** The original comment is always retained and can be viewed.
+  - [ ] **Technical/product behaviour:** Machine-translated text is identified as a translation and is never silently substituted for the original.
+  - [ ] **Business:** Translation does not remove the need for moderation in the original language.
+  - [ ] The original text remains available even when a translation is shown. If translation is unavailable or fails, the original contribution remains readable and the interface does not show fabricated translated text.
 - **Dependencies:** TBD
 
 **US-0305: Follow a discussion**
@@ -96,15 +88,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** A participant can follow or unfollow a discussion.
-- [ ] **User experience:** The participant can choose which notification types are relevant, subject to available settings.
-- [ ] **Technical/product behaviour:** Notifications link to the relevant discussion and response.
-- [ ] **Technical/product behaviour:** Users can control or disable notifications.
-- [ ] **Business:** Notifications are useful and proportionate, not designed to create compulsive engagement.
-- [ ] Notifications are sent only for events covered by the participant's active preferences. Muting or unfollowing a discussion affects future notifications and does not erase the discussion.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** A participant can follow or unfollow a discussion.
+  - [ ] **User experience:** The participant can choose which notification types are relevant, subject to available settings.
+  - [ ] **Technical/product behaviour:** Notifications link to the relevant discussion and response.
+  - [ ] **Technical/product behaviour:** Users can control or disable notifications.
+  - [ ] **Business:** Notifications are useful and proportionate, not designed to create compulsive engagement.
+  - [ ] Notifications are sent only for events covered by the participant's active preferences. Muting or unfollowing a discussion affects future notifications and does not erase the discussion.
 - **Dependencies:** TBD
 
 **US-0306: Report a contribution**
@@ -115,14 +105,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** A participant can report content and select or describe a reason.
-- [ ] **Technical/product behaviour:** A report is recorded for authorized moderation staff.
-- [ ] **Technical/product behaviour:** The reporting user receives confirmation that the report was submitted.
-- [ ] **Business:** Reporting does not automatically imply that content is removed or that the report is upheld.
-- [ ] A participant cannot see another reporter's identity or private report. Duplicate reports can be associated with the same moderation case without creating the impression that each report has been independently upheld.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** A participant can report content and select or describe a reason.
+  - [ ] **Technical/product behaviour:** A report is recorded for authorized moderation staff.
+  - [ ] **Technical/product behaviour:** The reporting user receives confirmation that the report was submitted.
+  - [ ] **Business:** Reporting does not automatically imply that content is removed or that the report is upheld.
+  - [ ] A participant cannot see another reporter's identity or private report. Duplicate reports can be associated with the same moderation case without creating the impression that each report has been independently upheld.
 - **Dependencies:** TBD
 
 **US-0307: Take part in a weekly question or reader pulse**
@@ -133,14 +121,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Results are described accurately as responses from Torgny participants, not as representative public opinion unless a valid methodology supports that claim.
-- [ ] **User experience:** The reader can understand the question and response options before participating.
-- [ ] **Technical/product behaviour:** The system enforces the participation rules for each question.
-- [ ] **Technical/product behaviour:** Results can be displayed with appropriate context, sample information and closing status.
-- [ ] The participation limit and closing time are visible before submission. Results identify the number and nature of responses and are not described as representative public opinion without a separately established methodology.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Results are described accurately as responses from Torgny participants, not as representative public opinion unless a valid methodology supports that claim.
+  - [ ] **User experience:** The reader can understand the question and response options before participating.
+  - [ ] **Technical/product behaviour:** The system enforces the participation rules for each question.
+  - [ ] **Technical/product behaviour:** Results can be displayed with appropriate context, sample information and closing status.
+  - [ ] The participation limit and closing time are visible before submission. Results identify the number and nature of responses and are not described as representative public opinion without a separately established methodology.
 - **Dependencies:** TBD
 
 **US-0308: Edit or remove my own comment**
@@ -193,8 +179,8 @@
 
 ## Outstanding product decisions
 
-- [ ] Are comments allowed only for registered users, or will any limited guest participation be considered?
-- [ ] What reply depth and thread presentation should be used?
-- [ ] Which notification events are enabled by default, and which require explicit opt-in?
-- [ ] What are the exact mute, block, appeal and moderation time-limit policies?
-- [ ] Should structured debates allow open positions, multiple positions or a neutral contribution option?
+  - [ ] Are comments allowed only for registered users, or will any limited guest participation be considered?
+  - [ ] What reply depth and thread presentation should be used?
+  - [ ] Which notification events are enabled by default, and which require explicit opt-in?
+  - [ ] What are the exact mute, block, appeal and moderation time-limit policies?
+  - [ ] Should structured debates allow open positions, multiple positions or a neutral contribution option?
