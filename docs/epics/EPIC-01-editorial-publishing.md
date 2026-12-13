@@ -6,7 +6,7 @@
 
 > Editorial content, the reader-facing publication experience and language versions. Editorial articles must be distinguishable from contributor submissions, external political analyses and sponsored material.
 
-**Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106
+**Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106, US-0107, US-0108
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -28,6 +28,7 @@
 - [ ] **User experience:** The article can be shared through a stable public URL.
 - [ ] **Technical/product behaviour:** The article page exposes its publication language and relevant metadata.
 - [ ] **Technical/product behaviour:** The reading experience works on common mobile and desktop screen sizes.
+- [ ] The page remains understandable when optional metadata or a lead image is absent; unavailable fields are omitted rather than shown as empty placeholders. Keyboard navigation, text resizing and assistive-technology labels support the primary reading flow.
 - **Dependencies:** TBD
 
 **US-0102: Publish in Swedish or English**
@@ -46,6 +47,7 @@
 - [ ] **Technical/product behaviour:** Every published article has one explicit primary language.
 - [ ] **Technical/product behaviour:** Language selection is available to search, navigation, metadata and presentation.
 - [ ] **Technical/product behaviour:** The system does not assume that every article must have a second-language version.
+- [ ] The selected language is validated against the supported set; unsupported or missing language values are not silently inferred from the coverage area. The language is preserved when the article is edited or republished.
 - **Dependencies:** TBD
 
 **US-0103: Connect translated versions**
@@ -65,6 +67,7 @@
 - [ ] **Technical/product behaviour:** Each version retains its own language-specific URL and metadata.
 - [ ] **Technical/product behaviour:** The relationship between original and translation is maintained when either version is updated or unpublished.
 - [ ] **Technical/product behaviour:** A translation can be marked as machine-produced, editor-reviewed or author-approved.
+- [ ] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
 - **Dependencies:** TBD
 
 **US-0104: Read content in a preferred language**
@@ -83,6 +86,7 @@
 - [ ] **User experience:** When a translation exists, readers can move between language versions.
 - [ ] **Technical/product behaviour:** The preference affects relevant navigation and content recommendations.
 - [ ] **Technical/product behaviour:** A reader can still discover and open content in the other language.
+- [ ] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
 - **Dependencies:** TBD
 
 **US-0105: Present recurring editorial formats**
@@ -100,6 +104,7 @@
 - [ ] **User experience:** A format is identifiable on article cards and article pages where relevant.
 - [ ] **Technical/product behaviour:** Format is structured metadata and can be used in discovery.
 - [ ] **Technical/product behaviour:** The initial set of formats can be configured without changing the underlying article-reading experience.
+- [ ] A format can be assigned independently of topic, coverage area and content origin. Removing or renaming a format does not orphan published articles or make their content inaccessible.
 - **Dependencies:** TBD
 
 **US-0106: Save an article**
@@ -117,5 +122,42 @@
 - [ ] **User experience:** Saved articles are available from the reader's account.
 - [ ] **Technical/product behaviour:** A saved item points to the content identity and opens the appropriate available language version.
 - [ ] **Technical/product behaviour:** Unpublished or deleted content is not presented as if it were still publicly available.
+- [ ] The same article cannot appear multiple times in the reading list merely because the reader saved different language versions. If an item becomes unavailable, its state is explained and the reader can remove it.
 - **Dependencies:** TBD
 
+**US-0107: Present sources and references**
+
+- As a **reader**, in order to **assess the basis of an article's claims**, I would like to **open the sources and references associated with an editorial article**.
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] An editor can associate one or more references with an article and provide the information needed to identify each source.
+  - [ ] Readers can distinguish a source reference from an ordinary hyperlink in the article body.
+  - [ ] A reference opens the intended source when a valid destination is available.
+  - [ ] Missing, inaccessible or incomplete source details are not presented as verified references.
+  - [ ] References remain associated with the correct language version and are available to editorial review.
+- **Dependencies:** US-0101, US-0603, US-0607
+
+**US-0108: See article update and correction information**
+
+- As a **reader**, in order to **understand whether an article has changed since publication**, I would like to **see relevant update and correction information**.
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] An article displays its original publication date and, where applicable, a clear last-updated indication.
+  - [ ] A material correction can be distinguished from a minor editorial or typographical update.
+  - [ ] A published correction notice explains what was corrected without obscuring the original publication context.
+  - [ ] Readers can access the correction information from the article itself.
+  - [ ] Update and correction information is retained for each language version without implying that one version was updated when only another was changed.
+- **Dependencies:** US-0101, US-0603, US-0607
+
+
+## Outstanding product decisions
+
+- [ ] Should an article's translation become marked as needing review whenever the original changes materially?
+- [ ] What exact editorial policy governs source citations, links and correction notices?
+- [ ] Should editorial series be managed as a distinct editorial object or only as a format and grouping?
