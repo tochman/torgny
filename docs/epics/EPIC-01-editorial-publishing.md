@@ -4,11 +4,11 @@
 
 ---
 
-> Editorial content, the reader-facing publication experience and language versions. Editorial articles should be distinguishable from contributor submissions, external political analyses and sponsored material.
+> Editorial content, the reader-facing publication experience and language versions. Editorial articles must be distinguishable from contributor submissions, external political analyses and sponsored material.
 
 **Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106
 
-**Status:** Working draft — product review required. Stories in this epic are draft requirements, not approved implementation scope.
+**Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
 ## User Stories
 
@@ -118,5 +118,3 @@
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Dependencies:** TBD
-
-
