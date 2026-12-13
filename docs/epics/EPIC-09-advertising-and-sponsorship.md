@@ -14,7 +14,7 @@
 
 **US-0901: Display clearly identified advertisements**
 
-**As an** advertiser, **I want** to place display advertisements in agreed Torgny placements, **so that** I can reach relevant readers.
+- As a **advertiser**, in order to **I can reach relevant readers**, I would like to **to place display advertisements in agreed Torgny placements**.
 
 - **Epic:** EPIC-09
 - **Status:** Draft — not yet reviewed
@@ -33,7 +33,7 @@
 
 **US-0902: Sponsor a newsletter**
 
-**As a** sponsor, **I want** to sponsor an eligible newsletter placement, **so that** my organization can reach an audience interested in its subject.
+- As a **sponsor**, in order to **my organization can reach an audience interested in its subject**, I would like to **to sponsor an eligible newsletter placement**.
 
 - **Epic:** EPIC-09
 - **Status:** Draft — not yet reviewed
@@ -51,7 +51,7 @@
 
 **US-0903: Sponsor a thematic series or event**
 
-**As a** sponsor, **I want** to support a clearly defined thematic series or event, **so that** I can associate my organization with a subject relevant to the audience.
+- As a **sponsor**, in order to **I can associate my organization with a subject relevant to the audience**, I would like to **to support a clearly defined thematic series or event**.
 
 - **Epic:** EPIC-09
 - **Status:** Draft — not yet reviewed
@@ -69,7 +69,7 @@
 
 **US-0904: Publish sponsored content transparently**
 
-**As a** commercial partner, **I want** to submit or commission clearly labelled sponsored material, **so that** the commercial relationship is visible to readers.
+- As a **commercial partner**, in order to **the commercial relationship is visible to readers**, I would like to **to submit or commission clearly labelled sponsored material**.
 
 - **Epic:** EPIC-09
 - **Status:** Draft — not yet reviewed
@@ -88,7 +88,7 @@
 
 **US-0905: Manage commercial campaigns**
 
-**As an** authorized commercial user, **I want** to manage campaigns and placements, **so that** Torgny can sell and fulfil advertising and sponsorship agreements.
+- As a **authorized commercial user**, in order to **Torgny can sell and fulfil advertising and sponsorship agreements**, I would like to **to manage campaigns and placements**.
 
 - **Epic:** EPIC-09
 - **Status:** Draft — not yet reviewed
@@ -106,7 +106,7 @@
 
 **US-0906: Review campaign performance**
 
-**As an** advertiser or sponsor, **I want** to receive understandable campaign reporting, **so that** I can assess the value of the placement.
+- As a **advertiser or sponsor**, in order to **I can assess the value of the placement**, I would like to **to receive understandable campaign reporting**.
 
 - **Epic:** EPIC-09
 - **Status:** Draft — not yet reviewed
@@ -124,7 +124,7 @@
 
 **US-0907: Maintain a commercial and editorial firewall**
 
-**As a** reader, **I want** to trust that advertising and sponsorship do not determine Torgny's editorial conclusions, **so that** I can distinguish journalism from commercial messages.
+- As a **reader**, in order to **I can distinguish journalism from commercial messages**, I would like to **to trust that advertising and sponsorship do not determine Torgny's editorial conclusions**.
 
 - **Epic:** EPIC-09
 - **Status:** Draft — not yet reviewed
