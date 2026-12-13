@@ -20,14 +20,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Swedish and European coverage are both first-class areas.
-- [ ] **User experience:** Readers can browse by topic, content type and coverage area.
-- [ ] **Technical/product behaviour:** Content can have more than one relevant topic or classification.
-- [ ] **Technical/product behaviour:** The same content catalogue supports both languages.
-- [ ] A reader can combine relevant filters without receiving contradictory results. Empty categories and unavailable combinations are explained rather than presented as broken navigation.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Swedish and European coverage are both first-class areas.
+  - [ ] **User experience:** Readers can browse by topic, content type and coverage area.
+  - [ ] **Technical/product behaviour:** Content can have more than one relevant topic or classification.
+  - [ ] **Technical/product behaviour:** The same content catalogue supports both languages.
+  - [ ] A reader can combine relevant filters without receiving contradictory results. Empty categories and unavailable combinations are explained rather than presented as broken navigation.
 - **Dependencies:** TBD
 
 **US-0502: Search across Torgny**
@@ -38,14 +36,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Search results identify title, content type, author, language and publication date where available.
-- [ ] **User experience:** Readers can filter results by language, topic, content type and coverage area.
-- [ ] **Technical/product behaviour:** Search respects publication and access permissions.
-- [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article.
-- [ ] Search results exclude drafts and content the current visitor is not entitled to access. A query with no results produces a useful empty state and allows the reader to revise filters.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Search results identify title, content type, author, language and publication date where available.
+  - [ ] **User experience:** Readers can filter results by language, topic, content type and coverage area.
+  - [ ] **Technical/product behaviour:** Search respects publication and access permissions.
+  - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article.
+  - [ ] Search results exclude drafts and content the current visitor is not entitled to access. A query with no results produces a useful empty state and allows the reader to revise filters.
 - **Dependencies:** TBD
 
 **US-0503: Discover content in both languages**
@@ -56,14 +52,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The default experience prioritizes my preferred language while allowing discovery of the other language.
-- [ ] **User experience:** I can switch to a strict language filter if I want only one language.
-- [ ] **Technical/product behaviour:** Search and discovery distinguish original content from translations.
-- [ ] **Business:** The product does not create two isolated language editions.
-- [ ] The same underlying article and its translation are identifiable as related versions. A strict language filter returns only the selected language while the default experience can still surface both languages.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The default experience prioritizes my preferred language while allowing discovery of the other language.
+  - [ ] **User experience:** I can switch to a strict language filter if I want only one language.
+  - [ ] **Technical/product behaviour:** Search and discovery distinguish original content from translations.
+  - [ ] **Business:** The product does not create two isolated language editions.
+  - [ ] The same underlying article and its translation are identifiable as related versions. A strict language filter returns only the selected language while the default experience can still surface both languages.
 - **Dependencies:** TBD
 
 **US-0504: Follow topics**
@@ -74,14 +68,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** A reader can follow and unfollow a topic.
-- [ ] **User experience:** Followed topics are available in the reader's account.
-- [ ] **Technical/product behaviour:** New matching content can appear in the reader's personalized experience.
-- [ ] **Business:** Recommendations should include relevant context and should not rely exclusively on past reading behaviour.
-- [ ] A reader can remove a followed topic. Topic changes do not silently transfer or delete the reader's preferences without an explicit mapping or explanation.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** A reader can follow and unfollow a topic.
+  - [ ] **User experience:** Followed topics are available in the reader's account.
+  - [ ] **Technical/product behaviour:** New matching content can appear in the reader's personalized experience.
+  - [ ] **Business:** Recommendations should include relevant context and should not rely exclusively on past reading behaviour.
+  - [ ] A reader can remove a followed topic. Topic changes do not silently transfer or delete the reader's preferences without an explicit mapping or explanation.
 - **Dependencies:** TBD
 
 **US-0505: See a personalized content feed**
@@ -92,15 +84,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The feed can include editorial articles, external analyses, contributor content and debates.
-- [ ] **User experience:** Content origin and type remain clear in the feed.
-- [ ] **Technical/product behaviour:** The reader can adjust language and followed topics.
-- [ ] **Business:** The feed should not optimize solely for clicks, outrage or time spent.
-- [ ] **Business:** The experience should make room for important perspectives beyond the reader's existing preferences.
-- [ ] The feed identifies content origin and language for each item. A feed with no personalized signals still provides a useful non-personalized discovery experience.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The feed can include editorial articles, external analyses, contributor content and debates.
+  - [ ] **User experience:** Content origin and type remain clear in the feed.
+  - [ ] **Technical/product behaviour:** The reader can adjust language and followed topics.
+  - [ ] **Business:** The feed should not optimize solely for clicks, outrage or time spent.
+  - [ ] **Business:** The experience should make room for important perspectives beyond the reader's existing preferences.
+  - [ ] The feed identifies content origin and language for each item. A feed with no personalized signals still provides a useful non-personalized discovery experience.
 - **Dependencies:** TBD
 
 **US-0506: Discover related content and contributors**
@@ -111,13 +101,11 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Article pages can present relevant related content and contributor profiles.
-- [ ] **Technical/product behaviour:** Relationships are based on shared topics, series, authorship or editorial selection.
-- [ ] **Business:** Recommendations must not misrepresent sponsored content as an independent editorial recommendation.
-- [ ] Related content links resolve to currently available items. Sponsored recommendations are clearly labelled and do not appear to be editorial endorsements.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Article pages can present relevant related content and contributor profiles.
+  - [ ] **Technical/product behaviour:** Relationships are based on shared topics, series, authorship or editorial selection.
+  - [ ] **Business:** Recommendations must not misrepresent sponsored content as an independent editorial recommendation.
+  - [ ] Related content links resolve to currently available items. Sponsored recommendations are clearly labelled and do not appear to be editorial endorsements.
 - **Dependencies:** TBD
 
 **US-0507: Follow political institutions and coverage areas**
@@ -153,6 +141,6 @@
 
 ## Outstanding product decisions
 
-- [ ] Which taxonomy distinguishes topics, institutions, geographic coverage areas, formats and content types?
-- [ ] Should recommendation controls include an explicit chronological or non-personalized feed?
-- [ ] Which search fields and ranking principles are required for the first release?
+  - [ ] Which taxonomy distinguishes topics, institutions, geographic coverage areas, formats and content types?
+  - [ ] Should recommendation controls include an explicit chronological or non-personalized feed?
+  - [ ] Which search fields and ranking principles are required for the first release?
