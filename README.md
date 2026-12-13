@@ -20,3 +20,10 @@ on the questions shaping Sweden and Europe.
 ## Product planning
 
 The initial product-area structure is documented in [the epic overview](docs/epics/README.md). These epics are working drafts and will be reviewed before user stories, acceptance criteria or implementation planning are created.
+
+## Product planning
+
+- [Epic overview](docs/epics/README.md) — product areas and their boundaries.
+- [User stories](docs/user-stories/README.md) — draft user stories and acceptance criteria for review.
+
+Both documents are working drafts. They describe the intended product direction and are not an approved implementation plan.
