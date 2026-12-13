@@ -50,6 +50,19 @@ Do not treat an unanswered item as permission for an implementation agent to inv
 - [ ] Which advertiser categories are prohibited or require enhanced review?
 - [ ] Which campaign metrics may be shared with advertisers under the privacy policy?
 
+## Trust, privacy and legal compliance
+
+EPIC-10 now contains draft stories for terms of use, privacy information, cookie information and consent, personal data rights, processing and retention records, legal contact information, policy versioning, community rules, legal applicability assessment and personal data incident handling. The following decisions remain open:
+
+- [ ] Which legal entity will operate Torgny and act as data controller?
+- [ ] Which countries will be targeted at initial launch?
+- [ ] Will users under 18 be permitted, and what age-related safeguards are needed?
+- [ ] Which analytics, advertising, embedded media, payment and newsletter providers are planned?
+- [ ] Will Torgny use personalized advertising or analytics requiring optional consent?
+- [ ] Who approves legal document wording and material changes?
+- [ ] Which language version is authoritative if Swedish and English legal documents differ?
+- [ ] What is the legal applicability of the Digital Services Act to Torgny's actual service model and size?
+
 ## Capabilities needing an epic owner and scope
 
 ### Newsletters
