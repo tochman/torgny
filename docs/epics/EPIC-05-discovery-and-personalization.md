@@ -14,7 +14,7 @@
 
 **US-0501: Browse by topic and coverage area**
 
-- As a **reader**, in order to **I can find material relevant to my interests**, I would like to **to browse Torgny by topic and political coverage area**.
+- As a **reader**, in order to **ensure that I can find material relevant to my interests**, I would like to **browse Torgny by topic and political coverage area**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -32,7 +32,7 @@
 
 **US-0502: Search across Torgny**
 
-- As a **reader**, in order to **I can find articles, analyses, contributors and debates**, I would like to **to search published content**.
+- As a **reader**, in order to **ensure that I can find articles, analyses, contributors and debates**, I would like to **search published content**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -50,7 +50,7 @@
 
 **US-0503: Discover content in both languages**
 
-- As a **reader**, in order to **I can benefit from the full Torgny publication**, I would like to **to discover relevant Swedish and English material**.
+- As a **reader**, in order to **ensure that I can benefit from the full Torgny publication**, I would like to **discover relevant Swedish and English material**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -68,7 +68,7 @@
 
 **US-0504: Follow topics**
 
-- As a **registered reader**, in order to **I can find new material about subjects I care about**, I would like to **to follow topics**.
+- As a **registered reader**, in order to **ensure that I can find new material about subjects I care about**, I would like to **follow topics**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -105,7 +105,7 @@
 
 **US-0506: Discover related content and contributors**
 
-- As a **reader**, in order to **one useful visit can lead me to other relevant parts of Torgny**, I would like to **to discover related articles, debates and contributors**.
+- As a **reader**, in order to **ensure that one useful visit can lead me to other relevant parts of Torgny**, I would like to **discover related articles, debates and contributors**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
