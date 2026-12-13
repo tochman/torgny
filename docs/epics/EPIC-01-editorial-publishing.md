@@ -14,7 +14,7 @@
 
 **US-0101: Read editorial articles**
 
-- As a **reader**, in order to **I can understand issues shaping Sweden and Europe**, I would like to **to read editorial articles in a clear, accessible format**.
+- As a **reader**, in order to **ensure that I can understand issues shaping Sweden and Europe**, I would like to **read editorial articles in a clear, accessible format**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -33,7 +33,7 @@
 
 **US-0102: Publish in Swedish or English**
 
-- As a **editor**, in order to **Torgny can serve both language communities as equal audiences**, I would like to **to publish an article in Swedish or English**.
+- As an **editor**, in order to **ensure that Torgny can serve both language communities as equal audiences**, I would like to **publish an article in Swedish or English**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -52,7 +52,7 @@
 
 **US-0103: Connect translated versions**
 
-- As a **editor**, in order to **readers can switch language without losing the relationship between versions**, I would like to **to associate a translated article with its original**.
+- As an **editor**, in order to **ensure that readers can switch language without losing the relationship between versions**, I would like to **associate a translated article with its original**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -91,7 +91,7 @@
 
 **US-0105: Present recurring editorial formats**
 
-- As a **reader**, in order to **I can quickly find the kinds of coverage I value**, I would like to **to recognize recurring editorial formats**.
+- As a **reader**, in order to **ensure that I can quickly find the kinds of coverage I value**, I would like to **recognize recurring editorial formats**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -109,7 +109,7 @@
 
 **US-0106: Save an article**
 
-- As a **registered reader**, in order to **I can return to it later**, I would like to **to save an article**.
+- As a **registered reader**, in order to **ensure that I can return to it later**, I would like to **save an article**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
