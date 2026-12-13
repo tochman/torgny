@@ -26,15 +26,15 @@ Commercially, Torgny is intended to combine free public reach, paid memberships 
 | ID | Epic | Responsibility | Stories |
 |---|---|---|---:|
 | EPIC-00 | [Bug fixes and minor tasks](EPIC-00-bug-fixes-and-minor-tasks.md) | Defects and small self-contained corrections. | 0 |
-| EPIC-01 | [Editorial publishing](EPIC-01-editorial-publishing.md) | Editorial content, reader experience and language versions. | 6 |
-| EPIC-02 | [Contributor publishing](EPIC-02-contributor-publishing.md) | Contributor publishing, profiles and audience building. | 9 |
-| EPIC-03 | [Community and debate](EPIC-03-community-and-debate.md) | Comments, structured debate and participation. | 7 |
-| EPIC-04 | [Accounts, profiles and identity](EPIC-04-accounts-profiles-and-identity.md) | Accounts, identity, profiles and preferences. | 5 |
-| EPIC-05 | [Discovery and personalization](EPIC-05-discovery-and-personalization.md) | Search, navigation and personalized discovery. | 6 |
-| EPIC-06 | [Editorial operations and moderation](EPIC-06-editorial-operations-and-moderation.md) | Editorial workflows, translation review and moderation. | 7 |
-| EPIC-07 | [Political intelligence and analysis](EPIC-07-political-intelligence-and-analysis.md) | Riksdagsmonitor and EU Parliament Monitor analysis. | 6 |
-| EPIC-08 | [Membership and subscriptions](EPIC-08-membership-and-subscriptions.md) | Membership, subscriptions, billing and entitlements. | 7 |
-| EPIC-09 | [Advertising and sponsorship](EPIC-09-advertising-and-sponsorship.md) | Advertising, sponsorships and campaigns. | 7 |
+| EPIC-01 | [Editorial publishing](EPIC-01-editorial-publishing.md) | Editorial content, reader experience and language versions. | 8 |
+| EPIC-02 | [Contributor publishing](EPIC-02-contributor-publishing.md) | Contributor publishing, profiles and audience building. | 12 |
+| EPIC-03 | [Community and debate](EPIC-03-community-and-debate.md) | Comments, structured debate and participation. | 10 |
+| EPIC-04 | [Accounts, profiles and identity](EPIC-04-accounts-profiles-and-identity.md) | Accounts, identity, profiles and preferences. | 8 |
+| EPIC-05 | [Discovery and personalization](EPIC-05-discovery-and-personalization.md) | Search, navigation and personalized discovery. | 8 |
+| EPIC-06 | [Editorial operations and moderation](EPIC-06-editorial-operations-and-moderation.md) | Editorial workflows, translation review and moderation. | 11 |
+| EPIC-07 | [Political intelligence and analysis](EPIC-07-political-intelligence-and-analysis.md) | Riksdagsmonitor and EU Parliament Monitor analysis. | 9 |
+| EPIC-08 | [Membership and subscriptions](EPIC-08-membership-and-subscriptions.md) | Membership, subscriptions, billing and entitlements. | 10 |
+| EPIC-09 | [Advertising and sponsorship](EPIC-09-advertising-and-sponsorship.md) | Advertising, sponsorships and campaigns. | 10 |
 
 ## Cross-cutting product principles
 
@@ -78,6 +78,18 @@ Public content should be shareable and discoverable. Paid membership should offe
 Sweden and the European Union are equally important areas of coverage. Riksdagsmonitor is the source for AI-generated analysis of the Swedish parliament and government. EU Parliament Monitor is the source for AI-generated analysis of the European Parliament. The European Parliament MCP Server is a separate data and tool layer and should not be confused with EU Parliament Monitor itself.
 
 The epic structure does not prescribe whether data is exchanged through APIs, files, MCP tools or another mechanism. Those are technical decisions for later analysis.
+
+## Capabilities requiring product scoping
+
+The following capabilities appear in the wider product vision but are not yet represented by a complete, approved set of user stories. They must be scoped before being treated as committed product functionality:
+
+- **Newsletters:** reader subscription and preferences, editorial composition and scheduling, delivery, unsubscribe handling, and any paid or sponsored newsletter benefits. Ownership may span editorial, membership and sponsorship.
+- **Torgny Live:** event creation, registration, attendance, moderation, recordings or post-event publication. The relationship between live events and structured debates must be clarified before assigning stories.
+- **Accessibility:** cross-product requirements for keyboard operation, assistive technology, contrast, text resizing, captions and accessible interaction patterns. These should be treated as cross-cutting acceptance requirements and, where needed, dedicated stories.
+- **Editorial analytics:** newsroom-level measures for reach, reading, contributor activity and content performance, with privacy-preserving definitions and reporting.
+- **Content lifecycle and retention:** archive, withdrawal, deletion, account closure and retention rules must be consistent across editorial, contributor and community content.
+
+Do not force these capabilities into an existing epic merely to increase story counts. Confirm ownership and scope first.
 
 ## Planning status
 
