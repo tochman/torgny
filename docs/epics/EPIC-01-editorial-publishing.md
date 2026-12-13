@@ -16,6 +16,11 @@
 
 **As a** reader, **I want** to read editorial articles in a clear, accessible format, **so that** I can understand issues shaping Sweden and Europe.
 
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+
 **Acceptance Criteria:**
 
 - [ ] **Business:** Editorial articles are distinguishable from contributor submissions, external political analyses and sponsored material.
@@ -23,16 +28,16 @@
 - [ ] **User experience:** The article can be shared through a stable public URL.
 - [ ] **Technical/product behaviour:** The article page exposes its publication language and relevant metadata.
 - [ ] **Technical/product behaviour:** The reading experience works on common mobile and desktop screen sizes.
-
-- **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0102: Publish in Swedish or English**
 
 **As an** editor, **I want** to publish an article in Swedish or English, **so that** Torgny can serve both language communities as equal audiences.
+
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -41,16 +46,16 @@
 - [ ] **Technical/product behaviour:** Every published article has one explicit primary language.
 - [ ] **Technical/product behaviour:** Language selection is available to search, navigation, metadata and presentation.
 - [ ] **Technical/product behaviour:** The system does not assume that every article must have a second-language version.
-
-- **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0103: Connect translated versions**
 
 **As an** editor, **I want** to associate a translated article with its original, **so that** readers can switch language without losing the relationship between versions.
+
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -60,16 +65,16 @@
 - [ ] **Technical/product behaviour:** Each version retains its own language-specific URL and metadata.
 - [ ] **Technical/product behaviour:** The relationship between original and translation is maintained when either version is updated or unpublished.
 - [ ] **Technical/product behaviour:** A translation can be marked as machine-produced, editor-reviewed or author-approved.
-
-- **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0104: Read content in a preferred language**
 
 **As a** reader, **I want** Torgny to prioritize my preferred language, **so that** I can find relevant content comfortably while retaining access to other-language material.
+
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -78,16 +83,16 @@
 - [ ] **User experience:** When a translation exists, readers can move between language versions.
 - [ ] **Technical/product behaviour:** The preference affects relevant navigation and content recommendations.
 - [ ] **Technical/product behaviour:** A reader can still discover and open content in the other language.
-
-- **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0105: Present recurring editorial formats**
 
 **As a** reader, **I want** to recognize recurring editorial formats, **so that** I can quickly find the kinds of coverage I value.
+
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -95,16 +100,16 @@
 - [ ] **User experience:** A format is identifiable on article cards and article pages where relevant.
 - [ ] **Technical/product behaviour:** Format is structured metadata and can be used in discovery.
 - [ ] **Technical/product behaviour:** The initial set of formats can be configured without changing the underlying article-reading experience.
-
-- **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
 
 **US-0106: Save an article**
 
 **As a** registered reader, **I want** to save an article, **so that** I can return to it later.
+
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
 
 **Acceptance Criteria:**
 
@@ -112,9 +117,5 @@
 - [ ] **User experience:** Saved articles are available from the reader's account.
 - [ ] **Technical/product behaviour:** A saved item points to the content identity and opens the appropriate available language version.
 - [ ] **Technical/product behaviour:** Unpublished or deleted content is not presented as if it were still publicly available.
-
-- **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
-- **Priority:** TBD
-- **Complexity:** TBD
 - **Dependencies:** TBD
+
