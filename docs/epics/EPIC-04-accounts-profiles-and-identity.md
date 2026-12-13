@@ -8,7 +8,7 @@
 
 **Stories:** US-0401, US-0402, US-0403, US-0404, US-0405
 
-**Status:** Working draft — product review required. Stories in this epic are draft requirements, not approved implementation scope.
+**Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
 ## User Stories
 
@@ -96,5 +96,3 @@
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Dependencies:** TBD
-
-
