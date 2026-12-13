@@ -50,7 +50,7 @@
 
 **US-0703: Preserve provenance and evidence**
 
-- As a **editor or reader**, in order to **I can assess where its claims come from**, I would like to **an analysis to identify its origin and supporting sources**.
+- As an **editor or reader**, in order to **ensure that I can assess where its claims come from**, I would like to **an analysis to identify its origin and supporting sources**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -68,7 +68,7 @@
 
 **US-0704: Review an external analysis before publication**
 
-- As a **editor**, in order to **Torgny can apply appropriate editorial standards**, I would like to **to assess an external analysis before publishing it**.
+- As an **editor**, in order to **ensure that Torgny can apply appropriate editorial standards**, I would like to **assess an external analysis before publishing it**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -86,7 +86,7 @@
 
 **US-0705: Publish an analysis in one or both languages**
 
-- As a **editor**, in order to **it can reach the relevant audience**, I would like to **to publish an external analysis in Swedish, English or both**.
+- As an **editor**, in order to **ensure that it can reach the relevant audience**, I would like to **publish an external analysis in Swedish, English or both**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -105,7 +105,7 @@
 
 **US-0706: Browse Swedish and European political coverage**
 
-- As a **reader**, in order to **I can follow the institutions and issues that matter to me**, I would like to **to distinguish Swedish political coverage from European Parliament coverage**.
+- As a **reader**, in order to **ensure that I can follow the institutions and issues that matter to me**, I would like to **distinguish Swedish political coverage from European Parliament coverage**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
