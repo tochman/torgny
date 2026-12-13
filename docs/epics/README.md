@@ -39,6 +39,7 @@ Cross-epic unresolved decisions and capabilities that still need scope ownership
 | EPIC-07 | [Political intelligence and analysis](EPIC-07-political-intelligence-and-analysis.md) | Riksdagsmonitor and EU Parliament Monitor analysis. | 9 |
 | EPIC-08 | [Membership and subscriptions](EPIC-08-membership-and-subscriptions.md) | Membership, subscriptions, billing and entitlements. | 10 |
 | EPIC-09 | [Advertising and sponsorship](EPIC-09-advertising-and-sponsorship.md) | Advertising, sponsorships and campaigns. | 10 |
+| EPIC-10 | [Trust, privacy and legal compliance](EPIC-10-trust-privacy-and-legal-compliance.md) | Public terms, privacy, cookies, consent, user rights and legal compliance. | 11 |
 
 ## Cross-cutting product principles
 
@@ -75,6 +76,7 @@ Public content should be shareable and discoverable. Paid membership should offe
 - EPIC-03 covers reader discussion. EPIC-02 covers full articles and opinion pieces.
 - EPIC-07 covers the lifecycle and provenance of externally generated political analyses. Their public presentation may use capabilities in EPIC-01 and discovery capabilities in EPIC-05.
 - EPIC-08 covers subscription products and entitlements. EPIC-09 covers advertising and sponsorship.
+- EPIC-10 covers the public legal and privacy framework and the operational capabilities needed to support it. Other epics remain responsible for their domain behaviour and must stay consistent with EPIC-10.
 - EPIC-00 remains reserved for bug fixes and minor tasks.
 
 ## Political coverage and external sources
