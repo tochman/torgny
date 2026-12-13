@@ -21,6 +21,27 @@ on the questions shaping Sweden and Europe.
 
 The initial product-area structure is documented in [the epic overview](docs/epics/README.md). These epics are working drafts and will be reviewed before user stories, acceptance criteria or implementation planning are created.
 
+## Visual design references
+
+The initial visual direction combines black and white with signal orange (`#F36B21`), bold editorial typography and monochrome imagery.
+
+![Torgny homepage mockup](assets/design/homepage.svg)
+
+Additional examples:
+
+- [Article and analysis layout](assets/design/article.svg)
+- [Contributor profile](assets/design/contributor-profile.svg)
+- [Debate and opposing views](assets/design/debate.svg)
+- [Component and token overview](assets/design/component-sheet.svg)
+
+The mockups are schematic references for future CSS theming and component design, not production-ready screens.
+
+Design documentation:
+- [Visual identity](docs/design/visual-identity.md)
+- [Colour palette](docs/design/color-palette.md)
+- [Typography](docs/design/typography.md)
+- [Content components](docs/design/content-components.md)
+
 ## Product planning
 
 - [Epic overview](docs/epics/README.md) — product areas and their boundaries.
