@@ -6,7 +6,7 @@
 
 > Free access, paid tiers, supporter membership, billing and subscriber entitlements. Proposed tiers and prices are hypotheses for validation, not approved commitments.
 
-**Stories:** US-0801, US-0802, US-0803, US-0804, US-0805, US-0806, US-0807
+**Stories:** US-0801, US-0802, US-0803, US-0804, US-0805, US-0806, US-0807, US-0808, US-0809, US-0810
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -27,6 +27,7 @@
 - [ ] **User experience:** Access restrictions are explained clearly when a visitor reaches subscriber-only content.
 - [ ] **Technical/product behaviour:** Public and restricted content states are explicit and consistently enforced.
 - [ ] **Business:** Registration is not required merely to read all public content.
+- [ ] Access is checked when the content is opened, not only when a link is first displayed. A public article remains accessible without account registration unless a clearly stated exception applies.
 - **Dependencies:** TBD
 
 **US-0802: Subscribe to Torgny Plus**
@@ -45,6 +46,7 @@
 - [ ] **Technical/product behaviour:** Entitlements are granted only after successful subscription confirmation.
 - [ ] **Technical/product behaviour:** Subscription status and access are updated when payment or renewal status changes.
 - [ ] **Business:** Pricing, tax treatment and exact benefits remain subject to commercial validation.
+- [ ] A checkout that is abandoned, declined or interrupted does not grant paid access. Duplicate payment notifications do not create duplicate subscriptions or entitlements.
 - **Dependencies:** TBD
 
 **US-0803: Support Torgny as a supporter**
@@ -62,6 +64,7 @@
 - [ ] **User experience:** The reader can choose the supporter tier and understand how it differs from Plus.
 - [ ] **Business:** Supporter status does not buy editorial influence, preferential treatment in debate moderation or guaranteed publication.
 - [ ] **Technical/product behaviour:** Supporter entitlements are distinct from editorial permissions.
+- [ ] Supporter status does not grant special moderation, publication or editorial rights. The supporter offer states the actual benefits and price before purchase.
 - **Dependencies:** TBD
 
 **US-0804: Manage my subscription**
@@ -79,6 +82,7 @@
 - [ ] **User experience:** Cancellation and plan changes are explained clearly.
 - [ ] **Technical/product behaviour:** Entitlements reflect the actual subscription state and applicable billing period.
 - [ ] **Business:** Cancellation does not involve deceptive or obstructive steps.
+- [ ] Cancellation and plan changes show their effective date. A cancelled subscription is not treated as immediately expired unless the applicable terms say so.
 - **Dependencies:** TBD
 
 **US-0805: Subscribe in my preferred language**
@@ -95,6 +99,7 @@
 - [ ] **User experience:** Plan descriptions, checkout information and account communications are available in Swedish and English.
 - [ ] **Technical/product behaviour:** Language preference is respected where localized content exists.
 - [ ] **Business:** A subscription is valid across both language versions of Torgny, not tied to one language edition.
+- [ ] The language used for checkout and essential account communications is consistent throughout the journey. The subscription's scope remains Torgny-wide, regardless of content language.
 - **Dependencies:** TBD
 
 **US-0806: Receive member benefits**
@@ -112,6 +117,7 @@
 - [ ] **User experience:** The subscriber can identify which benefits are included in their plan.
 - [ ] **Technical/product behaviour:** Access is controlled by plan entitlements.
 - [ ] **Business:** Benefits are not advertised until they are available or clearly identified as planned.
+- [ ] A benefit is available only when the subscriber's current plan includes it and the benefit is operationally available. An unavailable or discontinued benefit is not represented as currently accessible.
 - **Dependencies:** TBD
 
 **US-0807: Offer annual billing**
@@ -129,5 +135,58 @@
 - [ ] **Business:** Any discount and total annual cost are clearly stated.
 - [ ] **Technical/product behaviour:** Renewal period and entitlement dates are handled correctly.
 - [ ] **Business:** Annual pricing is a commercial decision to validate.
+- [ ] The total amount, billing interval, renewal date and any discount are visible before confirmation. Switching billing periods does not create overlapping active subscriptions unintentionally.
 - **Dependencies:** TBD
 
+**US-0808: Resolve a failed or overdue payment**
+
+- As a **subscriber**, in order to **maintain or understand my membership**, I would like to **receive clear information and next steps when a payment fails**.
+- **Epic:** EPIC-08
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] The subscriber is informed when a payment attempt fails or requires action, using an available and appropriate communication channel.
+  - [ ] The message explains the current subscription state and any relevant date or grace period defined by the commercial policy.
+  - [ ] The subscriber can access an available way to update payment details or retry where supported.
+  - [ ] Entitlements follow the published payment and grace-period policy and are not changed based on an unconfirmed payment result.
+  - [ ] The subscriber is informed when payment recovery succeeds or when access changes.
+- **Dependencies:** US-0802, US-0804
+
+**US-0809: View payment history and receipts**
+
+- As a **subscriber**, in order to **keep track of my payments**, I would like to **view my payment history and retrieve available receipts**.
+- **Epic:** EPIC-08
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] The subscriber can view the available payment records associated with their account.
+  - [ ] Each record identifies the amount, currency, date, status and relevant subscription period where available.
+  - [ ] A receipt or invoice can be opened or retrieved when one has been issued.
+  - [ ] Failed, pending, refunded and completed payments are distinguishable.
+  - [ ] Payment information is visible only to the account holder and authorized personnel.
+- **Dependencies:** US-0802, US-0804
+
+**US-0810: Understand subscription expiry and renewal**
+
+- As a **subscriber**, in order to **avoid unexpected loss or continuation of access**, I would like to **understand when my subscription renews or expires**.
+- **Epic:** EPIC-08
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] The account displays the current subscription period and next renewal or expiry date where applicable.
+  - [ ] The subscriber can distinguish cancellation at period end from immediate termination.
+  - [ ] Entitlements remain available for the period promised by the applicable subscription terms.
+  - [ ] The subscriber receives appropriate notice of a material change to renewal or expiry status.
+  - [ ] The displayed status reflects confirmed subscription information and does not rely solely on a client-side assumption.
+- **Dependencies:** US-0802, US-0804, US-0807
+
+
+## Outstanding product decisions
+
+- [ ] Is Supporter a separate subscription tier or an add-on to Plus?
+- [ ] Which benefits are committed at launch, and which remain future possibilities?
+- [ ] What cancellation, refund, grace-period and failed-payment policies will apply?
+- [ ] Which currencies, tax treatments and billing markets are in scope initially?
