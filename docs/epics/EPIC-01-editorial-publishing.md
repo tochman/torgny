@@ -20,15 +20,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Editorial articles are distinguishable from contributor submissions, external political analyses and sponsored material.
-- [ ] **User experience:** An article presents its headline, standfirst or summary, body, author/byline, publication date and relevant topic information.
-- [ ] **User experience:** The article can be shared through a stable public URL.
-- [ ] **Technical/product behaviour:** The article page exposes its publication language and relevant metadata.
-- [ ] **Technical/product behaviour:** The reading experience works on common mobile and desktop screen sizes.
-- [ ] The page remains understandable when optional metadata or a lead image is absent; unavailable fields are omitted rather than shown as empty placeholders. Keyboard navigation, text resizing and assistive-technology labels support the primary reading flow.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Editorial articles are distinguishable from contributor submissions, external political analyses and sponsored material.
+  - [ ] **User experience:** An article presents its headline, standfirst or summary, body, author/byline, publication date and relevant topic information.
+  - [ ] **User experience:** The article can be shared through a stable public URL.
+  - [ ] **Technical/product behaviour:** The article page exposes its publication language and relevant metadata.
+  - [ ] **Technical/product behaviour:** The reading experience works on common mobile and desktop screen sizes.
+  - [ ] The page remains understandable when optional metadata or a lead image is absent; unavailable fields are omitted rather than shown as empty placeholders. Keyboard navigation, text resizing and assistive-technology labels support the primary reading flow.
 - **Dependencies:** TBD
 
 **US-0102: Publish in Swedish or English**
@@ -39,15 +37,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Swedish and English are supported publication languages from the outset.
-- [ ] **User experience:** The editor can select the article's language.
-- [ ] **Technical/product behaviour:** Every published article has one explicit primary language.
-- [ ] **Technical/product behaviour:** Language selection is available to search, navigation, metadata and presentation.
-- [ ] **Technical/product behaviour:** The system does not assume that every article must have a second-language version.
-- [ ] The selected language is validated against the supported set; unsupported or missing language values are not silently inferred from the coverage area. The language is preserved when the article is edited or republished.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Swedish and English are supported publication languages from the outset.
+  - [ ] **User experience:** The editor can select the article's language.
+  - [ ] **Technical/product behaviour:** Every published article has one explicit primary language.
+  - [ ] **Technical/product behaviour:** Language selection is available to search, navigation, metadata and presentation.
+  - [ ] **Technical/product behaviour:** The system does not assume that every article must have a second-language version.
+  - [ ] The selected language is validated against the supported set; unsupported or missing language values are not silently inferred from the coverage area. The language is preserved when the article is edited or republished.
 - **Dependencies:** TBD
 
 **US-0103: Connect translated versions**
@@ -58,16 +54,14 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** A translation is a language version of the same content item, not an unrelated article.
-- [ ] **User experience:** Readers can see and select available language versions.
-- [ ] **User experience:** If no translation exists, the interface does not imply that one is available.
-- [ ] **Technical/product behaviour:** Each version retains its own language-specific URL and metadata.
-- [ ] **Technical/product behaviour:** The relationship between original and translation is maintained when either version is updated or unpublished.
-- [ ] **Technical/product behaviour:** A translation can be marked as machine-produced, editor-reviewed or author-approved.
-- [ ] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
+- **Acceptance Criteria:**
+  - [ ] **Business:** A translation is a language version of the same content item, not an unrelated article.
+  - [ ] **User experience:** Readers can see and select available language versions.
+  - [ ] **User experience:** If no translation exists, the interface does not imply that one is available.
+  - [ ] **Technical/product behaviour:** Each version retains its own language-specific URL and metadata.
+  - [ ] **Technical/product behaviour:** The relationship between original and translation is maintained when either version is updated or unpublished.
+  - [ ] **Technical/product behaviour:** A translation can be marked as machine-produced, editor-reviewed or author-approved.
+  - [ ] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
 - **Dependencies:** TBD
 
 **US-0104: Read content in a preferred language**
@@ -78,15 +72,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Language preference is a presentation and discovery preference, not a restriction on access.
-- [ ] **User experience:** Readers can change their preferred language.
-- [ ] **User experience:** When a translation exists, readers can move between language versions.
-- [ ] **Technical/product behaviour:** The preference affects relevant navigation and content recommendations.
-- [ ] **Technical/product behaviour:** A reader can still discover and open content in the other language.
-- [ ] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Language preference is a presentation and discovery preference, not a restriction on access.
+  - [ ] **User experience:** Readers can change their preferred language.
+  - [ ] **User experience:** When a translation exists, readers can move between language versions.
+  - [ ] **Technical/product behaviour:** The preference affects relevant navigation and content recommendations.
+  - [ ] **Technical/product behaviour:** A reader can still discover and open content in the other language.
+  - [ ] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
 - **Dependencies:** TBD
 
 **US-0105: Present recurring editorial formats**
@@ -97,14 +89,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Torgny can organize editorial content into recurring formats such as daily briefings, explainers, interviews, columns, thematic series and opposing views.
-- [ ] **User experience:** A format is identifiable on article cards and article pages where relevant.
-- [ ] **Technical/product behaviour:** Format is structured metadata and can be used in discovery.
-- [ ] **Technical/product behaviour:** The initial set of formats can be configured without changing the underlying article-reading experience.
-- [ ] A format can be assigned independently of topic, coverage area and content origin. Removing or renaming a format does not orphan published articles or make their content inaccessible.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Torgny can organize editorial content into recurring formats such as daily briefings, explainers, interviews, columns, thematic series and opposing views.
+  - [ ] **User experience:** A format is identifiable on article cards and article pages where relevant.
+  - [ ] **Technical/product behaviour:** Format is structured metadata and can be used in discovery.
+  - [ ] **Technical/product behaviour:** The initial set of formats can be configured without changing the underlying article-reading experience.
+  - [ ] A format can be assigned independently of topic, coverage area and content origin. Removing or renaming a format does not orphan published articles or make their content inaccessible.
 - **Dependencies:** TBD
 
 **US-0106: Save an article**
@@ -115,14 +105,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** A reader can save and remove an article from a personal reading list.
-- [ ] **User experience:** Saved articles are available from the reader's account.
-- [ ] **Technical/product behaviour:** A saved item points to the content identity and opens the appropriate available language version.
-- [ ] **Technical/product behaviour:** Unpublished or deleted content is not presented as if it were still publicly available.
-- [ ] The same article cannot appear multiple times in the reading list merely because the reader saved different language versions. If an item becomes unavailable, its state is explained and the reader can remove it.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** A reader can save and remove an article from a personal reading list.
+  - [ ] **User experience:** Saved articles are available from the reader's account.
+  - [ ] **Technical/product behaviour:** A saved item points to the content identity and opens the appropriate available language version.
+  - [ ] **Technical/product behaviour:** Unpublished or deleted content is not presented as if it were still publicly available.
+  - [ ] The same article cannot appear multiple times in the reading list merely because the reader saved different language versions. If an item becomes unavailable, its state is explained and the reader can remove it.
 - **Dependencies:** TBD
 
 **US-0107: Present sources and references**
@@ -158,6 +146,6 @@
 
 ## Outstanding product decisions
 
-- [ ] Should an article's translation become marked as needing review whenever the original changes materially?
-- [ ] What exact editorial policy governs source citations, links and correction notices?
-- [ ] Should editorial series be managed as a distinct editorial object or only as a format and grouping?
+  - [ ] Should an article's translation become marked as needing review whenever the original changes materially?
+  - [ ] What exact editorial policy governs source citations, links and correction notices?
+  - [ ] Should editorial series be managed as a distinct editorial object or only as a format and grouping?
