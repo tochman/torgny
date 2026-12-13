@@ -14,7 +14,7 @@
 
 **US-0801: Read public content without subscribing**
 
-- As a **visitor**, in order to **I can discover the publication and decide whether it is valuable to me**, I would like to **to access public Torgny content without paying**.
+- As a **visitor**, in order to **ensure that I can discover the publication and decide whether it is valuable to me**, I would like to **access public Torgny content without paying**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -32,7 +32,7 @@
 
 **US-0802: Subscribe to Torgny Plus**
 
-- As a **reader**, in order to **I can access additional content and reader benefits**, I would like to **to subscribe to a paid membership tier**.
+- As a **reader**, in order to **ensure that I can access additional content and reader benefits**, I would like to **subscribe to a paid membership tier**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -51,7 +51,7 @@
 
 **US-0803: Support Torgny as a supporter**
 
-- As a **reader who values Torgny**, in order to **I can contribute more to the publication's long-term independence**, I would like to **to choose a higher supporter tier**.
+- As a **reader who values Torgny**, in order to **ensure that I can contribute more to the publication's long-term independence**, I would like to **choose a higher supporter tier**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -69,7 +69,7 @@
 
 **US-0804: Manage my subscription**
 
-- As a **subscriber**, in order to **I can update billing details, understand renewal and cancel when I choose**, I would like to **to manage my subscription**.
+- As a **subscriber**, in order to **ensure that I can update billing details, understand renewal and cancel when I choose**, I would like to **manage my subscription**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
