@@ -47,5 +47,6 @@ The images are design references, not production-ready page implementations. The
 
 - [Epic overview](docs/epics/README.md) — product areas, boundaries and canonical epic documents.
 - [User stories](docs/user-stories/README.md) — index of draft user stories and acceptance criteria.
+- [Open product decisions](docs/epics/OPEN-QUESTIONS.md) — unresolved cross-epic decisions and capabilities requiring scope.
 
 The epics and stories are working drafts. They must be reviewed before being treated as approved implementation scope.
