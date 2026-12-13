@@ -20,14 +20,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Public content can be shared and discovered without a subscription.
-- [ ] **User experience:** Access restrictions are explained clearly when a visitor reaches subscriber-only content.
-- [ ] **Technical/product behaviour:** Public and restricted content states are explicit and consistently enforced.
-- [ ] **Business:** Registration is not required merely to read all public content.
-- [ ] Access is checked when the content is opened, not only when a link is first displayed. A public article remains accessible without account registration unless a clearly stated exception applies.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Public content can be shared and discovered without a subscription.
+  - [ ] **User experience:** Access restrictions are explained clearly when a visitor reaches subscriber-only content.
+  - [ ] **Technical/product behaviour:** Public and restricted content states are explicit and consistently enforced.
+  - [ ] **Business:** Registration is not required merely to read all public content.
+  - [ ] Access is checked when the content is opened, not only when a link is first displayed. A public article remains accessible without account registration unless a clearly stated exception applies.
 - **Dependencies:** TBD
 
 **US-0802: Subscribe to Torgny Plus**
@@ -38,15 +36,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Plus benefits are clearly described before purchase.
-- [ ] **User experience:** The reader can review price, billing period, renewal terms and cancellation conditions.
-- [ ] **Technical/product behaviour:** Entitlements are granted only after successful subscription confirmation.
-- [ ] **Technical/product behaviour:** Subscription status and access are updated when payment or renewal status changes.
-- [ ] **Business:** Pricing, tax treatment and exact benefits remain subject to commercial validation.
-- [ ] A checkout that is abandoned, declined or interrupted does not grant paid access. Duplicate payment notifications do not create duplicate subscriptions or entitlements.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Plus benefits are clearly described before purchase.
+  - [ ] **User experience:** The reader can review price, billing period, renewal terms and cancellation conditions.
+  - [ ] **Technical/product behaviour:** Entitlements are granted only after successful subscription confirmation.
+  - [ ] **Technical/product behaviour:** Subscription status and access are updated when payment or renewal status changes.
+  - [ ] **Business:** Pricing, tax treatment and exact benefits remain subject to commercial validation.
+  - [ ] A checkout that is abandoned, declined or interrupted does not grant paid access. Duplicate payment notifications do not create duplicate subscriptions or entitlements.
 - **Dependencies:** TBD
 
 **US-0803: Support Torgny as a supporter**
@@ -57,14 +53,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Supporter benefits and the supporting purpose are transparent.
-- [ ] **User experience:** The reader can choose the supporter tier and understand how it differs from Plus.
-- [ ] **Business:** Supporter status does not buy editorial influence, preferential treatment in debate moderation or guaranteed publication.
-- [ ] **Technical/product behaviour:** Supporter entitlements are distinct from editorial permissions.
-- [ ] Supporter status does not grant special moderation, publication or editorial rights. The supporter offer states the actual benefits and price before purchase.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Supporter benefits and the supporting purpose are transparent.
+  - [ ] **User experience:** The reader can choose the supporter tier and understand how it differs from Plus.
+  - [ ] **Business:** Supporter status does not buy editorial influence, preferential treatment in debate moderation or guaranteed publication.
+  - [ ] **Technical/product behaviour:** Supporter entitlements are distinct from editorial permissions.
+  - [ ] Supporter status does not grant special moderation, publication or editorial rights. The supporter offer states the actual benefits and price before purchase.
 - **Dependencies:** TBD
 
 **US-0804: Manage my subscription**
@@ -75,14 +69,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The subscriber can view current plan, status, next renewal and available management actions.
-- [ ] **User experience:** Cancellation and plan changes are explained clearly.
-- [ ] **Technical/product behaviour:** Entitlements reflect the actual subscription state and applicable billing period.
-- [ ] **Business:** Cancellation does not involve deceptive or obstructive steps.
-- [ ] Cancellation and plan changes show their effective date. A cancelled subscription is not treated as immediately expired unless the applicable terms say so.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The subscriber can view current plan, status, next renewal and available management actions.
+  - [ ] **User experience:** Cancellation and plan changes are explained clearly.
+  - [ ] **Technical/product behaviour:** Entitlements reflect the actual subscription state and applicable billing period.
+  - [ ] **Business:** Cancellation does not involve deceptive or obstructive steps.
+  - [ ] Cancellation and plan changes show their effective date. A cancelled subscription is not treated as immediately expired unless the applicable terms say so.
 - **Dependencies:** TBD
 
 **US-0805: Subscribe in my preferred language**
@@ -93,13 +85,11 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Plan descriptions, checkout information and account communications are available in Swedish and English.
-- [ ] **Technical/product behaviour:** Language preference is respected where localized content exists.
-- [ ] **Business:** A subscription is valid across both language versions of Torgny, not tied to one language edition.
-- [ ] The language used for checkout and essential account communications is consistent throughout the journey. The subscription's scope remains Torgny-wide, regardless of content language.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Plan descriptions, checkout information and account communications are available in Swedish and English.
+  - [ ] **Technical/product behaviour:** Language preference is respected where localized content exists.
+  - [ ] **Business:** A subscription is valid across both language versions of Torgny, not tied to one language edition.
+  - [ ] The language used for checkout and essential account communications is consistent throughout the journey. The subscription's scope remains Torgny-wide, regardless of content language.
 - **Dependencies:** TBD
 
 **US-0806: Receive member benefits**
@@ -110,14 +100,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Benefits may include premium articles and analysis, selected newsletters, saved reading features, member events or other explicitly defined services.
-- [ ] **User experience:** The subscriber can identify which benefits are included in their plan.
-- [ ] **Technical/product behaviour:** Access is controlled by plan entitlements.
-- [ ] **Business:** Benefits are not advertised until they are available or clearly identified as planned.
-- [ ] A benefit is available only when the subscriber's current plan includes it and the benefit is operationally available. An unavailable or discontinued benefit is not represented as currently accessible.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Benefits may include premium articles and analysis, selected newsletters, saved reading features, member events or other explicitly defined services.
+  - [ ] **User experience:** The subscriber can identify which benefits are included in their plan.
+  - [ ] **Technical/product behaviour:** Access is controlled by plan entitlements.
+  - [ ] **Business:** Benefits are not advertised until they are available or clearly identified as planned.
+  - [ ] A benefit is available only when the subscriber's current plan includes it and the benefit is operationally available. An unavailable or discontinued benefit is not represented as currently accessible.
 - **Dependencies:** TBD
 
 **US-0807: Offer annual billing**
@@ -128,14 +116,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Annual and monthly options can be compared before purchase.
-- [ ] **Business:** Any discount and total annual cost are clearly stated.
-- [ ] **Technical/product behaviour:** Renewal period and entitlement dates are handled correctly.
-- [ ] **Business:** Annual pricing is a commercial decision to validate.
-- [ ] The total amount, billing interval, renewal date and any discount are visible before confirmation. Switching billing periods does not create overlapping active subscriptions unintentionally.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Annual and monthly options can be compared before purchase.
+  - [ ] **Business:** Any discount and total annual cost are clearly stated.
+  - [ ] **Technical/product behaviour:** Renewal period and entitlement dates are handled correctly.
+  - [ ] **Business:** Annual pricing is a commercial decision to validate.
+  - [ ] The total amount, billing interval, renewal date and any discount are visible before confirmation. Switching billing periods does not create overlapping active subscriptions unintentionally.
 - **Dependencies:** TBD
 
 **US-0808: Resolve a failed or overdue payment**
@@ -186,7 +172,7 @@
 
 ## Outstanding product decisions
 
-- [ ] Is Supporter a separate subscription tier or an add-on to Plus?
-- [ ] Which benefits are committed at launch, and which remain future possibilities?
-- [ ] What cancellation, refund, grace-period and failed-payment policies will apply?
-- [ ] Which currencies, tax treatments and billing markets are in scope initially?
+  - [ ] Is Supporter a separate subscription tier or an add-on to Plus?
+  - [ ] Which benefits are committed at launch, and which remain future possibilities?
+  - [ ] What cancellation, refund, grace-period and failed-payment policies will apply?
+  - [ ] Which currencies, tax treatments and billing markets are in scope initially?
