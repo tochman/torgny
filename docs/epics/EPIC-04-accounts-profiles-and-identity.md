@@ -20,15 +20,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Registration explains the information required and the account's purpose.
-- [ ] **User experience:** The user can sign in and sign out.
-- [ ] **Technical/product behaviour:** Account credentials and sessions are handled securely.
-- [ ] **Business:** Public reading should not require registration unless a specific feature or access rule justifies it.
-- [ ] **Technical/product behaviour:** Account recovery is supported through an appropriate verified process.
-- [ ] An account is not treated as verified until the required verification step is completed. Repeated or expired verification attempts produce a clear recovery path without exposing whether another user's private account exists.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Registration explains the information required and the account's purpose.
+  - [ ] **User experience:** The user can sign in and sign out.
+  - [ ] **Technical/product behaviour:** Account credentials and sessions are handled securely.
+  - [ ] **Business:** Public reading should not require registration unless a specific feature or access rule justifies it.
+  - [ ] **Technical/product behaviour:** Account recovery is supported through an appropriate verified process.
+  - [ ] An account is not treated as verified until the required verification step is completed. Repeated or expired verification attempts produce a clear recovery path without exposing whether another user's private account exists.
 - **Dependencies:** TBD
 
 **US-0402: Manage my profile**
@@ -39,14 +37,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The user can edit permitted profile fields.
-- [ ] **User experience:** The user can preview public profile information.
-- [ ] **Business:** Public and private information are clearly distinguished.
-- [ ] **Technical/product behaviour:** Private account details are not exposed through public profile pages or public APIs.
-- [ ] A profile preview reflects only fields marked public. Clearing an optional public field removes it from the public profile without deleting unrelated account information.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The user can edit permitted profile fields.
+  - [ ] **User experience:** The user can preview public profile information.
+  - [ ] **Business:** Public and private information are clearly distinguished.
+  - [ ] **Technical/product behaviour:** Private account details are not exposed through public profile pages or public APIs.
+  - [ ] A profile preview reflects only fields marked public. Clearing an optional public field removes it from the public profile without deleting unrelated account information.
 - **Dependencies:** TBD
 
 **US-0403: Use a preferred language**
@@ -57,14 +53,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The user can change language preference in account settings and through the interface.
-- [ ] **Technical/product behaviour:** The preference is applied consistently to navigation, interface labels and system messages.
-- [ ] **Technical/product behaviour:** User-generated content retains its own language and is not altered by the interface preference.
-- [ ] **Business:** Language preference does not prevent access to either language's content.
-- [ ] The selected interface language is applied consistently after navigation and sign-in. Content language and interface language remain separate values.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The user can change language preference in account settings and through the interface.
+  - [ ] **Technical/product behaviour:** The preference is applied consistently to navigation, interface labels and system messages.
+  - [ ] **Technical/product behaviour:** User-generated content retains its own language and is not altered by the interface preference.
+  - [ ] **Business:** Language preference does not prevent access to either language's content.
+  - [ ] The selected interface language is applied consistently after navigation and sign-in. Content language and interface language remain separate values.
 - **Dependencies:** TBD
 
 **US-0404: Use a public name or approved pseudonym**
@@ -75,14 +69,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Torgny defines clear rules for pseudonyms and account accountability.
-- [ ] **User experience:** The public identity is shown consistently on articles, comments and profiles.
-- [ ] **Technical/product behaviour:** Private account identity remains separate from the public display name.
-- [ ] **Business:** Torgny may require additional verification or restrict pseudonymous participation for specific reasons, subject to published policy.
-- [ ] The same public identity is used consistently across the user's profile, contributions and comments. A change to public identity does not expose the private identity or break historical attribution.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Torgny defines clear rules for pseudonyms and account accountability.
+  - [ ] **User experience:** The public identity is shown consistently on articles, comments and profiles.
+  - [ ] **Technical/product behaviour:** Private account identity remains separate from the public display name.
+  - [ ] **Business:** Torgny may require additional verification or restrict pseudonymous participation for specific reasons, subject to published policy.
+  - [ ] The same public identity is used consistently across the user's profile, contributions and comments. A change to public identity does not expose the private identity or break historical attribution.
 - **Dependencies:** TBD
 
 **US-0405: Manage notification preferences**
@@ -93,13 +85,11 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The user can manage available notification categories and delivery preferences.
-- [ ] **Technical/product behaviour:** Disabled notification categories are not sent, except essential service or security notices.
-- [ ] **Technical/product behaviour:** Notifications use the user's preferred interface language where translations exist.
-- [ ] A disabled optional category does not generate its corresponding notification. Essential account-security and service notices are clearly distinguished from optional engagement or marketing messages.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The user can manage available notification categories and delivery preferences.
+  - [ ] **Technical/product behaviour:** Disabled notification categories are not sent, except essential service or security notices.
+  - [ ] **Technical/product behaviour:** Notifications use the user's preferred interface language where translations exist.
+  - [ ] A disabled optional category does not generate its corresponding notification. Essential account-security and service notices are clearly distinguished from optional engagement or marketing messages.
 - **Dependencies:** TBD
 
 **US-0406: Close or delete my account**
@@ -152,7 +142,7 @@
 
 ## Outstanding product decisions
 
-- [ ] Which account verification methods are required at launch?
-- [ ] What public attribution remains on contributions and comments after account deletion?
-- [ ] Which privacy choices require explicit consent, and which are handled through other lawful bases?
-- [ ] Which account-security events should trigger notifications?
+  - [ ] Which account verification methods are required at launch?
+  - [ ] What public attribution remains on contributions and comments after account deletion?
+  - [ ] Which privacy choices require explicit consent, and which are handled through other lawful bases?
+  - [ ] Which account-security events should trigger notifications?
