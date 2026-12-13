@@ -6,7 +6,7 @@
 
 > Editorial workflows, translation review, publication controls and community moderation. Editorial and moderation decisions must be transparent, auditable where appropriate and consistently applied across both languages.
 
-**Stories:** US-0601, US-0602, US-0603, US-0604, US-0605, US-0606, US-0607
+**Stories:** US-0601, US-0602, US-0603, US-0604, US-0605, US-0606, US-0607, US-0608, US-0609, US-0610, US-0611
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -27,6 +27,7 @@
 - [ ] **User experience:** Editors can provide a decision or feedback to the contributor.
 - [ ] **Technical/product behaviour:** Submission status and relevant status changes are recorded.
 - [ ] **Business:** The review policy distinguishes open self-publishing from content that requires prior editorial approval; the policy must be explicit before launch.
+- [ ] A decision is recorded against the correct submission and the contributor can distinguish pending, accepted, rejected and returned-for-revision states. Repeated review actions do not create conflicting simultaneous decisions.
 - **Dependencies:** TBD
 
 **US-0602: Feature selected contributions**
@@ -44,6 +45,7 @@
 - [ ] **User experience:** Featured content can be highlighted in agreed placements such as the homepage or newsletters.
 - [ ] **Technical/product behaviour:** Featured status is separate from ordinary publication status.
 - [ ] **Business:** Contributors are not promised featuring in exchange for payment.
+- [ ] Featured status can be added and removed without changing authorship, publication status or contributor ownership. Expired or removed features no longer appear in featured placements.
 - **Dependencies:** TBD
 
 **US-0603: Manage editorial content and publication schedules**
@@ -61,6 +63,7 @@
 - [ ] **Technical/product behaviour:** The system records relevant publication state and timestamps.
 - [ ] **Technical/product behaviour:** Permissions restrict editorial actions to authorized roles.
 - [ ] **Business:** Updates and corrections can be distinguished from original publication.
+- [ ] Scheduling uses a clearly identified time zone and does not publish an item before its scheduled time. Failed publication is visible to authorized editors and leaves the prior public state intact.
 - **Dependencies:** TBD
 
 **US-0604: Moderate comments and debate**
@@ -79,6 +82,7 @@
 - [ ] **Technical/product behaviour:** Moderation actions and reasons are recorded for authorized review.
 - [ ] **Business:** Moderation rules are published and applied consistently across Swedish and English.
 - [ ] **Business:** Moderation decisions are not based solely on disagreement with a viewpoint.
+- [ ] Each moderation action identifies the affected content, action, reason, responsible moderator and time. A report being dismissed does not automatically remove content, and a moderation action does not silently alter unrelated content.
 - **Dependencies:** TBD
 
 **US-0605: Manage roles and permissions**
@@ -96,6 +100,7 @@
 - [ ] **Technical/product behaviour:** Users can only perform actions permitted by their role.
 - [ ] **Technical/product behaviour:** Commercial permissions do not grant editorial control.
 - [ ] **Technical/product behaviour:** Sensitive administrative actions are auditable.
+- [ ] A user cannot grant themselves or another user permissions beyond their own authority. Role changes take effect consistently and sensitive changes retain an audit record.
 - **Dependencies:** TBD
 
 **US-0606: Review translations**
@@ -114,6 +119,7 @@
 - [ ] **Technical/product behaviour:** Approval status is recorded per language version.
 - [ ] **Business:** Political, legal and institutional terminology receives appropriate attention.
 - [ ] **Business:** The published translation status is not overstated.
+- [ ] An approved translation is tied to the exact language version reviewed. Editing the translation after approval changes its review state or otherwise makes the need for re-review visible.
 - **Dependencies:** TBD
 
 **US-0607: Manage corrections and complaints**
@@ -131,5 +137,75 @@
 - [ ] **User experience:** Editors can record a correction and publish an appropriate notice.
 - [ ] **Technical/product behaviour:** Material changes and correction history are recorded.
 - [ ] **Business:** Corrections preserve transparency about what changed and why.
+- [ ] A correction is associated with the affected publication and language version. A complaint is not automatically treated as proof of an error, and the editorial outcome is recorded.
 - **Dependencies:** TBD
 
+**US-0608: Review a moderation appeal**
+
+- As an **authorized moderator or reviewer**, in order to **apply moderation rules fairly**, I would like to **review and decide an appeal separately from the original moderation action**.
+- **Epic:** EPIC-06
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] An authorized reviewer can access the appeal, original decision, relevant content and recorded reason without unnecessary exposure of reporter identity.
+  - [ ] The reviewer can uphold, modify or reverse the original decision, or request further review.
+  - [ ] The appeal outcome and reason are recorded.
+  - [ ] The participant receives the outcome through the established communication channel.
+  - [ ] Where practical, an appeal is not decided solely by the same person whose decision is being challenged; the operating policy remains to be agreed.
+- **Dependencies:** US-0604, US-0605, US-0310
+
+**US-0609: Maintain editorial content versions**
+
+- As an **editor**, in order to **work safely on content that may already be published**, I would like to **review and manage editorial revisions and versions**.
+- **Epic:** EPIC-06
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] Authorized editors can distinguish the currently published version from an unpublished working revision.
+  - [ ] A working revision does not replace the public version until an authorized publication action occurs.
+  - [ ] The editor can identify who made a revision and when it was saved.
+  - [ ] The editor can compare or otherwise inspect relevant differences between versions where the product supports it.
+  - [ ] A failed save or publication does not silently discard the last successfully stored version.
+  - [ ] Version handling preserves the relationship between language versions and the content's publication identity.
+- **Dependencies:** US-0603, US-0103
+
+**US-0610: Manage the editorial calendar**
+
+- As an **editor**, in order to **coordinate upcoming publication**, I would like to **view and manage a shared editorial calendar**.
+- **Epic:** EPIC-06
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] Authorized editors can view planned, scheduled and published items in a calendar-oriented overview.
+  - [ ] Calendar entries identify the content item, planned publication time, language, responsible editor and current status where available.
+  - [ ] Authorized editors can update planning information without unintentionally publishing or changing article content.
+  - [ ] Conflicting or missing scheduling information is made visible to the editor.
+  - [ ] Calendar visibility follows editorial permissions and does not expose unpublished material publicly.
+- **Dependencies:** US-0601, US-0603, US-0605
+
+**US-0611: Apply and review participation restrictions**
+
+- As an **authorized moderator**, in order to **enforce community rules proportionately**, I would like to **apply, review and end temporary or permanent participation restrictions**.
+- **Epic:** EPIC-06
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] Authorized moderators can apply only the restriction types permitted by the moderation policy.
+  - [ ] A restriction records its scope, reason, start time, duration or review condition, and responsible moderator.
+  - [ ] The affected user receives an appropriate explanation and information about any appeal route.
+  - [ ] Temporary restrictions end or become reviewable according to their recorded terms.
+  - [ ] The system prevents a restricted account from performing the actions covered by the restriction.
+  - [ ] Restrictions do not silently remove unrelated account access or paid entitlements.
+- **Dependencies:** US-0604, US-0605, US-0608
+
+
+## Outstanding product decisions
+
+- [ ] What is the exact publication policy for direct self-publishing versus editorial review?
+- [ ] Who may appoint, suspend and remove editors, moderators and commercial users?
+- [ ] Should appeals be reviewed by a different moderator whenever staffing allows?
+- [ ] Which editorial changes require a visible correction notice rather than a routine update?
