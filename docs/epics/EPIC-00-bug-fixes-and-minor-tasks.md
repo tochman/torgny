@@ -1,32 +1,21 @@
-# EPIC-00 — Bug fixes and minor tasks
+# EPIC-00: Bug fixes and minor tasks
 
-**Status: Working draft**
+> Epic file — for an overview of all epics see [README.md](README.md).
 
-## Purpose
+---
 
-EPIC-00 is permanently reserved for bug fixes, maintenance-level corrections and small tasks that do not justify a dedicated product epic.
+> EPIC-00 is permanently reserved for bug fixes and small, self-contained tasks. It is not a general-purpose feature backlog. A task belongs here only when it corrects agreed functionality or makes a small usability, accessibility, presentation, documentation or configuration improvement without introducing a substantial new capability.
 
-This reservation is a project convention and should remain stable as the product grows.
+**Stories:** None preallocated. EPIC-00 receives defects and minor tasks as they arise.
 
-## Scope
+**Status:** Working draft — product review required. Stories in this epic are draft requirements, not approved implementation scope.
 
-Examples of work that may belong here:
+## User Stories
 
-- Fixing defects in existing functionality.
-- Correcting small user-interface or content-presentation issues.
-- Minor accessibility and usability improvements.
-- Small documentation corrections.
-- Small maintenance tasks that do not introduce a substantial new capability.
+No feature stories are preallocated to EPIC-00. Record eligible defects and minor tasks here using the intake rule below.
 
-## Out of scope
+## Intake rule
 
-- New product capabilities.
-- Significant changes to an existing workflow.
-- Work that spans several product areas or deserves its own epic.
-- Large refactoring or architectural initiatives.
+A task may be placed here when it fixes a defect in agreed functionality or makes a small, self-contained usability, accessibility, presentation, documentation or configuration correction. A task that introduces a substantial capability, changes a business rule or requires significant design belongs in a feature epic.
 
-Such work should be discussed and assigned to an appropriate epic, or receive a dedicated epic if necessary.
-
-## Guiding rule
-
-Do not use EPIC-00 as a general backlog for unspecified development. If a task grows beyond a small, self-contained change, reassess its placement.
+Each entry should record context and observed behaviour, expected behaviour, reproduction steps where relevant, acceptance criteria, impact and priority.
