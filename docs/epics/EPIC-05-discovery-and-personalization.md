@@ -6,7 +6,7 @@
 
 > Search, navigation, language-aware discovery, followed topics and personalized feeds. Discovery should expose readers to relevant material without optimizing solely for clicks, outrage or time spent.
 
-**Stories:** US-0501, US-0502, US-0503, US-0504, US-0505, US-0506
+**Stories:** US-0501, US-0502, US-0503, US-0504, US-0505, US-0506, US-0507, US-0508
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -27,6 +27,7 @@
 - [ ] **User experience:** Readers can browse by topic, content type and coverage area.
 - [ ] **Technical/product behaviour:** Content can have more than one relevant topic or classification.
 - [ ] **Technical/product behaviour:** The same content catalogue supports both languages.
+- [ ] A reader can combine relevant filters without receiving contradictory results. Empty categories and unavailable combinations are explained rather than presented as broken navigation.
 - **Dependencies:** TBD
 
 **US-0502: Search across Torgny**
@@ -44,6 +45,7 @@
 - [ ] **User experience:** Readers can filter results by language, topic, content type and coverage area.
 - [ ] **Technical/product behaviour:** Search respects publication and access permissions.
 - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article.
+- [ ] Search results exclude drafts and content the current visitor is not entitled to access. A query with no results produces a useful empty state and allows the reader to revise filters.
 - **Dependencies:** TBD
 
 **US-0503: Discover content in both languages**
@@ -61,6 +63,7 @@
 - [ ] **User experience:** I can switch to a strict language filter if I want only one language.
 - [ ] **Technical/product behaviour:** Search and discovery distinguish original content from translations.
 - [ ] **Business:** The product does not create two isolated language editions.
+- [ ] The same underlying article and its translation are identifiable as related versions. A strict language filter returns only the selected language while the default experience can still surface both languages.
 - **Dependencies:** TBD
 
 **US-0504: Follow topics**
@@ -78,6 +81,7 @@
 - [ ] **User experience:** Followed topics are available in the reader's account.
 - [ ] **Technical/product behaviour:** New matching content can appear in the reader's personalized experience.
 - [ ] **Business:** Recommendations should include relevant context and should not rely exclusively on past reading behaviour.
+- [ ] A reader can remove a followed topic. Topic changes do not silently transfer or delete the reader's preferences without an explicit mapping or explanation.
 - **Dependencies:** TBD
 
 **US-0505: See a personalized content feed**
@@ -96,6 +100,7 @@
 - [ ] **Technical/product behaviour:** The reader can adjust language and followed topics.
 - [ ] **Business:** The feed should not optimize solely for clicks, outrage or time spent.
 - [ ] **Business:** The experience should make room for important perspectives beyond the reader's existing preferences.
+- [ ] The feed identifies content origin and language for each item. A feed with no personalized signals still provides a useful non-personalized discovery experience.
 - **Dependencies:** TBD
 
 **US-0506: Discover related content and contributors**
@@ -112,5 +117,42 @@
 - [ ] **User experience:** Article pages can present relevant related content and contributor profiles.
 - [ ] **Technical/product behaviour:** Relationships are based on shared topics, series, authorship or editorial selection.
 - [ ] **Business:** Recommendations must not misrepresent sponsored content as an independent editorial recommendation.
+- [ ] Related content links resolve to currently available items. Sponsored recommendations are clearly labelled and do not appear to be editorial endorsements.
 - **Dependencies:** TBD
 
+**US-0507: Follow political institutions and coverage areas**
+
+- As a **reader**, in order to **follow the work of institutions over time**, I would like to **follow relevant political institutions and coverage areas as well as topics**.
+- **Epic:** EPIC-05
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] Readers can discover and follow supported institutions or coverage areas separately from general topics.
+  - [ ] The interface distinguishes an institution, a geographic coverage area and a subject topic.
+  - [ ] Followed institutions and coverage areas can inform the reader's discovery experience.
+  - [ ] The reader can unfollow an institution or coverage area and see the updated preference.
+  - [ ] The feature does not imply that Torgny covers every activity or publication from an institution.
+- **Dependencies:** US-0501, US-0504, US-0706
+
+**US-0508: Understand why content is recommended**
+
+- As a **reader**, in order to **make informed choices about my feed**, I would like to **understand why a particular item is recommended to me**.
+- **Epic:** EPIC-05
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] Where a recommendation is personalized, the interface can identify a meaningful reason, such as a followed topic, contributor or institution.
+  - [ ] Sponsored placement is identified separately from an editorial or personalized recommendation.
+  - [ ] The reader can adjust relevant preferences from the recommendation context where such controls exist.
+  - [ ] Explanations do not claim a reason that was not actually used to select the item.
+  - [ ] The recommendation experience does not imply that popularity or prior engagement is the sole measure of relevance.
+- **Dependencies:** US-0504, US-0505, US-0506, US-0901
+
+
+## Outstanding product decisions
+
+- [ ] Which taxonomy distinguishes topics, institutions, geographic coverage areas, formats and content types?
+- [ ] Should recommendation controls include an explicit chronological or non-personalized feed?
+- [ ] Which search fields and ranking principles are required for the first release?
