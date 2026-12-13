@@ -14,7 +14,7 @@
 
 **US-0701: Make Swedish political analyses available**
 
-**As an** editor, **I want** AI-generated analyses from Riksdagsmonitor to be available for consideration, **so that** Torgny can provide sustained coverage of the Swedish parliament and government.
+- As a **editor**, in order to **Torgny can provide sustained coverage of the Swedish parliament and government**, I would like to **AI-generated analyses from Riksdagsmonitor to be available for consideration**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -32,7 +32,7 @@
 
 **US-0702: Make European Parliament analyses available**
 
-**As an** editor, **I want** AI-generated analyses from EU Parliament Monitor to be available for consideration, **so that** Torgny can provide sustained coverage of the European Parliament.
+- As a **editor**, in order to **Torgny can provide sustained coverage of the European Parliament**, I would like to **AI-generated analyses from EU Parliament Monitor to be available for consideration**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -50,7 +50,7 @@
 
 **US-0703: Preserve provenance and evidence**
 
-**As an** editor or reader, **I want** an analysis to identify its origin and supporting sources, **so that** I can assess where its claims come from.
+- As a **editor or reader**, in order to **I can assess where its claims come from**, I would like to **an analysis to identify its origin and supporting sources**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -68,7 +68,7 @@
 
 **US-0704: Review an external analysis before publication**
 
-**As an** editor, **I want** to assess an external analysis before publishing it, **so that** Torgny can apply appropriate editorial standards.
+- As a **editor**, in order to **Torgny can apply appropriate editorial standards**, I would like to **to assess an external analysis before publishing it**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -86,7 +86,7 @@
 
 **US-0705: Publish an analysis in one or both languages**
 
-**As an** editor, **I want** to publish an external analysis in Swedish, English or both, **so that** it can reach the relevant audience.
+- As a **editor**, in order to **it can reach the relevant audience**, I would like to **to publish an external analysis in Swedish, English or both**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -105,7 +105,7 @@
 
 **US-0706: Browse Swedish and European political coverage**
 
-**As a** reader, **I want** to distinguish Swedish political coverage from European Parliament coverage, **so that** I can follow the institutions and issues that matter to me.
+- As a **reader**, in order to **I can follow the institutions and issues that matter to me**, I would like to **to distinguish Swedish political coverage from European Parliament coverage**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
