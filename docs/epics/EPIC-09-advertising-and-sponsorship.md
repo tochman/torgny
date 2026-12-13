@@ -20,15 +20,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Available placements and commercial terms are defined.
-- [ ] **User experience:** Advertisements are visibly identified as advertising.
-- [ ] **Technical/product behaviour:** Ads are distinguishable from editorial and contributor content.
-- [ ] **Business:** Advertising must comply with applicable law, platform policy and Torgny's own advertising standards.
-- [ ] **Business:** Subscriber ad-free benefits, if offered, are enforced consistently.
-- [ ] An advertisement cannot appear in an unapproved placement or outside its active campaign period. A user entitled to an ad-free experience is excluded from placements covered by that entitlement.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Available placements and commercial terms are defined.
+  - [ ] **User experience:** Advertisements are visibly identified as advertising.
+  - [ ] **Technical/product behaviour:** Ads are distinguishable from editorial and contributor content.
+  - [ ] **Business:** Advertising must comply with applicable law, platform policy and Torgny's own advertising standards.
+  - [ ] **Business:** Subscriber ad-free benefits, if offered, are enforced consistently.
+  - [ ] An advertisement cannot appear in an unapproved placement or outside its active campaign period. A user entitled to an ad-free experience is excluded from placements covered by that entitlement.
 - **Dependencies:** TBD
 
 **US-0902: Sponsor a newsletter**
@@ -39,14 +37,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Sponsorship format, placement, audience description and delivery volume are agreed in advance.
-- [ ] **User experience:** Sponsored placements are clearly labelled in the newsletter.
-- [ ] **Technical/product behaviour:** Sponsor material is associated with a campaign and can be measured using approved aggregate metrics.
-- [ ] **Business:** Newsletter sponsorship does not grant control over editorial content.
-- [ ] The sponsor, placement and delivery period are visible in the agreed newsletter format. Reporting distinguishes sent, delivered, opened and clicked measures where those measures are available.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Sponsorship format, placement, audience description and delivery volume are agreed in advance.
+  - [ ] **User experience:** Sponsored placements are clearly labelled in the newsletter.
+  - [ ] **Technical/product behaviour:** Sponsor material is associated with a campaign and can be measured using approved aggregate metrics.
+  - [ ] **Business:** Newsletter sponsorship does not grant control over editorial content.
+  - [ ] The sponsor, placement and delivery period are visible in the agreed newsletter format. Reporting distinguishes sent, delivered, opened and clicked measures where those measures are available.
 - **Dependencies:** TBD
 
 **US-0903: Sponsor a thematic series or event**
@@ -57,14 +53,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** The sponsorship scope and sponsor visibility are agreed and disclosed.
-- [ ] **User experience:** Readers can identify the sponsor and understand that the activity is sponsored.
-- [ ] **Business:** The sponsor cannot dictate editorial conclusions, suppress independent viewpoints or approve unrelated editorial content.
-- [ ] **Technical/product behaviour:** Sponsorship metadata and campaign dates can be managed by authorized commercial staff.
-- [ ] The sponsorship disclosure remains visible in all agreed event or series materials. Sponsor recognition does not imply editorial approval of the sponsor or its position.
+- **Acceptance Criteria:**
+  - [ ] **Business:** The sponsorship scope and sponsor visibility are agreed and disclosed.
+  - [ ] **User experience:** Readers can identify the sponsor and understand that the activity is sponsored.
+  - [ ] **Business:** The sponsor cannot dictate editorial conclusions, suppress independent viewpoints or approve unrelated editorial content.
+  - [ ] **Technical/product behaviour:** Sponsorship metadata and campaign dates can be managed by authorized commercial staff.
+  - [ ] The sponsorship disclosure remains visible in all agreed event or series materials. Sponsor recognition does not imply editorial approval of the sponsor or its position.
 - **Dependencies:** TBD
 
 **US-0904: Publish sponsored content transparently**
@@ -75,15 +69,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Sponsored content is governed by a published policy and applicable law.
-- [ ] **User experience:** Sponsored material is labelled prominently before and during reading, not only in fine print.
-- [ ] **User experience:** The sponsor is identified.
-- [ ] **Technical/product behaviour:** Sponsored status cannot be removed by ordinary editorial formatting or accidentally omitted from content listings.
-- [ ] **Business:** Sponsored content is not represented as independent journalism or as an ordinary contributor article.
-- [ ] Sponsored status and sponsor identity remain visible in article pages, cards, search results and share previews. Removing sponsorship requires an authorized decision and does not convert the material into independent editorial content.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Sponsored content is governed by a published policy and applicable law.
+  - [ ] **User experience:** Sponsored material is labelled prominently before and during reading, not only in fine print.
+  - [ ] **User experience:** The sponsor is identified.
+  - [ ] **Technical/product behaviour:** Sponsored status cannot be removed by ordinary editorial formatting or accidentally omitted from content listings.
+  - [ ] **Business:** Sponsored content is not represented as independent journalism or as an ordinary contributor article.
+  - [ ] Sponsored status and sponsor identity remain visible in article pages, cards, search results and share previews. Removing sponsorship requires an authorized decision and does not convert the material into independent editorial content.
 - **Dependencies:** TBD
 
 **US-0905: Manage commercial campaigns**
@@ -94,14 +86,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Authorized staff can record campaign details, placements, creative assets, dates and status.
-- [ ] **Technical/product behaviour:** Campaigns run only in approved placements and during agreed dates.
-- [ ] **Technical/product behaviour:** Commercial permissions are separate from editorial permissions.
-- [ ] **Business:** Campaign delivery and reporting follow the agreed commercial terms.
-- [ ] A campaign cannot be activated without the required approved creative, placement, schedule and commercial authorization. Paused, ended or rejected campaigns are not delivered.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Authorized staff can record campaign details, placements, creative assets, dates and status.
+  - [ ] **Technical/product behaviour:** Campaigns run only in approved placements and during agreed dates.
+  - [ ] **Technical/product behaviour:** Commercial permissions are separate from editorial permissions.
+  - [ ] **Business:** Campaign delivery and reporting follow the agreed commercial terms.
+  - [ ] A campaign cannot be activated without the required approved creative, placement, schedule and commercial authorization. Paused, ended or rejected campaigns are not delivered.
 - **Dependencies:** TBD
 
 **US-0906: Review campaign performance**
@@ -112,14 +102,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Reporting uses agreed, meaningful aggregate metrics.
-- [ ] **Technical/product behaviour:** Reports do not expose identifiable reader-level data unless a lawful, explicit basis and product policy permit it.
-- [ ] **User experience:** Reporting defines each metric and its measurement period.
-- [ ] **Business:** Performance reporting does not imply that advertising caused editorial coverage or audience opinions.
-- [ ] Reports state the reporting period, metric definitions and known limitations. Small or privacy-sensitive audiences are aggregated or withheld according to the reporting policy.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Reporting uses agreed, meaningful aggregate metrics.
+  - [ ] **Technical/product behaviour:** Reports do not expose identifiable reader-level data unless a lawful, explicit basis and product policy permit it.
+  - [ ] **User experience:** Reporting defines each metric and its measurement period.
+  - [ ] **Business:** Performance reporting does not imply that advertising caused editorial coverage or audience opinions.
+  - [ ] Reports state the reporting period, metric definitions and known limitations. Small or privacy-sensitive audiences are aggregated or withheld according to the reporting policy.
 - **Dependencies:** TBD
 
 **US-0907: Maintain a commercial and editorial firewall**
@@ -130,14 +118,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Torgny maintains a clear policy separating commercial and editorial decision-making.
-- [ ] **Technical/product behaviour:** Commercial roles cannot silently alter editorial decisions, article conclusions or moderation outcomes.
-- [ ] **User experience:** Sponsored and advertising material is consistently disclosed.
-- [ ] **Business:** Political advertising and sensitive sponsorship categories receive a separate policy and legal review before being offered.
-- [ ] Commercial staff cannot approve editorial conclusions or change moderation outcomes through commercial permissions. Any exceptional conflict or attempted interference can be escalated and recorded.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Torgny maintains a clear policy separating commercial and editorial decision-making.
+  - [ ] **Technical/product behaviour:** Commercial roles cannot silently alter editorial decisions, article conclusions or moderation outcomes.
+  - [ ] **User experience:** Sponsored and advertising material is consistently disclosed.
+  - [ ] **Business:** Political advertising and sensitive sponsorship categories receive a separate policy and legal review before being offered.
+  - [ ] Commercial staff cannot approve editorial conclusions or change moderation outcomes through commercial permissions. Any exceptional conflict or attempted interference can be escalated and recorded.
 - **Dependencies:** TBD
 
 **US-0908: Review and manage advertising creative**
@@ -190,7 +176,7 @@
 
 ## Outstanding product decisions
 
-- [ ] Will political advertising be prohibited, permitted under restrictions or assessed case by case?
-- [ ] Which advertiser categories are prohibited or require enhanced review?
-- [ ] Which ad placements are excluded from ad-free membership benefits, if any?
-- [ ] Which campaign performance metrics may be shared with advertisers under the privacy policy?
+  - [ ] Will political advertising be prohibited, permitted under restrictions or assessed case by case?
+  - [ ] Which advertiser categories are prohibited or require enhanced review?
+  - [ ] Which ad placements are excluded from ad-free membership benefits, if any?
+  - [ ] Which campaign performance metrics may be shared with advertisers under the privacy policy?
