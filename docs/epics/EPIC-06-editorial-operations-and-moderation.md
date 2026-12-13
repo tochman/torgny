@@ -20,14 +20,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Editors can identify new, pending, accepted, rejected and published submissions.
-- [ ] **User experience:** Editors can provide a decision or feedback to the contributor.
-- [ ] **Technical/product behaviour:** Submission status and relevant status changes are recorded.
-- [ ] **Business:** The review policy distinguishes open self-publishing from content that requires prior editorial approval; the policy must be explicit before launch.
-- [ ] A decision is recorded against the correct submission and the contributor can distinguish pending, accepted, rejected and returned-for-revision states. Repeated review actions do not create conflicting simultaneous decisions.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Editors can identify new, pending, accepted, rejected and published submissions.
+  - [ ] **User experience:** Editors can provide a decision or feedback to the contributor.
+  - [ ] **Technical/product behaviour:** Submission status and relevant status changes are recorded.
+  - [ ] **Business:** The review policy distinguishes open self-publishing from content that requires prior editorial approval; the policy must be explicit before launch.
+  - [ ] A decision is recorded against the correct submission and the contributor can distinguish pending, accepted, rejected and returned-for-revision states. Repeated review actions do not create conflicting simultaneous decisions.
 - **Dependencies:** TBD
 
 **US-0602: Feature selected contributions**
@@ -38,14 +36,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Featuring is an editorial decision and does not change the authorship or origin of the content.
-- [ ] **User experience:** Featured content can be highlighted in agreed placements such as the homepage or newsletters.
-- [ ] **Technical/product behaviour:** Featured status is separate from ordinary publication status.
-- [ ] **Business:** Contributors are not promised featuring in exchange for payment.
-- [ ] Featured status can be added and removed without changing authorship, publication status or contributor ownership. Expired or removed features no longer appear in featured placements.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Featuring is an editorial decision and does not change the authorship or origin of the content.
+  - [ ] **User experience:** Featured content can be highlighted in agreed placements such as the homepage or newsletters.
+  - [ ] **Technical/product behaviour:** Featured status is separate from ordinary publication status.
+  - [ ] **Business:** Contributors are not promised featuring in exchange for payment.
+  - [ ] Featured status can be added and removed without changing authorship, publication status or contributor ownership. Expired or removed features no longer appear in featured placements.
 - **Dependencies:** TBD
 
 **US-0603: Manage editorial content and publication schedules**
@@ -56,14 +52,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Authorized editors can create, review, schedule, publish, update and unpublish editorial content.
-- [ ] **Technical/product behaviour:** The system records relevant publication state and timestamps.
-- [ ] **Technical/product behaviour:** Permissions restrict editorial actions to authorized roles.
-- [ ] **Business:** Updates and corrections can be distinguished from original publication.
-- [ ] Scheduling uses a clearly identified time zone and does not publish an item before its scheduled time. Failed publication is visible to authorized editors and leaves the prior public state intact.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Authorized editors can create, review, schedule, publish, update and unpublish editorial content.
+  - [ ] **Technical/product behaviour:** The system records relevant publication state and timestamps.
+  - [ ] **Technical/product behaviour:** Permissions restrict editorial actions to authorized roles.
+  - [ ] **Business:** Updates and corrections can be distinguished from original publication.
+  - [ ] Scheduling uses a clearly identified time zone and does not publish an item before its scheduled time. Failed publication is visible to authorized editors and leaves the prior public state intact.
 - **Dependencies:** TBD
 
 **US-0604: Moderate comments and debate**
@@ -74,15 +68,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Moderators can review reported content and available context.
-- [ ] **User experience:** Authorized moderators can take documented actions such as dismissing a report, hiding content, removing content or escalating an issue.
-- [ ] **Technical/product behaviour:** Moderation actions and reasons are recorded for authorized review.
-- [ ] **Business:** Moderation rules are published and applied consistently across Swedish and English.
-- [ ] **Business:** Moderation decisions are not based solely on disagreement with a viewpoint.
-- [ ] Each moderation action identifies the affected content, action, reason, responsible moderator and time. A report being dismissed does not automatically remove content, and a moderation action does not silently alter unrelated content.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Moderators can review reported content and available context.
+  - [ ] **User experience:** Authorized moderators can take documented actions such as dismissing a report, hiding content, removing content or escalating an issue.
+  - [ ] **Technical/product behaviour:** Moderation actions and reasons are recorded for authorized review.
+  - [ ] **Business:** Moderation rules are published and applied consistently across Swedish and English.
+  - [ ] **Business:** Moderation decisions are not based solely on disagreement with a viewpoint.
+  - [ ] Each moderation action identifies the affected content, action, reason, responsible moderator and time. A report being dismissed does not automatically remove content, and a moderation action does not silently alter unrelated content.
 - **Dependencies:** TBD
 
 **US-0605: Manage roles and permissions**
@@ -93,14 +85,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Roles distinguish readers, contributors, editors, moderators, administrators and commercial staff where required.
-- [ ] **Technical/product behaviour:** Users can only perform actions permitted by their role.
-- [ ] **Technical/product behaviour:** Commercial permissions do not grant editorial control.
-- [ ] **Technical/product behaviour:** Sensitive administrative actions are auditable.
-- [ ] A user cannot grant themselves or another user permissions beyond their own authority. Role changes take effect consistently and sensitive changes retain an audit record.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Roles distinguish readers, contributors, editors, moderators, administrators and commercial staff where required.
+  - [ ] **Technical/product behaviour:** Users can only perform actions permitted by their role.
+  - [ ] **Technical/product behaviour:** Commercial permissions do not grant editorial control.
+  - [ ] **Technical/product behaviour:** Sensitive administrative actions are auditable.
+  - [ ] A user cannot grant themselves or another user permissions beyond their own authority. Role changes take effect consistently and sensitive changes retain an audit record.
 - **Dependencies:** TBD
 
 **US-0606: Review translations**
@@ -111,15 +101,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Editors can identify the original language, translated language and translation status.
-- [ ] **User experience:** Editors can edit or approve a translation without changing the original.
-- [ ] **Technical/product behaviour:** Approval status is recorded per language version.
-- [ ] **Business:** Political, legal and institutional terminology receives appropriate attention.
-- [ ] **Business:** The published translation status is not overstated.
-- [ ] An approved translation is tied to the exact language version reviewed. Editing the translation after approval changes its review state or otherwise makes the need for re-review visible.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Editors can identify the original language, translated language and translation status.
+  - [ ] **User experience:** Editors can edit or approve a translation without changing the original.
+  - [ ] **Technical/product behaviour:** Approval status is recorded per language version.
+  - [ ] **Business:** Political, legal and institutional terminology receives appropriate attention.
+  - [ ] **Business:** The published translation status is not overstated.
+  - [ ] An approved translation is tied to the exact language version reviewed. Editing the translation after approval changes its review state or otherwise makes the need for re-review visible.
 - **Dependencies:** TBD
 
 **US-0607: Manage corrections and complaints**
@@ -130,14 +118,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Readers can find a clear route to report a factual concern.
-- [ ] **User experience:** Editors can record a correction and publish an appropriate notice.
-- [ ] **Technical/product behaviour:** Material changes and correction history are recorded.
-- [ ] **Business:** Corrections preserve transparency about what changed and why.
-- [ ] A correction is associated with the affected publication and language version. A complaint is not automatically treated as proof of an error, and the editorial outcome is recorded.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Readers can find a clear route to report a factual concern.
+  - [ ] **User experience:** Editors can record a correction and publish an appropriate notice.
+  - [ ] **Technical/product behaviour:** Material changes and correction history are recorded.
+  - [ ] **Business:** Corrections preserve transparency about what changed and why.
+  - [ ] A correction is associated with the affected publication and language version. A complaint is not automatically treated as proof of an error, and the editorial outcome is recorded.
 - **Dependencies:** TBD
 
 **US-0608: Review a moderation appeal**
@@ -205,7 +191,7 @@
 
 ## Outstanding product decisions
 
-- [ ] What is the exact publication policy for direct self-publishing versus editorial review?
-- [ ] Who may appoint, suspend and remove editors, moderators and commercial users?
-- [ ] Should appeals be reviewed by a different moderator whenever staffing allows?
-- [ ] Which editorial changes require a visible correction notice rather than a routine update?
+  - [ ] What is the exact publication policy for direct self-publishing versus editorial review?
+  - [ ] Who may appoint, suspend and remove editors, moderators and commercial users?
+  - [ ] Should appeals be reviewed by a different moderator whenever staffing allows?
+  - [ ] Which editorial changes require a visible correction notice rather than a routine update?
