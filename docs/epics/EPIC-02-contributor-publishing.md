@@ -4,11 +4,11 @@
 
 ---
 
-> Self-publishing, contributor profiles, audience building and contributor tools. Contributor publishing is a central growth mechanism: contributors should have a credible place to publish, build an audience and bring readers to the wider publication.
+> Self-publishing, contributor profiles, audience building and contributor tools. Contributor publishing is a central growth mechanism: contributors need a credible place to publish, build an audience and bring readers to the wider publication.
 
 **Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206, US-0207, US-0208, US-0209
 
-**Status:** Working draft — product review required. Stories in this epic are draft requirements, not approved implementation scope.
+**Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
 ## User Stories
 
@@ -172,5 +172,3 @@
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Dependencies:** TBD
-
-
