@@ -6,7 +6,7 @@
 
 > Self-publishing, contributor profiles, audience building and contributor tools. Contributor publishing is a central growth mechanism: contributors need a credible place to publish, build an audience and bring readers to the wider publication.
 
-**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206, US-0207, US-0208, US-0209
+**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206, US-0207, US-0208, US-0209, US-0210, US-0211, US-0212
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -29,6 +29,7 @@
 - [ ] **Technical/product behaviour:** The contribution is classified as contributor content and is not misrepresented as Torgny editorial content.
 - [ ] **Technical/product behaviour:** Published contributions have stable public URLs.
 - [ ] **Technical/product behaviour:** The system records publication and update information.
+- [ ] A submission requiring review is not publicly accessible before approval. A direct-publication action is available only when the contributor's permission explicitly allows it.
 - **Dependencies:** TBD
 
 **US-0202: Publish in my chosen language**
@@ -46,6 +47,7 @@
 - [ ] **User experience:** The contributor selects the language of a contribution.
 - [ ] **Technical/product behaviour:** The selected language is stored with the contribution and used in discovery and metadata.
 - [ ] **Technical/product behaviour:** A contributor may publish in one language without providing a translation.
+- [ ] Changing the interface language does not change the contribution's selected publication language. A language value is required before submission and is visible in the preview.
 - **Dependencies:** TBD
 
 **US-0203: Provide a translation**
@@ -64,6 +66,7 @@
 - [ ] **Technical/product behaviour:** Each language version retains its own text, language metadata and URL.
 - [ ] **Technical/product behaviour:** Changes to one version do not silently overwrite the other.
 - [ ] **Technical/product behaviour:** The translation's review status is visible to the contributor and relevant editors.
+- [ ] The translation is not treated as a separate unrelated contribution. Updating one language version does not silently modify or republish another version.
 - **Dependencies:** TBD
 
 **US-0204: Request AI-assisted translation**
@@ -83,6 +86,7 @@
 - [ ] **Technical/product behaviour:** Generated translations are marked as unreviewed until an authorized person approves them.
 - [ ] **Technical/product behaviour:** The original text remains unchanged by translation.
 - [ ] **Technical/product behaviour:** Translation failures or incomplete output are reported rather than silently published.
+- [ ] The generated translation is never published automatically as a result of the generation request. If generation fails or returns incomplete text, the original remains intact and the contributor can retry or cancel.
 - **Dependencies:** TBD
 
 **US-0205: Build a public author profile**
@@ -101,6 +105,7 @@
 - [ ] **Business:** Public profile fields are distinct from private account information.
 - [ ] **Technical/product behaviour:** The profile has a stable, shareable URL and language-appropriate metadata.
 - [ ] **Technical/product behaviour:** The contributor can control optional public profile fields, subject to platform rules.
+- [ ] A public profile does not expose private contact, authentication or account-recovery information. An unpublished contribution is not listed among public works.
 - **Dependencies:** TBD
 
 **US-0206: Share my published work**
@@ -119,6 +124,7 @@
 - [ ] **Business:** Shared pages identify Torgny and the author without obscuring authorship.
 - [ ] **Technical/product behaviour:** URLs remain stable and language-specific versions resolve correctly.
 - [ ] **Technical/product behaviour:** Public articles can be indexed by search engines unless a legitimate editorial or legal restriction applies.
+- [ ] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.
 - **Dependencies:** TBD
 
 **US-0207: Follow a contributor**
@@ -137,6 +143,7 @@
 - [ ] **Technical/product behaviour:** Following is associated with the reader's account.
 - [ ] **Technical/product behaviour:** A contributor's new public work can appear in the follower's personalized discovery experience.
 - [ ] **Business:** Following does not guarantee editorial prominence or payment.
+- [ ] A reader cannot follow the same contributor more than once. Unfollowing removes the contributor from the reader's followed list and stops future follow-based recommendations or notifications according to the reader's settings.
 - **Dependencies:** TBD
 
 **US-0208: See my contribution performance**
@@ -154,6 +161,7 @@
 - [ ] **Business:** Metrics are presented as feedback, not as a ranking that rewards sensationalism or volume.
 - [ ] **Technical/product behaviour:** Contributors can only access statistics for content they are authorized to view.
 - [ ] **Technical/product behaviour:** Privacy thresholds and aggregation prevent disclosure of individual readers' private behaviour.
+- [ ] Metrics identify their measurement period and definitions. Data is not shown as real-time or complete when the underlying measurement is delayed, unavailable or aggregated.
 - **Dependencies:** TBD
 
 **US-0209: Publish a recurring column or series**
@@ -171,5 +179,61 @@
 - [ ] **User experience:** Readers can navigate between items in the series.
 - [ ] **Technical/product behaviour:** Series metadata is searchable and available to discovery features.
 - [ ] **Business:** Editorial selection or featuring remains separate from the contributor's ability to maintain an approved series.
+- [ ] A series contains only contributions the owner is authorized to associate with it. Removing an article from a series does not delete the article or change its authorship.
 - **Dependencies:** TBD
 
+**US-0210: Save and manage contribution drafts**
+
+- As a **contributor**, in order to **work on an article over time**, I would like to **save, reopen and manage unpublished drafts**.
+- **Epic:** EPIC-02
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] A contributor can create a draft without making it publicly accessible.
+  - [ ] A contributor can reopen and continue editing a draft they own or are authorized to edit.
+  - [ ] The contributor can distinguish drafts, submitted contributions, scheduled contributions and published contributions.
+  - [ ] A draft remains associated with its author, selected language and content format.
+  - [ ] A failed save is clearly reported and does not silently replace the last successfully saved version.
+  - [ ] Drafts are not included in public search, feeds, author profiles or share previews.
+- **Dependencies:** US-0201, US-0202, US-0401
+
+**US-0211: Edit a published contribution**
+
+- As a **contributor**, in order to **correct or improve my published work**, I would like to **submit or make edits to an article after publication**.
+- **Epic:** EPIC-02
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] The contributor can edit only contributions they are authorized to manage.
+  - [ ] The system applies the publication and review rules that govern the contributor's account and the contribution.
+  - [ ] Readers are not shown a partially saved edit as a completed publication.
+  - [ ] A material change can be distinguished from a minor correction where the editorial policy requires it.
+  - [ ] The published contribution retains its stable URL, authorship and content-origin classification after an approved edit.
+  - [ ] The contributor receives a clear result when an edit is saved, rejected or requires editorial review.
+- **Dependencies:** US-0201, US-0210, US-0601, US-0607
+
+**US-0212: Manage my public contributor presentation**
+
+- As a **contributor**, in order to **present a recognizable public identity**, I would like to **manage my profile image, biography, links and areas of interest**.
+- **Epic:** EPIC-02
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] A contributor can add, replace or remove an avatar or profile image within the platform's published content rules.
+  - [ ] A contributor can edit optional biography, public links and areas of interest.
+  - [ ] The contributor can preview the public presentation before saving changes.
+  - [ ] Profile changes do not break existing article attribution or stable profile links.
+  - [ ] Private account information is never exposed as a public profile field by default.
+  - [ ] Image upload failures and unsupported image formats are explained without losing the previously saved profile image.
+- **Dependencies:** US-0205, US-0402, US-0404
+
+
+## Outstanding product decisions
+
+- [ ] Which contributor categories, if any, receive direct-publication permission?
+- [ ] Which edits to a published contribution require editorial review before the revised version is public?
+- [ ] Can a contributor transfer, co-author or withdraw a contribution, and under what policy?
+- [ ] What is the policy for pseudonymous contributors and profile verification?
