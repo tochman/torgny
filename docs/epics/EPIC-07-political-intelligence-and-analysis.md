@@ -14,7 +14,7 @@
 
 **US-0701: Make Swedish political analyses available**
 
-- As a **editor**, in order to **Torgny can provide sustained coverage of the Swedish parliament and government**, I would like to **AI-generated analyses from Riksdagsmonitor to be available for consideration**.
+- As an **editor**, in order to **support sustained coverage of the Swedish parliament and government**, I would like to **review analyses made available by Riksdagsmonitor**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -32,7 +32,7 @@
 
 **US-0702: Make European Parliament analyses available**
 
-- As a **editor**, in order to **Torgny can provide sustained coverage of the European Parliament**, I would like to **AI-generated analyses from EU Parliament Monitor to be available for consideration**.
+- As an **editor**, in order to **support sustained coverage of the European Parliament**, I would like to **review analyses made available by EU Parliament Monitor**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
@@ -50,7 +50,7 @@
 
 **US-0703: Preserve provenance and evidence**
 
-- As an **editor or reader**, in order to **ensure that I can assess where its claims come from**, I would like to **an analysis to identify its origin and supporting sources**.
+- As an **editor or reader**, in order to **assess where an analysis's claims come from**, I would like to **see its origin and supporting sources**.
 
 - **Epic:** EPIC-07
 - **Status:** Draft — not yet reviewed
