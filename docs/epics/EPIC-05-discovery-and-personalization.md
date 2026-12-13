@@ -14,7 +14,7 @@
 
 **US-0501: Browse by topic and coverage area**
 
-**As a** reader, **I want** to browse Torgny by topic and political coverage area, **so that** I can find material relevant to my interests.
+- As a **reader**, in order to **I can find material relevant to my interests**, I would like to **to browse Torgny by topic and political coverage area**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -32,7 +32,7 @@
 
 **US-0502: Search across Torgny**
 
-**As a** reader, **I want** to search published content, **so that** I can find articles, analyses, contributors and debates.
+- As a **reader**, in order to **I can find articles, analyses, contributors and debates**, I would like to **to search published content**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -50,7 +50,7 @@
 
 **US-0503: Discover content in both languages**
 
-**As a** reader, **I want** to discover relevant Swedish and English material, **so that** I can benefit from the full Torgny publication.
+- As a **reader**, in order to **I can benefit from the full Torgny publication**, I would like to **to discover relevant Swedish and English material**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -68,7 +68,7 @@
 
 **US-0504: Follow topics**
 
-**As a** registered reader, **I want** to follow topics, **so that** I can find new material about subjects I care about.
+- As a **registered reader**, in order to **I can find new material about subjects I care about**, I would like to **to follow topics**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -86,7 +86,7 @@
 
 **US-0505: See a personalized content feed**
 
-**As a** reader, **I want** a feed informed by my language and followed interests, **so that** I can find useful content efficiently.
+- As a **reader**, in order to **I can find useful content efficiently**, I would like to **a feed informed by my language and followed interests**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
@@ -105,7 +105,7 @@
 
 **US-0506: Discover related content and contributors**
 
-**As a** reader, **I want** to discover related articles, debates and contributors, **so that** one useful visit can lead me to other relevant parts of Torgny.
+- As a **reader**, in order to **one useful visit can lead me to other relevant parts of Torgny**, I would like to **to discover related articles, debates and contributors**.
 
 - **Epic:** EPIC-05
 - **Status:** Draft — not yet reviewed
