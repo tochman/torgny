@@ -6,7 +6,7 @@
 
 > Registration, authentication, user identity, profiles and preferences. Public profile information must remain distinct from private account information.
 
-**Stories:** US-0401, US-0402, US-0403, US-0404, US-0405
+**Stories:** US-0401, US-0402, US-0403, US-0404, US-0405, US-0406, US-0407, US-0408
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -28,6 +28,7 @@
 - [ ] **Technical/product behaviour:** Account credentials and sessions are handled securely.
 - [ ] **Business:** Public reading should not require registration unless a specific feature or access rule justifies it.
 - [ ] **Technical/product behaviour:** Account recovery is supported through an appropriate verified process.
+- [ ] An account is not treated as verified until the required verification step is completed. Repeated or expired verification attempts produce a clear recovery path without exposing whether another user's private account exists.
 - **Dependencies:** TBD
 
 **US-0402: Manage my profile**
@@ -45,6 +46,7 @@
 - [ ] **User experience:** The user can preview public profile information.
 - [ ] **Business:** Public and private information are clearly distinguished.
 - [ ] **Technical/product behaviour:** Private account details are not exposed through public profile pages or public APIs.
+- [ ] A profile preview reflects only fields marked public. Clearing an optional public field removes it from the public profile without deleting unrelated account information.
 - **Dependencies:** TBD
 
 **US-0403: Use a preferred language**
@@ -62,6 +64,7 @@
 - [ ] **Technical/product behaviour:** The preference is applied consistently to navigation, interface labels and system messages.
 - [ ] **Technical/product behaviour:** User-generated content retains its own language and is not altered by the interface preference.
 - [ ] **Business:** Language preference does not prevent access to either language's content.
+- [ ] The selected interface language is applied consistently after navigation and sign-in. Content language and interface language remain separate values.
 - **Dependencies:** TBD
 
 **US-0404: Use a public name or approved pseudonym**
@@ -79,6 +82,7 @@
 - [ ] **User experience:** The public identity is shown consistently on articles, comments and profiles.
 - [ ] **Technical/product behaviour:** Private account identity remains separate from the public display name.
 - [ ] **Business:** Torgny may require additional verification or restrict pseudonymous participation for specific reasons, subject to published policy.
+- [ ] The same public identity is used consistently across the user's profile, contributions and comments. A change to public identity does not expose the private identity or break historical attribution.
 - **Dependencies:** TBD
 
 **US-0405: Manage notification preferences**
@@ -95,5 +99,60 @@
 - [ ] **User experience:** The user can manage available notification categories and delivery preferences.
 - [ ] **Technical/product behaviour:** Disabled notification categories are not sent, except essential service or security notices.
 - [ ] **Technical/product behaviour:** Notifications use the user's preferred interface language where translations exist.
+- [ ] A disabled optional category does not generate its corresponding notification. Essential account-security and service notices are clearly distinguished from optional engagement or marketing messages.
 - **Dependencies:** TBD
 
+**US-0406: Close or delete my account**
+
+- As a **registered user**, in order to **stop using Torgny and exercise control over my account**, I would like to **request account closure or deletion**.
+- **Epic:** EPIC-04
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] The user can find and initiate the account-closure or deletion process from an authenticated account context.
+  - [ ] The consequences for profile information, contributions, comments, subscriptions and retained records are explained before confirmation.
+  - [ ] The user must explicitly confirm an irreversible deletion request.
+  - [ ] The system communicates whether the request is pending, completed or cannot be completed and why.
+  - [ ] Content that remains published after account closure follows a documented attribution and pseudonymization policy rather than exposing deleted private account data.
+  - [ ] Any legally or operationally required retention is explained and limited to the applicable purpose.
+- **Dependencies:** US-0401, US-0402, US-0205, US-0301, US-0804
+
+**US-0407: Manage privacy and communication choices**
+
+- As a **user**, in order to **understand and control how Torgny uses my information**, I would like to **review and change available privacy and communication preferences**.
+- **Epic:** EPIC-04
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] The user can review the privacy and communication choices that apply to their account.
+  - [ ] Optional communications, such as marketing newsletters, are distinguishable from essential service and security messages.
+  - [ ] The user can change optional communication preferences without losing access to unrelated account functions.
+  - [ ] The system records the current choice and the relevant change history where required.
+  - [ ] The interface does not imply that consent is required where another lawful basis applies; legal basis and exact consent wording remain subject to policy and legal review.
+- **Dependencies:** US-0401, US-0405, US-0805
+
+**US-0408: Review account security and active sessions**
+
+- As a **registered user**, in order to **protect my account**, I would like to **review relevant security activity and manage active sessions**.
+- **Epic:** EPIC-04
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] The user can review the active sessions or devices made available by the account security experience.
+  - [ ] The user can end an active session other than the current session where supported.
+  - [ ] Important account-security events are communicated through an appropriate channel.
+  - [ ] The user is guided through a verified recovery process if access is lost.
+  - [ ] Security information shown to the user does not expose authentication secrets or another user's data.
+  - [ ] A completed session-revocation action takes effect and is not reported as successful before confirmation.
+- **Dependencies:** US-0401
+
+
+## Outstanding product decisions
+
+- [ ] Which account verification methods are required at launch?
+- [ ] What public attribution remains on contributions and comments after account deletion?
+- [ ] Which privacy choices require explicit consent, and which are handled through other lawful bases?
+- [ ] Which account-security events should trigger notifications?
