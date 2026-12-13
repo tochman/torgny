@@ -20,16 +20,14 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Contribution formats and publishing rules are clearly defined.
-- [ ] **User experience:** A contributor can create, edit, preview and submit or publish a contribution according to their publishing permissions.
-- [ ] **User experience:** The contribution displays the contributor's byline and profile.
-- [ ] **Technical/product behaviour:** The contribution is classified as contributor content and is not misrepresented as Torgny editorial content.
-- [ ] **Technical/product behaviour:** Published contributions have stable public URLs.
-- [ ] **Technical/product behaviour:** The system records publication and update information.
-- [ ] A submission requiring review is not publicly accessible before approval. A direct-publication action is available only when the contributor's permission explicitly allows it.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Contribution formats and publishing rules are clearly defined.
+  - [ ] **User experience:** A contributor can create, edit, preview and submit or publish a contribution according to their publishing permissions.
+  - [ ] **User experience:** The contribution displays the contributor's byline and profile.
+  - [ ] **Technical/product behaviour:** The contribution is classified as contributor content and is not misrepresented as Torgny editorial content.
+  - [ ] **Technical/product behaviour:** Published contributions have stable public URLs.
+  - [ ] **Technical/product behaviour:** The system records publication and update information.
+  - [ ] A submission requiring review is not publicly accessible before approval. A direct-publication action is available only when the contributor's permission explicitly allows it.
 - **Dependencies:** TBD
 
 **US-0202: Publish in my chosen language**
@@ -40,14 +38,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Both languages are available to contributors.
-- [ ] **User experience:** The contributor selects the language of a contribution.
-- [ ] **Technical/product behaviour:** The selected language is stored with the contribution and used in discovery and metadata.
-- [ ] **Technical/product behaviour:** A contributor may publish in one language without providing a translation.
-- [ ] Changing the interface language does not change the contribution's selected publication language. A language value is required before submission and is visible in the preview.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Both languages are available to contributors.
+  - [ ] **User experience:** The contributor selects the language of a contribution.
+  - [ ] **Technical/product behaviour:** The selected language is stored with the contribution and used in discovery and metadata.
+  - [ ] **Technical/product behaviour:** A contributor may publish in one language without providing a translation.
+  - [ ] Changing the interface language does not change the contribution's selected publication language. A language value is required before submission and is visible in the preview.
 - **Dependencies:** TBD
 
 **US-0203: Provide a translation**
@@ -58,15 +54,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The contributor can associate a translation with an existing contribution.
-- [ ] **Business:** The original and translation remain identifiable as versions of the same contribution.
-- [ ] **Technical/product behaviour:** Each language version retains its own text, language metadata and URL.
-- [ ] **Technical/product behaviour:** Changes to one version do not silently overwrite the other.
-- [ ] **Technical/product behaviour:** The translation's review status is visible to the contributor and relevant editors.
-- [ ] The translation is not treated as a separate unrelated contribution. Updating one language version does not silently modify or republish another version.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The contributor can associate a translation with an existing contribution.
+  - [ ] **Business:** The original and translation remain identifiable as versions of the same contribution.
+  - [ ] **Technical/product behaviour:** Each language version retains its own text, language metadata and URL.
+  - [ ] **Technical/product behaviour:** Changes to one version do not silently overwrite the other.
+  - [ ] **Technical/product behaviour:** The translation's review status is visible to the contributor and relevant editors.
+  - [ ] The translation is not treated as a separate unrelated contribution. Updating one language version does not silently modify or republish another version.
 - **Dependencies:** TBD
 
 **US-0204: Request AI-assisted translation**
@@ -77,16 +71,14 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The contributor can request a translation into the other supported language.
-- [ ] **User experience:** The generated text can be reviewed and edited before publication.
-- [ ] **Business:** The contributor remains responsible for approving their contribution's meaning and intended position, subject to Torgny's publishing rules.
-- [ ] **Technical/product behaviour:** Generated translations are marked as unreviewed until an authorized person approves them.
-- [ ] **Technical/product behaviour:** The original text remains unchanged by translation.
-- [ ] **Technical/product behaviour:** Translation failures or incomplete output are reported rather than silently published.
-- [ ] The generated translation is never published automatically as a result of the generation request. If generation fails or returns incomplete text, the original remains intact and the contributor can retry or cancel.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The contributor can request a translation into the other supported language.
+  - [ ] **User experience:** The generated text can be reviewed and edited before publication.
+  - [ ] **Business:** The contributor remains responsible for approving their contribution's meaning and intended position, subject to Torgny's publishing rules.
+  - [ ] **Technical/product behaviour:** Generated translations are marked as unreviewed until an authorized person approves them.
+  - [ ] **Technical/product behaviour:** The original text remains unchanged by translation.
+  - [ ] **Technical/product behaviour:** Translation failures or incomplete output are reported rather than silently published.
+  - [ ] The generated translation is never published automatically as a result of the generation request. If generation fails or returns incomplete text, the original remains intact and the contributor can retry or cancel.
 - **Dependencies:** TBD
 
 **US-0205: Build a public author profile**
@@ -97,15 +89,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The profile can display a name or approved pseudonym, biography, areas of interest and published contributions.
-- [ ] **User experience:** The contributor can edit the profile information they are allowed to control.
-- [ ] **Business:** Public profile fields are distinct from private account information.
-- [ ] **Technical/product behaviour:** The profile has a stable, shareable URL and language-appropriate metadata.
-- [ ] **Technical/product behaviour:** The contributor can control optional public profile fields, subject to platform rules.
-- [ ] A public profile does not expose private contact, authentication or account-recovery information. An unpublished contribution is not listed among public works.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The profile can display a name or approved pseudonym, biography, areas of interest and published contributions.
+  - [ ] **User experience:** The contributor can edit the profile information they are allowed to control.
+  - [ ] **Business:** Public profile fields are distinct from private account information.
+  - [ ] **Technical/product behaviour:** The profile has a stable, shareable URL and language-appropriate metadata.
+  - [ ] **Technical/product behaviour:** The contributor can control optional public profile fields, subject to platform rules.
+  - [ ] A public profile does not expose private contact, authentication or account-recovery information. An unpublished contribution is not listed among public works.
 - **Dependencies:** TBD
 
 **US-0206: Share my published work**
@@ -116,15 +106,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Each published article has a copyable and shareable URL.
-- [ ] **User experience:** Shared links produce an appropriate title, summary and image preview where available.
-- [ ] **Business:** Shared pages identify Torgny and the author without obscuring authorship.
-- [ ] **Technical/product behaviour:** URLs remain stable and language-specific versions resolve correctly.
-- [ ] **Technical/product behaviour:** Public articles can be indexed by search engines unless a legitimate editorial or legal restriction applies.
-- [ ] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Each published article has a copyable and shareable URL.
+  - [ ] **User experience:** Shared links produce an appropriate title, summary and image preview where available.
+  - [ ] **Business:** Shared pages identify Torgny and the author without obscuring authorship.
+  - [ ] **Technical/product behaviour:** URLs remain stable and language-specific versions resolve correctly.
+  - [ ] **Technical/product behaviour:** Public articles can be indexed by search engines unless a legitimate editorial or legal restriction applies.
+  - [ ] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.
 - **Dependencies:** TBD
 
 **US-0207: Follow a contributor**
@@ -135,15 +123,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** A reader can follow and unfollow a contributor.
-- [ ] **User experience:** The reader can see the contributors they follow.
-- [ ] **Technical/product behaviour:** Following is associated with the reader's account.
-- [ ] **Technical/product behaviour:** A contributor's new public work can appear in the follower's personalized discovery experience.
-- [ ] **Business:** Following does not guarantee editorial prominence or payment.
-- [ ] A reader cannot follow the same contributor more than once. Unfollowing removes the contributor from the reader's followed list and stops future follow-based recommendations or notifications according to the reader's settings.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** A reader can follow and unfollow a contributor.
+  - [ ] **User experience:** The reader can see the contributors they follow.
+  - [ ] **Technical/product behaviour:** Following is associated with the reader's account.
+  - [ ] **Technical/product behaviour:** A contributor's new public work can appear in the follower's personalized discovery experience.
+  - [ ] **Business:** Following does not guarantee editorial prominence or payment.
+  - [ ] A reader cannot follow the same contributor more than once. Unfollowing removes the contributor from the reader's followed list and stops future follow-based recommendations or notifications according to the reader's settings.
 - **Dependencies:** TBD
 
 **US-0208: See my contribution performance**
@@ -154,14 +140,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** The contributor can see available aggregate measures such as article views, reading engagement and comments.
-- [ ] **Business:** Metrics are presented as feedback, not as a ranking that rewards sensationalism or volume.
-- [ ] **Technical/product behaviour:** Contributors can only access statistics for content they are authorized to view.
-- [ ] **Technical/product behaviour:** Privacy thresholds and aggregation prevent disclosure of individual readers' private behaviour.
-- [ ] Metrics identify their measurement period and definitions. Data is not shown as real-time or complete when the underlying measurement is delayed, unavailable or aggregated.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The contributor can see available aggregate measures such as article views, reading engagement and comments.
+  - [ ] **Business:** Metrics are presented as feedback, not as a ranking that rewards sensationalism or volume.
+  - [ ] **Technical/product behaviour:** Contributors can only access statistics for content they are authorized to view.
+  - [ ] **Technical/product behaviour:** Privacy thresholds and aggregation prevent disclosure of individual readers' private behaviour.
+  - [ ] Metrics identify their measurement period and definitions. Data is not shown as real-time or complete when the underlying measurement is delayed, unavailable or aggregated.
 - **Dependencies:** TBD
 
 **US-0209: Publish a recurring column or series**
@@ -172,14 +156,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** A contributor with appropriate permission can associate articles with a named column or series.
-- [ ] **User experience:** Readers can navigate between items in the series.
-- [ ] **Technical/product behaviour:** Series metadata is searchable and available to discovery features.
-- [ ] **Business:** Editorial selection or featuring remains separate from the contributor's ability to maintain an approved series.
-- [ ] A series contains only contributions the owner is authorized to associate with it. Removing an article from a series does not delete the article or change its authorship.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** A contributor with appropriate permission can associate articles with a named column or series.
+  - [ ] **User experience:** Readers can navigate between items in the series.
+  - [ ] **Technical/product behaviour:** Series metadata is searchable and available to discovery features.
+  - [ ] **Business:** Editorial selection or featuring remains separate from the contributor's ability to maintain an approved series.
+  - [ ] A series contains only contributions the owner is authorized to associate with it. Removing an article from a series does not delete the article or change its authorship.
 - **Dependencies:** TBD
 
 **US-0210: Save and manage contribution drafts**
@@ -233,7 +215,7 @@
 
 ## Outstanding product decisions
 
-- [ ] Which contributor categories, if any, receive direct-publication permission?
-- [ ] Which edits to a published contribution require editorial review before the revised version is public?
-- [ ] Can a contributor transfer, co-author or withdraw a contribution, and under what policy?
-- [ ] What is the policy for pseudonymous contributors and profile verification?
+  - [ ] Which contributor categories, if any, receive direct-publication permission?
+  - [ ] Which edits to a published contribution require editorial review before the revised version is public?
+  - [ ] Can a contributor transfer, co-author or withdraw a contribution, and under what policy?
+  - [ ] What is the policy for pseudonymous contributors and profile verification?
