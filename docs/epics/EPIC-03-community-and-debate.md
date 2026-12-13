@@ -8,7 +8,7 @@
 
 **Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307
 
-**Status:** Working draft — product review required. Stories in this epic are draft requirements, not approved implementation scope.
+**Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
 ## User Stories
 
@@ -135,5 +135,3 @@
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Dependencies:** TBD
-
-
