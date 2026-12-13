@@ -6,7 +6,7 @@
 
 | Token | Initial value | Intended use |
 |---|---|---|
-| Signal orange | `#F36B21` | Primary accent, labels, selected states and key actions |
+| Signal orange | `#FF5A00` | Primary accent, labels, selected states and key actions; matches the wordmark |
 | Ink | `#111111` | Main text, dark surfaces and navigation |
 | Paper | `#FFFFFF` | Main reading surface |
 | Warm white | `#F4F2EF` | Subtle page and card backgrounds |
@@ -40,7 +40,7 @@ Orange is an initial design choice, not a verified accessible pairing. Contrast 
 
 ```css
 :root {
-  --color-accent: #F36B21;
+  --color-accent: #FF5A00;
   --color-ink: #111111;
   --color-paper: #FFFFFF;
   --color-surface-muted: #F4F2EF;
