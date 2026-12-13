@@ -2,7 +2,7 @@
 
 **Status: Working draft**
 
-This document defines the current product-area proposal. The detailed draft user stories and acceptance criteria are maintained separately in [docs/user-stories](../user-stories/README.md).
+This document defines the current product-area proposal. Each epic is maintained in its own file under this directory, and **the epic file is the canonical home for its user stories and acceptance criteria**.
 
 The structure is intended for discussion and revision. It is not an approved delivery plan or implementation specification.
 
@@ -23,34 +23,30 @@ Commercially, Torgny is intended to combine free public reach, paid memberships 
 
 ## Epic overview
 
-| ID | Epic | Responsibility |
-|---|---|---|
-| EPIC-00 | Bug fixes and minor tasks | Reserved for defects and small tasks that do not warrant a dedicated epic. |
-| EPIC-01 | Editorial publishing | Editorial content, publication experience and language versions. |
-| EPIC-02 | Contributor publishing | Self-publishing, contributor profiles, audience building and contributor tools. |
-| EPIC-03 | Community and debate | Comments, structured debate, discussion following and participation. |
-| EPIC-04 | Accounts, profiles and identity | Registration, authentication, user identity, profiles and preferences. |
-| EPIC-05 | Discovery and personalization | Search, navigation, language-aware discovery, followed topics and personalized feeds. |
-| EPIC-06 | Editorial operations and moderation | Editorial workflows, translation review, publication controls and community moderation. |
-| EPIC-07 | Political intelligence and analysis | External political analysis from Riksdagsmonitor and EU Parliament Monitor. |
-| EPIC-08 | Membership and subscriptions | Free access, paid tiers, supporter membership, billing and subscriber entitlements. |
-| EPIC-09 | Advertising and sponsorship | Display advertising, newsletter sponsorship, sponsored content, partnerships and campaign management. |
+| ID | Epic | Responsibility | Stories |
+|---|---|---|---:|
+| EPIC-00 | [Bug fixes and minor tasks](EPIC-00-bug-fixes-and-minor-tasks.md) | Defects and small self-contained corrections. | 0 |
+| EPIC-01 | [Editorial publishing](EPIC-01-editorial-publishing.md) | Editorial content, reader experience and language versions. | 6 |
+| EPIC-02 | [Contributor publishing](EPIC-02-contributor-publishing.md) | Contributor publishing, profiles and audience building. | 9 |
+| EPIC-03 | [Community and debate](EPIC-03-community-and-debate.md) | Comments, structured debate and participation. | 7 |
+| EPIC-04 | [Accounts, profiles and identity](EPIC-04-accounts-profiles-and-identity.md) | Accounts, identity, profiles and preferences. | 5 |
+| EPIC-05 | [Discovery and personalization](EPIC-05-discovery-and-personalization.md) | Search, navigation and personalized discovery. | 6 |
+| EPIC-06 | [Editorial operations and moderation](EPIC-06-editorial-operations-and-moderation.md) | Editorial workflows, translation review and moderation. | 7 |
+| EPIC-07 | [Political intelligence and analysis](EPIC-07-political-intelligence-and-analysis.md) | Riksdagsmonitor and EU Parliament Monitor analysis. | 6 |
+| EPIC-08 | [Membership and subscriptions](EPIC-08-membership-and-subscriptions.md) | Membership, subscriptions, billing and entitlements. | 7 |
+| EPIC-09 | [Advertising and sponsorship](EPIC-09-advertising-and-sponsorship.md) | Advertising, sponsorships and campaigns. | 7 |
 
 ## Cross-cutting product principles
 
 ### Swedish and English
 
-Swedish and English are equal publication languages from the beginning. They are not separate products or isolated editions.
-
-Every content item has an explicit language. Translations are linked to their original content while retaining their own language-specific text, URL and metadata. Content may be published in one language only. Readers can prioritize a preferred language while still discovering and accessing material in the other language.
+Swedish and English are equal publication languages from the beginning. They are not separate products or isolated editions. Every content item has an explicit language. Translations are linked to their original content while retaining their own language-specific text, URL and metadata. Content may be published in one language only. Readers can prioritize a preferred language while still discovering and accessing material in the other language.
 
 The language of an article is independent of its political coverage area. Swedish political coverage may be published in English, and European coverage may be published in Swedish.
 
 ### Contributor-led growth
 
-Contributor publishing is a central product capability and a potential growth mechanism. Contributors should have a reason to publish on Torgny: a public profile, stable article links, discoverability, the ability to build a following, useful aggregate statistics and ways to engage with readers.
-
-Contributors bring their own networks and readers to Torgny. The product should help those readers discover more of the publication and become participants or subscribers.
+Contributor publishing is a central product capability and a potential growth mechanism. Contributors should have a public profile, stable article links, discoverability, the ability to build a following, useful aggregate statistics and ways to engage with readers. The product should help contributors bring their own networks to Torgny and help those readers discover more of the publication.
 
 ### Editorial transparency
 
@@ -79,17 +75,10 @@ Public content should be shareable and discoverable. Paid membership should offe
 
 ## Political coverage and external sources
 
-Sweden and the European Union are equally important areas of coverage.
+Sweden and the European Union are equally important areas of coverage. Riksdagsmonitor is the source for AI-generated analysis of the Swedish parliament and government. EU Parliament Monitor is the source for AI-generated analysis of the European Parliament. The European Parliament MCP Server is a separate data and tool layer and should not be confused with EU Parliament Monitor itself.
 
-- Riksdagsmonitor is the source for AI-generated analysis of the Swedish parliament and government.
-- EU Parliament Monitor is the source for AI-generated analysis of the European Parliament.
-
-The European Parliament MCP Server is a separate data and tool layer and should not be confused with EU Parliament Monitor itself.
-
-This epic structure does not prescribe whether data is exchanged through APIs, files, MCP tools or another mechanism. Those are technical decisions for later analysis.
+The epic structure does not prescribe whether data is exchanged through APIs, files, MCP tools or another mechanism. Those are technical decisions for later analysis.
 
 ## Planning status
 
-The user stories in [docs/user-stories](../user-stories/README.md) are an initial translation of the current product vision into testable outcomes. They remain drafts.
-
-Review the epic boundaries and stories before prioritizing releases or defining implementation tasks. Do not treat illustrative subscription prices, commercial packages or proposed formats as approved business decisions.
+All stories are drafts. Priorities, complexity, dependencies, release assignments and implementation scope must be reviewed before development planning. The epic documents use the story structure established in Captain's Log so that the material remains compatible with the project's future Thadeus workflow.
