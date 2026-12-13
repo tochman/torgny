@@ -14,7 +14,7 @@
 
 **US-0801: Read public content without subscribing**
 
-**As a** visitor, **I want** to access public Torgny content without paying, **so that** I can discover the publication and decide whether it is valuable to me.
+- As a **visitor**, in order to **I can discover the publication and decide whether it is valuable to me**, I would like to **to access public Torgny content without paying**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -32,7 +32,7 @@
 
 **US-0802: Subscribe to Torgny Plus**
 
-**As a** reader, **I want** to subscribe to a paid membership tier, **so that** I can access additional content and reader benefits.
+- As a **reader**, in order to **I can access additional content and reader benefits**, I would like to **to subscribe to a paid membership tier**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -51,7 +51,7 @@
 
 **US-0803: Support Torgny as a supporter**
 
-**As a** reader who values Torgny, **I want** to choose a higher supporter tier, **so that** I can contribute more to the publication's long-term independence.
+- As a **reader who values Torgny**, in order to **I can contribute more to the publication's long-term independence**, I would like to **to choose a higher supporter tier**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -69,7 +69,7 @@
 
 **US-0804: Manage my subscription**
 
-**As a** subscriber, **I want** to manage my subscription, **so that** I can update billing details, understand renewal and cancel when I choose.
+- As a **subscriber**, in order to **I can update billing details, understand renewal and cancel when I choose**, I would like to **to manage my subscription**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -87,7 +87,7 @@
 
 **US-0805: Subscribe in my preferred language**
 
-**As a** Swedish- or English-speaking subscriber, **I want** the subscription journey and account communications in my preferred language, **so that** I can understand the offer and terms.
+- As a **Swedish- or English-speaking subscriber**, in order to **I can understand the offer and terms**, I would like to **the subscription journey and account communications in my preferred language**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -104,7 +104,7 @@
 
 **US-0806: Receive member benefits**
 
-**As a** subscriber, **I want** access to the benefits included in my plan, **so that** my subscription provides clear ongoing value.
+- As a **subscriber**, in order to **my subscription provides clear ongoing value**, I would like to **access to the benefits included in my plan**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
@@ -122,7 +122,7 @@
 
 **US-0807: Offer annual billing**
 
-**As a** subscriber, **I want** an annual payment option, **so that** I can pay less frequently and potentially receive a discounted rate.
+- As a **subscriber**, in order to **I can pay less frequently and potentially receive a discounted rate**, I would like to **an annual payment option**.
 
 - **Epic:** EPIC-08
 - **Status:** Draft — not yet reviewed
