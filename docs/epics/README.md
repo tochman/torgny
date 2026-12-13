@@ -21,6 +21,10 @@ The product supports four distinct content and participation areas:
 
 Commercially, Torgny is intended to combine free public reach, paid memberships and subscriptions, advertising, sponsorships and potentially events or special publications.
 
+## Product decision log
+
+Cross-epic unresolved decisions and capabilities that still need scope ownership are tracked in [OPEN-QUESTIONS.md](OPEN-QUESTIONS.md). Each epic also maintains its own specific open questions.
+
 ## Epic overview
 
 | ID | Epic | Responsibility | Stories |
