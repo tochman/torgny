@@ -16,3 +16,7 @@ different perspectives can meet.
 Inspired by the energy of *Wired*, the political culture of the 1990s
 *George* magazine and the participatory spirit of Medium, Torgny is focused
 on the questions shaping Sweden and Europe.
+
+## Product planning
+
+The initial product-area structure is documented in [the epic overview](docs/epics/README.md). These epics are working drafts and will be reviewed before user stories, acceptance criteria or implementation planning are created.
