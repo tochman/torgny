@@ -14,7 +14,7 @@
 
 **US-0101: Read editorial articles**
 
-**As a** reader, **I want** to read editorial articles in a clear, accessible format, **so that** I can understand issues shaping Sweden and Europe.
+- As a **reader**, in order to **I can understand issues shaping Sweden and Europe**, I would like to **to read editorial articles in a clear, accessible format**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -33,7 +33,7 @@
 
 **US-0102: Publish in Swedish or English**
 
-**As an** editor, **I want** to publish an article in Swedish or English, **so that** Torgny can serve both language communities as equal audiences.
+- As a **editor**, in order to **Torgny can serve both language communities as equal audiences**, I would like to **to publish an article in Swedish or English**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -52,7 +52,7 @@
 
 **US-0103: Connect translated versions**
 
-**As an** editor, **I want** to associate a translated article with its original, **so that** readers can switch language without losing the relationship between versions.
+- As a **editor**, in order to **readers can switch language without losing the relationship between versions**, I would like to **to associate a translated article with its original**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -72,7 +72,7 @@
 
 **US-0104: Read content in a preferred language**
 
-**As a** reader, **I want** Torgny to prioritize my preferred language, **so that** I can find relevant content comfortably while retaining access to other-language material.
+- As a **reader**, in order to **I can find relevant content comfortably while retaining access to other-language material**, I would like to **Torgny to prioritize my preferred language**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -91,7 +91,7 @@
 
 **US-0105: Present recurring editorial formats**
 
-**As a** reader, **I want** to recognize recurring editorial formats, **so that** I can quickly find the kinds of coverage I value.
+- As a **reader**, in order to **I can quickly find the kinds of coverage I value**, I would like to **to recognize recurring editorial formats**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
@@ -109,7 +109,7 @@
 
 **US-0106: Save an article**
 
-**As a** registered reader, **I want** to save an article, **so that** I can return to it later.
+- As a **registered reader**, in order to **I can return to it later**, I would like to **to save an article**.
 
 - **Epic:** EPIC-01
 - **Status:** Draft — not yet reviewed
