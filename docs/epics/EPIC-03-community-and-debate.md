@@ -14,7 +14,7 @@
 
 **US-0301: Comment on published content**
 
-- As a **registered reader**, in order to **I can respond and contribute to the discussion**, I would like to **to comment on an article or analysis**.
+- As a **registered reader**, in order to **ensure that I can respond and contribute to the discussion**, I would like to **comment on an article or analysis**.
 
 - **Epic:** EPIC-03
 - **Status:** Draft — not yet reviewed
@@ -33,7 +33,7 @@
 
 **US-0302: Reply to an argument**
 
-- As a **participant**, in order to **readers can follow which argument I am addressing**, I would like to **to reply to a specific comment**.
+- As a **participant**, in order to **ensure that readers can follow which argument I am addressing**, I would like to **reply to a specific comment**.
 
 - **Epic:** EPIC-03
 - **Status:** Draft — not yet reviewed
@@ -51,7 +51,7 @@
 
 **US-0303: Participate in a structured debate**
 
-- As a **reader**, in order to **I can compare positions rather than only exchange short comments**, I would like to **to participate in a debate organized around a clear question and distinct arguments**.
+- As a **reader**, in order to **ensure that I can compare positions rather than only exchange short comments**, I would like to **participate in a debate organized around a clear question and distinct arguments**.
 
 - **Epic:** EPIC-03
 - **Status:** Draft — not yet reviewed
@@ -70,7 +70,7 @@
 
 **US-0304: Participate across languages**
 
-- As a **Swedish- or English-speaking participant**, in order to **language does not prevent participation**, I would like to **to take part in a discussion where people may write in either language**.
+- As a **Swedish- or English-speaking participant**, in order to **ensure that language does not prevent participation**, I would like to **take part in a discussion where people may write in either language**.
 
 - **Epic:** EPIC-03
 - **Status:** Draft — not yet reviewed
@@ -90,7 +90,7 @@
 
 **US-0305: Follow a discussion**
 
-- As a **participant**, in order to **I can return when someone responds**, I would like to **to follow a discussion and receive relevant notifications**.
+- As a **participant**, in order to **ensure that I can return when someone responds**, I would like to **follow a discussion and receive relevant notifications**.
 
 - **Epic:** EPIC-03
 - **Status:** Draft — not yet reviewed
@@ -109,7 +109,7 @@
 
 **US-0306: Report a contribution**
 
-- As a **participant**, in order to **moderators can review it**, I would like to **to report a comment or contribution that may violate community rules**.
+- As a **participant**, in order to **ensure that moderators can review it**, I would like to **report a comment or contribution that may violate community rules**.
 
 - **Epic:** EPIC-03
 - **Status:** Draft — not yet reviewed
@@ -127,7 +127,7 @@
 
 **US-0307: Take part in a weekly question or reader pulse**
 
-- As a **reader**, in order to **I can contribute my perspective and see how other readers respond**, I would like to **to respond to a recurring question about a current issue**.
+- As a **reader**, in order to **ensure that I can contribute my perspective and see how other readers respond**, I would like to **respond to a recurring question about a current issue**.
 
 - **Epic:** EPIC-03
 - **Status:** Draft — not yet reviewed
