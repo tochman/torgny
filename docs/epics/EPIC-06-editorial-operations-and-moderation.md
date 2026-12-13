@@ -14,7 +14,7 @@
 
 **US-0601: Review and manage submitted contributions**
 
-- As a **editor**, in order to **Torgny can maintain clear publication standards**, I would like to **to review submitted contributions**.
+- As an **editor**, in order to **ensure that Torgny can maintain clear publication standards**, I would like to **review submitted contributions**.
 
 - **Epic:** EPIC-06
 - **Status:** Draft — not yet reviewed
@@ -32,7 +32,7 @@
 
 **US-0602: Feature selected contributions**
 
-- As a **editor**, in order to **high-quality contributions can reach a wider audience**, I would like to **to feature selected contributor articles**.
+- As an **editor**, in order to **ensure that high-quality contributions can reach a wider audience**, I would like to **feature selected contributor articles**.
 
 - **Epic:** EPIC-06
 - **Status:** Draft — not yet reviewed
@@ -50,7 +50,7 @@
 
 **US-0603: Manage editorial content and publication schedules**
 
-- As a **editor**, in order to **Torgny can operate a consistent editorial calendar**, I would like to **to manage publication status and scheduling**.
+- As an **editor**, in order to **ensure that Torgny can operate a consistent editorial calendar**, I would like to **manage publication status and scheduling**.
 
 - **Epic:** EPIC-06
 - **Status:** Draft — not yet reviewed
@@ -68,7 +68,7 @@
 
 **US-0604: Moderate comments and debate**
 
-- As a **moderator**, in order to **Torgny can maintain a safe and constructive community**, I would like to **to review reports and take moderation actions**.
+- As a **moderator**, in order to **ensure that Torgny can maintain a safe and constructive community**, I would like to **review reports and take moderation actions**.
 
 - **Epic:** EPIC-06
 - **Status:** Draft — not yet reviewed
@@ -87,7 +87,7 @@
 
 **US-0605: Manage roles and permissions**
 
-- As a **publication administrator**, in order to **editorial, moderation, contributor and commercial responsibilities remain controlled**, I would like to **to assign appropriate roles**.
+- As a **publication administrator**, in order to **ensure that editorial, moderation, contributor and commercial responsibilities remain controlled**, I would like to **assign appropriate roles**.
 
 - **Epic:** EPIC-06
 - **Status:** Draft — not yet reviewed
@@ -105,7 +105,7 @@
 
 **US-0606: Review translations**
 
-- As a **editor**, in order to **the meaning and terminology of published material are preserved across languages**, I would like to **to review translations**.
+- As an **editor**, in order to **ensure that the meaning and terminology of published material are preserved across languages**, I would like to **review translations**.
 
 - **Epic:** EPIC-06
 - **Status:** Draft — not yet reviewed
@@ -124,7 +124,7 @@
 
 **US-0607: Manage corrections and complaints**
 
-- As a **editor**, in order to **readers can trust Torgny's handling of errors and concerns**, I would like to **to manage corrections and complaints about published material**.
+- As an **editor**, in order to **ensure that readers can trust Torgny's handling of errors and concerns**, I would like to **manage corrections and complaints about published material**.
 
 - **Epic:** EPIC-06
 - **Status:** Draft — not yet reviewed
