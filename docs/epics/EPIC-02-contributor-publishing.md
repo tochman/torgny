@@ -14,7 +14,7 @@
 
 **US-0201: Create and publish a contribution**
 
-- As a **registered contributor**, in order to **I can share my ideas with readers on Torgny**, I would like to **to write and publish an article or opinion piece**.
+- As a **registered contributor**, in order to **ensure that I can share my ideas with readers on Torgny**, I would like to **write and publish an article or opinion piece**.
 
 - **Epic:** EPIC-02
 - **Status:** Draft — not yet reviewed
@@ -34,7 +34,7 @@
 
 **US-0202: Publish in my chosen language**
 
-- As a **contributor**, in order to **I can contribute in the language in which I express myself best**, I would like to **to write in Swedish or English**.
+- As a **contributor**, in order to **ensure that I can contribute in the language in which I express myself best**, I would like to **write in Swedish or English**.
 
 - **Epic:** EPIC-02
 - **Status:** Draft — not yet reviewed
@@ -52,7 +52,7 @@
 
 **US-0203: Provide a translation**
 
-- As a **contributor**, in order to **I can reach readers in both language communities**, I would like to **to provide a second-language version of my article**.
+- As a **contributor**, in order to **ensure that I can reach readers in both language communities**, I would like to **provide a second-language version of my article**.
 
 - **Epic:** EPIC-02
 - **Status:** Draft — not yet reviewed
@@ -71,7 +71,7 @@
 
 **US-0204: Request AI-assisted translation**
 
-- As a **contributor**, in order to **I can make my work available to readers in the other language**, I would like to **to request an AI-assisted translation**.
+- As a **contributor**, in order to **ensure that I can make my work available to readers in the other language**, I would like to **request an AI-assisted translation**.
 
 - **Epic:** EPIC-02
 - **Status:** Draft — not yet reviewed
@@ -110,7 +110,7 @@
 
 **US-0206: Share my published work**
 
-- As a **contributor**, in order to **I can bring readers from my own networks to Torgny**, I would like to **to share a public link to my article**.
+- As a **contributor**, in order to **ensure that I can bring readers from my own networks to Torgny**, I would like to **share a public link to my article**.
 
 - **Epic:** EPIC-02
 - **Status:** Draft — not yet reviewed
@@ -129,7 +129,7 @@
 
 **US-0207: Follow a contributor**
 
-- As a **reader**, in order to **I can discover when that person publishes new work**, I would like to **to follow a contributor**.
+- As a **reader**, in order to **ensure that I can discover when that person publishes new work**, I would like to **follow a contributor**.
 
 - **Epic:** EPIC-02
 - **Status:** Draft — not yet reviewed
@@ -148,7 +148,7 @@
 
 **US-0208: See my contribution performance**
 
-- As a **contributor**, in order to **I can understand whether readers are finding and engaging with it**, I would like to **to see meaningful statistics about my published work**.
+- As a **contributor**, in order to **ensure that I can understand whether readers are finding and engaging with it**, I would like to **see meaningful statistics about my published work**.
 
 - **Epic:** EPIC-02
 - **Status:** Draft — not yet reviewed
@@ -166,7 +166,7 @@
 
 **US-0209: Publish a recurring column or series**
 
-- As a **regular contributor**, in order to **readers can follow a continuing line of thought**, I would like to **to group my articles into a column or series**.
+- As a **regular contributor**, in order to **ensure that readers can follow a continuing line of thought**, I would like to **group my articles into a column or series**.
 
 - **Epic:** EPIC-02
 - **Status:** Draft — not yet reviewed
