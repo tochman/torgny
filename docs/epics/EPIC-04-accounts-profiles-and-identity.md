@@ -14,7 +14,7 @@
 
 **US-0401: Create an account**
 
-**As a** reader, **I want** to create a Torgny account, **so that** I can participate, follow contributors and manage my preferences.
+- As a **reader**, in order to **I can participate, follow contributors and manage my preferences**, I would like to **to create a Torgny account**.
 
 - **Epic:** EPIC-04
 - **Status:** Draft — not yet reviewed
@@ -33,7 +33,7 @@
 
 **US-0402: Manage my profile**
 
-**As a** registered user, **I want** to manage my profile, **so that** my public identity reflects how I want to participate.
+- As a **registered user**, in order to **my public identity reflects how I want to participate**, I would like to **to manage my profile**.
 
 - **Epic:** EPIC-04
 - **Status:** Draft — not yet reviewed
@@ -51,7 +51,7 @@
 
 **US-0403: Use a preferred language**
 
-**As a** user, **I want** to choose Swedish or English as my preferred interface language, **so that** Torgny is comfortable to use.
+- As a **user**, in order to **Torgny is comfortable to use**, I would like to **to choose Swedish or English as my preferred interface language**.
 
 - **Epic:** EPIC-04
 - **Status:** Draft — not yet reviewed
@@ -69,7 +69,7 @@
 
 **US-0404: Use a public name or approved pseudonym**
 
-**As a** contributor or debate participant, **I want** to use a public name or an approved pseudonym, **so that** I can choose how I am identified publicly.
+- As a **contributor or debate participant**, in order to **I can choose how I am identified publicly**, I would like to **to use a public name or an approved pseudonym**.
 
 - **Epic:** EPIC-04
 - **Status:** Draft — not yet reviewed
@@ -87,7 +87,7 @@
 
 **US-0405: Manage notification preferences**
 
-**As a** user, **I want** to control notifications, **so that** I receive relevant updates without unwanted messages.
+- As a **user**, in order to **I receive relevant updates without unwanted messages**, I would like to **to control notifications**.
 
 - **Epic:** EPIC-04
 - **Status:** Draft — not yet reviewed
