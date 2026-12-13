@@ -20,14 +20,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Riksdagsmonitor is identified as the origin of the relevant analysis.
-- [ ] **User experience:** Editors can identify available analyses and their status.
-- [ ] **Technical/product behaviour:** The source identity, source references and available metadata are retained.
-- [ ] **Business:** The story does not prescribe whether content is received through an API, files, MCP or another mechanism.
-- [ ] An incoming analysis that is incomplete, duplicated or missing essential identity information is not silently treated as a new publishable item. Editors can distinguish source availability from editorial approval.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Riksdagsmonitor is identified as the origin of the relevant analysis.
+  - [ ] **User experience:** Editors can identify available analyses and their status.
+  - [ ] **Technical/product behaviour:** The source identity, source references and available metadata are retained.
+  - [ ] **Business:** The story does not prescribe whether content is received through an API, files, MCP or another mechanism.
+  - [ ] An incoming analysis that is incomplete, duplicated or missing essential identity information is not silently treated as a new publishable item. Editors can distinguish source availability from editorial approval.
 - **Dependencies:** TBD
 
 **US-0702: Make European Parliament analyses available**
@@ -38,14 +36,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** EU Parliament Monitor is identified as the analysis source.
-- [ ] **User experience:** Editors can identify available analyses and their status.
-- [ ] **Technical/product behaviour:** Source identity, supporting references and available metadata are retained.
-- [ ] **Business:** The European Parliament MCP Server is not presented as the analysis publication itself; it is a separate data and tool layer in the ecosystem.
-- [ ] The analysis source is identified as EU Parliament Monitor. The European Parliament MCP Server is not displayed as the author or publisher of the analysis.
+- **Acceptance Criteria:**
+  - [ ] **Business:** EU Parliament Monitor is identified as the analysis source.
+  - [ ] **User experience:** Editors can identify available analyses and their status.
+  - [ ] **Technical/product behaviour:** Source identity, supporting references and available metadata are retained.
+  - [ ] **Business:** The European Parliament MCP Server is not presented as the analysis publication itself; it is a separate data and tool layer in the ecosystem.
+  - [ ] The analysis source is identified as EU Parliament Monitor. The European Parliament MCP Server is not displayed as the author or publisher of the analysis.
 - **Dependencies:** TBD
 
 **US-0703: Preserve provenance and evidence**
@@ -56,14 +52,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** Externally generated analysis remains distinguishable from Torgny's own journalism and contributor content.
-- [ ] **User experience:** Published analysis identifies its source system and provides available source references.
-- [ ] **Technical/product behaviour:** Source identifiers, document links, timestamps and other available provenance metadata are retained.
-- [ ] **Technical/product behaviour:** Missing source information is not fabricated or presented as verified.
-- [ ] Every displayed reference corresponds to metadata actually supplied or independently added during review. A missing, malformed or unavailable reference is identified as such and is not fabricated.
+- **Acceptance Criteria:**
+  - [ ] **Business:** Externally generated analysis remains distinguishable from Torgny's own journalism and contributor content.
+  - [ ] **User experience:** Published analysis identifies its source system and provides available source references.
+  - [ ] **Technical/product behaviour:** Source identifiers, document links, timestamps and other available provenance metadata are retained.
+  - [ ] **Technical/product behaviour:** Missing source information is not fabricated or presented as verified.
+  - [ ] Every displayed reference corresponds to metadata actually supplied or independently added during review. A missing, malformed or unavailable reference is identified as such and is not fabricated.
 - **Dependencies:** TBD
 
 **US-0704: Review an external analysis before publication**
@@ -74,14 +68,12 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Editors can inspect the analysis, its references and available quality information.
-- [ ] **Business:** Editorial selection is distinct from the source system's generation of the analysis.
-- [ ] **Technical/product behaviour:** An analysis can be held, selected, rejected or marked for further review.
-- [ ] **Business:** Whether every analysis requires manual approval remains a policy decision to resolve before release.
-- [ ] An analysis cannot be published merely because it was received. The editorial decision and any required review status are visible, and rejection or hold does not delete the source record.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Editors can inspect the analysis, its references and available quality information.
+  - [ ] **Business:** Editorial selection is distinct from the source system's generation of the analysis.
+  - [ ] **Technical/product behaviour:** An analysis can be held, selected, rejected or marked for further review.
+  - [ ] **Business:** Whether every analysis requires manual approval remains a policy decision to resolve before release.
+  - [ ] An analysis cannot be published merely because it was received. The editorial decision and any required review status are visible, and rejection or hold does not delete the source record.
 - **Dependencies:** TBD
 
 **US-0705: Publish an analysis in one or both languages**
@@ -92,15 +84,13 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **Business:** A source analysis can be published in one language without requiring a second-language version.
-- [ ] **User experience:** Available language versions are linked and can be switched.
-- [ ] **Technical/product behaviour:** Original source language, translated language and translation status are retained.
-- [ ] **Technical/product behaviour:** Source provenance is preserved in every language version.
-- [ ] **Business:** Translation does not imply that the underlying analysis was independently reproduced or verified.
-- [ ] Each language version preserves the same underlying source-analysis identity. A translation is not represented as a separate independently generated analysis.
+- **Acceptance Criteria:**
+  - [ ] **Business:** A source analysis can be published in one language without requiring a second-language version.
+  - [ ] **User experience:** Available language versions are linked and can be switched.
+  - [ ] **Technical/product behaviour:** Original source language, translated language and translation status are retained.
+  - [ ] **Technical/product behaviour:** Source provenance is preserved in every language version.
+  - [ ] **Business:** Translation does not imply that the underlying analysis was independently reproduced or verified.
+  - [ ] Each language version preserves the same underlying source-analysis identity. A translation is not represented as a separate independently generated analysis.
 - **Dependencies:** TBD
 
 **US-0706: Browse Swedish and European political coverage**
@@ -111,13 +101,11 @@
 - **Status:** Draft — not yet reviewed
 - **Priority:** TBD
 - **Complexity:** TBD
-
-**Acceptance Criteria:**
-
-- [ ] **User experience:** Readers can browse both coverage areas.
-- [ ] **Technical/product behaviour:** Coverage area is structured metadata, independent of publication language.
-- [ ] **Business:** Swedish coverage is not restricted to Swedish-language content, and European coverage is not restricted to English-language content.
-- [ ] Coverage area and language can be filtered independently. A reader can find Swedish coverage published in English and European coverage published in Swedish.
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Readers can browse both coverage areas.
+  - [ ] **Technical/product behaviour:** Coverage area is structured metadata, independent of publication language.
+  - [ ] **Business:** Swedish coverage is not restricted to Swedish-language content, and European coverage is not restricted to English-language content.
+  - [ ] Coverage area and language can be filtered independently. A reader can find Swedish coverage published in English and European coverage published in Swedish.
 - **Dependencies:** TBD
 
 **US-0707: Review new versions of political analyses**
@@ -170,7 +158,7 @@
 
 ## Outstanding product decisions
 
-- [ ] What minimum source metadata is required before an analysis can be considered for publication?
-- [ ] Which analysis types require mandatory human review, and who is qualified to perform it?
-- [ ] How should an analysis be treated when its source system republishes or retracts it?
-- [ ] Should Torgny display an explicit AI-generated label and, if so, what wording and placement should be used?
+  - [ ] What minimum source metadata is required before an analysis can be considered for publication?
+  - [ ] Which analysis types require mandatory human review, and who is qualified to perform it?
+  - [ ] How should an analysis be treated when its source system republishes or retracts it?
+  - [ ] Should Torgny display an explicit AI-generated label and, if so, what wording and placement should be used?
