@@ -8,7 +8,7 @@ import { SiteMenu } from './SiteMenu';
 
 /**
  * Site header (FR4.1, FR4.2, FR4.4): wordmark, tagline, sections with the current one
- * marked, the coming-soon controls and the language switch. Below 1100 px the
+ * marked, the coming-soon controls and the language switch. Below 1280 px the
  * sections move into the menu.
  */
 export function SiteHeader() {
@@ -19,8 +19,19 @@ export function SiteHeader() {
   return (
     <header className="surface-dark bg-ink text-paper">
       <div className="mx-auto flex h-16 max-w-page items-center gap-2.5 pr-3 pl-4 md:gap-5.5 md:px-6 lg:h-26 lg:px-8">
-        <Link to="/" aria-label={t('header.home')} className="flex items-center" data-testid="home-link">
-          <img src={WORDMARK_URL} alt="" width={202} height={50} className="h-8.5 w-auto lg:h-12.5" />
+        <Link
+          to="/"
+          aria-label={t('header.home')}
+          className="flex items-center"
+          data-testid="home-link"
+        >
+          <img
+            src={WORDMARK_URL}
+            alt=""
+            width={202}
+            height={50}
+            className="h-8.5 w-auto lg:h-12.5"
+          />
         </Link>
         <div
           aria-hidden="true"
@@ -32,7 +43,10 @@ export function SiteHeader() {
           <span>{t('header.tagline3')}</span>
         </div>
 
-        <nav aria-label={t('header.sectionsNav')} className="hidden grow justify-center gap-6 lg:flex">
+        <nav
+          aria-label={t('header.sectionsNav')}
+          className="hidden grow justify-center gap-6 lg:flex"
+        >
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -50,7 +64,10 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-2.5 lg:ml-0">
-          <div className="hidden flex-col items-center gap-1 md:flex" data-testid="header-coming-soon">
+          <div
+            className="hidden flex-col items-center gap-1 md:flex"
+            data-testid="header-coming-soon"
+          >
             <div className="flex items-center gap-2.5">
               <span className="hidden lg:inline-flex">
                 <ComingSoonControl label={t('control.search')} icon="search" caption="shared" />
@@ -73,7 +90,15 @@ export function SiteHeader() {
             className="flex h-11 w-11 items-center justify-center text-paper lg:hidden"
             data-testid="menu-button"
           >
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true">
+            <svg
+              width="26"
+              height="26"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              aria-hidden="true"
+            >
               <path d="M3 6h18M3 12h18M3 18h18" />
             </svg>
           </button>
