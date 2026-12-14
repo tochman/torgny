@@ -279,13 +279,13 @@
     },
     "01a27549-2862-7019-8315-a2fc906bc198": {
       "totals": {
-        "usd": 33.73382320000003,
+        "usd": 34.26223660000003,
         "tokens": {
-          "input": 668,
-          "output": 440892,
+          "input": 684,
+          "output": 443100,
           "cacheCreate5m": 802273,
-          "cacheCreate1h": 718942,
-          "cacheRead": 75752051
+          "cacheCreate1h": 738833,
+          "cacheRead": 77377358
         }
       },
       "byStage": {
@@ -560,29 +560,65 @@
               }
             }
           }
+        },
+        "build-and-test": {
+          "totals": {
+            "usd": 0.5284134,
+            "tokens": {
+              "input": 16,
+              "output": 2208,
+              "cacheCreate5m": 0,
+              "cacheCreate1h": 19891,
+              "cacheRead": 1625307
+            }
+          },
+          "byModel": {
+            "opus-5-5": {
+              "usd": 0.5284134,
+              "tokens": {
+                "input": 16,
+                "output": 2208,
+                "cacheCreate5m": 0,
+                "cacheCreate1h": 19891,
+                "cacheRead": 1625307
+              }
+            }
+          },
+          "byAgent": {
+            "main": {
+              "usd": 0.5284134,
+              "tokens": {
+                "input": 16,
+                "output": 2208,
+                "cacheCreate5m": 0,
+                "cacheCreate1h": 19891,
+                "cacheRead": 1625307
+              }
+            }
+          }
         }
       },
       "byModel": {
         "opus-5-5": {
-          "usd": 33.73382320000003,
+          "usd": 34.26223660000003,
           "tokens": {
-            "input": 668,
-            "output": 440892,
+            "input": 684,
+            "output": 443100,
             "cacheCreate5m": 802273,
-            "cacheCreate1h": 718942,
-            "cacheRead": 75752051
+            "cacheCreate1h": 738833,
+            "cacheRead": 77377358
           }
         }
       },
       "byAgent": {
         "main": {
-          "usd": 16.798926400000003,
+          "usd": 17.327339800000004,
           "tokens": {
-            "input": 310,
-            "output": 170543,
+            "input": 326,
+            "output": 172751,
             "cacheCreate5m": 0,
-            "cacheCreate1h": 718942,
-            "cacheRead": 38176452
+            "cacheCreate1h": 738833,
+            "cacheRead": 39801759
           }
         },
         "aidlc-developer-agent": {
