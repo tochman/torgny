@@ -20,6 +20,10 @@ Black and white carry most of the interface. Orange is the recognizable Torgny a
 
 Do not use orange as a large background on every component. Its impact depends on contrast and restraint. The proposed orange is a starting point and must be contrast-tested before implementation.
 
+### Orange graphic motif
+
+The orange slash is a recognizable graphic device, not a fixed layout template. Vary its direction, angle, width, length, placement and crop between editorial images and compositions. It may appear as a diagonal slash, horizontal or vertical band, corner wedge, framing element, underline or another restrained geometric accent. It does not need to appear in every image. Avoid repeating the same diagonal stripe behind every subject; choose a treatment that supports the specific photograph, crop and editorial message. Keep the orange hue consistent with the Torgny palette while allowing the shape and composition to change.
+
 See [colour palette](color-palette.md).
 
 ## Typography
