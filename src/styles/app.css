@@ -119,7 +119,7 @@
   --breakpoint-*: initial;
   --breakpoint-sm: 40rem;
   --breakpoint-md: 52.125rem; /* 834 px: tablet layout */
-  --breakpoint-lg: 68.75rem; /* 1100 px: desktop grid */
+  --breakpoint-lg: 80rem; /* 1280 px: desktop grid (narrower desktops keep the tablet layout) */
   --breakpoint-xl: 90rem; /* 1440 px */
   --container-reading: 45rem; /* 720 px reading column */
   --container-page: 90rem;
