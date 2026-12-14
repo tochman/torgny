@@ -9,7 +9,7 @@ A) Adapt before deploying: the treated image picks, per image and stable across 
 B) Deploy as built now, and adapt the motif in a follow-up change.
 X) Other (please specify)
 
-[Answer]:
+[Answer]: A
 
 ## Question 2
 How should this work reach production? A push to `main` runs the checks and then deploys automatically.
@@ -19,4 +19,33 @@ B) Branch and pull request: commit on a branch and open a PR; the checks run and
 C) Commit locally only: no push and no production change yet.
 X) Other (please specify)
 
-[Answer]:
+[Answer]: B
+
+## Question 3
+Pull request #2 passed every check in CI. Merging it deploys to production. Who merges?
+
+A) Merge it now
+B) I'll merge it
+C) Stop here for now
+X) Other (please specify)
+
+[Answer]: A
+
+## Question 4
+Netlify was building and publishing production by itself on every push to `main` (20 times on 2026-12-14, without the `VITE_SUPABASE_*` values until they were set), replacing the pipeline's deploys. Should Netlify stop publishing production by itself?
+
+A) Stop Netlify's own builds; only the pipeline deploys production (pull request previews stop too)
+B) Keep pull request previews, stop building `main`
+C) Leave it as it is
+X) Other (please specify)
+
+[Answer]: A
+
+## Question 5
+The card-layout fix (pull request #3) passed every check in CI. Merge it now?
+
+A) Merge it now
+B) I'll merge it
+X) Other (please specify)
+
+[Answer]: A

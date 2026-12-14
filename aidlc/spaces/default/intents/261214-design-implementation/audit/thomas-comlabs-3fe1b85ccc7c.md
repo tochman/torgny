@@ -2740,3 +2740,444 @@
 **Message Id**: d1cd9ec1
 
 ---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T19:29:54Z
+**Event**: DECISION_RECORDED
+**Stage**: deployment-execution
+**Decision**: Q3: PR #2 checks all green. Who merges (merging deploys to production)?
+**Options**: Merge it now,I will merge it,Stop here for now
+**Question Id**: 69ae0874
+**Question Type**: stage-question
+**Question Chat**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question Shows**: sha256:f4705b5281dc90306e3216b94e9c466c8611f01a59a77a5a0af7c39eae034e83
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:30:05Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: picker
+**Picked**: ["Merge it now"]
+**Message Id**: 68ff5e8f
+**Open Questions**: 27820653, 69ae0874
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-execution-questions.md","entries":{"Question 1":"8a31d5ac997d1b82","Question 2":"dd310373bfc4e502"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T19:30:05Z
+**Event**: QUESTION_REPLIED
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question**: [Release engineer] Pull request #2 (Implement the Torgny design) passed every check in CI, including the database tests. Merging it into main deploys to production. How should we go on?
+**Reply**: Merge it now
+**Options**: ["Merge it now","I'll merge it","Stop here for now"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-14T19:30:11Z
+**Event**: QUESTION_ANSWERED
+**Stage**: deployment-execution
+**Details**: Q3: Merge it now
+**Person Reply**: Merge it now
+**Message Id**: 68ff5e8f
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:32:25Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: typed
+**Message Id**: fe7d4589
+**Open Questions**: 27820653, 69ae0874
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-execution-questions.md","entries":{"Question 1":"8a31d5ac997d1b82","Question 2":"dd310373bfc4e502"}}
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T19:33:43Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a386b4b941fdbf797
+**Message**: also redeploy the PR preview so it picks them up
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-14T19:34:03Z
+**Event**: HOST_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:34:23Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: typed
+**Message Id**: 171f4d20
+**Open Questions**: 27820653, 69ae0874
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-execution-questions.md","entries":{"Question 1":"8a31d5ac997d1b82","Question 2":"dd310373bfc4e502"}}
+
+---
+
+## Session Compacted
+**Timestamp**: 2026-12-14T19:34:55Z
+**Event**: SESSION_COMPACTED
+**Current Stage**: deployment-execution
+**State Validity**: valid
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-14T19:35:45Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a40de9c4cfe5064d9
+**Message**: <summary>\n1. Primary Request and Intent:\n   - **First intent `261214-app-setup-story` (COMPLETE).**\n     - Express plan, US-0101 skeleton, deployed to https://torgny.netlify.app.\n     - Supabase proje
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T19:36:38Z
+**Event**: DECISION_RECORDED
+**Stage**: deployment-execution
+**Decision**: Q4: Netlify builds and publishes production itself on every push to main (racing the pipeline). Stop that?
+**Options**: Stop Netlify production builds, keep previews,Leave Netlify building
+**Question Id**: 639a436b
+**Question Type**: stage-question
+**Question Chat**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question Shows**: sha256:96d00dc08ca3d5a6774aeff1bc13f92c6614eec7a4305a48b314d6e070905896
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:37:28Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: picker
+**Picked**: ["Stop Netlify prod builds (Recommended)"]
+**Message Id**: 6eb7733a
+**Open Questions**: 27820653, 69ae0874, 639a436b
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-execution-questions.md","entries":{"Question 1":"8a31d5ac997d1b82","Question 2":"dd310373bfc4e502"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T19:37:28Z
+**Event**: QUESTION_REPLIED
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question**: [Release engineer] Netlify builds and publishes production on its own for every push to main (20 times today, including the .thadeus sync commits), racing the GitHub pipeline that migrates the database first and runs the checks. Should Netlify stop publishing production by itself?
+**Reply**: Stop Netlify prod builds (Recommended)
+**Options**: ["Stop Netlify prod builds (Recommended)","Keep previews, block main","Leave it as it is"]
+**Recommended**: ["Stop Netlify prod builds"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-14T19:37:34Z
+**Event**: QUESTION_ANSWERED
+**Stage**: deployment-execution
+**Details**: Q4: Stop Netlify prod builds (Recommended)
+**Person Reply**: i need to set VITE_supabase env vars on netlify, right? can you do that for me?\nwell do a smoke check and youll see the error\nStop Netlify prod builds (Recommended)
+**Message Id**: 6eb7733a
+**Message Ids**: fe7d4589,171f4d20,6eb7733a
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T19:45:59Z
+**Event**: DECISION_RECORDED
+**Stage**: deployment-execution
+**Decision**: Q5: Fix PR #3 (card layout) checks green. Merge it now (deploys to production)?
+**Options**: Merge it now,I will merge it
+**Question Id**: 3af084cc
+**Question Type**: stage-question
+**Question Chat**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question Shows**: sha256:1f6d8804508f0d418c09fe139060b74035f31102f1252b7d2bbed0cd7d715c70
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:46:09Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: picker
+**Picked**: ["Merge it now"]
+**Message Id**: f1a13d92
+**Open Questions**: 27820653, 69ae0874, 639a436b, 3af084cc
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-execution-questions.md","entries":{"Question 1":"8a31d5ac997d1b82","Question 2":"dd310373bfc4e502"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T19:46:09Z
+**Event**: QUESTION_REPLIED
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question**: [Release engineer] The card-layout fix (pull request #3) passed every CI check. Merging it into main deploys it to production. Should I merge it now?
+**Reply**: Merge it now
+**Options**: ["Merge it now","I'll merge it"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-14T19:46:16Z
+**Event**: QUESTION_ANSWERED
+**Stage**: deployment-execution
+**Details**: Q5: Merge it now
+**Person Reply**: Merge it now
+**Message Id**: f1a13d92
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:51:17Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: typed
+**Message Id**: ea9b923d
+**Open Questions**: 27820653, 69ae0874, 639a436b, 3af084cc
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-execution-questions.md","entries":{"Question 1":"8a31d5ac997d1b82","Question 2":"dd310373bfc4e502"}}
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T19:52:26Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-log.md
+**Context**: operation > deployment-execution > deployment-log.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T19:52:50Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/smoke-test-results.md
+**Context**: operation > deployment-execution > smoke-test-results.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-14T19:52:56Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/health-check-report.md
+**Context**: operation > deployment-execution > health-check-report.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-14T19:52:57Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: deployment-execution
+**Next Stage**: observability-setup
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-log.md=not-run; required-sections@aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/smoke-test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/health-check-report.md=not-run; required-sections@aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-execution-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-log.md=not-run
+**Open Decisions**: 0
+**Question Id**: 3672cf16
+**Question Type**: gate
+**Question Chat**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question Shows**: sha256:68580ba766b38fcb32a88c14eb59c2b61d9ab7856744eaa53d69e8e3fc9fe443
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:53:06Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: cacce191
+**Open Questions**: 27820653, 69ae0874, 639a436b, 3af084cc, 3672cf16
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261214-design-implementation/operation/deployment-execution/deployment-execution-questions.md","entries":{"Question 1":"8a31d5ac997d1b82","Question 2":"dd310373bfc4e502","Question 3":"af4c332b47f223ee","Question 4":"4489e8df9ae6c943","Question 5":"8594382112ce3e6b"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T19:53:07Z
+**Event**: QUESTION_REPLIED
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question**: Deployment Execution complete. How would you like to proceed?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-14T19:53:10Z
+**Event**: GATE_APPROVED
+**Stage**: deployment-execution
+**User Input**: Approve
+**Person Reply**: it seems deployed. are you watching the right thing?\nApprove
+**Message Id**: cacce191
+**Message Ids**: ea9b923d,cacce191
+**Brief Digest**: none
+**Git Name**: github-actions[bot]
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-14T19:53:10Z
+**Event**: STAGE_COMPLETED
+**Stage**: deployment-execution
+**Validation Basis**: {"graphContract":"sha256:9324fac9ed5362e892b6f0c448c7cd3701eec134e2e24178d842efc36efe955a","inputs":[{"artifact":"build-test-results","contentHash":"sha256:6aa9655b5d4ed080e7e905884f704796bca63e7caf88c31989b0f514ca5b205b","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:a431d114465ac13ebb2ffd6ed59d11f098e97482f5996ce8cfb84be1ac59e552"},{"artifact":"cd-config","contentHash":"sha256:77f80f3e4b02d9acf7654f5aa759af9bab5ac7044ddaab596709b44206ffd5a2","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:0dde5c1bf69e9e26637271a3d0ceee8e30d6cee060f389ba474812ac81c8c2b0"},{"artifact":"deployment-strategy","contentHash":"sha256:60316087c807d9888658125e7f49640cd0c20116bc581506e74530edd87d7608","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:c00ca266487b3fd621bb2ae2ea7302db5d00c98dd903ecf833bf02c7906c835d"},{"artifact":"environment-inventory","contentHash":"sha256:72d366a85fc5041b8699790dc1a5cca05cfe2d6204568c7d28f634b79c14f1f8","instanceCount":1,"presentCount":0,"producer":"environment-provisioning","required":true,"structureHash":"sha256:6b57a646738e1a3af47a82b797de3a3aa670197e031665c7c902d58051bcb8c7"}],"outputs":[{"artifact":"deployment-execution-questions","contentHash":"sha256:48efaf4b5fc89e217e08414c849c6f559cb571fae5e511d65c881373217855c9","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:499253c170305b19350516a093a6b03198a35a9d98688bfe3a74eeac620af88c"},{"artifact":"deployment-log","contentHash":"sha256:9a630b878cf536ad2112393b0f84d59bc2fc64f39cc14a1a023b1c293b9c3267","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:567194806facca8f6c25d6e83be7117808e91d202686c180444f4943133f07ea"},{"artifact":"health-check-report","contentHash":"sha256:329a92ceae9abf8685b22352e353a24cf01e677c49eaf548a9d74145a0e92894","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:c1a7768707a2040f4140b074065657271c46a0102bf2c75d36f3327975040d4a"},{"artifact":"smoke-test-results","contentHash":"sha256:960094173aa4b00e2fed840d2b442344b02f8bab923106255cd76218444f97a4","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:6591cce222b2b07e1ef87e15f5ef7ddd5de9baee03b52d6edf08fff59e278cfe"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Deployment Execution approved by gate
+**Tokens In**: 136
+**Tokens Out**: 41953
+**Cache Read**: 21364960
+**Cache Write**: 82462
+**Cost USD**: 5.77
+**By Model**: opus-5-5=5.77
+**By Agent**: main=5.77
+**Tokens By Model**: opus-5-5=136/42k/21.4M/82.5k
+**Tokens By Agent**: main=136/42k/21.4M/82.5k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-14T19:53:10Z
+**Event**: STAGE_STARTED
+**Stage**: observability-setup
+**Agent**: aidlc-operations-agent
+**Answer Mode**: guide (reused from intent-capture)
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-14T19:53:31Z
+**Event**: DECISION_RECORDED
+**Stage**: observability-setup
+**Decision**: Q1, Q2
+**Options**: Q1: Add the new parts,Q1: Keep current checks,Q2: Check the app actually renders,Q2: Check the bundle has the backend address,Q2: No extra check
+**Question Id**: 71ec8754
+**Question Type**: stage-question
+**Question Chat**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question Shows**: sha256:73799408ee09b966ccc5564ec1ab95ff1ef395798e7bd133840e48241f6b215e
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:53:38Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: typed
+**Message Id**: 42c3536f
+**Open Questions**: 71ec8754
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:53:45Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: picker
+**Picked**: ["Add the new parts (Recommended)","Check the app renders (Recommended)"]
+**Message Id**: 378bfde5
+**Open Questions**: 71ec8754
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T19:53:45Z
+**Event**: QUESTION_REPLIED
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question**: [Operations engineer] The 15-minute production monitor still only checks the home page shell, the article route and the function's list action. Should it also cover what this release added? The SLO stays the same: 99.5% of checks succeed over 30 days, function p95 under 1,000 ms.
+**Reply**: Add the new parts (Recommended)
+**Options**: ["Add the new parts (Recommended)","Keep current checks"]
+**Recommended**: ["Add the new parts"]
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T19:53:45Z
+**Event**: QUESTION_REPLIED
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question**: [Operations engineer] Today's incident (a Netlify build without the Supabase values) passed every page check, because the server still returned the empty app shell. How should the monitor catch a site that loads but can't reach its backend?
+**Reply**: Check the app renders (Recommended)
+**Options**: ["Check the app renders (Recommended)","Check the bundle's address","No extra check"]
+**Recommended**: ["Check the app renders"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-14T19:53:51Z
+**Event**: QUESTION_ANSWERED
+**Stage**: observability-setup
+**Details**: Q1: Add the new parts (Recommended); Q2: Check the app renders (Recommended)
+**Person Reply**: the image processing need to detect if the image is already in torgy-style. and it need s to better follow the style guide\nAdd the new parts (Recommended)\nCheck the app renders (Recommended)
+**Message Id**: 378bfde5
+**Message Ids**: 42c3536f,378bfde5
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:55:15Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: typed
+**Message Id**: ebf78b93
+**Open Questions**: 71ec8754
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T19:56:17Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: picker
+**Picked**: ["#FF8200 (Recommended)"]
+**Message Id**: 0c491517
+**Open Questions**: 71ec8754
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-14T19:56:17Z
+**Event**: QUESTION_REPLIED
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question**: [Designer] Which lighter orange? The Orange Revolution's campaign orange is usually given as around #FF8200–#F7941D. Black text on any of these reads better than on today's #FF5A00 (6.0:1). The orange is never used for text on white, so its lower contrast against white doesn't matter there.
+**Reply**: #FF8200 (Recommended)
+**Options**: ["#FF8200 (Recommended)","#F7941D","#FF7A00","#FF9900"]
+**Recommended**: ["#FF8200"]
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-14T20:07:34Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: typed
+**Message Id**: b775a794
+**Open Questions**: 71ec8754
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-14T20:08:50Z
+**Event**: HOST_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---

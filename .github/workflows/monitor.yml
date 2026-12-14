@@ -1,7 +1,8 @@
 name: Monitor
 
 # Synthetic monitoring for production (Observability Setup).
-# Every 15 minutes: check the site, the SPA fallback and the `articles` edge function.
+# Every 15 minutes: check the site's pages, that the app actually renders in a
+# real (headless) browser, and every action of the `articles` edge function.
 # A sustained failure opens (or updates) a GitHub issue labelled `monitor-alert`,
 # assigned to the repository owner; recovery comments on and closes it.
 # SLO: 99.5% of checks succeed over a 30-day rolling window; function p95 < 1000 ms.
@@ -28,7 +29,7 @@ jobs:
   probe:
     name: Probe production
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     outputs:
       availability: ${{ steps.checks.outputs.availability }}
       latency_ms: ${{ steps.checks.outputs.latency_ms }}
@@ -58,26 +59,52 @@ jobs:
             return 1
           }
 
-          check_page "/" || { ok=false; detail="$detail site / failed;"; }
-          check_page "/articles/monitor-check" || { ok=false; detail="$detail SPA fallback failed;"; }
-
-          latency_ms=""
-          fn_ok=false
-          for attempt in 1 2 3; do
-            out=$(curl --silent --output /dev/null --max-time 15 \
-              --write-out '%{http_code} %{time_total}' \
-              -X POST "$VITE_SUPABASE_URL/functions/v1/articles" \
-              -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
-              -H "apikey: $VITE_SUPABASE_ANON_KEY" \
-              -H 'Content-Type: application/json' \
-              --data '{"action":"list"}') || out="000 15"
-            code=${out%% *}
-            latency_ms=$(awk -v t="${out##* }" 'BEGIN { printf "%d", t * 1000 }')
-            echo "function list: HTTP $code in ${latency_ms} ms (attempt $attempt)"
-            if [ "$code" = "200" ]; then fn_ok=true; break; fi
-            sleep 10
+          for path in / /articles/monitor-check /eu /skribenter/bart-ketling; do
+            check_page "$path" || { ok=false; detail="$detail page $path failed;"; }
           done
-          $fn_ok || { ok=false; detail="$detail articles function failed (last HTTP $code);"; }
+
+          # The app must render, not just serve its shell: a build without the backend
+          # address returns 200 with an empty page (incident 2026-12-14). Headless Chrome
+          # runs the app and must produce the homepage headline.
+          rendered=false
+          for attempt in 1 2 3; do
+            dom=$(timeout 60 google-chrome --headless=new --no-sandbox --disable-gpu \
+              --virtual-time-budget=15000 --dump-dom "$SITE_URL/" 2>/dev/null) || dom=""
+            if printf '%s' "$dom" | grep -q '<h1'; then
+              echo "render /: ok (attempt $attempt)"; rendered=true; break
+            fi
+            echo "render /: no headline (attempt $attempt)"; sleep 10
+          done
+          $rendered || { ok=false; detail="$detail homepage did not render (no headline);"; }
+
+          # Each action of the articles function. Latency (the NFR4 SLI) is measured on
+          # `home`, the heaviest action.
+          latency_ms=""
+          call_fn () {
+            local name="$1" body="$2"
+            for attempt in 1 2 3; do
+              out=$(curl --silent --output /dev/null --max-time 15 \
+                --write-out '%{http_code} %{time_total}' \
+                -X POST "$VITE_SUPABASE_URL/functions/v1/articles" \
+                -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+                -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+                -H 'Content-Type: application/json' \
+                --data "$body") || out="000 15"
+              code=${out%% *}
+              ms=$(awk -v t="${out##* }" 'BEGIN { printf "%d", t * 1000 }')
+              echo "function $name: HTTP $code in ${ms} ms (attempt $attempt)"
+              if [ "$code" = "200" ]; then
+                [ "$name" = "home" ] && latency_ms=$ms
+                return 0
+              fi
+              sleep 10
+            done
+            return 1
+          }
+          call_fn home '{"action":"home"}' || { ok=false; detail="$detail function home failed;"; }
+          call_fn list '{"action":"list"}' || { ok=false; detail="$detail function list failed;"; }
+          call_fn section '{"action":"list","section":"eu"}' || { ok=false; detail="$detail function section list failed;"; }
+          call_fn contributor '{"action":"contributor","slug":"bart-ketling"}' || { ok=false; detail="$detail function contributor failed;"; }
 
           echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
           echo "latency_ms=$latency_ms" >> "$GITHUB_OUTPUT"
@@ -85,7 +112,7 @@ jobs:
           {
             echo "### Production probe"
             echo "- availability: $($ok && echo up || echo down)"
-            echo "- articles function latency: ${latency_ms} ms (budget ${LATENCY_BUDGET_MS} ms)"
+            echo "- articles function latency (home): ${latency_ms} ms (budget ${LATENCY_BUDGET_MS} ms)"
             echo "- detail: ${detail:-all checks passed}"
           } >> "$GITHUB_STEP_SUMMARY"
 

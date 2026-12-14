@@ -4,7 +4,12 @@
 // docs/design/visual-identity.md, "Orange graphic motif": the slash is a device,
 // not a fixed template. Vary direction, angle, width, length, placement and crop;
 // it may be a slash, a band, a corner wedge, a frame or an underline, and it does
-// not have to appear on every image. Never over the centre of a photo or a face.
+// not have to appear on every image. Orange is framing or emphasis, never a filter
+// over a face.
+//
+// As in the reference images, the shape reads as sitting behind the subject: it is
+// blended with multiply, so it shows on the light background and dark subjects stay
+// dark in front of it, and it carries its own halftone dots.
 
 type Corner = 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
 
@@ -15,60 +20,66 @@ interface Motif {
   halftone: Corner;
 }
 
-/** Every motif keeps clear of the image centre. */
 export const MOTIFS = {
-  'slash-top-right': {
-    clipPath: 'polygon(64% 0, 80% 0, 100% 30%, 100% 54%)',
+  'slash-rising': {
+    clipPath: 'polygon(34% 100%, 56% 100%, 100% 30%, 100% 6%)',
+    halftone: 'top-left',
+  },
+  'slash-falling': {
+    clipPath: 'polygon(0 14%, 0 40%, 44% 100%, 68% 100%)',
+    halftone: 'top-right',
+  },
+  'slash-steep': {
+    clipPath: 'polygon(66% 0, 86% 0, 70% 100%, 50% 100%)',
     halftone: 'bottom-left',
   },
-  'slash-bottom-left': {
-    clipPath: 'polygon(0 46%, 0 70%, 20% 100%, 36% 100%)',
-    halftone: 'top-right',
-  },
-  'slash-steep-right': {
-    clipPath: 'polygon(80% 0, 88% 0, 76% 100%, 68% 100%)',
-    halftone: 'top-left',
-  },
-  'slash-thin-top-left': {
-    clipPath: 'polygon(0 22%, 0 31%, 31% 0, 22% 0)',
-    halftone: 'bottom-right',
-  },
-  'band-bottom': { clipPath: 'polygon(0 88%, 100% 82%, 100% 91%, 0 97%)', halftone: 'top-right' },
-  'band-left': { clipPath: 'polygon(0 0, 7% 0, 7% 100%, 0 100%)', halftone: 'top-right' },
-  'wedge-top-left': { clipPath: 'polygon(0 0, 30% 0, 0 44%)', halftone: 'bottom-right' },
+  'wedge-bottom-left': { clipPath: 'polygon(0 46%, 0 100%, 48% 100%)', halftone: 'top-right' },
+  'wedge-top-right': { clipPath: 'polygon(52% 0, 100% 0, 100% 50%)', halftone: 'bottom-left' },
   'wedge-bottom-right': {
-    clipPath: 'polygon(100% 56%, 100% 100%, 64% 100%)',
+    clipPath: 'polygon(100% 42%, 100% 100%, 44% 100%)',
     halftone: 'top-left',
   },
-  'frame-bottom-left': {
-    clipPath: 'polygon(0 0, 4% 0, 4% 95%, 62% 95%, 62% 100%, 0 100%)',
+  'band-bottom': {
+    clipPath: 'polygon(0 80%, 100% 70%, 100% 86%, 0 96%)',
     halftone: 'top-right',
   },
-  underline: { clipPath: 'polygon(6% 92%, 44% 92%, 44% 96%, 6% 96%)', halftone: 'top-left' },
+  'band-vertical': {
+    clipPath: 'polygon(72% 0, 88% 0, 88% 100%, 72% 100%)',
+    halftone: 'bottom-left',
+  },
+  'slash-lower-left': {
+    clipPath: 'polygon(0 56%, 0 82%, 22% 100%, 48% 100%)',
+    halftone: 'top-right',
+  },
+  'frame-corner': {
+    clipPath: 'polygon(0 0, 6% 0, 6% 92%, 60% 92%, 60% 100%, 0 100%)',
+    halftone: 'top-right',
+  },
+  underline: { clipPath: 'polygon(0 92%, 50% 92%, 50% 100%, 0 100%)', halftone: 'top-left' },
   none: { clipPath: null, halftone: 'bottom-left' },
 } as const satisfies Record<string, Motif>;
 export type MotifName = keyof typeof MOTIFS;
 
 const PHOTO_MOTIFS: MotifName[] = [
-  'slash-top-right',
+  'slash-rising',
+  'wedge-top-right',
   'band-bottom',
-  'wedge-top-left',
-  'slash-steep-right',
-  'frame-bottom-left',
-  'slash-bottom-left',
-  'band-left',
+  'slash-falling',
+  'wedge-bottom-left',
+  'slash-steep',
+  'band-vertical',
+  'frame-corner',
   'wedge-bottom-right',
-  'slash-thin-top-left',
   'underline',
   'none',
 ];
 // Faces sit high and central in a portrait: keep any shape to the lower edge or corners.
-const PORTRAIT_MOTIFS: MotifName[] = [
+export const PORTRAIT_MOTIFS: MotifName[] = [
   'wedge-bottom-right',
-  'slash-bottom-left',
+  'slash-lower-left',
   'band-bottom',
   'underline',
-  'frame-bottom-left',
+  'frame-corner',
   'none',
 ];
 

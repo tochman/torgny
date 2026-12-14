@@ -6,7 +6,7 @@
 
 > Editorial content, the reader-facing publication experience and language versions. Editorial articles must be distinguishable from contributor submissions, external political analyses and sponsored material.
 
-**Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106, US-0107, US-0108
+**Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106, US-0107, US-0108, US-0109
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -143,9 +143,32 @@
   - [ ] Update and correction information is retained for each language version without implying that one version was updated when only another was changed.
 - **Dependencies:** US-0101, US-0603, US-0607
 
+**US-0109: Give article images the Torgny style automatically**
+
+- As an **editor**, in order to **ensure that every article looks like Torgny without manual image editing**, I would like to **have the images I add to an article processed into the Torgny image style by the system**.
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Business:** Every image added to an article (lead image and images in the body) is processed by a backend edge function when the article is created or the image is added, not by each reader's browser.
+  - [ ] **Business:** The processed image follows [visual identity](../design/visual-identity.md) "Photography and illustration" and "Orange graphic motif": monochrome documentary treatment, an orange graphic shape (diagonal slash, band, corner wedge, frame or underline, varied in direction, angle, width and placement, and sometimes none), and halftone and grain that do not reduce legibility.
+  - [ ] **Business:** Orange shapes are framing or emphasis and are never placed as a filter over a face; portraits keep recognisable facial features and natural proportions.
+  - [ ] **User experience:** The editor sees the processed image in the article preview before publishing and can choose another motif variant or keep the original image unprocessed.
+  - [ ] **User experience:** An image that is already in Torgny style (monochrome with the orange motif) is detected and kept as it is, not processed a second time.
+  - [ ] **Technical/product behaviour:** The original upload is kept unchanged alongside the processed version, so the treatment can be re-run if the style guide changes.
+  - [ ] **Technical/product behaviour:** Processed images are stored in web-optimised formats and sizes for mobile and desktop, with dimensions recorded so pages reserve their space while loading.
+  - [ ] **Technical/product behaviour:** The chosen motif is stored with the image, so the same image looks the same on every visit and in every place it appears.
+  - [ ] **Technical/product behaviour:** Alt text, caption and photo credit entered by the editor are kept with the processed image.
+  - [ ] If processing fails or times out, the article can still be saved; the editor is told which image was not processed and can retry. Unsupported file types and oversized files are rejected with a clear message. An article is never published with an image stuck in processing without the editor being told.
+- **Dependencies:** US-0101, US-0102
+
 
 ## Outstanding product decisions
 
   - [ ] Should an article's translation become marked as needing review whenever the original changes materially?
   - [ ] What exact editorial policy governs source citations, links and correction notices?
   - [ ] Should editorial series be managed as a distinct editorial object or only as a format and grouping?
+  - [ ] US-0109: Should the processed image be fixed pixels, or should the motif stay a layer drawn by the site so it can follow later design changes?
+  - [ ] US-0109: Should the edge function detect faces automatically to keep shapes off them, or should the editor mark the subject?
+  - [ ] US-0109: Which image sizes, formats and storage limits apply?
