@@ -15,7 +15,7 @@ The epic documents are the canonical source for user stories and acceptance crit
 | [EPIC-04](../epics/EPIC-04-accounts-profiles-and-identity.md) | Accounts, profiles and identity | 8 |
 | [EPIC-05](../epics/EPIC-05-discovery-and-personalization.md) | Discovery and personalization | 8 |
 | [EPIC-06](../epics/EPIC-06-editorial-operations-and-moderation.md) | Editorial operations and moderation | 11 |
-| [EPIC-07](../epics/EPIC-07-political-intelligence-and-analysis.md) | Political intelligence and analysis | 9 |
+| [EPIC-07](../epics/EPIC-07-political-intelligence-and-analysis.md) | Political intelligence and analysis | 12 |
 | [EPIC-08](../epics/EPIC-08-membership-and-subscriptions.md) | Membership and subscriptions | 10 |
 | [EPIC-09](../epics/EPIC-09-advertising-and-sponsorship.md) | Advertising and sponsorship | 10 |
 | [EPIC-10](../epics/EPIC-10-trust-privacy-and-legal-compliance.md) | Trust, privacy and legal compliance | 11 |
