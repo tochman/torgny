@@ -50,3 +50,71 @@ The images are design references, not production-ready page implementations. The
 - [Open product decisions](docs/epics/OPEN-QUESTIONS.md) — unresolved cross-epic decisions and capabilities requiring scope.
 
 The epics and stories are working drafts. They must be reviewed before being treated as approved implementation scope.
+
+## Development
+
+The app is a React + Vite + TypeScript single-page app with a Supabase backend (PostgreSQL and Edge Functions). Components never talk to Supabase directly: they use the hooks in `src/resources/`, and only `src/resources/` may import the Supabase client (enforced by ESLint and `src/architecture.test.ts`).
+
+### Prerequisites
+
+- Node.js 22 and npm
+- [Supabase CLI](https://supabase.com/docs/guides/cli) (or use `npx supabase`)
+- Docker, for the local Supabase stack and the database tests
+
+### Run locally
+
+```bash
+npm install
+npx supabase start          # starts the local stack (Docker)
+npx supabase db reset       # applies supabase/migrations and loads supabase/seed.sql
+npx supabase functions serve articles   # in a second terminal: serves the edge function
+cp .env.example .env.local  # then fill in the values below
+npm run dev                 # http://localhost:5173
+```
+
+Fill `.env.local` with the API URL and the anon key printed by `npx supabase status`:
+
+```bash
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_ANON_KEY=<anon key from `npx supabase status`>
+```
+
+Only the public anon key is used in the browser. Never commit `.env` or `.env.local`.
+
+The seed has two published articles, `/articles/europa-behover-en-gemensam-energipolitik` (Swedish, every field) and `/articles/liberal-democracy-needs-better-arguments` (English, no standfirst, topic or image), plus a draft that is never shown.
+
+### Checks and tests
+
+| Command | What it does |
+|---|---|
+| `npm run lint` | ESLint, including the rule that only `src/resources/` may import Supabase |
+| `npm run typecheck` | TypeScript in strict mode (app, configs and Cypress) |
+| `npm run test:unit` | Vitest unit tests (`src/` and `supabase/functions/_shared/`) |
+| `npm run test:coverage` | Unit tests with coverage; fails below 80% line coverage |
+| `npm run test:e2e` | Opens Cypress against `npm run preview` (start the preview first) |
+| `npm run test:e2e:ci` | Starts `vite preview` on the existing `dist/` build and runs Cypress headless |
+| `npx supabase test db` | pgTAP database tests in `supabase/tests/` (needs `npx supabase start`) |
+| `npm run build` | Type check and production build into `dist/` |
+
+The end-to-end tests stub the `articles` edge function, so they need no running Supabase. Build first with any placeholder values:
+
+```bash
+VITE_SUPABASE_URL=http://localhost:54321 VITE_SUPABASE_ANON_KEY=placeholder npm run build
+npm run test:e2e:ci
+```
+
+### Continuous integration and deployment
+
+`.github/workflows/ci.yml` runs lint, type check, unit tests with coverage, the build, Cypress and the pgTAP database tests on every pull request and every push to `main`. A push to `main` that passes all of them applies the database migrations, deploys the `articles` edge function to the hosted Supabase project, and deploys the frontend to Netlify. The deploy job runs in the GitHub `production` environment, where you can add required reviewers.
+
+Set these GitHub Actions secrets (repository or `production` environment):
+
+| Secret | Used for |
+|---|---|
+| `SUPABASE_ACCESS_TOKEN` | Supabase CLI authentication |
+| `SUPABASE_DB_PASSWORD` | `supabase link` and `supabase db push` |
+| `SUPABASE_PROJECT_REF` | The hosted Supabase project |
+| `VITE_SUPABASE_URL` | Hosted Supabase API URL, built into the frontend |
+| `VITE_SUPABASE_ANON_KEY` | Hosted Supabase anon (public) key, built into the frontend |
+| `NETLIFY_AUTH_TOKEN` | Netlify CLI authentication |
+| `NETLIFY_SITE_ID` | The Netlify site to deploy to |

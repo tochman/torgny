@@ -1,0 +1,18 @@
+{
+  "articles": [
+    {
+      "slug": "liberal-democracy-needs-better-arguments",
+      "language": "en",
+      "headline": "Liberal democracy needs better arguments",
+      "standfirst": null,
+      "published_at": "2026-12-05T08:30:00Z"
+    },
+    {
+      "slug": "europa-behover-en-gemensam-energipolitik",
+      "language": "sv",
+      "headline": "Europa behöver en gemensam energipolitik",
+      "standfirst": "När priserna skenar visar sig splittringen mellan medlemsländerna. Det är dags att ta ett gemensamt ansvar.",
+      "published_at": "2026-12-01T07:00:00Z"
+    }
+  ]
+}

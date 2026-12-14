@@ -1,0 +1,16 @@
+# Netlify site configuration. Production deploys run from GitHub Actions
+# (.github/workflows/ci.yml), which builds with the VITE_* secrets and uploads dist/.
+
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# Single-page app: every route is served by index.html (unknown slugs render
+# the in-app not-found page with a noindex tag).
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200

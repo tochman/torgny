@@ -1,0 +1,149 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NODE_VERSION: '22'
+  # Placeholder values for builds that talk to a stubbed backend. Not secrets.
+  PLACEHOLDER_SUPABASE_URL: http://localhost:54321
+  PLACEHOLDER_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+
+jobs:
+  checks:
+    name: Lint, type check, unit tests, build
+    runs-on: ubuntu-latest
+    env:
+      CYPRESS_INSTALL_BINARY: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      # Fails when line coverage drops below 80% (vitest.config.ts thresholds, NFR1).
+      - run: npm run test:coverage
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ env.PLACEHOLDER_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ env.PLACEHOLDER_SUPABASE_ANON_KEY }}
+
+  e2e:
+    name: End-to-end tests (Cypress)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ env.PLACEHOLDER_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ env.PLACEHOLDER_SUPABASE_ANON_KEY }}
+      # Cypress against `vite preview`; the articles edge function is stubbed with cy.intercept.
+      - run: npm run test:e2e:ci
+      - name: Upload screenshots on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots
+          path: cypress/screenshots
+          if-no-files-found: ignore
+
+  database:
+    name: Database tests (pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      # Applies supabase/migrations and supabase/seed.sql to a fresh local stack.
+      - run: supabase start
+      - run: supabase test db
+      - if: always()
+        run: supabase stop --no-backup
+
+  deploy:
+    name: Deploy (Supabase + Netlify)
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [checks, e2e, database]
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      CYPRESS_INSTALL_BINARY: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Link Supabase project
+        run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      - name: Apply database migrations
+        run: supabase db push --password "$SUPABASE_DB_PASSWORD"
+      - name: Deploy edge functions
+        run: supabase functions deploy articles --project-ref "$SUPABASE_PROJECT_REF"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Build frontend
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Deploy to Netlify
+        id: netlify
+        run: |
+          # Pinned: netlify-cli 27.x currently fails to install (missing @napi-rs/keyring tarball on npm).
+          npx --yes netlify-cli@26.2.0 deploy --prod --dir=dist --no-build --json > netlify-deploy.json
+          echo "url=$(jq -r '.url' netlify-deploy.json)" >> "$GITHUB_OUTPUT"
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
+      # Post-deploy smoke check: fails the run (and flags a rollback) when the live
+      # site or the articles function is broken, e.g. after a wrong VITE_* secret.
+      - name: Smoke test the live site
+        run: |
+          set -euo pipefail
+          echo "Checking $SITE_URL"
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/" | grep -q 'id="root"'
+          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/articles/smoke-check-route" | grep -q 'id="root"'
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --retry 5 --retry-delay 5 --retry-all-errors \
+            -X POST "$VITE_SUPABASE_URL/functions/v1/articles" \
+            -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+            -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+            -H 'Content-Type: application/json' \
+            --data '{"action":"list"}')
+          echo "articles function returned HTTP $status"
+          test "$status" = "200"
+        env:
+          SITE_URL: ${{ steps.netlify.outputs.url }}
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
