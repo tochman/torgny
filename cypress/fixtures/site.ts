@@ -1,0 +1,233 @@
+// Sample site data for the stubbed `articles` function, used by Cypress and by the
+// Lighthouse stub server. Rows have the database shape (snake_case), so the real
+// request handler can answer from them (see cypress/support/inMemoryRepository.ts).
+import type { AdRow, ArticleRow, ContributorRow } from '../../supabase/functions/_shared/articleHandler.ts';
+
+export interface StoredAd extends AdRow {
+  status: 'draft' | 'published';
+}
+
+export interface SiteData {
+  contributors: ContributorRow[];
+  articles: ArticleRow[];
+  ads: StoredAd[];
+}
+
+const IMG = '/images/sample';
+
+export const CONTRIBUTORS: ContributorRow[] = [
+  {
+    id: 'c-redaktion',
+    slug: 'torgnys-redaktion',
+    name: 'Torgnys redaktion',
+    role: 'Redaktionen',
+    bio: 'Torgnys redaktion skriver ledare, notiser och sammanställningar.',
+    portrait_url: null,
+    portrait_alt: null,
+    topics: [],
+  },
+  {
+    id: 'c-bart',
+    slug: 'bart-ketling',
+    name: 'Bart Ketling',
+    role: 'Politisk analytiker',
+    bio: 'Bart Ketling skriver om energi, klimat och EU:s inre marknad.',
+    portrait_url: `${IMG}/portrait-bart-ketling.webp`,
+    portrait_alt: 'Porträtt av Bart Ketling',
+    topics: ['Energi', 'EU', 'Klimat'],
+  },
+  {
+    id: 'c-erik',
+    slug: 'erik-lund',
+    name: 'Erik Lund',
+    role: 'Debattör',
+    bio: 'Erik Lund skriver om säkerhetspolitik och europeiskt samarbete.',
+    portrait_url: `${IMG}/portrait-erik-lund.webp`,
+    portrait_alt: 'Porträtt av Erik Lund',
+    topics: ['Försvar'],
+  },
+  {
+    id: 'c-sofia',
+    slug: 'sofia-nilsson',
+    name: 'Sofia Nilsson',
+    role: 'Debattör',
+    bio: 'Sofia Nilsson skriver om demokrati och nationellt självbestämmande.',
+    portrait_url: `${IMG}/portrait-sofia-nilsson.webp`,
+    portrait_alt: 'Porträtt av Sofia Nilsson',
+    topics: ['Demokrati'],
+  },
+  {
+    id: 'c-monitor',
+    slug: 'torgny-eu-monitor',
+    name: 'Torgny EU-monitor',
+    role: 'Bevakning av EU',
+    bio: 'Korta uppdateringar om beslut och förhandlingar i EU.',
+    portrait_url: `${IMG}/portrait-eu-monitor.webp`,
+    portrait_alt: 'Illustrerat porträtt för EU-monitor',
+    topics: ['EU'],
+  },
+];
+
+const LEAD_BODY = [
+  'Europas energipolitik står inför ett vägval. Klimatmålen ligger fast, men priserna och försörjningen har blivit politikens vardag.',
+  '## Tre mål som måste mötas',
+  'Konkurrenskraft, klimat och trygghet dras åt olika håll. Den som bara ser till ett av dem riskerar att förlora alla tre.',
+  '> Den billigaste energin är den som finns när den behövs.',
+  `![Vindkraftverk på en höjd](${IMG}/turbines.webp) Vindkraft i norra Europa. | Foto: Erik Wilde / CC BY-SA 2.0`,
+  'Sverige har mycket att vinna på en gemensam ordning, och mycket att bidra med.',
+].join('\n\n');
+
+function article(overrides: Partial<ArticleRow> & Pick<ArticleRow, 'id' | 'slug' | 'headline'>): ArticleRow {
+  return {
+    language: 'sv',
+    origin: 'contributor',
+    status: 'published',
+    format: 'analysis',
+    sections: ['analys'],
+    coverage_area: 'europa',
+    topic: null,
+    contributor_id: 'c-bart',
+    paired_article_id: null,
+    standfirst: null,
+    body: 'Första stycket.\n\nAndra stycket.',
+    lead_image_url: null,
+    lead_image_alt: null,
+    lead_image_credit: null,
+    published_at: '2026-11-01T07:00:00Z',
+    updated_at: '2026-11-01T07:00:00Z',
+    ...overrides,
+  };
+}
+
+/** Ten older EU pieces, so the EU section has more than one page (FR8.3). */
+const EU_ARCHIVE: ArticleRow[] = Array.from({ length: 10 }, (_, index) =>
+  article({
+    id: `a-eu-${index + 1}`,
+    slug: `eu-bevakning-del-${index + 1}`,
+    headline: `EU-bevakning, del ${index + 1}`,
+    standfirst: 'En genomgång av veckans beslut i Bryssel.',
+    sections: ['eu'],
+    topic: 'EU',
+    body: Array.from({ length: 6 }, () => 'Ett stycke om veckans beslut i ministerrådet och parlamentet.').join('\n\n'),
+    lead_image_url: `${IMG}/berlaymont.webp`,
+    lead_image_alt: 'Berlaymontbyggnaden i Bryssel',
+    lead_image_credit: 'Foto: tpholland / CC BY 2.0',
+    published_at: `2026-10-${String(20 - index).padStart(2, '0')}T07:00:00Z`,
+  }),
+);
+
+export const ARTICLES: ArticleRow[] = [
+  article({
+    id: 'a-lead',
+    slug: 'europas-energipolitik-kraver-nya-prioriteringar',
+    headline: 'Europas energipolitik kräver nya prioriteringar',
+    standfirst: 'Klimatmål, konkurrenskraft och försörjningstrygghet måste gå hand i hand.',
+    sections: ['analys', 'eu'],
+    topic: 'Energi',
+    body: LEAD_BODY,
+    lead_image_url: `${IMG}/turbines.webp`,
+    lead_image_alt: 'Vindkraftverk mot en grå himmel',
+    lead_image_credit: 'Foto: Erik Wilde / CC BY-SA 2.0',
+    published_at: '2026-12-01T07:00:00Z',
+  }),
+  article({
+    id: 'a-en',
+    slug: 'liberal-democracy-needs-better-arguments',
+    language: 'en',
+    origin: 'editorial',
+    format: 'editorial',
+    sections: ['politik'],
+    coverage_area: null,
+    contributor_id: 'c-redaktion',
+    headline: 'Liberal democracy needs better arguments',
+    body: 'Liberal democracy is not self-evident.\n\nIt has to be argued for, again and again.',
+    published_at: '2026-11-20T07:00:00Z',
+  }),
+  article({
+    id: 'a-big',
+    slug: 'bor-eu-fa-ett-storre-ansvar-for-europas-forsvar',
+    origin: 'editorial',
+    format: 'big_question',
+    sections: ['debatt', 'eu'],
+    contributor_id: 'c-redaktion',
+    headline: 'Bör EU få ett större ansvar för Europas försvar?',
+    standfirst: 'Två skribenter, två svar.',
+    lead_image_url: `${IMG}/thinker-statue.webp`,
+    lead_image_alt: 'Skulpturen Tänkaren',
+    lead_image_credit: 'Foto: AndrewHorne / Public domain',
+    published_at: '2026-12-03T07:00:00Z',
+  }),
+  article({
+    id: 'a-ja',
+    slug: 'ja-eu-maste-ta-storre-ansvar',
+    format: 'opposing_view',
+    sections: ['debatt'],
+    contributor_id: 'c-erik',
+    headline: 'Ja, EU måste ta större ansvar',
+    lead_image_url: `${IMG}/espace-leopold.webp`,
+    lead_image_alt: 'Europaparlamentets byggnad i Bryssel',
+    lead_image_credit: 'Foto: Edison McCullen / CC BY-SA 4.0',
+    published_at: '2026-12-02T08:00:00Z',
+  }),
+  article({
+    id: 'a-nej',
+    slug: 'nej-forsvaret-bor-vara-nationellt',
+    format: 'opposing_view',
+    sections: ['debatt'],
+    contributor_id: 'c-sofia',
+    paired_article_id: 'a-ja',
+    headline: 'Nej, försvaret bör vara nationellt',
+    published_at: '2026-12-02T09:00:00Z',
+  }),
+  article({
+    id: 'a-notis',
+    slug: 'riksdagen-sager-ja-till-starkt-forsvarsformaga',
+    origin: 'editorial',
+    format: 'notice',
+    sections: ['politik'],
+    coverage_area: 'sverige',
+    contributor_id: 'c-redaktion',
+    headline: 'Riksdagen säger ja till stärkt försvarsförmåga',
+    lead_image_url: `${IMG}/riksdag.webp`,
+    lead_image_alt: 'Riksdagshuset i Stockholm',
+    lead_image_credit: 'Foto: ArildV / CC BY-SA 3.0',
+    published_at: '2026-12-04T11:34:00Z',
+  }),
+  article({
+    id: 'a-monitor',
+    slug: 'nya-regler-for-ai-i-eu-tar-form',
+    format: 'eu_monitor',
+    sections: ['eu'],
+    contributor_id: 'c-monitor',
+    headline: 'Nya regler för AI i EU tar form',
+    lead_image_url: `${IMG}/european-parliament.webp`,
+    lead_image_alt: 'Europaparlamentet i Strasbourg',
+    lead_image_credit: 'Foto: Daniela M. / CC BY-SA 4.0',
+    published_at: '2026-12-04T13:20:00Z',
+  }),
+  article({
+    id: 'a-draft',
+    slug: 'utkast-som-inte-far-synas',
+    status: 'draft',
+    sections: ['ideer'],
+    headline: 'Utkast som inte får synas',
+    published_at: null,
+  }),
+  ...EU_ARCHIVE,
+];
+
+export const ADS: StoredAd[] = [
+  {
+    id: 'ad-1',
+    status: 'published',
+    sponsor_name: 'Nordic Energy Group',
+    headline: 'Hållbar innovation för ett starkare Europa',
+    body: null,
+    image_url: `${IMG}/solar-panels.webp`,
+    image_alt: 'Solpaneler',
+    link_url: 'https://example.org/nordic-energy-group',
+    published_at: '2026-12-01T05:00:00Z',
+  },
+];
+
+export const SITE: SiteData = { contributors: CONTRIBUTORS, articles: ARTICLES, ads: ADS };

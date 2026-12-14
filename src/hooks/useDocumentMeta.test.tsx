@@ -68,4 +68,13 @@ describe('useDocumentMeta', () => {
     unmount();
     expect(document.documentElement).not.toHaveAttribute('lang');
   });
+
+  it('leaves <html lang> to the language provider when no lang is given (FR5.3)', () => {
+    document.documentElement.setAttribute('lang', 'en');
+    const { unmount } = renderHook(() => useDocumentMeta({ title: 'Sektion' }));
+    expect(document.title).toBe('Sektion');
+    expect(document.documentElement).toHaveAttribute('lang', 'en');
+    unmount();
+    expect(document.documentElement).toHaveAttribute('lang', 'en');
+  });
 });

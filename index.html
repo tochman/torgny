@@ -2,9 +2,11 @@
 <html lang="sv">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/assets/design/torgny-wordmark.svg" />
+    <link rel="icon" type="image/svg+xml" href="/torgny-wordmark.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Torgny – politik, idéer och debatt för Sverige och Europa." />
+    <!-- Every page asks the articles function first: open that connection early (NFR3). -->
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
     <title>Torgny</title>
   </head>
   <body>

@@ -38,3 +38,6 @@ cypress/videos/
 cypress/screenshots/
 supabase/.temp/
 supabase/.branches/
+
+# Lighthouse CI local runs
+.lighthouseci/

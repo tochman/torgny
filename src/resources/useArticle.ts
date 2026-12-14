@@ -1,8 +1,23 @@
 // React hooks over the article resource. These are the only data API that
-// components and pages use (FR3.3).
+// components and pages use (NFR6).
 import { useCallback, useEffect, useState } from 'react';
-import type { Article, ArticleError, ArticleSummary, Result } from '../domain/article';
-import { getArticleBySlug, listArticles } from './articleResource';
+import type {
+  Article,
+  ArticleError,
+  ArticlePage,
+  ArticleSummary,
+  Contributor,
+  HomeSlots,
+  Result,
+} from '../domain/article';
+import {
+  type ArticleListFilters,
+  getArticleBySlug,
+  getContributor,
+  getHome,
+  listArticles,
+  listContributors,
+} from './articleResource';
 
 export type ResourceState<T> =
   | { state: 'loading' }
@@ -56,6 +71,130 @@ export function useArticle(slug: string): ResourceHook<Article> {
   return useResource(() => getArticleBySlug(slug), `article:${slug}`);
 }
 
-export function useArticleList(): ResourceHook<ArticleSummary[]> {
-  return useResource(listArticles, 'article-list');
+export function useHome(): ResourceHook<HomeSlots> {
+  return useResource(getHome, 'home');
+}
+
+export function useContributor(slug: string): ResourceHook<Contributor> {
+  return useResource(() => getContributor(slug), `contributor:${slug}`);
+}
+
+export function useContributors(): ResourceHook<Contributor[]> {
+  return useResource(listContributors, 'contributors');
+}
+
+export const PAGE_SIZE = 9;
+
+export type FeedFilters = Omit<ArticleListFilters, 'limit' | 'offset'>;
+
+export interface ArticleFeed {
+  state: 'loading' | 'ready' | 'error';
+  error?: ArticleError;
+  articles: ArticleSummary[];
+  total: number;
+  hasMore: boolean;
+  isLoadingMore: boolean;
+  loadMoreFailed: boolean;
+  /** Fetches the next page and appends it (FR8.3). */
+  loadMore: () => void;
+  reload: () => void;
+}
+
+interface FeedData {
+  key: string;
+  state: 'loading' | 'ready' | 'error';
+  error?: ArticleError;
+  articles: ArticleSummary[];
+  total: number;
+  isLoadingMore: boolean;
+  loadMoreFailed: boolean;
+}
+
+const initialFeed = (key: string): FeedData => ({
+  key,
+  state: 'loading',
+  articles: [],
+  total: 0,
+  isLoadingMore: false,
+  loadMoreFailed: false,
+});
+
+function settle(
+  key: string,
+  outcome: Result<ArticlePage, ArticleError>,
+  update: (fn: (previous: FeedData) => FeedData) => void,
+  append: boolean,
+) {
+  update((latest) => {
+    // A first page replaces whatever was there; an appended page only extends its own list.
+    if (append && latest.key !== key) return latest;
+    const previous = latest.key === key ? latest : initialFeed(key);
+    if (!outcome.ok) {
+      return append
+        ? { ...previous, isLoadingMore: false, loadMoreFailed: true }
+        : { ...previous, state: 'error', error: outcome.error };
+    }
+    return {
+      ...previous,
+      state: 'ready',
+      articles: append ? [...previous.articles, ...outcome.data.articles] : outcome.data.articles,
+      total: outcome.data.total,
+      isLoadingMore: false,
+      loadMoreFailed: false,
+    };
+  });
+}
+
+/** A paged list of published articles, 9 at a time, newest first (FR8.1–FR8.3, FR9.1). */
+export function useArticleFeed(filters: FeedFilters, pageSize = PAGE_SIZE): ArticleFeed {
+  const key = JSON.stringify([filters.section, filters.format, filters.contributor, pageSize]);
+  const [data, setData] = useState<FeedData>(() => initialFeed(key));
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    listArticles({ ...filters, limit: pageSize, offset: 0 })
+      .then((outcome) => {
+        if (active) settle(key, outcome, setData, false);
+      })
+      .catch((error: unknown) => {
+        console.error(`[useArticleFeed] unexpected failure for ${key}`, error);
+        if (active) settle(key, { ok: false, error: 'network' }, setData, false);
+      });
+    return () => {
+      active = false;
+    };
+    // `filters` is a new object each render; `key` identifies it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, attempt]);
+
+  const current = data.key === key ? data : initialFeed(key);
+
+  const loadMore = useCallback(() => {
+    if (current.isLoadingMore || current.state !== 'ready') return;
+    setData({ ...current, isLoadingMore: true, loadMoreFailed: false });
+    listArticles({ ...filters, limit: pageSize, offset: current.articles.length })
+      .then((outcome) => settle(key, outcome, setData, true))
+      .catch((error: unknown) => {
+        console.error(`[useArticleFeed] unexpected failure loading more for ${key}`, error);
+        settle(key, { ok: false, error: 'network' }, setData, true);
+      });
+  }, [current, filters, key, pageSize]);
+
+  const reload = useCallback(() => {
+    setData(initialFeed(key));
+    setAttempt((n) => n + 1);
+  }, [key]);
+
+  return {
+    state: current.state,
+    ...(current.error ? { error: current.error } : {}),
+    articles: current.articles,
+    total: current.total,
+    hasMore: current.state === 'ready' && current.articles.length < current.total,
+    isLoadingMore: current.isLoadingMore,
+    loadMoreFailed: current.loadMoreFailed,
+    loadMore,
+    reload,
+  };
 }

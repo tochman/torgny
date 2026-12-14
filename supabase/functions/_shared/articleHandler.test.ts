@@ -1,80 +1,272 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  type AdRow,
   type ArticleRepository,
   type ArticleRow,
   type ArticleSummaryRow,
+  type ContributorRow,
+  type ListFilter,
   handleArticlesRequest,
+  parseArticlesRequest,
 } from './articleHandler.ts';
 
-const publishedRow: ArticleRow = {
-  id: '00000000-0000-0000-0000-000000000001',
-  slug: 'europa-behover-en-gemensam-energipolitik',
-  language: 'sv',
-  origin: 'editorial',
-  status: 'published',
-  headline: 'Europa behöver en gemensam energipolitik',
-  standfirst: 'Ingress',
-  body: 'Brödtext',
-  author_name: 'Torgnys redaktion',
-  topic: 'Europa',
-  lead_image_url: null,
-  published_at: '2026-12-01T07:00:00Z',
-  updated_at: '2026-12-01T07:00:00Z',
+const redaktionen: ContributorRow = {
+  id: 'c-redaktion',
+  slug: 'torgnys-redaktion',
+  name: 'Torgnys redaktion',
+  role: 'Redaktionen',
+  bio: 'Redaktionen.',
+  portrait_url: null,
+  portrait_alt: null,
+  topics: [],
 };
-
-const summaryRow: ArticleSummaryRow = {
-  slug: publishedRow.slug,
-  language: 'sv',
-  headline: publishedRow.headline,
-  standfirst: publishedRow.standfirst,
-  published_at: publishedRow.published_at,
+const bart: ContributorRow = {
+  id: 'c-bart',
+  slug: 'bart-ketling',
+  name: 'Bart Ketling',
+  role: 'Politisk analytiker',
+  bio: 'Skriver om energi.',
+  portrait_url: '/images/sample/portrait-bart-ketling.webp',
+  portrait_alt: 'Porträtt av Bart Ketling',
+  topics: ['Energi'],
 };
+const erik: ContributorRow = { ...bart, id: 'c-erik', slug: 'erik-lund', name: 'Erik Lund' };
 
-/** In-memory fake that, like the real repository, only returns published rows. */
-function fakeRepository(rows: ArticleRow[] = [publishedRow]): ArticleRepository {
+let seq = 0;
+function makeRow(overrides: Partial<ArticleRow> = {}): ArticleRow {
+  seq += 1;
   return {
-    findPublishedBySlug: vi.fn(async (slug: string) => {
-      return rows.find((row) => row.slug === slug && row.status === 'published') ?? null;
+    id: `a-${seq}`,
+    slug: `artikel-${seq}`,
+    language: 'sv',
+    origin: 'contributor',
+    status: 'published',
+    format: 'analysis',
+    sections: ['analys'],
+    coverage_area: 'europa',
+    topic: 'Energi',
+    contributor_id: bart.id,
+    paired_article_id: null,
+    headline: `Rubrik ${seq}`,
+    standfirst: null,
+    body: 'Ett två tre',
+    lead_image_url: null,
+    lead_image_alt: null,
+    lead_image_credit: null,
+    published_at: `2026-12-${String(seq).padStart(2, '0')}T08:00:00Z`,
+    updated_at: '2026-12-01T08:00:00Z',
+    ...overrides,
+  };
+}
+
+const ad: AdRow = {
+  id: 'ad-1',
+  sponsor_name: 'Nordic Energy Group',
+  headline: 'Hållbar innovation',
+  body: null,
+  image_url: null,
+  image_alt: null,
+  link_url: 'https://example.org',
+  published_at: '2026-12-01T06:00:00Z',
+};
+
+/** In-memory fake with the same contract as the real repository: published rows only. */
+function fakeRepository(
+  rows: ArticleRow[],
+  contributors: ContributorRow[] = [redaktionen, bart, erik],
+  ads: AdRow[] = [ad],
+): ArticleRepository {
+  const published = () =>
+    rows
+      .filter((row) => row.status === 'published')
+      .sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''));
+  const toSummary = (row: ArticleRow): ArticleSummaryRow => {
+    const contributor = contributors.find((c) => c.id === row.contributor_id);
+    return {
+      id: row.id,
+      slug: row.slug,
+      language: row.language,
+      format: row.format,
+      sections: row.sections,
+      coverage_area: row.coverage_area,
+      topic: row.topic,
+      paired_article_id: row.paired_article_id,
+      headline: row.headline,
+      standfirst: row.standfirst,
+      body_word_count: row.body.split(/\s+/).length,
+      lead_image_url: row.lead_image_url,
+      lead_image_alt: row.lead_image_alt,
+      published_at: row.published_at,
+      contributor: contributor
+        ? {
+            slug: contributor.slug,
+            name: contributor.name,
+            role: contributor.role,
+            portrait_url: contributor.portrait_url,
+            portrait_alt: contributor.portrait_alt,
+          }
+        : null,
+    };
+  };
+  return {
+    findPublishedBySlug: vi.fn(
+      async (slug: string) => published().find((r) => r.slug === slug) ?? null,
+    ),
+    findPublishedSummaryById: vi.fn(async (id: string) => {
+      const row = published().find((r) => r.id === id);
+      return row ? toSummary(row) : null;
     }),
-    listPublished: vi.fn(async () => [summaryRow]),
+    findPublishedPairingTo: vi.fn(async (id: string) => {
+      const row = published().find((r) => r.paired_article_id === id);
+      return row ? toSummary(row) : null;
+    }),
+    listPublished: vi.fn(async (filter: ListFilter) => {
+      const matching = published().filter(
+        (r) =>
+          (!filter.section || r.sections.includes(filter.section)) &&
+          (!filter.format || r.format === filter.format) &&
+          (!filter.contributorId || r.contributor_id === filter.contributorId) &&
+          (!filter.origin || r.origin === filter.origin),
+      );
+      return {
+        rows: matching.slice(filter.offset, filter.offset + filter.limit).map(toSummary),
+        total: matching.length,
+      };
+    }),
+    newestPublishedAd: vi.fn(async () => ads[0] ?? null),
+    findContributorById: vi.fn(async (id: string) => contributors.find((c) => c.id === id) ?? null),
+    findContributorBySlug: vi.fn(
+      async (slug: string) => contributors.find((c) => c.slug === slug) ?? null,
+    ),
+    listContributors: vi.fn(async () => contributors),
+    countPublishedByContributor: vi.fn(async (ids: string[]) => {
+      const counts: Record<string, number> = {};
+      for (const row of published()) {
+        if (ids.includes(row.contributor_id))
+          counts[row.contributor_id] = (counts[row.contributor_id] ?? 0) + 1;
+      }
+      return counts;
+    }),
   };
 }
 
 const silentLogger = { error: vi.fn() };
 
-describe('handleArticlesRequest', () => {
-  it('returns 200 with the article for a published slug', async () => {
-    const result = await handleArticlesRequest(
-      { action: 'get', slug: publishedRow.slug },
-      fakeRepository(),
-      silentLogger,
-    );
-    expect(result).toEqual({ status: 200, body: { article: publishedRow } });
+describe('parseArticlesRequest', () => {
+  it('applies list defaults (limit 9, offset 0)', () => {
+    expect(parseArticlesRequest({ action: 'list' })).toEqual({
+      ok: true,
+      request: { action: 'list', limit: 9, offset: 0 },
+    });
   });
 
-  it('returns 404 for an unknown slug', async () => {
-    const result = await handleArticlesRequest(
-      { action: 'get', slug: 'finns-inte' },
-      fakeRepository(),
-      silentLogger,
-    );
-    expect(result.status).toBe(404);
-    expect(result.body).toEqual({ error: 'Article not found.' });
+  it('accepts every valid list parameter', () => {
+    expect(
+      parseArticlesRequest({
+        action: 'list',
+        section: 'eu',
+        format: 'notice',
+        contributor: 'bart-ketling',
+        limit: 24,
+        offset: 18,
+      }),
+    ).toEqual({
+      ok: true,
+      request: {
+        action: 'list',
+        section: 'eu',
+        format: 'notice',
+        contributor: 'bart-ketling',
+        limit: 24,
+        offset: 18,
+      },
+    });
   });
 
-  it('returns 404 for a draft slug, without revealing it', async () => {
-    const draft: ArticleRow = { ...publishedRow, slug: 'utkast', status: 'draft' };
+  it.each([
+    [{ action: 'list', section: 'sport' }, 'Unknown section.'],
+    [{ action: 'list', format: 'podcast' }, 'Unknown format.'],
+    [{ action: 'list', contributor: 'Bart Ketling' }, 'Invalid contributor.'],
+    [{ action: 'list', limit: 0 }, 'limit must be an integer from 1 to 24.'],
+    [{ action: 'list', limit: 25 }, 'limit must be an integer from 1 to 24.'],
+    [{ action: 'list', limit: 2.5 }, 'limit must be an integer from 1 to 24.'],
+    [{ action: 'list', offset: -1 }, 'offset must be a non-negative integer.'],
+    [{ action: 'list', offset: '9' }, 'offset must be a non-negative integer.'],
+    [{ action: 'contributor', slug: '../x' }, 'Invalid slug.'],
+    [{ action: 'get' }, 'Invalid slug.'],
+    [{ action: 'delete' }, 'Unknown action.'],
+    [[], 'Request body must be a JSON object.'],
+  ])('rejects %j with "%s"', (input, message) => {
+    expect(parseArticlesRequest(input)).toEqual({ ok: false, message });
+  });
+});
+
+describe('handleArticlesRequest: get', () => {
+  it('returns the article with its contributor and article count', async () => {
+    const row = makeRow({ slug: 'europa' });
     const result = await handleArticlesRequest(
-      { action: 'get', slug: 'utkast' },
-      fakeRepository([draft]),
+      { action: 'get', slug: 'europa' },
+      fakeRepository([row]),
       silentLogger,
     );
-    expect(result.status).toBe(404);
-    expect(JSON.stringify(result.body)).not.toContain(draft.headline);
+    expect(result.status).toBe(200);
+    expect(result.body).toEqual({
+      article: {
+        ...row,
+        contributor: {
+          slug: 'bart-ketling',
+          name: 'Bart Ketling',
+          role: 'Politisk analytiker',
+          bio: 'Skriver om energi.',
+          portrait_url: '/images/sample/portrait-bart-ketling.webp',
+          portrait_alt: 'Porträtt av Bart Ketling',
+          topics: ['Energi'],
+          article_count: 1,
+        },
+        author_name: 'Bart Ketling',
+        pair: null,
+      },
+    });
+  });
+
+  it('keeps author_name for the previous frontend during a deploy (expand, then contract)', async () => {
+    const row = makeRow({ slug: 'europa' });
+    const result = await handleArticlesRequest(
+      { action: 'get', slug: 'europa' },
+      fakeRepository([row]),
+      silentLogger,
+    );
+    const article = (result.body as { article: { author_name: unknown } }).article;
+    expect(article.author_name).toBe('Bart Ketling');
+  });
+
+  it('resolves an opposing-view pair in both directions (FR2.5, FR7.4)', async () => {
+    const yes = makeRow({ slug: 'ja', format: 'opposing_view', contributor_id: erik.id });
+    const no = makeRow({ slug: 'nej', format: 'opposing_view', paired_article_id: yes.id });
+    const repo = fakeRepository([yes, no]);
+
+    const fromNo = await handleArticlesRequest({ action: 'get', slug: 'nej' }, repo, silentLogger);
+    expect((fromNo.body as { article: { pair: unknown } }).article.pair).toEqual({
+      slug: 'ja',
+      headline: yes.headline,
+      contributor_name: 'Erik Lund',
+    });
+
+    const fromYes = await handleArticlesRequest({ action: 'get', slug: 'ja' }, repo, silentLogger);
+    expect((fromYes.body as { article: { pair: { slug: string } } }).article.pair.slug).toBe('nej');
+  });
+
+  it('returns 404 for an unknown or draft slug without revealing the draft (FR2.7)', async () => {
+    const draft = makeRow({ slug: 'utkast', status: 'draft', headline: 'Hemligt utkast' });
+    const repo = fakeRepository([draft]);
+    for (const slug of ['utkast', 'finns-inte']) {
+      const result = await handleArticlesRequest({ action: 'get', slug }, repo, silentLogger);
+      expect(result).toEqual({ status: 404, body: { error: 'Article not found.' } });
+    }
   });
 
   it('returns 400 for a malformed slug without calling the repository', async () => {
-    const repo = fakeRepository();
+    const repo = fakeRepository([]);
     const result = await handleArticlesRequest(
       { action: 'get', slug: "x'; drop table articles;--" },
       repo,
@@ -83,32 +275,230 @@ describe('handleArticlesRequest', () => {
     expect(result.status).toBe(400);
     expect(repo.findPublishedBySlug).not.toHaveBeenCalled();
   });
+});
 
-  it('returns 400 for an unknown action or a non-object body', async () => {
-    expect((await handleArticlesRequest({ action: 'delete' }, fakeRepository())).status).toBe(400);
-    expect((await handleArticlesRequest(null, fakeRepository())).status).toBe(400);
+describe('handleArticlesRequest: list', () => {
+  it('filters by section and returns pages with the total (FR8.1, FR8.3)', async () => {
+    const rows = Array.from({ length: 12 }, () => makeRow({ sections: ['eu'] }));
+    rows.push(makeRow({ sections: ['politik'] }), makeRow({ sections: ['eu'], status: 'draft' }));
+    const repo = fakeRepository(rows);
+
+    const first = await handleArticlesRequest(
+      { action: 'list', section: 'eu' },
+      repo,
+      silentLogger,
+    );
+    const body = first.body as { articles: ArticleSummaryRow[]; total: number };
+    expect(body.total).toBe(12);
+    expect(body.articles).toHaveLength(9);
+    // Newest first.
+    expect(String(body.articles[0]?.published_at) > String(body.articles[1]?.published_at)).toBe(
+      true,
+    );
+
+    const second = await handleArticlesRequest(
+      { action: 'list', section: 'eu', offset: 9 },
+      repo,
+      silentLogger,
+    );
+    expect((second.body as { articles: unknown[] }).articles).toHaveLength(3);
   });
 
+  it('filters by format and by contributor slug', async () => {
+    const repo = fakeRepository([
+      makeRow({ format: 'notice', contributor_id: redaktionen.id }),
+      makeRow({ format: 'analysis' }),
+    ]);
+    const byFormat = await handleArticlesRequest(
+      { action: 'list', format: 'notice' },
+      repo,
+      silentLogger,
+    );
+    expect((byFormat.body as { total: number }).total).toBe(1);
+
+    const byContributor = await handleArticlesRequest(
+      { action: 'list', contributor: 'bart-ketling' },
+      repo,
+      silentLogger,
+    );
+    expect((byContributor.body as { total: number }).total).toBe(1);
+  });
+
+  it('returns an empty page for an unknown contributor', async () => {
+    const result = await handleArticlesRequest(
+      { action: 'list', contributor: 'finns-inte' },
+      fakeRepository([makeRow()]),
+      silentLogger,
+    );
+    expect(result).toEqual({ status: 200, body: { articles: [], total: 0 } });
+  });
+
+  it('rejects an unknown section with 400 (FR8.1)', async () => {
+    const result = await handleArticlesRequest(
+      { action: 'list', section: 'sport' },
+      fakeRepository([]),
+      silentLogger,
+    );
+    expect(result).toEqual({ status: 400, body: { error: 'Unknown section.' } });
+  });
+});
+
+type Home = {
+  home: {
+    lead: ArticleSummaryRow | null;
+    big_question: ArticleSummaryRow | null;
+    opposing: { first: ArticleSummaryRow; second: ArticleSummaryRow } | null;
+    notice: ArticleSummaryRow | null;
+    eu_monitor: ArticleSummaryRow | null;
+    contributor: { slug: string; article_count: number } | null;
+    ad: AdRow | null;
+  };
+};
+
+describe('handleArticlesRequest: home', () => {
+  it('fills each slot with the newest published item of its format (FR6.2)', async () => {
+    const olderAnalysis = makeRow({ slug: 'aldre-analys' });
+    const newerAnalysis = makeRow({ slug: 'nyare-analys' });
+    const draftAnalysis = makeRow({ slug: 'utkast-analys', status: 'draft' });
+    const question = makeRow({
+      slug: 'fraga',
+      format: 'big_question',
+      contributor_id: redaktionen.id,
+    });
+    const yes = makeRow({ slug: 'ja', format: 'opposing_view', contributor_id: erik.id });
+    const no = makeRow({ slug: 'nej', format: 'opposing_view', paired_article_id: yes.id });
+    const notice = makeRow({ slug: 'notis', format: 'notice', contributor_id: redaktionen.id });
+    const monitor = makeRow({
+      slug: 'monitor',
+      format: 'eu_monitor',
+      contributor_id: redaktionen.id,
+    });
+
+    const result = await handleArticlesRequest(
+      { action: 'home' },
+      fakeRepository([
+        olderAnalysis,
+        newerAnalysis,
+        draftAnalysis,
+        question,
+        yes,
+        no,
+        notice,
+        monitor,
+      ]),
+      silentLogger,
+    );
+
+    const { home } = result.body as Home;
+    expect(result.status).toBe(200);
+    expect(home.lead?.slug).toBe('nyare-analys');
+    expect(home.big_question?.slug).toBe('fraga');
+    expect([home.opposing?.first.slug, home.opposing?.second.slug]).toEqual(['ja', 'nej']);
+    expect(home.notice?.slug).toBe('notis');
+    expect(home.eu_monitor?.slug).toBe('monitor');
+    expect(home.ad?.sponsor_name).toBe('Nordic Energy Group');
+    // The lead's contributor with their published article count (Bart: 2 analyses + "nej").
+    expect(home.contributor).toMatchObject({ slug: 'bart-ketling', article_count: 3 });
+  });
+
+  it('returns null for slots without published content (FR6.3)', async () => {
+    const lonelyOpposing = makeRow({ format: 'opposing_view' });
+    const result = await handleArticlesRequest(
+      { action: 'home' },
+      fakeRepository([lonelyOpposing], [redaktionen, bart], []),
+      silentLogger,
+    );
+    const { home } = result.body as Home;
+    expect(home.lead).toBeNull();
+    expect(home.big_question).toBeNull();
+    expect(home.opposing).toBeNull();
+    expect(home.notice).toBeNull();
+    expect(home.eu_monitor).toBeNull();
+    expect(home.ad).toBeNull();
+  });
+
+  it('shows the newest non-editorial contributor when the lead is editorial', async () => {
+    const editorialLead = makeRow({
+      format: 'analysis',
+      origin: 'editorial',
+      contributor_id: redaktionen.id,
+    });
+    const byErik = makeRow({
+      format: 'opposing_view',
+      origin: 'contributor',
+      contributor_id: erik.id,
+    });
+    const result = await handleArticlesRequest(
+      { action: 'home' },
+      fakeRepository([byErik, editorialLead]),
+      silentLogger,
+    );
+    expect((result.body as Home).home.contributor).toMatchObject({
+      slug: 'erik-lund',
+      article_count: 1,
+    });
+  });
+
+  it('leaves the contributor card out when only the editorial desk has published', async () => {
+    const result = await handleArticlesRequest(
+      { action: 'home' },
+      fakeRepository([makeRow({ origin: 'editorial', contributor_id: redaktionen.id })]),
+      silentLogger,
+    );
+    expect((result.body as Home).home.contributor).toBeNull();
+  });
+});
+
+describe('handleArticlesRequest: contributors', () => {
+  it('returns one contributor with its count, and 404 when unknown (FR9.1, FR9.3)', async () => {
+    const repo = fakeRepository([makeRow(), makeRow(), makeRow({ status: 'draft' })]);
+    const found = await handleArticlesRequest(
+      { action: 'contributor', slug: 'bart-ketling' },
+      repo,
+      silentLogger,
+    );
+    expect(found.body).toMatchObject({ contributor: { slug: 'bart-ketling', article_count: 2 } });
+    expect(found.body).not.toHaveProperty('contributor.id');
+
+    const missing = await handleArticlesRequest(
+      { action: 'contributor', slug: 'finns-inte' },
+      repo,
+      silentLogger,
+    );
+    expect(missing).toEqual({ status: 404, body: { error: 'Contributor not found.' } });
+  });
+
+  it('lists every contributor with article counts (FR9.2)', async () => {
+    const result = await handleArticlesRequest(
+      { action: 'contributors' },
+      fakeRepository([makeRow(), makeRow({ contributor_id: erik.id })]),
+      silentLogger,
+    );
+    const { contributors } = result.body as {
+      contributors: { slug: string; article_count: number }[];
+    };
+    expect(contributors.map((c) => [c.slug, c.article_count])).toEqual([
+      ['torgnys-redaktion', 0],
+      ['bart-ketling', 1],
+      ['erik-lund', 1],
+    ]);
+  });
+});
+
+describe('handleArticlesRequest: errors', () => {
   it('returns 500 with a generic message and logs when the repository throws', async () => {
     const logger = { error: vi.fn() };
-    const repo: ArticleRepository = {
-      findPublishedBySlug: vi.fn(async () => {
-        throw new Error('connection refused: secret-host:5432');
-      }),
-      listPublished: vi.fn(async () => []),
-    };
-    const result = await handleArticlesRequest(
-      { action: 'get', slug: publishedRow.slug },
-      repo,
-      logger,
-    );
+    const repo = fakeRepository([]);
+    repo.listPublished = vi.fn(async () => {
+      throw new Error('connection refused: secret-host:5432');
+    });
+    const result = await handleArticlesRequest({ action: 'home' }, repo, logger);
     expect(result).toEqual({ status: 500, body: { error: 'Internal error.' } });
     expect(JSON.stringify(result.body)).not.toContain('secret-host');
     expect(logger.error).toHaveBeenCalledOnce();
   });
 
-  it('returns 200 with the published summaries for list', async () => {
-    const result = await handleArticlesRequest({ action: 'list' }, fakeRepository(), silentLogger);
-    expect(result).toEqual({ status: 200, body: { articles: [summaryRow] } });
+  it('returns 400 for a non-object body', async () => {
+    expect((await handleArticlesRequest(null, fakeRepository([]))).status).toBe(400);
   });
 });

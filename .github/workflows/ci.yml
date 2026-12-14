@@ -66,6 +66,34 @@ jobs:
           path: cypress/screenshots
           if-no-files-found: ignore
 
+  lighthouse:
+    name: Core Web Vitals (Lighthouse, mobile)
+    runs-on: ubuntu-latest
+    env:
+      CYPRESS_INSTALL_BINARY: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - name: Build
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ env.PLACEHOLDER_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ env.PLACEHOLDER_SUPABASE_ANON_KEY }}
+      # `vite preview` plus a local stand-in for the articles function (scripts/articles-stub-server.ts).
+      # Fails when LCP > 2.5 s or CLS > 0.1 on /, an article or /eu (lighthouserc.json, NFR3).
+      - run: npm run lighthouse
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-reports
+          path: coverage/lighthouse
+          if-no-files-found: ignore
+
   database:
     name: Database tests (pgTAP)
     runs-on: ubuntu-latest
@@ -83,7 +111,7 @@ jobs:
   deploy:
     name: Deploy (Supabase + Netlify)
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [checks, e2e, database]
+    needs: [checks, e2e, lighthouse, database]
     runs-on: ubuntu-latest
     environment: production
     concurrency:
@@ -133,16 +161,23 @@ jobs:
           set -euo pipefail
           echo "Checking $SITE_URL"
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/" | grep -q 'id="root"'
-          curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/articles/smoke-check-route" | grep -q 'id="root"'
-          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
-            --retry 5 --retry-delay 5 --retry-all-errors \
-            -X POST "$VITE_SUPABASE_URL/functions/v1/articles" \
-            -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
-            -H "apikey: $VITE_SUPABASE_ANON_KEY" \
-            -H 'Content-Type: application/json' \
-            --data '{"action":"list"}')
-          echo "articles function returned HTTP $status"
-          test "$status" = "200"
+          for path in /articles/smoke-check-route /eu /skribenter/bart-ketling; do
+            curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL$path" | grep -q 'id="root"'
+          done
+          call() {
+            curl --silent --output /dev/null --write-out '%{http_code}' \
+              --retry 5 --retry-delay 5 --retry-all-errors \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/articles" \
+              -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+              -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+              -H 'Content-Type: application/json' \
+              --data "$1"
+          }
+          for body in '{"action":"list"}' '{"action":"home"}' '{"action":"list","section":"eu"}' '{"action":"contributor","slug":"bart-ketling"}'; do
+            status=$(call "$body")
+            echo "articles function $body returned HTTP $status"
+            test "$status" = "200"
+          done
         env:
           SITE_URL: ${{ steps.netlify.outputs.url }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}

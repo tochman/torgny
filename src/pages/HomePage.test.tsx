@@ -1,73 +1,110 @@
-import { render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ArticleSummary } from '../domain/article';
+import type { HomeSlots } from '../domain/article';
 import type { ResourceHook } from '../resources/useArticle';
+import { makeContributor, makeHomeSlots } from '../test/factories';
+import { renderWithProviders, stubReducedMotion } from '../test/render';
 
-const useArticleList = vi.fn<() => ResourceHook<ArticleSummary[]>>();
+const useHome = vi.fn<() => ResourceHook<HomeSlots>>();
 
 vi.mock('../resources/useArticle', () => ({
-  useArticleList: () => useArticleList(),
+  useHome: () => useHome(),
 }));
 
 const { HomePage } = await import('./HomePage');
 
-function renderHome() {
-  return render(
-    <MemoryRouter>
-      <HomePage />
-    </MemoryRouter>,
-  );
-}
+const EMPTY: HomeSlots = {
+  lead: null,
+  bigQuestion: null,
+  opposing: null,
+  notice: null,
+  euMonitor: null,
+  contributor: null,
+  ad: null,
+};
 
-describe('HomePage', () => {
-  beforeEach(() => useArticleList.mockReset());
+describe('HomePage (FR6)', () => {
+  beforeEach(() => {
+    useHome.mockReset();
+    stubReducedMotion(false);
+  });
 
-  it('lists published articles with links to /articles/<slug> (FR1.1)', () => {
-    useArticleList.mockReturnValue({
-      state: 'ready',
-      reload: vi.fn(),
-      data: [
-        {
-          slug: 'europa-behover-en-gemensam-energipolitik',
-          language: 'sv',
-          headline: 'Europa behöver en gemensam energipolitik',
-          standfirst: 'Ingress',
-          publishedAt: '2026-12-01T07:00:00Z',
-        },
-        {
-          slug: 'liberal-democracy-needs-better-arguments',
-          language: 'en',
-          headline: 'Liberal democracy needs better arguments',
-          publishedAt: '2026-12-05T08:30:00Z',
-        },
-      ],
-    });
+  it('fills every module from its slot and makes the lead headline the h1', () => {
+    useHome.mockReturnValue({ state: 'ready', data: makeHomeSlots(), reload: vi.fn() });
+    renderWithProviders(<HomePage />);
 
-    renderHome();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Europas energipolitik kräver nya prioriteringar');
+    expect(screen.getByTestId('lead-story')).toHaveAttribute('href', '/articles/lead');
+    expect(screen.getByTestId('lead-story')).toHaveTextContent('8 min läsning');
+    expect(screen.getByTestId('big-question-card')).toHaveAttribute('href', '/articles/big-question');
 
-    const links = screen.getAllByTestId('article-list-link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual([
-      '/articles/europa-behover-en-gemensam-energipolitik',
-      '/articles/liberal-democracy-needs-better-arguments',
+    const opposing = screen.getByTestId('opposing-views-card');
+    expect(within(opposing).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+      '/articles/ja',
+      '/articles/nej',
     ]);
-    expect(links[1]?.closest('li')).toHaveAttribute('lang', 'en');
+    expect(opposing).toHaveTextContent('Av Erik Lund');
+    expect(opposing).toHaveTextContent('Av Sofia Nilsson');
+
+    expect(screen.getByTestId('notice-card')).toHaveAttribute('href', '/articles/notis');
+    expect(screen.getByTestId('eu-monitor-card')).toHaveAttribute('href', '/articles/monitor');
+
+    const contributor = screen.getByTestId('contributor-card');
+    expect(within(contributor).getByTestId('contributor-card-link')).toHaveAttribute('href', '/skribenter/bart-ketling');
+    expect(contributor).toHaveTextContent('3 artiklar');
+    expect(within(contributor).getByRole('button', { name: '+ Följ, kommer snart' })).toBeDisabled();
+
+    const ad = screen.getByRole('complementary', { name: 'Annons' });
+    expect(ad).toHaveTextContent('Nordic Energy Group');
+    expect(within(ad).getByRole('link')).toHaveAttribute('rel', 'sponsored noopener noreferrer');
   });
 
-  it('shows an empty-state message when nothing is published', () => {
-    useArticleList.mockReturnValue({ state: 'ready', data: [], reload: vi.fn() });
-    renderHome();
+  it('leaves out empty slots and still has one h1 (FR6.3)', () => {
+    useHome.mockReturnValue({
+      state: 'ready',
+      data: { ...EMPTY, notice: makeHomeSlots().notice, contributor: makeContributor({ articleCount: 1 }) },
+      reload: vi.fn(),
+    });
+    renderWithProviders(<HomePage />);
+
+    expect(screen.queryByTestId('lead-story')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('big-question-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('opposing-views-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ad-card')).not.toBeInTheDocument();
+    expect(screen.getByTestId('notice-card')).toBeInTheDocument();
+    expect(screen.getByTestId('contributor-card')).toHaveTextContent('1 artikel');
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('shows a message when nothing is published', () => {
+    useHome.mockReturnValue({ state: 'ready', data: EMPTY, reload: vi.fn() });
+    renderWithProviders(<HomePage />);
     expect(screen.getByText('Inga publicerade artiklar ännu.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument();
   });
 
-  it('shows loading and error states', () => {
-    useArticleList.mockReturnValue({ state: 'loading', reload: vi.fn() });
-    const { unmount } = renderHome();
-    expect(screen.getByRole('status')).toBeInTheDocument();
+  it('shows a skeleton while loading and a retry on error (NFR7)', async () => {
+    useHome.mockReturnValue({ state: 'loading', reload: vi.fn() });
+    const { unmount } = renderWithProviders(<HomePage />);
+    expect(screen.getByRole('status')).toHaveTextContent('Laddar…');
     unmount();
 
-    useArticleList.mockReturnValue({ state: 'error', error: 'network', reload: vi.fn() });
-    renderHome();
-    expect(screen.getByRole('alert')).toHaveTextContent('Artiklarna kunde inte hämtas.');
+    const reload = vi.fn();
+    useHome.mockReturnValue({ state: 'error', error: 'network', reload });
+    renderWithProviders(<HomePage />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Startsidan kunde inte hämtas.');
+    await userEvent.click(screen.getByTestId('retry-button'));
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it('shows the lead headline whole under reduced motion (FR10.3)', () => {
+    stubReducedMotion(true);
+    useHome.mockReturnValue({ state: 'ready', data: makeHomeSlots(), reload: vi.fn() });
+    renderWithProviders(<HomePage />);
+    const spans = screen.getByTestId('lead-headline').querySelectorAll('span');
+    expect(spans).toHaveLength(1);
+    expect(spans[0]?.className).toBe('');
   });
 });

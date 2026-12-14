@@ -1,20 +1,40 @@
-// Article resource (FR3.3): the only module that calls Supabase for articles.
-// Every outcome is returned as a typed Result; errors are logged, never swallowed (NFR7).
+// Article resource: the only module that calls Supabase for content (NFR6).
+// Every outcome is returned as a typed Result; errors are logged, never swallowed.
 import {
   type Article,
   type ArticleError,
-  type ArticleSummary,
+  type ArticlePage,
+  type Contributor,
+  type Format,
+  type HomeSlots,
   type Result,
+  type Section,
   err,
   ok,
   toArticle,
-  toArticleSummary,
+  toArticlePage,
+  toContributor,
+  toHomeSlots,
 } from '../domain/article';
 import { getSupabaseClient } from './supabaseClient';
 
 const FUNCTION_NAME = 'articles';
 
-type InvokeBody = { action: 'get'; slug: string } | { action: 'list' };
+/** Filters for `listArticles` (FR8.1–FR8.3, FR9.1). */
+export interface ArticleListFilters {
+  section?: Section;
+  format?: Format;
+  contributor?: string;
+  limit?: number;
+  offset?: number;
+}
+
+type InvokeBody =
+  | { action: 'get'; slug: string }
+  | ({ action: 'list' } & ArticleListFilters)
+  | { action: 'home' }
+  | { action: 'contributor'; slug: string }
+  | { action: 'contributors' };
 
 /** Reads the HTTP status from a supabase-js FunctionsHttpError (error.context is the Response). */
 function httpStatusOf(error: unknown): number | undefined {
@@ -46,31 +66,44 @@ async function invoke(body: InvokeBody): Promise<InvokeOutcome> {
   }
 }
 
-export async function getArticleBySlug(slug: string): Promise<Result<Article, ArticleError>> {
-  const response = await invoke({ action: 'get', slug });
+/** Calls the function and maps one key of its payload; mapping failures become invalid_data. */
+async function request<T>(
+  body: InvokeBody,
+  key: string | null,
+  map: (value: unknown) => T,
+): Promise<Result<T, ArticleError>> {
+  const response = await invoke(body);
   if (!response.ok) return err(response.error);
-
   try {
-    const payload = response.data as { article?: unknown } | null;
-    return ok(toArticle(payload?.article));
+    const payload = response.data as Record<string, unknown> | null;
+    return ok(map(key === null ? payload : payload?.[key]));
   } catch (error) {
-    console.error('[articleResource] invalid article payload', error);
+    console.error(`[articleResource] invalid "${body.action}" payload`, error);
     return err('invalid_data');
   }
 }
 
-export async function listArticles(): Promise<Result<ArticleSummary[], ArticleError>> {
-  const response = await invoke({ action: 'list' });
-  if (!response.ok) return err(response.error);
+function toContributorList(value: unknown): Contributor[] {
+  if (!Array.isArray(value)) throw new Error('Contributors payload must be an array.');
+  return value.map(toContributor);
+}
 
-  try {
-    const payload = response.data as { articles?: unknown } | null;
-    if (!Array.isArray(payload?.articles)) {
-      throw new Error('Article list payload must contain an "articles" array.');
-    }
-    return ok(payload.articles.map(toArticleSummary));
-  } catch (error) {
-    console.error('[articleResource] invalid article list payload', error);
-    return err('invalid_data');
-  }
+export function getArticleBySlug(slug: string): Promise<Result<Article, ArticleError>> {
+  return request({ action: 'get', slug }, 'article', toArticle);
+}
+
+export function getHome(): Promise<Result<HomeSlots, ArticleError>> {
+  return request({ action: 'home' }, 'home', toHomeSlots);
+}
+
+export function listArticles(filters: ArticleListFilters = {}): Promise<Result<ArticlePage, ArticleError>> {
+  return request({ action: 'list', ...filters }, null, toArticlePage);
+}
+
+export function getContributor(slug: string): Promise<Result<Contributor, ArticleError>> {
+  return request({ action: 'contributor', slug }, 'contributor', toContributor);
+}
+
+export function listContributors(): Promise<Result<Contributor[], ArticleError>> {
+  return request({ action: 'contributors' }, 'contributors', toContributorList);
 }

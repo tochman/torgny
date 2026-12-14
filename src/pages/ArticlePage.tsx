@@ -3,6 +3,7 @@ import { ArticleView } from '../components/ArticleView';
 import { StatusMessage } from '../components/StatusMessage';
 import type { Article, Language } from '../domain/article';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { useT } from '../i18n/language';
 import { useArticle } from '../resources/useArticle';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -16,9 +17,9 @@ function describe(article: Article): string {
 }
 
 function ArticleWithMeta({ article }: { article: Article }) {
+  // <html lang> follows the interface language; the article element carries its own (FR5.2, FR5.3).
   useDocumentMeta({
     title: `${article.headline} – Torgny`,
-    lang: article.language,
     description: describe(article),
     canonicalUrl: `${window.location.origin}/articles/${article.slug}`,
     ogLocale: OG_LOCALES[article.language],
@@ -26,15 +27,16 @@ function ArticleWithMeta({ article }: { article: Article }) {
   return <ArticleView article={article} />;
 }
 
-/** Route `/articles/:slug` (FR1.1). */
+/** Route `/articles/:slug` (FR7). */
 export function ArticlePage() {
+  const t = useT();
   const { slug = '' } = useParams<{ slug: string }>();
   const resource = useArticle(slug);
 
   if (resource.state === 'loading') {
     return (
-      <div className="content">
-        <StatusMessage kind="loading">Laddar artikeln…</StatusMessage>
+      <div className="mx-auto max-w-reading px-4 py-10">
+        <StatusMessage kind="loading">{t('article.loading')}</StatusMessage>
       </div>
     );
   }
@@ -44,21 +46,22 @@ export function ArticlePage() {
       return <NotFoundPage />;
     }
     return (
-      <div className="content">
+      <div className="mx-auto max-w-reading px-4 py-10">
         <StatusMessage kind="error">
-          <h1 className="page-title">Artikeln kunde inte visas</h1>
-          <p>Något gick fel när artikeln skulle hämtas. Försök igen om en stund.</p>
-          <button type="button" onClick={resource.reload} data-testid="retry-button">
-            Försök igen
+          <h1 className="m-0 mb-3 text-5xl font-black">{t('article.errorTitle')}</h1>
+          <p className="m-0 mb-3">{t('article.errorText')}</p>
+          <button
+            type="button"
+            onClick={resource.reload}
+            className="h-11 bg-ink px-4.5 text-base font-bold text-paper"
+            data-testid="retry-button"
+          >
+            {t('action.retry')}
           </button>
         </StatusMessage>
       </div>
     );
   }
 
-  return (
-    <div className="content">
-      <ArticleWithMeta article={resource.data} />
-    </div>
-  );
+  return <ArticleWithMeta article={resource.data} />;
 }

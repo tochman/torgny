@@ -1,52 +1,99 @@
-import { Link } from 'react-router-dom';
+import { Skeleton } from '../components/Skeleton';
 import { StatusMessage } from '../components/StatusMessage';
+import { AdCard } from '../components/home/AdCard';
+import { BigQuestionCard } from '../components/home/BigQuestionCard';
+import { ContributorCard } from '../components/home/ContributorCard';
+import { LeadStory } from '../components/home/LeadStory';
+import { NewsCard } from '../components/home/NewsCard';
+import { OpposingViewsCard } from '../components/home/OpposingViewsCard';
+import type { HomeSlots } from '../domain/article';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
-import { useArticleList } from '../resources/useArticle';
+import { useT } from '../i18n/language';
+import { useHome } from '../resources/useArticle';
 
-/** Minimal start page: a list of published articles (FR1.1, open question resolved as proposed). */
-export function HomePage() {
-  useDocumentMeta({
-    title: 'Torgny – politik, idéer och debatt',
-    lang: 'sv',
-    description: 'Torgny – politik, idéer och debatt för Sverige och Europa.',
-  });
-  const resource = useArticleList();
+function isEmpty(home: HomeSlots): boolean {
+  return Object.values(home).every((slot) => slot === null);
+}
+
+/** The modules in mockup order; empty slots are left out and the grid closes up (FR6.1, FR6.3). */
+function HomeModules({ home }: { home: HomeSlots }) {
+  const t = useT();
+  const hasAside = home.bigQuestion !== null || home.opposing !== null;
+  const lower = [
+    home.notice && <NewsCard key="notice" article={home.notice} testId="notice-card" />,
+    home.euMonitor && <NewsCard key="eu-monitor" article={home.euMonitor} testId="eu-monitor-card" />,
+    home.contributor && <ContributorCard key="contributor" contributor={home.contributor} />,
+    home.ad && <AdCard key="ad" ad={home.ad} />,
+  ].filter(Boolean);
 
   return (
-    <div className="content">
-      <h1 className="page-title">Senaste artiklarna</h1>
-      {resource.state === 'loading' && (
-        <StatusMessage kind="loading">Laddar artiklar…</StatusMessage>
+    <div className="mx-auto flex max-w-page flex-col gap-3 pb-4 md:gap-4 md:px-6 md:pt-4 md:pb-6" data-testid="home-modules">
+      {!home.lead && <h1 className="sr-only">{t('home.heading')}</h1>}
+      {(home.lead || hasAside) && (
+        <div
+          className={`grid gap-3 md:gap-4 ${home.lead && hasAside ? 'lg:grid-cols-[minmax(0,8fr)_minmax(0,5fr)]' : ''}`}
+        >
+          {home.lead && <LeadStory article={home.lead} />}
+          {hasAside && (
+            <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 lg:flex">
+              {home.bigQuestion && <BigQuestionCard article={home.bigQuestion} />}
+              {home.opposing && <OpposingViewsCard pair={home.opposing} />}
+            </div>
+          )}
+        </div>
       )}
-      {resource.state === 'error' && (
+      {lower.length > 0 && (
+        <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 lg:grid-cols-4">{lower}</div>
+      )}
+    </div>
+  );
+}
+
+/** The homepage (FR6): every slot filled automatically with the newest item of its format. */
+export function HomePage() {
+  const t = useT();
+  useDocumentMeta({ title: t('home.title'), description: t('home.description') });
+  const resource = useHome();
+
+  if (resource.state === 'loading') {
+    return (
+      <div className="mx-auto max-w-page px-4 py-4 md:px-6">
+        <Skeleton count={2} layout="home" />
+      </div>
+    );
+  }
+
+  if (resource.state === 'error') {
+    return (
+      <div className="mx-auto max-w-page px-4 py-8 md:px-6">
+        <h1 className="sr-only">{t('home.heading')}</h1>
         <StatusMessage kind="error">
-          <p>Artiklarna kunde inte hämtas.</p>
-          <button type="button" onClick={resource.reload} data-testid="retry-button">
-            Försök igen
+          <p className="m-0 text-lg font-bold">{t('home.error')}</p>
+          <button
+            type="button"
+            onClick={resource.reload}
+            className="mt-3 h-11 bg-ink px-4.5 text-base font-bold text-paper"
+            data-testid="retry-button"
+          >
+            {t('action.retry')}
           </button>
         </StatusMessage>
-      )}
-      {resource.state === 'ready' &&
-        (resource.data.length === 0 ? (
-          <p>Inga publicerade artiklar ännu.</p>
-        ) : (
-          <ul className="article-list" data-testid="article-list">
-            {resource.data.map((article) => (
-              <li key={article.slug} className="article-list__item" lang={article.language}>
-                <Link
-                  className="article-list__link"
-                  to={`/articles/${article.slug}`}
-                  data-testid="article-list-link"
-                >
-                  {article.headline}
-                </Link>
-                {article.standfirst && (
-                  <p className="article-list__standfirst">{article.standfirst}</p>
-                )}
-              </li>
-            ))}
-          </ul>
-        ))}
+      </div>
+    );
+  }
+
+  if (isEmpty(resource.data)) {
+    return (
+      <div className="mx-auto max-w-page px-4 py-8 md:px-6">
+        <h1 className="m-0 mb-4 text-5xl font-black">{t('home.heading')}</h1>
+        <p className="m-0 text-lg">{t('home.empty')}</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="animate-fade-in">
+      <HomeModules home={resource.data} />
     </div>
   );
 }

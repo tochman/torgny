@@ -1,69 +1,236 @@
-import type { Article, Language } from '../domain/article';
-import { OriginLabel } from './OriginLabel';
+import { Link } from 'react-router-dom';
+import type { Article } from '../domain/article';
+import { type BodyBlock, parseArticleBody } from '../domain/articleBody';
+import { readingTimeMinutes } from '../domain/article';
+import { useLanguage } from '../i18n/language';
+import { articleCount } from '../lib/text';
+import { ContentLabel } from './ContentLabel';
+import { TreatedImage } from './TreatedImage';
 
-const LOCALES: Record<Language, string> = { sv: 'sv-SE', en: 'en-GB' };
-
-const BYLINE_PREFIX: Record<Language, string> = { sv: 'Av', en: 'By' };
-
-function formatPublicationDate(iso: string, language: Language): string {
-  return new Intl.DateTimeFormat(LOCALES[language], {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'Europe/Stockholm',
-  }).format(new Date(iso));
+function Block({ block }: { block: BodyBlock }) {
+  switch (block.kind) {
+    case 'heading':
+      return (
+        <h2 className="m-0 mt-2.5 font-sans text-4xl font-black tracking-tight md:text-subhead">
+          {block.text}
+        </h2>
+      );
+    case 'quote':
+      return (
+        <blockquote className="relative my-2 font-sans" data-testid="pull-quote">
+          <span
+            aria-hidden="true"
+            className="absolute -top-4.5 left-0 text-quote-mark font-black text-accent md:-left-13.5"
+          >
+            ”
+          </span>
+          <p className="m-0 pt-12 text-4xl font-extrabold tracking-tight md:pt-0 md:text-5xl">
+            {block.text}
+          </p>
+        </blockquote>
+      );
+    case 'figure':
+      return (
+        <figure className="m-0 flex flex-col gap-2.5 font-sans" data-testid="article-figure">
+          <TreatedImage src={block.src} alt={block.alt} ratio="16 / 9" />
+          {(block.caption || block.credit) && (
+            <figcaption className="text-meta font-medium text-text-meta">
+              {block.caption}
+              {block.credit && <span className="font-bold"> {block.credit}</span>}
+            </figcaption>
+          )}
+        </figure>
+      );
+    default:
+      return <p className="m-0">{block.text}</p>;
+  }
 }
 
-function paragraphs(body: string): string[] {
-  return body
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.trim())
-    .filter((paragraph) => paragraph.length > 0);
+function Hero({ article }: { article: Article }) {
+  const { t, language } = useLanguage();
+  const kicker = [article.coverageArea && t(`coverage.${article.coverageArea}`), article.topic]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <section className="grid md:grid-cols-[minmax(0,46fr)_minmax(0,54fr)] lg:min-h-145">
+      <div className="order-2 flex flex-col gap-4 bg-surface-muted px-4 py-6 md:order-1 md:gap-5 md:px-10 md:py-12 lg:pt-14 lg:pr-14 lg:pb-12 lg:pl-18">
+        <div className="flex flex-wrap items-center gap-3.5" lang={language}>
+          <ContentLabel testId="article-format-label">{t(`format.${article.format}`)}</ContentLabel>
+          {kicker && (
+            <span
+              className="text-meta font-extrabold uppercase tracking-wide"
+              data-testid="article-kicker"
+            >
+              {kicker}
+            </span>
+          )}
+        </div>
+        <h1
+          className="m-0 text-lead-sm font-black tracking-headline lg:text-article"
+          data-testid="article-headline"
+        >
+          {article.headline}
+        </h1>
+        <span aria-hidden="true" className="h-1.5 w-16 bg-accent" />
+        {article.standfirst && (
+          <p
+            className="m-0 max-w-125 text-lg font-medium md:text-ingress"
+            data-testid="article-standfirst"
+          >
+            {article.standfirst}
+          </p>
+        )}
+      </div>
+      {article.leadImageUrl && (
+        <figure
+          className="relative order-1 m-0 aspect-[4/3] md:order-2 md:aspect-auto md:min-h-full"
+          data-testid="article-lead-image"
+        >
+          <TreatedImage
+            src={article.leadImageUrl}
+            alt={article.leadImageAlt}
+            priority
+            objectPosition="50% 45%"
+            motifKey={article.slug}
+          />
+          {article.leadImageCredit && (
+            <figcaption className="absolute right-0 bottom-0 bg-ink px-2.5 py-1.5 text-sm font-semibold text-paper">
+              {article.leadImageCredit}
+            </figcaption>
+          )}
+        </figure>
+      )}
+    </section>
+  );
+}
+
+function Byline({ article }: { article: Article }) {
+  const { t, language, formatDate } = useLanguage();
+  const { contributor } = article;
+  return (
+    <div
+      lang={language}
+      className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b-2 border-border-soft pb-6"
+      data-testid="article-byline"
+    >
+      {contributor.portraitUrl && (
+        <span className="block h-14 w-14 shrink-0 overflow-hidden rounded-full">
+          <TreatedImage src={contributor.portraitUrl} kind="portrait" />
+        </span>
+      )}
+      <span className="flex grow flex-col">
+        <Link
+          to={`/skribenter/${contributor.slug}`}
+          className="text-lg font-extrabold underline decoration-accent decoration-2 underline-offset-3"
+          data-testid="article-contributor-link"
+        >
+          {contributor.name}
+        </Link>
+        <span className="text-meta font-medium text-text-muted">{contributor.role}</span>
+      </span>
+      <time
+        dateTime={article.publishedAt}
+        className="text-meta font-semibold text-text-meta"
+        data-testid="article-date"
+      >
+        {formatDate(article.publishedAt)}
+      </time>
+      <span className="text-meta font-semibold text-text-meta" data-testid="article-reading-time">
+        <span aria-hidden="true">◷ </span>
+        {t('article.readingTime', { minutes: readingTimeMinutes(article.body) })}
+      </span>
+      <ContentLabel variant="outline" testId="article-language">
+        <span className="sr-only">{t('article.language', { language: '' })}</span>
+        {t(`language.${article.language}`)}
+      </ContentLabel>
+    </div>
+  );
+}
+
+function PairLink({ article }: { article: Article }) {
+  const { t, language } = useLanguage();
+  if (!article.pair) return null;
+  return (
+    <aside
+      lang={language}
+      aria-label={t('article.otherSide')}
+      className="flex flex-col gap-1.5 border-2 border-ink p-5"
+      data-testid="article-pair"
+    >
+      <ContentLabel>{t('article.otherSide')}</ContentLabel>
+      <Link
+        to={`/articles/${article.pair.slug}`}
+        className="text-2xl font-black underline decoration-accent decoration-3 underline-offset-4"
+        data-testid="article-pair-link"
+      >
+        {article.pair.headline}
+      </Link>
+      {article.pair.contributorName && (
+        <span className="text-meta font-semibold text-text-meta">
+          {t('article.pairBy', { name: article.pair.contributorName })}
+        </span>
+      )}
+    </aside>
+  );
+}
+
+function AuthorBox({ article }: { article: Article }) {
+  const { t, language } = useLanguage();
+  const { contributor } = article;
+  return (
+    <aside
+      lang={language}
+      aria-label={t('article.aboutAuthor')}
+      className="mt-3 grid gap-5.5 bg-surface-muted p-7 sm:grid-cols-[6rem_minmax(0,1fr)]"
+      data-testid="author-box"
+    >
+      {contributor.portraitUrl && (
+        <div className="h-24 w-24">
+          <TreatedImage
+            src={contributor.portraitUrl}
+            alt={contributor.portraitAlt}
+            kind="portrait"
+          />
+        </div>
+      )}
+      <div className="flex flex-col gap-2">
+        <h2 className="m-0 text-sm font-extrabold uppercase tracking-wide">
+          {t('article.aboutAuthor')}
+        </h2>
+        <strong className="text-2xl font-black">{contributor.name}</strong>
+        <p className="m-0 text-md font-medium">{contributor.bio}</p>
+        <Link
+          to={`/skribenter/${contributor.slug}`}
+          className="self-start text-base font-extrabold underline decoration-accent decoration-2 underline-offset-3"
+          data-testid="author-box-link"
+        >
+          {contributor.articleCount === 1
+            ? articleCount(t, 1)
+            : t('article.allArticles', { count: contributor.articleCount })}
+        </Link>
+      </div>
+    </aside>
+  );
 }
 
 export interface ArticleViewProps {
   article: Article;
 }
 
-/** Presents one article (FR1.2–FR1.5). Optional parts render only when present. */
+/** One article (FR7.1–FR7.5). Optional parts render only when present. */
 export function ArticleView({ article }: ArticleViewProps) {
-  const { language } = article;
-
   return (
-    <article className="article" lang={language} data-testid="article">
-      <header>
-        <OriginLabel origin={article.origin} language={language} />
-        <h1 className="article__headline" data-testid="article-headline">
-          {article.headline}
-        </h1>
-        {article.standfirst && (
-          <p className="article__standfirst" data-testid="article-standfirst">
-            {article.standfirst}
-          </p>
-        )}
-        <p className="article__meta">
-          <span className="article__byline" data-testid="article-byline">
-            {BYLINE_PREFIX[language]} {article.authorName}
-          </span>
-          <time dateTime={article.publishedAt} data-testid="article-date">
-            {formatPublicationDate(article.publishedAt, language)}
-          </time>
-          {article.topic && <span data-testid="article-topic">{article.topic}</span>}
-        </p>
-      </header>
-      {article.leadImageUrl && (
-        // No alt text is stored for lead images yet, so they are treated as decorative.
-        <img
-          className="article__lead-image"
-          src={article.leadImageUrl}
-          alt=""
-          data-testid="article-lead-image"
-        />
-      )}
-      <div className="article__body" data-testid="article-body">
-        {paragraphs(article.body).map((paragraph, index) => (
-          <p key={index}>{paragraph}</p>
-        ))}
+    <article lang={article.language} data-testid="article">
+      <Hero article={article} />
+      <div className="mx-auto flex max-w-reading flex-col gap-7 px-4 pt-8 pb-16 md:px-0">
+        <Byline article={article} />
+        <PairLink article={article} />
+        <div className="article-body flex flex-col gap-5.5" data-testid="article-body">
+          {parseArticleBody(article.body).map((block, index) => (
+            <Block key={index} block={block} />
+          ))}
+        </div>
+        <AuthorBox article={article} />
       </div>
     </article>
   );
