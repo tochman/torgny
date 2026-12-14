@@ -1,58 +1,183 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidArticleDataError, toArticle, toArticleSummary } from './article';
-import { makeArticleRow } from '../test/factories';
+import {
+  InvalidArticleDataError,
+  readingMinutesFromWords,
+  readingTimeMinutes,
+  toAd,
+  toArticle,
+  toArticlePage,
+  toArticleSummary,
+  toContributor,
+  toHomeSlots,
+} from './article';
+import {
+  makeAdRow,
+  makeArticleRow,
+  makeContributorRow,
+  makeSummaryRow,
+} from '../test/factories';
 
-describe('toArticle', () => {
-  it('maps a full snake_case row to a camelCase Article', () => {
-    expect(toArticle(makeArticleRow())).toEqual({
-      id: '00000000-0000-0000-0000-000000000001',
-      slug: 'europa-behover-en-gemensam-energipolitik',
-      language: 'sv',
-      origin: 'editorial',
-      headline: 'Europa behöver en gemensam energipolitik',
-      standfirst: 'När priserna skenar visar sig splittringen.',
-      body: 'Första stycket.\n\nAndra stycket.',
-      authorName: 'Torgnys redaktion',
-      topic: 'Europa',
-      leadImageUrl: 'https://example.org/europa.jpg',
-      publishedAt: '2026-12-01T07:00:00Z',
-      updatedAt: '2026-12-02T07:00:00Z',
-    });
+describe('readingTimeMinutes (FR7.2)', () => {
+  const words = (n: number) => Array.from({ length: n }, () => 'ord').join(' ');
+
+  it.each([
+    [0, 1],
+    [199, 1],
+    [200, 1],
+    [201, 2],
+    [1200, 6],
+  ])('%i words take %i min', (count, minutes) => {
+    expect(readingTimeMinutes(words(count))).toBe(minutes);
+    expect(readingMinutesFromWords(count)).toBe(minutes);
   });
 
-  it('omits missing optional fields instead of keeping null or blank values (FR1.5)', () => {
+  it('counts words across paragraphs and extra whitespace', () => {
+    expect(readingTimeMinutes(`  ${words(150)}\n\n${words(100)}  `)).toBe(2);
+  });
+});
+
+describe('toArticle', () => {
+  it('maps a full row with contributor, sections and image fields', () => {
+    const article = toArticle(makeArticleRow());
+    expect(article).toMatchObject({
+      slug: 'europas-energipolitik-kraver-nya-prioriteringar',
+      format: 'analysis',
+      sections: ['analys', 'eu'],
+      coverageArea: 'europa',
+      topic: 'Energi',
+      leadImageAlt: 'Vindkraftverk',
+      leadImageCredit: 'Foto: Erik Wilde / CC BY-SA 2.0',
+      contributor: { slug: 'bart-ketling', name: 'Bart Ketling', articleCount: 3, topics: ['Energi', 'EU'] },
+    });
+    expect(article).not.toHaveProperty('pair');
+  });
+
+  it('maps an opposing-view pair (FR2.5)', () => {
     const article = toArticle(
-      makeArticleRow({ standfirst: null, topic: '   ', lead_image_url: undefined }),
+      makeArticleRow({
+        format: 'opposing_view',
+        pair: { slug: 'ja', headline: 'Ja', contributor_name: 'Erik Lund' },
+      }),
+    );
+    expect(article.pair).toEqual({ slug: 'ja', headline: 'Ja', contributorName: 'Erik Lund' });
+  });
+
+  it('omits missing optional fields instead of keeping null or blank values', () => {
+    const article = toArticle(
+      makeArticleRow({ standfirst: null, topic: '   ', lead_image_url: null, coverage_area: null }),
     );
     expect(article).not.toHaveProperty('standfirst');
     expect(article).not.toHaveProperty('topic');
     expect(article).not.toHaveProperty('leadImageUrl');
+    expect(article).not.toHaveProperty('coverageArea');
   });
 
-  it('rejects an unsupported language', () => {
-    expect(() => toArticle(makeArticleRow({ language: 'de' }))).toThrow(InvalidArticleDataError);
+  it.each([
+    ['language', { language: 'de' }],
+    ['origin', { origin: 'advertorial' }],
+    ['format', { format: 'podcast' }],
+    ['section', { sections: ['sport'] }],
+    ['sections type', { sections: 'eu' }],
+    ['coverage area', { coverage_area: 'mars' }],
+    ['headline', { headline: '' }],
+    ['topic type', { topic: 42 }],
+    ['image url scheme', { lead_image_url: 'javascript:alert(1)' }],
+    ['contributor', { contributor: null }],
+  ])('rejects an invalid %s', (_name, overrides) => {
+    expect(() => toArticle(makeArticleRow(overrides))).toThrow(InvalidArticleDataError);
   });
 
-  it('rejects an unknown origin, a missing required field and a non-object', () => {
-    expect(() => toArticle(makeArticleRow({ origin: 'advertorial' }))).toThrow(
-      InvalidArticleDataError,
-    );
-    expect(() => toArticle(makeArticleRow({ headline: '' }))).toThrow(InvalidArticleDataError);
-    expect(() => toArticle(makeArticleRow({ topic: 42 }))).toThrow(InvalidArticleDataError);
+  it('rejects a non-object', () => {
     expect(() => toArticle(null)).toThrow(InvalidArticleDataError);
   });
 });
 
 describe('toArticleSummary', () => {
-  it('maps a summary row and omits a missing standfirst', () => {
-    expect(
-      toArticleSummary({
-        slug: 'a-b',
-        language: 'en',
-        headline: 'Headline',
-        standfirst: null,
-        published_at: '2026-12-05T08:30:00Z',
-      }),
-    ).toEqual({ slug: 'a-b', language: 'en', headline: 'Headline', publishedAt: '2026-12-05T08:30:00Z' });
+  it('maps a summary with reading time from the word count and its contributor', () => {
+    expect(toArticleSummary(makeSummaryRow())).toMatchObject({
+      readingMinutes: 8,
+      contributor: { slug: 'bart-ketling', name: 'Bart Ketling' },
+    });
+  });
+
+  it('omits a missing contributor and rejects a negative word count', () => {
+    expect(toArticleSummary(makeSummaryRow({ contributor: null }))).not.toHaveProperty('contributor');
+    expect(() => toArticleSummary(makeSummaryRow({ body_word_count: -1 }))).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('toContributor', () => {
+  it('maps a contributor with topics and article count (FR9.1)', () => {
+    expect(toContributor(makeContributorRow({ portrait_url: null }))).toEqual({
+      slug: 'bart-ketling',
+      name: 'Bart Ketling',
+      role: 'Politisk analytiker',
+      bio: 'Skriver om energi, klimat och EU:s inre marknad.',
+      topics: ['Energi', 'EU'],
+      articleCount: 3,
+      portraitAlt: 'Porträtt av Bart Ketling',
+    });
+  });
+
+  it('rejects invalid topics or count', () => {
+    expect(() => toContributor(makeContributorRow({ topics: [1] }))).toThrow(InvalidArticleDataError);
+    expect(() => toContributor(makeContributorRow({ article_count: '3' }))).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('toAd', () => {
+  it('maps an ad (FR2.6)', () => {
+    expect(toAd(makeAdRow())).toEqual({
+      id: 'ad-1',
+      sponsorName: 'Nordic Energy Group',
+      headline: 'Hållbar innovation för ett starkare Europa',
+      imageUrl: '/images/sample/solar-panels.webp',
+      imageAlt: 'Solpaneler',
+      linkUrl: 'https://example.org/nordic-energy-group',
+    });
+  });
+
+  it('rejects a non-https link', () => {
+    expect(() => toAd(makeAdRow({ link_url: 'http://example.org' }))).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('toHomeSlots', () => {
+  it('maps every slot and keeps empty ones null (FR6.3)', () => {
+    const home = toHomeSlots({
+      lead: makeSummaryRow(),
+      big_question: null,
+      opposing: {
+        first: makeSummaryRow({ slug: 'ja', format: 'opposing_view' }),
+        second: makeSummaryRow({ slug: 'nej', format: 'opposing_view' }),
+      },
+      notice: null,
+      eu_monitor: undefined,
+      contributor: makeContributorRow(),
+      ad: makeAdRow(),
+    });
+    expect(home.lead?.slug).toBe('europas-energipolitik-kraver-nya-prioriteringar');
+    expect(home.bigQuestion).toBeNull();
+    expect(home.opposing?.second.slug).toBe('nej');
+    expect(home.notice).toBeNull();
+    expect(home.euMonitor).toBeNull();
+    expect(home.contributor?.articleCount).toBe(3);
+    expect(home.ad?.sponsorName).toBe('Nordic Energy Group');
+  });
+
+  it('rejects a malformed slot', () => {
+    expect(() => toHomeSlots({ lead: { slug: 'x' } })).toThrow(InvalidArticleDataError);
+    expect(() => toHomeSlots('home')).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('toArticlePage', () => {
+  it('maps articles and total', () => {
+    expect(toArticlePage({ articles: [makeSummaryRow()], total: 12 })).toMatchObject({ total: 12 });
+  });
+
+  it('rejects a payload without an articles array or total', () => {
+    expect(() => toArticlePage({ total: 1 })).toThrow(InvalidArticleDataError);
+    expect(() => toArticlePage({ articles: [] })).toThrow(InvalidArticleDataError);
   });
 });

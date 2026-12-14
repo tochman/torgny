@@ -1,40 +1,65 @@
 /// <reference types="cypress" />
 
 // Stubs the `articles` Supabase Edge Function, so e2e needs no running Supabase.
-// `get` answers from the fixtures by slug (404 for anything else); `list` answers with the list fixture.
+// The stub runs the real request handler over the sample site data
+// (cypress/fixtures/site.ts), so every action answers with the production contract.
+import { handleArticlesRequest } from '../../supabase/functions/_shared/articleHandler.ts';
+import { SITE, type SiteData } from '../fixtures/site.ts';
+import { createInMemoryRepository } from './inMemoryRepository.ts';
 
-interface ArticlesRequestBody {
-  action?: string;
-  slug?: string;
+type Action = 'get' | 'list' | 'home' | 'contributor' | 'contributors';
+
+export interface StubOptions {
+  /** Replace the site data, e.g. with no articles for the empty states. */
+  site?: SiteData;
+  /** Actions that answer with a server error (NFR7). */
+  failing?: Action[];
 }
 
-const ARTICLE_FIXTURES: Record<string, string> = {
-  'europa-behover-en-gemensam-energipolitik': 'article-sv.json',
-  'liberal-democracy-needs-better-arguments': 'article-en-minimal.json',
-};
+const silentLogger = { error: () => undefined };
 
-Cypress.Commands.add('stubArticlesApi', () => {
-  cy.fixture('article-list.json').then((list: unknown) => {
-    const fixtures: Record<string, unknown> = {};
-    for (const [slug, file] of Object.entries(ARTICLE_FIXTURES)) {
-      cy.fixture(file).then((article: unknown) => {
-        fixtures[slug] = article;
-      });
+Cypress.Commands.add('stubArticlesApi', (options: StubOptions = {}) => {
+  const repository = createInMemoryRepository(options.site ?? SITE);
+  const failing = new Set(options.failing ?? []);
+
+  cy.intercept('POST', '**/functions/v1/articles', (req) => {
+    const body: unknown = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    const action = (body as { action?: Action } | null)?.action;
+    if (action && failing.has(action)) {
+      req.reply({ statusCode: 500, body: { error: 'Internal error.' } });
+      return;
     }
+    return handleArticlesRequest(body, repository, silentLogger).then((response) => {
+      req.reply({ statusCode: response.status, body: response.body });
+    });
+  }).as('articlesApi');
+});
 
-    cy.intercept('POST', '**/functions/v1/articles', (req) => {
-      const body = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as ArticlesRequestBody;
-      if (body.action === 'list') {
-        req.reply({ statusCode: 200, body: list });
-        return;
-      }
-      const article = body.slug ? fixtures[body.slug] : undefined;
-      if (body.action === 'get' && article) {
-        req.reply({ statusCode: 200, body: { article } });
-        return;
-      }
-      req.reply({ statusCode: 404, body: { error: 'Article not found.' } });
-    }).as('articlesApi');
+/** Asserts that the page does not scroll sideways (NFR2). */
+Cypress.Commands.add('assertNoHorizontalScroll', () => {
+  cy.document().then((doc) => {
+    const root = doc.documentElement;
+    expect(root.scrollWidth, `scrollWidth at ${root.clientWidth}px`).to.be.at.most(root.clientWidth);
+  });
+});
+
+/** axe with no serious or critical violations (NFR1). */
+Cypress.Commands.add('checkSeriousA11y', () => {
+  let found: string[] = [];
+  // Let entrance animations finish: text that is still fading in has lower contrast.
+  cy.document().then((doc) => Promise.all(doc.getAnimations().map((animation) => animation.finished)));
+  cy.injectAxe();
+  cy.checkA11y(
+    undefined,
+    { includedImpacts: ['serious', 'critical'] },
+    (violations) => {
+      // Name each violation and its elements, so a CI log says what to fix.
+      found = violations.map((violation) => `${violation.id}: ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`);
+    },
+    true,
+  );
+  cy.then(() => {
+    expect(found, 'serious or critical axe violations').to.deep.equal([]);
   });
 });
 
@@ -42,10 +67,10 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
     interface Chainable {
-      /** Stubs POST **\/functions/v1/articles with the JSON fixtures. */
-      stubArticlesApi(): Chainable<void>;
+      /** Stubs POST **\/functions/v1/articles with the sample site data. */
+      stubArticlesApi(options?: StubOptions): Chainable<void>;
+      assertNoHorizontalScroll(): Chainable<void>;
+      checkSeriousA11y(): Chainable<void>;
     }
   }
 }
-
-export {};

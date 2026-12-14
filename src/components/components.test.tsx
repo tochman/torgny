@@ -1,0 +1,215 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import { FORMATS } from '../domain/article';
+import { makeSummary } from '../test/factories';
+import { renderWithProviders, stubReducedMotion } from '../test/render';
+import { ArticleCard } from './ArticleCard';
+import { ComingSoonControl } from './ComingSoonControl';
+import { ContentLabel } from './ContentLabel';
+import { EmptyState } from './EmptyState';
+import { FormatFilter } from './FormatFilter';
+import { LoadMore } from './LoadMore';
+import { Skeleton } from './Skeleton';
+import { MOTIFS, motifFor, stableHash, type MotifName } from '../lib/imageTreatment';
+import { TreatedImage } from './TreatedImage';
+
+describe('ContentLabel (FR1.3)', () => {
+  it('renders black text on an orange block, never orange text', () => {
+    render(<ContentLabel>Analys</ContentLabel>);
+    const label = screen.getByTestId('content-label');
+    expect(label).toHaveTextContent('Analys');
+    expect(label).toHaveClass('bg-accent', 'text-ink', 'uppercase', 'font-extrabold');
+    expect(label.className).not.toMatch(/text-accent/);
+  });
+
+  it('has an outlined white variant for ads', () => {
+    render(<ContentLabel variant="ad">Annons</ContentLabel>);
+    expect(screen.getByTestId('content-label')).toHaveClass('border-paper', 'text-paper');
+  });
+});
+
+describe('TreatedImage (FR3.1–FR3.3)', () => {
+  it('reserves its space, keeps the alt text and hides the treatment layers', () => {
+    render(<TreatedImage src="/images/sample/turbines.webp" alt="Vindkraftverk" ratio="4 / 3" />);
+    const wrapper = screen.getByTestId('treated-image');
+    expect(wrapper).toHaveStyle({ aspectRatio: '4 / 3' });
+    const image = screen.getByRole('img', { name: 'Vindkraftverk' });
+    expect(image).toHaveClass('grayscale');
+    expect(image).toHaveAttribute('loading', 'lazy');
+    expect(wrapper.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+  });
+
+  it('treats an image without alt text as decorative', () => {
+    const { container } = render(<TreatedImage src="/x.webp" priority />);
+    const image = container.querySelector('img');
+    expect(image).toHaveAttribute('alt', '');
+    expect(image).toHaveAttribute('loading', 'eager');
+    expect(image).toHaveAttribute('fetchpriority', 'high');
+  });
+
+  it('picks the orange motif by a stable hash (same image, same motif on every visit)', () => {
+    expect(stableHash('/a.webp')).toBe(stableHash('/a.webp'));
+    expect(motifFor('/a.webp', 'photo')).toBe(motifFor('/a.webp', 'photo'));
+  });
+
+  it('varies the motif between images, sometimes with no orange at all (visual identity)', () => {
+    const seen = new Set<MotifName>();
+    for (let index = 0; index < 60; index += 1)
+      seen.add(motifFor(`/images/photo-${index}.webp`, 'photo'));
+    expect(seen.size).toBeGreaterThanOrEqual(6);
+    expect(seen.has('none')).toBe(true);
+  });
+
+  it('keeps portrait motifs to the lower edge or corners, never over the face', () => {
+    const lower: MotifName[] = [
+      'wedge-bottom-right',
+      'slash-bottom-left',
+      'band-bottom',
+      'underline',
+      'frame-bottom-left',
+      'none',
+    ];
+    for (let index = 0; index < 40; index += 1) {
+      expect(lower).toContain(motifFor(`/portrait-${index}.webp`, 'portrait'));
+    }
+  });
+
+  it('draws no orange shape when the motif is none, and uses motifKey to vary a repeated photo', () => {
+    const noneKey = Array.from({ length: 200 }, (_, index) => `k${index}`).find(
+      (key) => motifFor(key, 'photo') === 'none',
+    );
+    expect(noneKey).toBeDefined();
+    const { container } = render(<TreatedImage src="/same.webp" motifKey={noneKey} />);
+    expect(container.querySelector('[data-motif="none"]')).not.toBeNull();
+    expect(container.querySelectorAll('.bg-accent')).toHaveLength(0);
+    expect(MOTIFS.none.clipPath).toBeNull();
+  });
+});
+
+describe('ComingSoonControl (FR4.4)', () => {
+  it('is disabled, names "kommer snart" and shows the caption', async () => {
+    renderWithProviders(<ComingSoonControl label="Prenumerera" />);
+    const button = screen.getByRole('button', { name: 'Prenumerera, kommer snart' });
+    expect(button).toBeDisabled();
+    expect(screen.getByText('Kommer snart')).toBeVisible();
+    const onClick = vi.fn();
+    button.addEventListener('click', onClick);
+    await userEvent.click(button);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  it('labels icon-only controls and can share a caption', () => {
+    renderWithProviders(<ComingSoonControl label="Sök" icon="search" caption="shared" />);
+    expect(screen.getByRole('button', { name: 'Sök, kommer snart' })).toBeDisabled();
+    expect(screen.queryByText('Kommer snart')).not.toBeInTheDocument();
+  });
+});
+
+describe('EmptyState (FR8.4)', () => {
+  it('explains and offers its action', async () => {
+    const onClick = vi.fn();
+    render(
+      <EmptyState
+        title="Inga notiser"
+        text="Visa alla format i stället."
+        action={{ label: 'Visa alla', onClick }}
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Inga notiser' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Visa alla' }));
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  it('can link instead', () => {
+    render(
+      <MemoryRouter>
+        <EmptyState title="Tomt" text="Text" action={{ label: 'Visa alla', to: '/' }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'Visa alla' })).toHaveAttribute('href', '/');
+  });
+});
+
+describe('LoadMore (FR8.3)', () => {
+  const props = {
+    shown: 9,
+    total: 12,
+    hasMore: true,
+    isLoading: false,
+    failed: false,
+    onLoadMore: vi.fn(),
+  };
+
+  it('shows the button and announces the count', async () => {
+    renderWithProviders(<LoadMore {...props} />);
+    expect(screen.getByTestId('list-count')).toHaveTextContent('9 av 12 artiklar visas');
+    await userEvent.click(screen.getByRole('button', { name: 'Visa fler artiklar' }));
+    expect(props.onLoadMore).toHaveBeenCalledOnce();
+  });
+
+  it('is busy while loading, offers a retry after a failure and hides when done', () => {
+    const { rerender } = renderWithProviders(<LoadMore {...props} isLoading />);
+    expect(screen.getByTestId('load-more')).toHaveAttribute('aria-busy', 'true');
+    expect(screen.getByTestId('load-more')).toHaveTextContent('Hämtar…');
+
+    rerender(<LoadMore {...props} failed />);
+    expect(screen.getByRole('alert')).toHaveTextContent('Fler artiklar kunde inte hämtas.');
+    expect(screen.getByTestId('load-more')).toHaveTextContent('Försök igen');
+
+    rerender(<LoadMore {...props} shown={12} hasMore={false} />);
+    expect(screen.queryByTestId('load-more')).not.toBeInTheDocument();
+  });
+});
+
+describe('FormatFilter (FR8.2)', () => {
+  it('marks exactly one chip pressed and reports the choice', () => {
+    const onSelect = vi.fn();
+    renderWithProviders(<FormatFilter formats={FORMATS} selected="notice" onSelect={onSelect} />);
+    const pressed = screen
+      .getAllByRole('button')
+      .filter((b) => b.getAttribute('aria-pressed') === 'true');
+    expect(pressed).toHaveLength(1);
+    expect(pressed[0]).toHaveTextContent('Notis');
+    expect(screen.getByRole('group', { name: 'Filtrera efter format' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Alla' }));
+    expect(onSelect).toHaveBeenCalledWith('all');
+  });
+});
+
+describe('Skeleton (FR8.5)', () => {
+  it('announces loading with placeholder blocks', () => {
+    renderWithProviders(<Skeleton count={2} />);
+    expect(screen.getByRole('status')).toHaveTextContent('Laddar…');
+  });
+});
+
+describe('ArticleCard (FR6.5)', () => {
+  it('is one link with label, headline, metadata and the article language', () => {
+    stubReducedMotion(false);
+    const article = makeSummary({
+      slug: 'eu-ai',
+      language: 'en',
+      headline: 'AI rules',
+      format: 'eu_monitor',
+    });
+    renderWithProviders(<ArticleCard article={article} />);
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('href', '/articles/eu-ai');
+    expect(link).toHaveAttribute('lang', 'en');
+    expect(link).toHaveTextContent('EU-monitor');
+    expect(screen.getByRole('heading', { level: 3, name: 'AI rules' })).toBeInTheDocument();
+    expect(screen.getByTestId('article-meta')).toHaveTextContent('Bart Ketling');
+    expect(screen.getByTestId('article-meta')).toHaveTextContent('8 min');
+    expect(screen.getByTestId('article-meta')).toHaveTextContent('Engelska');
+    expect(link.className).toMatch(/hover:-translate-y-1\.5/);
+  });
+
+  it('does not lift under reduced motion (FR10.3)', () => {
+    stubReducedMotion(true);
+    renderWithProviders(<ArticleCard article={makeSummary()} />);
+    expect(screen.getByRole('link').className).not.toMatch(/translate/);
+  });
+});

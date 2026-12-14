@@ -1,4 +1,5 @@
-// Domain types for articles (US-0101). No framework or Supabase imports here.
+// Domain types and validating mappers for Torgny content (FR2, FR7.2, NFR6).
+// No framework or Supabase imports here.
 
 export const LANGUAGES = ['sv', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -6,27 +7,114 @@ export type Language = (typeof LANGUAGES)[number];
 export const CONTENT_ORIGINS = ['editorial', 'contributor', 'external_analysis', 'sponsored'] as const;
 export type ContentOrigin = (typeof CONTENT_ORIGINS)[number];
 
+/** Content formats (FR2.1). Labels live in the interface dictionaries. */
+export const FORMATS = [
+  'analysis',
+  'notice',
+  'eu_monitor',
+  'big_question',
+  'opposing_view',
+  'editorial',
+] as const;
+export type Format = (typeof FORMATS)[number];
+
+/** Sections, in navigation order (FR2.2, FR4.1). */
+export const SECTIONS = ['politik', 'eu', 'analys', 'debatt', 'ideer'] as const;
+export type Section = (typeof SECTIONS)[number];
+
+/** Coverage areas (FR2.3). */
+export const COVERAGE_AREAS = ['europa', 'sverige', 'varlden'] as const;
+export type CoverageArea = (typeof COVERAGE_AREAS)[number];
+
+export interface ContributorSummary {
+  slug: string;
+  name: string;
+  role: string;
+  portraitUrl?: string;
+  portraitAlt?: string;
+}
+
+export interface Contributor extends ContributorSummary {
+  bio: string;
+  topics: string[];
+  articleCount: number;
+}
+
+export interface ArticleSummary {
+  id: string;
+  slug: string;
+  language: Language;
+  format: Format;
+  sections: Section[];
+  coverageArea?: CoverageArea;
+  topic?: string;
+  headline: string;
+  standfirst?: string;
+  readingMinutes: number;
+  leadImageUrl?: string;
+  leadImageAlt?: string;
+  publishedAt: string;
+  pairedArticleId?: string;
+  contributor?: ContributorSummary;
+}
+
+export interface ArticlePair {
+  slug: string;
+  headline: string;
+  contributorName?: string;
+}
+
 export interface Article {
   id: string;
   slug: string;
   language: Language;
   origin: ContentOrigin;
+  format: Format;
+  sections: Section[];
+  coverageArea?: CoverageArea;
+  topic?: string;
   headline: string;
   standfirst?: string;
   body: string;
-  authorName: string;
-  topic?: string;
   leadImageUrl?: string;
+  leadImageAlt?: string;
+  leadImageCredit?: string;
   publishedAt: string;
   updatedAt: string;
+  contributor: Contributor;
+  pair?: ArticlePair;
 }
 
-export interface ArticleSummary {
-  slug: string;
-  language: Language;
+export interface Ad {
+  id: string;
+  sponsorName: string;
   headline: string;
-  standfirst?: string;
-  publishedAt: string;
+  body?: string;
+  imageUrl?: string;
+  imageAlt?: string;
+  linkUrl: string;
+}
+
+export interface OpposingPair {
+  first: ArticleSummary;
+  second: ArticleSummary;
+}
+
+/** The homepage slots; a slot without published content is null (FR6.2, FR6.3). */
+export interface HomeSlots {
+  lead: ArticleSummary | null;
+  bigQuestion: ArticleSummary | null;
+  opposing: OpposingPair | null;
+  notice: ArticleSummary | null;
+  euMonitor: ArticleSummary | null;
+  contributor: Contributor | null;
+  ad: Ad | null;
+}
+
+/** One page of a list, with the total number of matching articles (FR8.3). */
+export interface ArticlePage {
+  articles: ArticleSummary[];
+  total: number;
 }
 
 export type ArticleError = 'not_found' | 'invalid_data' | 'network';
@@ -44,19 +132,34 @@ export class InvalidArticleDataError extends Error {
   }
 }
 
-export function isLanguage(value: unknown): value is Language {
-  return typeof value === 'string' && (LANGUAGES as readonly string[]).includes(value);
+function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+  return typeof value === 'string' && (values as readonly string[]).includes(value);
 }
 
-export function isContentOrigin(value: unknown): value is ContentOrigin {
-  return typeof value === 'string' && (CONTENT_ORIGINS as readonly string[]).includes(value);
+export const isLanguage = (value: unknown): value is Language => isOneOf(LANGUAGES, value);
+export const isContentOrigin = (value: unknown): value is ContentOrigin => isOneOf(CONTENT_ORIGINS, value);
+export const isFormat = (value: unknown): value is Format => isOneOf(FORMATS, value);
+export const isSection = (value: unknown): value is Section => isOneOf(SECTIONS, value);
+
+const WORDS_PER_MINUTE = 200;
+
+/** Reading time from a word count: words ÷ 200, rounded up, at least 1 minute (FR7.2). */
+export function readingMinutesFromWords(words: number): number {
+  return Math.max(1, Math.ceil(words / WORDS_PER_MINUTE));
+}
+
+/** Reading time of an article body (FR7.2). */
+export function readingTimeMinutes(body: string): number {
+  const trimmed = body.trim();
+  const words = trimmed === '' ? 0 : trimmed.split(/\s+/).length;
+  return readingMinutesFromWords(words);
 }
 
 type Row = Record<string, unknown>;
 
-function asRow(value: unknown): Row {
+function asRow(value: unknown, what = 'Row'): Row {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-    throw new InvalidArticleDataError('Article row must be an object.');
+    throw new InvalidArticleDataError(`${what} must be an object.`);
   }
   return value as Row;
 }
@@ -64,30 +167,67 @@ function asRow(value: unknown): Row {
 function requiredString(row: Row, key: string): string {
   const value = row[key];
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new InvalidArticleDataError(`Article field "${key}" must be a non-empty string.`);
+    throw new InvalidArticleDataError(`Field "${key}" must be a non-empty string.`);
   }
   return value;
 }
 
-/** Null, undefined and blank strings become undefined so the UI can omit them (FR1.5). */
+/** Null, undefined and blank strings become undefined so the UI can omit them. */
 function optionalString(row: Row, key: string): string | undefined {
   const value = row[key];
   if (value === null || value === undefined) return undefined;
   if (typeof value !== 'string') {
-    throw new InvalidArticleDataError(`Article field "${key}" must be a string or null.`);
+    throw new InvalidArticleDataError(`Field "${key}" must be a string or null.`);
   }
   return value.trim() === '' ? undefined : value;
 }
 
-function language(row: Row): Language {
-  const value = row.language;
-  if (!isLanguage(value)) {
-    throw new InvalidArticleDataError(`Unsupported article language: ${String(value)}`);
+/** Image and link addresses must be site-relative or https (validated at the boundary). */
+function optionalUrl(row: Row, key: string): string | undefined {
+  const value = optionalString(row, key);
+  if (value !== undefined && !value.startsWith('/') && !value.startsWith('https://')) {
+    throw new InvalidArticleDataError(`Field "${key}" must be a site path or an https URL.`);
   }
   return value;
 }
 
-function withOptional<T extends object>(base: T, optional: Record<string, string | undefined>): T {
+function oneOf<T extends string>(row: Row, key: string, guard: (v: unknown) => v is T): T {
+  const value = row[key];
+  if (!guard(value)) throw new InvalidArticleDataError(`Unsupported ${key}: ${String(value)}`);
+  return value;
+}
+
+function stringArray(row: Row, key: string): string[] {
+  const value = row[key];
+  if (!Array.isArray(value) || !value.every((item) => typeof item === 'string')) {
+    throw new InvalidArticleDataError(`Field "${key}" must be an array of strings.`);
+  }
+  return value as string[];
+}
+
+function sections(row: Row): Section[] {
+  const values = stringArray(row, 'sections');
+  if (!values.every(isSection)) throw new InvalidArticleDataError('Unsupported section.');
+  return values as Section[];
+}
+
+function coverageArea(row: Row): CoverageArea | undefined {
+  const value = optionalString(row, 'coverage_area');
+  if (value === undefined) return undefined;
+  if (!isOneOf(COVERAGE_AREAS, value)) throw new InvalidArticleDataError(`Unsupported coverage area: ${value}`);
+  return value;
+}
+
+function nonNegativeInt(row: Row, key: string): number {
+  const value = row[key];
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {
+    throw new InvalidArticleDataError(`Field "${key}" must be a non-negative integer.`);
+  }
+  return value;
+}
+
+/** Copies the defined optional values onto the base object, leaving undefined keys out. */
+function withOptional<T extends object>(base: T, optional: Record<string, unknown>): T {
   const result: Record<string, unknown> = { ...(base as Record<string, unknown>) };
   for (const [key, value] of Object.entries(optional)) {
     if (value !== undefined) result[key] = value;
@@ -95,39 +235,140 @@ function withOptional<T extends object>(base: T, optional: Record<string, string
   return result as T;
 }
 
-/** Maps a snake_case database row to an Article (FR1.4, FR1.5, FR2.1). */
-export function toArticle(input: unknown): Article {
-  const row = asRow(input);
-  const origin = row.origin;
-  if (!isContentOrigin(origin)) {
-    throw new InvalidArticleDataError(`Unsupported content origin: ${String(origin)}`);
-  }
-  const base: Article = {
+export function toContributorSummary(input: unknown): ContributorSummary {
+  const row = asRow(input, 'Contributor');
+  return withOptional<ContributorSummary>(
+    { slug: requiredString(row, 'slug'), name: requiredString(row, 'name'), role: requiredString(row, 'role') },
+    { portraitUrl: optionalUrl(row, 'portrait_url'), portraitAlt: optionalString(row, 'portrait_alt') },
+  );
+}
+
+/** Maps a contributor row with `bio`, `topics` and `article_count` (FR2.4, FR9.1). */
+export function toContributor(input: unknown): Contributor {
+  const row = asRow(input, 'Contributor');
+  return {
+    ...toContributorSummary(row),
+    bio: requiredString(row, 'bio'),
+    topics: stringArray(row, 'topics'),
+    articleCount: nonNegativeInt(row, 'article_count'),
+  };
+}
+
+function optionalContributorSummary(row: Row): ContributorSummary | undefined {
+  return row.contributor === null || row.contributor === undefined
+    ? undefined
+    : toContributorSummary(row.contributor);
+}
+
+/** Maps a summary row returned by `list` and `home`. */
+export function toArticleSummary(input: unknown): ArticleSummary {
+  const row = asRow(input, 'Article summary');
+  const base: ArticleSummary = {
     id: requiredString(row, 'id'),
     slug: requiredString(row, 'slug'),
-    language: language(row),
-    origin,
+    language: oneOf(row, 'language', isLanguage),
+    format: oneOf(row, 'format', isFormat),
+    sections: sections(row),
     headline: requiredString(row, 'headline'),
-    body: requiredString(row, 'body'),
-    authorName: requiredString(row, 'author_name'),
+    readingMinutes: readingMinutesFromWords(nonNegativeInt(row, 'body_word_count')),
     publishedAt: requiredString(row, 'published_at'),
-    updatedAt: requiredString(row, 'updated_at'),
   };
   return withOptional(base, {
-    standfirst: optionalString(row, 'standfirst'),
+    coverageArea: coverageArea(row),
     topic: optionalString(row, 'topic'),
-    leadImageUrl: optionalString(row, 'lead_image_url'),
+    standfirst: optionalString(row, 'standfirst'),
+    leadImageUrl: optionalUrl(row, 'lead_image_url'),
+    leadImageAlt: optionalString(row, 'lead_image_alt'),
+    pairedArticleId: optionalString(row, 'paired_article_id'),
+    contributor: optionalContributorSummary(row),
   });
 }
 
-/** Maps a summary row returned by the `list` action. */
-export function toArticleSummary(input: unknown): ArticleSummary {
-  const row = asRow(input);
-  const base: ArticleSummary = {
+function toPair(value: unknown): ArticlePair | undefined {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'Pair');
+  return withOptional<ArticlePair>(
+    { slug: requiredString(row, 'slug'), headline: requiredString(row, 'headline') },
+    { contributorName: optionalString(row, 'contributor_name') },
+  );
+}
+
+/** Maps the full article returned by `get` (FR2, FR7). */
+export function toArticle(input: unknown): Article {
+  const row = asRow(input, 'Article');
+  const base: Article = {
+    id: requiredString(row, 'id'),
     slug: requiredString(row, 'slug'),
-    language: language(row),
+    language: oneOf(row, 'language', isLanguage),
+    origin: oneOf(row, 'origin', isContentOrigin),
+    format: oneOf(row, 'format', isFormat),
+    sections: sections(row),
     headline: requiredString(row, 'headline'),
+    body: requiredString(row, 'body'),
     publishedAt: requiredString(row, 'published_at'),
+    updatedAt: requiredString(row, 'updated_at'),
+    contributor: toContributor(row.contributor),
   };
-  return withOptional(base, { standfirst: optionalString(row, 'standfirst') });
+  return withOptional(base, {
+    coverageArea: coverageArea(row),
+    topic: optionalString(row, 'topic'),
+    standfirst: optionalString(row, 'standfirst'),
+    leadImageUrl: optionalUrl(row, 'lead_image_url'),
+    leadImageAlt: optionalString(row, 'lead_image_alt'),
+    leadImageCredit: optionalString(row, 'lead_image_credit'),
+    pair: toPair(row.pair),
+  });
+}
+
+/** Maps an ad row (FR2.6). The link must be https. */
+export function toAd(input: unknown): Ad {
+  const row = asRow(input, 'Ad');
+  const linkUrl = requiredString(row, 'link_url');
+  if (!linkUrl.startsWith('https://')) throw new InvalidArticleDataError('Ad link must be https.');
+  return withOptional<Ad>(
+    {
+      id: requiredString(row, 'id'),
+      sponsorName: requiredString(row, 'sponsor_name'),
+      headline: requiredString(row, 'headline'),
+      linkUrl,
+    },
+    {
+      body: optionalString(row, 'body'),
+      imageUrl: optionalUrl(row, 'image_url'),
+      imageAlt: optionalString(row, 'image_alt'),
+    },
+  );
+}
+
+function nullable<T>(value: unknown, map: (input: unknown) => T): T | null {
+  return value === null || value === undefined ? null : map(value);
+}
+
+function toOpposingPair(value: unknown): OpposingPair | null {
+  if (value === null || value === undefined) return null;
+  const row = asRow(value, 'Opposing pair');
+  return { first: toArticleSummary(row.first), second: toArticleSummary(row.second) };
+}
+
+/** Maps the `home` payload (FR6.1–FR6.3). */
+export function toHomeSlots(input: unknown): HomeSlots {
+  const row = asRow(input, 'Home');
+  return {
+    lead: nullable(row.lead, toArticleSummary),
+    bigQuestion: nullable(row.big_question, toArticleSummary),
+    opposing: toOpposingPair(row.opposing),
+    notice: nullable(row.notice, toArticleSummary),
+    euMonitor: nullable(row.eu_monitor, toArticleSummary),
+    contributor: nullable(row.contributor, toContributor),
+    ad: nullable(row.ad, toAd),
+  };
+}
+
+/** Maps a `list` payload (FR8.3). */
+export function toArticlePage(input: unknown): ArticlePage {
+  const row = asRow(input, 'Article list');
+  if (!Array.isArray(row.articles)) {
+    throw new InvalidArticleDataError('Article list payload must contain an "articles" array.');
+  }
+  return { articles: row.articles.map(toArticleSummary), total: nonNegativeInt(row, 'total') };
 }

@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const createClient = vi.fn((url: string, key: string) => ({ url, key }));
+const { FunctionsClient } = vi.hoisted(() => {
+  const created = vi.fn();
+  class FakeFunctionsClient {
+    static created = created;
+    constructor(url: string, options: unknown) {
+      created(url, options);
+    }
+  }
+  return { FunctionsClient: FakeFunctionsClient };
+});
 
-vi.mock('@supabase/supabase-js', () => ({ createClient }));
+vi.mock('@supabase/functions-js', () => ({ FunctionsClient }));
 
 async function freshModule() {
   vi.resetModules();
@@ -10,11 +19,11 @@ async function freshModule() {
 }
 
 describe('getSupabaseClient', () => {
-  beforeEach(() => createClient.mockClear());
+  beforeEach(() => FunctionsClient.created.mockClear());
   afterEach(() => vi.unstubAllEnvs());
 
-  it('creates one client from the VITE_ environment variables and reuses it', async () => {
-    vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321');
+  it('creates one functions client from the VITE_ environment variables and reuses it', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'http://127.0.0.1:54321/');
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', 'test-anon-key');
     const { getSupabaseClient } = await freshModule();
 
@@ -22,10 +31,11 @@ describe('getSupabaseClient', () => {
     const second = getSupabaseClient();
 
     expect(first).toBe(second);
-    expect(createClient).toHaveBeenCalledOnce();
-    expect(createClient).toHaveBeenCalledWith('http://127.0.0.1:54321', 'test-anon-key', {
-      auth: { persistSession: false },
+    expect(FunctionsClient.created).toHaveBeenCalledOnce();
+    expect(FunctionsClient.created).toHaveBeenCalledWith('http://127.0.0.1:54321/functions/v1', {
+      headers: { Authorization: 'Bearer test-anon-key', apikey: 'test-anon-key' },
     });
+    expect(first.functions).toBeInstanceOf(FunctionsClient);
   });
 
   it('fails fast naming every missing variable', async () => {
@@ -35,7 +45,7 @@ describe('getSupabaseClient', () => {
 
     expect(() => getSupabaseClient()).toThrow(MissingSupabaseConfigError);
     expect(() => getSupabaseClient()).toThrow(/VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY/);
-    expect(createClient).not.toHaveBeenCalled();
+    expect(FunctionsClient.created).not.toHaveBeenCalled();
   });
 
   it('fails fast when only the anon key is missing', async () => {

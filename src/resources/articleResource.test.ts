@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeArticleRow } from '../test/factories';
+import {
+  makeAdRow,
+  makeArticleRow,
+  makeContributorRow,
+  makeSummaryRow,
+} from '../test/factories';
 
 const invoke = vi.fn();
 
@@ -7,7 +12,9 @@ vi.mock('./supabaseClient', () => ({
   getSupabaseClient: () => ({ functions: { invoke } }),
 }));
 
-const { getArticleBySlug, listArticles } = await import('./articleResource');
+const { getArticleBySlug, getContributor, getHome, listArticles, listContributors } = await import(
+  './articleResource'
+);
 
 function httpError(status: number) {
   return Object.assign(new Error(`Edge Function returned a non-2xx status code`), {
@@ -28,28 +35,77 @@ describe('articleResource', () => {
     consoleError.mockRestore();
   });
 
-  it('returns ok with a mapped article and calls the articles function with the slug', async () => {
+  it('gets a mapped article by slug', async () => {
     invoke.mockResolvedValue({ data: { article: makeArticleRow() }, error: null });
 
-    const result = await getArticleBySlug('europa-behover-en-gemensam-energipolitik');
+    const result = await getArticleBySlug('europas-energipolitik-kraver-nya-prioriteringar');
 
     expect(invoke).toHaveBeenCalledWith('articles', {
-      body: { action: 'get', slug: 'europa-behover-en-gemensam-energipolitik' },
+      body: { action: 'get', slug: 'europas-energipolitik-kraver-nya-prioriteringar' },
     });
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.data.authorName).toBe('Torgnys redaktion');
+    if (result.ok) expect(result.data.contributor.name).toBe('Bart Ketling');
     expect(consoleError).not.toHaveBeenCalled();
+  });
+
+  it('gets the homepage slots', async () => {
+    invoke.mockResolvedValue({
+      data: {
+        home: {
+          lead: makeSummaryRow(),
+          big_question: null,
+          opposing: null,
+          notice: null,
+          eu_monitor: null,
+          contributor: makeContributorRow(),
+          ad: makeAdRow(),
+        },
+      },
+      error: null,
+    });
+
+    const result = await getHome();
+
+    expect(invoke).toHaveBeenCalledWith('articles', { body: { action: 'home' } });
+    expect(result.ok && result.data.lead?.headline).toBe('Europas energipolitik kräver nya prioriteringar');
+    expect(result.ok && result.data.bigQuestion).toBeNull();
+  });
+
+  it('lists articles with filters and paging', async () => {
+    invoke.mockResolvedValue({ data: { articles: [makeSummaryRow()], total: 12 }, error: null });
+
+    const result = await listArticles({ section: 'eu', format: 'notice', limit: 9, offset: 9 });
+
+    expect(invoke).toHaveBeenCalledWith('articles', {
+      body: { action: 'list', section: 'eu', format: 'notice', limit: 9, offset: 9 },
+    });
+    expect(result.ok && result.data.total).toBe(12);
+  });
+
+  it('gets a contributor and lists contributors', async () => {
+    invoke.mockResolvedValueOnce({ data: { contributor: makeContributorRow() }, error: null });
+    const one = await getContributor('bart-ketling');
+    expect(invoke).toHaveBeenLastCalledWith('articles', {
+      body: { action: 'contributor', slug: 'bart-ketling' },
+    });
+    expect(one.ok && one.data.articleCount).toBe(3);
+
+    invoke.mockResolvedValueOnce({ data: { contributors: [makeContributorRow()] }, error: null });
+    const all = await listContributors();
+    expect(invoke).toHaveBeenLastCalledWith('articles', { body: { action: 'contributors' } });
+    expect(all.ok && all.data).toHaveLength(1);
   });
 
   it('returns not_found when the function answers 404', async () => {
     invoke.mockResolvedValue({ data: null, error: httpError(404) });
 
     expect(await getArticleBySlug('finns-inte')).toEqual({ ok: false, error: 'not_found' });
+    expect(await getContributor('finns-inte')).toEqual({ ok: false, error: 'not_found' });
   });
 
-  it('returns network and logs when the request fails', async () => {
+  it('returns network and logs when the request fails or throws', async () => {
     invoke.mockResolvedValue({ data: null, error: httpError(500) });
-    expect(await getArticleBySlug('x')).toEqual({ ok: false, error: 'network' });
+    expect(await getHome()).toEqual({ ok: false, error: 'network' });
 
     invoke.mockRejectedValue(new TypeError('Failed to fetch'));
     expect(await listArticles()).toEqual({ ok: false, error: 'network' });
@@ -64,31 +120,12 @@ describe('articleResource', () => {
     invoke.mockResolvedValue({ data: { nope: true }, error: null });
     expect(await listArticles()).toEqual({ ok: false, error: 'invalid_data' });
 
-    expect(consoleError).toHaveBeenCalledTimes(2);
-  });
+    invoke.mockResolvedValue({ data: { contributors: 'none' }, error: null });
+    expect(await listContributors()).toEqual({ ok: false, error: 'invalid_data' });
 
-  it('lists article summaries', async () => {
-    invoke.mockResolvedValue({
-      data: {
-        articles: [
-          {
-            slug: 'a',
-            language: 'sv',
-            headline: 'A',
-            standfirst: null,
-            published_at: '2026-12-01T07:00:00Z',
-          },
-        ],
-      },
-      error: null,
-    });
+    invoke.mockResolvedValue({ data: null, error: null });
+    expect(await getHome()).toEqual({ ok: false, error: 'invalid_data' });
 
-    const result = await listArticles();
-
-    expect(invoke).toHaveBeenCalledWith('articles', { body: { action: 'list' } });
-    expect(result).toEqual({
-      ok: true,
-      data: [{ slug: 'a', language: 'sv', headline: 'A', publishedAt: '2026-12-01T07:00:00Z' }],
-    });
+    expect(consoleError).toHaveBeenCalledTimes(4);
   });
 });

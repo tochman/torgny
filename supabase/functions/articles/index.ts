@@ -1,11 +1,14 @@
 // Supabase Edge Function `articles` (Deno runtime).
-// Reads published articles with the anon key, so row-level security applies,
-// and filters on status = 'published' as a second guard (FR2.3).
-import { createClient } from '@supabase/supabase-js';
+// Reads published content with the anon key, so row-level security applies,
+// and filters on status = 'published' as a second guard (FR2.7, NFR6).
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
+  type AdRow,
   type ArticleRepository,
   type ArticleRow,
   type ArticleSummaryRow,
+  type ContributorRow,
+  type ListFilter,
   handleArticlesRequest,
 } from '../_shared/articleHandler.ts';
 
@@ -16,8 +19,15 @@ const corsHeaders = {
 };
 
 const ARTICLE_COLUMNS =
-  'id, slug, language, origin, status, headline, standfirst, body, author_name, topic, lead_image_url, published_at, updated_at';
-const SUMMARY_COLUMNS = 'slug, language, headline, standfirst, published_at';
+  'id, slug, language, origin, status, format, sections, coverage_area, topic, contributor_id, ' +
+  'paired_article_id, headline, standfirst, body, lead_image_url, lead_image_alt, lead_image_credit, ' +
+  'published_at, updated_at';
+const CONTRIBUTOR_REF_COLUMNS = 'slug, name, role, portrait_url, portrait_alt';
+const SUMMARY_COLUMNS =
+  'id, slug, language, format, sections, coverage_area, topic, paired_article_id, headline, standfirst, ' +
+  `body_word_count, lead_image_url, lead_image_alt, published_at, contributor:contributors(${CONTRIBUTOR_REF_COLUMNS})`;
+const CONTRIBUTOR_COLUMNS = `id, ${CONTRIBUTOR_REF_COLUMNS}, bio, topics`;
+const AD_COLUMNS = 'id, sponsor_name, headline, body, image_url, image_alt, link_url, published_at';
 
 function json(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -26,17 +36,26 @@ function json(status: number, body: unknown): Response {
   });
 }
 
-function createRepository(): ArticleRepository {
+function createSupabase(): SupabaseClient {
   // Both values are injected by the Supabase edge runtime; never hard-coded.
   const url = Deno.env.get('SUPABASE_URL');
   const anonKey = Deno.env.get('SUPABASE_ANON_KEY');
   if (!url || !anonKey) {
     throw new Error('SUPABASE_URL and SUPABASE_ANON_KEY must be set in the edge runtime.');
   }
-  const supabase = createClient(url, anonKey, { auth: { persistSession: false } });
+  return createClient(url, anonKey, { auth: { persistSession: false } });
+}
 
+function publishedSummaries(supabase: SupabaseClient, count = false) {
+  return supabase
+    .from('articles')
+    .select(SUMMARY_COLUMNS, count ? { count: 'exact' } : undefined)
+    .eq('status', 'published');
+}
+
+function createRepository(supabase: SupabaseClient): ArticleRepository {
   return {
-    async findPublishedBySlug(slug: string): Promise<ArticleRow | null> {
+    async findPublishedBySlug(slug) {
       const { data, error } = await supabase
         .from('articles')
         .select(ARTICLE_COLUMNS)
@@ -46,14 +65,84 @@ function createRepository(): ArticleRepository {
       if (error) throw error;
       return (data as ArticleRow | null) ?? null;
     },
-    async listPublished(): Promise<ArticleSummaryRow[]> {
+    async findPublishedSummaryById(id) {
+      const { data, error } = await publishedSummaries(supabase).eq('id', id).maybeSingle();
+      if (error) throw error;
+      return (data as ArticleSummaryRow | null) ?? null;
+    },
+    async findPublishedPairingTo(id) {
+      const { data, error } = await publishedSummaries(supabase)
+        .eq('paired_article_id', id)
+        .order('published_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as ArticleSummaryRow | null) ?? null;
+    },
+    async listPublished(filter: ListFilter) {
+      let query = publishedSummaries(supabase, true);
+      if (filter.section) query = query.contains('sections', [filter.section]);
+      if (filter.format) query = query.eq('format', filter.format);
+      if (filter.contributorId) query = query.eq('contributor_id', filter.contributorId);
+      if (filter.origin) query = query.eq('origin', filter.origin);
+      const { data, error, count } = await query
+        .order('published_at', { ascending: false })
+        .order('id', { ascending: true })
+        .range(filter.offset, filter.offset + filter.limit - 1);
+      if (error) throw error;
+      // The select string is built from constants, so supabase-js cannot infer the row type.
+      return { rows: (data as unknown as ArticleSummaryRow[] | null) ?? [], total: count ?? 0 };
+    },
+    async newestPublishedAd() {
+      const { data, error } = await supabase
+        .from('ads')
+        .select(AD_COLUMNS)
+        .eq('status', 'published')
+        .order('published_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as AdRow | null) ?? null;
+    },
+    async findContributorById(id) {
+      const { data, error } = await supabase
+        .from('contributors')
+        .select(CONTRIBUTOR_COLUMNS)
+        .eq('id', id)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as ContributorRow | null) ?? null;
+    },
+    async findContributorBySlug(slug) {
+      const { data, error } = await supabase
+        .from('contributors')
+        .select(CONTRIBUTOR_COLUMNS)
+        .eq('slug', slug)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as ContributorRow | null) ?? null;
+    },
+    async listContributors() {
+      const { data, error } = await supabase
+        .from('contributors')
+        .select(CONTRIBUTOR_COLUMNS)
+        .order('name', { ascending: true });
+      if (error) throw error;
+      return (data as ContributorRow[] | null) ?? [];
+    },
+    async countPublishedByContributor(contributorIds) {
+      if (contributorIds.length === 0) return {};
       const { data, error } = await supabase
         .from('articles')
-        .select(SUMMARY_COLUMNS)
+        .select('contributor_id')
         .eq('status', 'published')
-        .order('published_at', { ascending: false });
+        .in('contributor_id', contributorIds);
       if (error) throw error;
-      return (data as ArticleSummaryRow[] | null) ?? [];
+      const counts: Record<string, number> = {};
+      for (const row of (data as { contributor_id: string }[] | null) ?? []) {
+        counts[row.contributor_id] = (counts[row.contributor_id] ?? 0) + 1;
+      }
+      return counts;
     },
   };
 }
@@ -75,7 +164,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
 
   let repo: ArticleRepository;
   try {
-    repo = createRepository();
+    repo = createRepository(createSupabase());
   } catch (error) {
     console.error('articles function: configuration error', error);
     return json(500, { error: 'Internal error.' });

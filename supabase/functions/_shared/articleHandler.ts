@@ -1,40 +1,145 @@
 // Pure, framework-free request handler for the `articles` edge function.
 // It has no Deno or Supabase imports so it can be unit tested with Vitest
 // and reused by the Deno entry point in ../articles/index.ts.
+//
+// Actions (Implement the Torgny design, FR2, FR6–FR9):
+//   get          one published article with its contributor and opposing-view pair
+//   list         published summaries filtered by section/format/contributor, paged
+//   home         the homepage slots: newest published item of each format, ad, contributor
+//   contributor  one contributor profile with its published article count
+//   contributors every contributor with article counts
 
-/** A row of public.articles as returned by the database. */
+export const FORMATS = [
+  'analysis',
+  'notice',
+  'eu_monitor',
+  'big_question',
+  'opposing_view',
+  'editorial',
+] as const;
+export type Format = (typeof FORMATS)[number];
+
+export const SECTIONS = ['politik', 'eu', 'analys', 'debatt', 'ideer'] as const;
+export type Section = (typeof SECTIONS)[number];
+
+/** The editorial desk; editorial pieces link to it (FR2.4). */
+export const EDITORIAL_CONTRIBUTOR_SLUG = 'torgnys-redaktion';
+
+/** Contributor fields embedded in article rows. */
+export interface ContributorRefRow {
+  slug: string;
+  name: string;
+  role: string;
+  portrait_url: string | null;
+  portrait_alt: string | null;
+}
+
+/** A row of public.contributors. */
+export interface ContributorRow extends ContributorRefRow {
+  id: string;
+  bio: string;
+  topics: string[];
+}
+
+/** A contributor as returned to the client, with its published article count. */
+export interface ContributorWithCount extends Omit<ContributorRow, 'id'> {
+  article_count: number;
+}
+
+/** A full row of public.articles as returned by the database. */
 export interface ArticleRow {
   id: string;
   slug: string;
   language: string;
   origin: string;
   status: string;
+  format: string;
+  sections: string[];
+  coverage_area: string | null;
+  topic: string | null;
+  contributor_id: string;
+  paired_article_id: string | null;
   headline: string;
   standfirst: string | null;
   body: string;
-  author_name: string;
-  topic: string | null;
   lead_image_url: string | null;
+  lead_image_alt: string | null;
+  lead_image_credit: string | null;
   published_at: string | null;
   updated_at: string;
 }
 
-/** The subset of columns returned by the `list` action. */
+/** The columns used by cards and lists. */
 export interface ArticleSummaryRow {
+  id: string;
   slug: string;
   language: string;
+  format: string;
+  sections: string[];
+  coverage_area: string | null;
+  topic: string | null;
+  paired_article_id: string | null;
   headline: string;
   standfirst: string | null;
+  body_word_count: number;
+  lead_image_url: string | null;
+  lead_image_alt: string | null;
+  published_at: string | null;
+  contributor: ContributorRefRow | null;
+}
+
+/** A row of public.ads. */
+export interface AdRow {
+  id: string;
+  sponsor_name: string;
+  headline: string;
+  body: string | null;
+  image_url: string | null;
+  image_alt: string | null;
+  link_url: string;
   published_at: string | null;
 }
 
-/** Data access used by the handler. Implementations must only return published rows. */
-export interface ArticleRepository {
-  findPublishedBySlug(slug: string): Promise<ArticleRow | null>;
-  listPublished(): Promise<ArticleSummaryRow[]>;
+export interface ListFilter {
+  section?: Section;
+  format?: Format;
+  contributorId?: string;
+  origin?: string;
+  limit: number;
+  offset: number;
 }
 
-export type ArticlesRequest = { action: 'get'; slug: string } | { action: 'list' };
+/**
+ * Data access used by the handler. Implementations must only return published
+ * articles and ads (RLS already enforces this; the queries filter again).
+ */
+export interface ArticleRepository {
+  findPublishedBySlug(slug: string): Promise<ArticleRow | null>;
+  findPublishedSummaryById(id: string): Promise<ArticleSummaryRow | null>;
+  /** The published opposing view whose paired_article_id points at `id`. */
+  findPublishedPairingTo(id: string): Promise<ArticleSummaryRow | null>;
+  listPublished(filter: ListFilter): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
+  newestPublishedAd(): Promise<AdRow | null>;
+  findContributorById(id: string): Promise<ContributorRow | null>;
+  findContributorBySlug(slug: string): Promise<ContributorRow | null>;
+  listContributors(): Promise<ContributorRow[]>;
+  /** Published article counts keyed by contributor id. */
+  countPublishedByContributor(contributorIds: string[]): Promise<Record<string, number>>;
+}
+
+export type ArticlesRequest =
+  | { action: 'get'; slug: string }
+  | {
+      action: 'list';
+      section?: Section;
+      format?: Format;
+      contributor?: string;
+      limit: number;
+      offset: number;
+    }
+  | { action: 'home' }
+  | { action: 'contributor'; slug: string }
+  | { action: 'contributors' };
 
 export interface HandlerResponse {
   status: number;
@@ -47,25 +152,235 @@ export interface Logger {
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const MAX_SLUG_LENGTH = 200;
+export const DEFAULT_LIMIT = 9;
+export const MAX_LIMIT = 24;
+const MAX_OFFSET = 10_000;
 
 type ParseResult = { ok: true; request: ArticlesRequest } | { ok: false; message: string };
+type Body = Record<string, unknown>;
+
+function isSlug(value: unknown): value is string {
+  return typeof value === 'string' && value.length <= MAX_SLUG_LENGTH && SLUG_PATTERN.test(value);
+}
+
+function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
+  return typeof value === 'string' && (values as readonly string[]).includes(value);
+}
+
+function intInRange(value: unknown, fallback: number, min: number, max: number): number | null {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < min || value > max)
+    return null;
+  return value;
+}
+
+function parseList(body: Body): ParseResult {
+  const { section, format, contributor } = body;
+  if (section !== undefined && !isOneOf(SECTIONS, section)) {
+    return { ok: false, message: 'Unknown section.' };
+  }
+  if (format !== undefined && !isOneOf(FORMATS, format)) {
+    return { ok: false, message: 'Unknown format.' };
+  }
+  if (contributor !== undefined && !isSlug(contributor)) {
+    return { ok: false, message: 'Invalid contributor.' };
+  }
+  const limit = intInRange(body.limit, DEFAULT_LIMIT, 1, MAX_LIMIT);
+  if (limit === null)
+    return { ok: false, message: `limit must be an integer from 1 to ${MAX_LIMIT}.` };
+  const offset = intInRange(body.offset, 0, 0, MAX_OFFSET);
+  if (offset === null) return { ok: false, message: 'offset must be a non-negative integer.' };
+
+  const request: ArticlesRequest = { action: 'list', limit, offset };
+  if (section !== undefined) request.section = section;
+  if (format !== undefined) request.format = format;
+  if (contributor !== undefined) request.contributor = contributor;
+  return { ok: true, request };
+}
 
 /** Validates an untrusted request body. */
 export function parseArticlesRequest(input: unknown): ParseResult {
-  if (typeof input !== 'object' || input === null) {
+  if (typeof input !== 'object' || input === null || Array.isArray(input)) {
     return { ok: false, message: 'Request body must be a JSON object.' };
   }
-  const { action, slug } = input as { action?: unknown; slug?: unknown };
-  if (action === 'list') {
-    return { ok: true, request: { action: 'list' } };
+  const body = input as Body;
+  switch (body.action) {
+    case 'list':
+      return parseList(body);
+    case 'home':
+      return { ok: true, request: { action: 'home' } };
+    case 'contributors':
+      return { ok: true, request: { action: 'contributors' } };
+    case 'get':
+      return isSlug(body.slug)
+        ? { ok: true, request: { action: 'get', slug: body.slug } }
+        : { ok: false, message: 'Invalid slug.' };
+    case 'contributor':
+      return isSlug(body.slug)
+        ? { ok: true, request: { action: 'contributor', slug: body.slug } }
+        : { ok: false, message: 'Invalid slug.' };
+    default:
+      return { ok: false, message: 'Unknown action.' };
   }
-  if (action === 'get') {
-    if (typeof slug !== 'string' || slug.length > MAX_SLUG_LENGTH || !SLUG_PATTERN.test(slug)) {
-      return { ok: false, message: 'Invalid slug.' };
-    }
-    return { ok: true, request: { action: 'get', slug } };
+}
+
+const NOT_FOUND = (what: string): HandlerResponse => ({
+  status: 404,
+  body: { error: `${what} not found.` },
+});
+
+function withCount(row: ContributorRow, counts: Record<string, number>): ContributorWithCount {
+  const { id, ...rest } = row;
+  return { ...rest, article_count: counts[id] ?? 0 };
+}
+
+async function contributorWithCount(
+  repo: ArticleRepository,
+  row: ContributorRow | null,
+): Promise<ContributorWithCount | null> {
+  if (row === null) return null;
+  const counts = await repo.countPublishedByContributor([row.id]);
+  return withCount(row, counts);
+}
+
+/** The other side of an opposing-view pair, whichever direction it was linked in (FR2.5). */
+async function findPair(
+  repo: ArticleRepository,
+  article: { id: string; format: string; paired_article_id: string | null },
+): Promise<ArticleSummaryRow | null> {
+  if (article.format !== 'opposing_view') return null;
+  if (article.paired_article_id) return repo.findPublishedSummaryById(article.paired_article_id);
+  return repo.findPublishedPairingTo(article.id);
+}
+
+async function handleGet(repo: ArticleRepository, slug: string): Promise<HandlerResponse> {
+  const row = await repo.findPublishedBySlug(slug);
+  // Unknown and unpublished slugs are indistinguishable to the caller (FR7.6).
+  if (row === null || row.status !== 'published') return NOT_FOUND('Article');
+
+  const [contributorRow, pair] = await Promise.all([
+    repo.findContributorById(row.contributor_id),
+    findPair(repo, row),
+  ]);
+  const contributor = await contributorWithCount(repo, contributorRow);
+  return {
+    status: 200,
+    body: {
+      article: {
+        ...row,
+        contributor,
+        // Kept for the previous frontend during a deploy (expand, then contract):
+        // it reads author_name. Remove together with the author_name column.
+        author_name: contributor?.name ?? null,
+        pair: pair
+          ? {
+              slug: pair.slug,
+              headline: pair.headline,
+              contributor_name: pair.contributor?.name ?? null,
+            }
+          : null,
+      },
+    },
+  };
+}
+
+async function handleList(
+  repo: ArticleRepository,
+  request: Extract<ArticlesRequest, { action: 'list' }>,
+): Promise<HandlerResponse> {
+  const filter: ListFilter = { limit: request.limit, offset: request.offset };
+  if (request.section) filter.section = request.section;
+  if (request.format) filter.format = request.format;
+  if (request.contributor) {
+    const contributor = await repo.findContributorBySlug(request.contributor);
+    if (contributor === null) return { status: 200, body: { articles: [], total: 0 } };
+    filter.contributorId = contributor.id;
   }
-  return { ok: false, message: 'Unknown action.' };
+  const { rows, total } = await repo.listPublished(filter);
+  return { status: 200, body: { articles: rows, total } };
+}
+
+async function newestOf(repo: ArticleRepository, filter: Omit<ListFilter, 'limit' | 'offset'>) {
+  const { rows } = await repo.listPublished({ ...filter, limit: 1, offset: 0 });
+  return rows[0] ?? null;
+}
+
+async function opposingPair(repo: ArticleRepository) {
+  const newest = await newestOf(repo, { format: 'opposing_view' });
+  if (newest === null) return null;
+  const other = await findPair(repo, newest);
+  if (other === null) return null;
+  // The side that was published first (the one linked to) is shown first.
+  return newest.paired_article_id
+    ? { first: other, second: newest }
+    : { first: newest, second: other };
+}
+
+/** The lead story's contributor, or the newest non-editorial one when the lead is editorial. */
+async function homeContributor(
+  repo: ArticleRepository,
+  lead: ArticleSummaryRow | null,
+): Promise<ContributorWithCount | null> {
+  let slug = lead?.contributor?.slug ?? null;
+  if (slug === null || slug === EDITORIAL_CONTRIBUTOR_SLUG) {
+    const newestByContributor = await newestOf(repo, { origin: 'contributor' });
+    slug = newestByContributor?.contributor?.slug ?? null;
+  }
+  if (slug === null || slug === EDITORIAL_CONTRIBUTOR_SLUG) return null;
+  return contributorWithCount(repo, await repo.findContributorBySlug(slug));
+}
+
+async function handleHome(repo: ArticleRepository): Promise<HandlerResponse> {
+  const [lead, bigQuestion, opposing, notice, euMonitor, ad] = await Promise.all([
+    newestOf(repo, { format: 'analysis' }),
+    newestOf(repo, { format: 'big_question' }),
+    opposingPair(repo),
+    newestOf(repo, { format: 'notice' }),
+    newestOf(repo, { format: 'eu_monitor' }),
+    repo.newestPublishedAd(),
+  ]);
+  const contributor = await homeContributor(repo, lead);
+  // A missing slot is null; the page leaves it out (FR6.3).
+  return {
+    status: 200,
+    body: {
+      home: {
+        lead,
+        big_question: bigQuestion,
+        opposing,
+        notice,
+        eu_monitor: euMonitor,
+        contributor,
+        ad,
+      },
+    },
+  };
+}
+
+async function handleContributor(repo: ArticleRepository, slug: string): Promise<HandlerResponse> {
+  const contributor = await contributorWithCount(repo, await repo.findContributorBySlug(slug));
+  return contributor === null ? NOT_FOUND('Contributor') : { status: 200, body: { contributor } };
+}
+
+async function handleContributors(repo: ArticleRepository): Promise<HandlerResponse> {
+  const rows = await repo.listContributors();
+  const counts = await repo.countPublishedByContributor(rows.map((row) => row.id));
+  return { status: 200, body: { contributors: rows.map((row) => withCount(row, counts)) } };
+}
+
+function dispatch(request: ArticlesRequest, repo: ArticleRepository): Promise<HandlerResponse> {
+  switch (request.action) {
+    case 'get':
+      return handleGet(repo, request.slug);
+    case 'list':
+      return handleList(repo, request);
+    case 'home':
+      return handleHome(repo);
+    case 'contributor':
+      return handleContributor(repo, request.slug);
+    case 'contributors':
+      return handleContributors(repo);
+  }
 }
 
 export async function handleArticlesRequest(
@@ -79,20 +394,10 @@ export async function handleArticlesRequest(
   }
 
   try {
-    if (parsed.request.action === 'list') {
-      const rows = await repo.listPublished();
-      return { status: 200, body: { articles: rows } };
-    }
-
-    const row = await repo.findPublishedBySlug(parsed.request.slug);
-    // Unknown and unpublished slugs are indistinguishable to the caller (FR1.6).
-    if (row === null || row.status !== 'published') {
-      return { status: 404, body: { error: 'Article not found.' } };
-    }
-    return { status: 200, body: { article: row } };
+    return await dispatch(parsed.request, repo);
   } catch (error) {
     // Log the details server-side, never leak them to the client.
-    logger.error('articles handler: repository error', error);
+    logger.error(`articles handler: repository error (${parsed.request.action})`, error);
     return { status: 500, body: { error: 'Internal error.' } };
   }
 }

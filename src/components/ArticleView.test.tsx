@@ -1,63 +1,110 @@
-import { render, screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { makeArticle } from '../test/factories';
+import { parseArticleBody } from '../domain/articleBody';
+import { makeArticle, makeContributor } from '../test/factories';
+import { renderWithProviders } from '../test/render';
 import { ArticleView } from './ArticleView';
 
-describe('ArticleView', () => {
-  it('renders headline, standfirst, byline, date, topic and body (FR1.2)', () => {
-    render(<ArticleView article={makeArticle()} />);
+const RICH_BODY = [
+  'Första stycket.',
+  '## En mellanrubrik',
+  '> Ett citat som sticker ut.',
+  '![Vindkraftverk i dimma](/images/sample/turbines.webp) Vindkraft i Nordsjön. | Foto: Erik Wilde / CC BY-SA 2.0',
+  'Sista stycket\nsom fortsätter.',
+].join('\n\n');
 
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
-      'Europa behöver en gemensam energipolitik',
-    );
-    expect(screen.getByTestId('article-standfirst')).toHaveTextContent(
-      'När priserna skenar visar sig splittringen.',
-    );
-    expect(screen.getByTestId('article-byline')).toHaveTextContent('Av Torgnys redaktion');
-    const date = screen.getByTestId('article-date');
-    expect(date).toHaveAttribute('datetime', '2026-12-01T07:00:00Z');
-    expect(date).toHaveTextContent('1 december 2026');
-    expect(screen.getByTestId('article-topic')).toHaveTextContent('Europa');
+describe('ArticleView (FR7)', () => {
+  it('renders hero, byline, reading column and author box', () => {
+    renderWithProviders(<ArticleView article={makeArticle()} />);
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Europas energipolitik kräver nya prioriteringar');
+    expect(screen.getByTestId('article-format-label')).toHaveTextContent('Analys');
+    expect(screen.getByTestId('article-kicker')).toHaveTextContent('Europa · Energi');
+    expect(screen.getByTestId('article-standfirst')).toHaveTextContent('Klimatmål');
+    expect(screen.getByTestId('article-lead-image')).toHaveTextContent('Foto: Erik Wilde / CC BY-SA 2.0');
+    expect(screen.getByRole('img', { name: 'Vindkraftverk' })).toHaveAttribute('fetchpriority', 'high');
+
+    const byline = screen.getByTestId('article-byline');
+    expect(within(byline).getByRole('link', { name: 'Bart Ketling' })).toHaveAttribute('href', '/skribenter/bart-ketling');
+    expect(byline).toHaveTextContent('Politisk analytiker');
+    expect(screen.getByTestId('article-date')).toHaveAttribute('datetime', '2026-12-01T07:00:00Z');
+    expect(screen.getByTestId('article-date')).toHaveTextContent('1 december 2026');
+    expect(screen.getByTestId('article-reading-time')).toHaveTextContent('1 min läsning');
+    expect(screen.getByTestId('article-language')).toHaveTextContent('Svenska');
+
+    expect(screen.getByTestId('article-body').querySelectorAll('p')).toHaveLength(2);
+
+    const author = screen.getByRole('complementary', { name: 'Om skribenten' });
+    expect(author).toHaveTextContent('Skriver om energi');
+    expect(within(author).getByRole('link', { name: 'Alla 3 artiklar →' })).toHaveAttribute('href', '/skribenter/bart-ketling');
+  });
+
+  it('renders subheadings, pull quotes and figures from the body', () => {
+    renderWithProviders(<ArticleView article={makeArticle({ body: RICH_BODY })} />);
     const body = screen.getByTestId('article-body');
-    expect(body.querySelectorAll('p')).toHaveLength(2);
-    expect(body).toHaveTextContent('Första stycket.');
-    expect(screen.getByTestId('article-lead-image')).toHaveAttribute(
-      'src',
-      'https://example.org/europa.jpg',
-    );
+    expect(within(body).getByRole('heading', { level: 2, name: 'En mellanrubrik' })).toBeInTheDocument();
+    expect(screen.getByTestId('pull-quote')).toHaveTextContent('Ett citat som sticker ut.');
+    const figure = screen.getByTestId('article-figure');
+    expect(within(figure).getByRole('img', { name: 'Vindkraftverk i dimma' })).toBeInTheDocument();
+    expect(figure).toHaveTextContent('Vindkraft i Nordsjön. Foto: Erik Wilde / CC BY-SA 2.0');
+    expect(body).toHaveTextContent('Sista stycket som fortsätter.');
   });
 
-  it('labels the article as editorial in the article language (FR1.3)', () => {
-    const { rerender } = render(<ArticleView article={makeArticle()} />);
-    expect(screen.getByTestId('origin-label')).toHaveTextContent('Ledare');
-    expect(screen.getByTestId('origin-label')).toHaveAttribute('data-origin', 'editorial');
-
-    rerender(<ArticleView article={makeArticle({ language: 'en' })} />);
-    expect(screen.getByTestId('origin-label')).toHaveTextContent('Editorial');
-  });
-
-  it('omits standfirst, topic and lead image when they are absent (FR1.5)', () => {
-    const article = makeArticle({ language: 'en' });
-    delete article.standfirst;
-    delete article.topic;
-    delete article.leadImageUrl;
-
-    const { container } = render(<ArticleView article={article} />);
+  it('omits optional parts when absent and keeps the article language (FR7.5, FR5.2)', () => {
+    const article = makeArticle({
+      language: 'en',
+      standfirst: undefined,
+      topic: undefined,
+      coverageArea: undefined,
+      leadImageUrl: undefined,
+      leadImageAlt: undefined,
+      leadImageCredit: undefined,
+      contributor: makeContributor({ portraitUrl: undefined, articleCount: 1 }),
+    });
+    renderWithProviders(<ArticleView article={article} />);
 
     expect(screen.queryByTestId('article-standfirst')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('article-topic')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('article-kicker')).not.toBeInTheDocument();
     expect(screen.queryByTestId('article-lead-image')).not.toBeInTheDocument();
-    expect(container.querySelector('img')).toBeNull();
-    // No empty placeholder elements anywhere in the article.
-    const empty = [...container.querySelectorAll('article *')].filter(
-      (element) => element.children.length === 0 && element.textContent?.trim() === '',
-    );
-    expect(empty).toEqual([]);
-    expect(screen.getByTestId('article-byline')).toHaveTextContent('By Torgnys redaktion');
+    expect(screen.queryByRole('img')).not.toBeInTheDocument();
+    expect(screen.getByTestId('article')).toHaveAttribute('lang', 'en');
+    expect(screen.getByTestId('article-byline')).toHaveAttribute('lang', 'sv');
+    expect(screen.getByTestId('article-language')).toHaveTextContent('Engelska');
+    expect(screen.getByTestId('author-box-link')).toHaveTextContent('1 artikel');
   });
 
-  it('sets the lang attribute on the article element (FR1.4)', () => {
-    render(<ArticleView article={makeArticle({ language: 'en' })} />);
-    expect(screen.getByTestId('article')).toHaveAttribute('lang', 'en');
+  it('links to the other side of an opposing pair (FR2.5)', () => {
+    const article = makeArticle({
+      format: 'opposing_view',
+      pair: { slug: 'nej', headline: 'Nej, försvaret bör vara nationellt', contributorName: 'Sofia Nilsson' },
+    });
+    renderWithProviders(<ArticleView article={article} />);
+    const pair = screen.getByTestId('article-pair');
+    expect(within(pair).getByRole('link', { name: 'Nej, försvaret bör vara nationellt' })).toHaveAttribute('href', '/articles/nej');
+    expect(pair).toHaveTextContent('av Sofia Nilsson');
+  });
+});
+
+describe('parseArticleBody', () => {
+  it('splits blocks and recognises each kind', () => {
+    expect(parseArticleBody(RICH_BODY).map((block) => block.kind)).toEqual([
+      'paragraph',
+      'heading',
+      'quote',
+      'figure',
+      'paragraph',
+    ]);
+  });
+
+  it('treats unsafe or malformed image lines as paragraphs and ignores empty blocks', () => {
+    const blocks = parseArticleBody('![x](javascript:alert(1))\n\n\n\n![y](/a.webp)');
+    expect(blocks[0]?.kind).toBe('paragraph');
+    expect(blocks[1]).toEqual({ kind: 'figure', src: '/a.webp', alt: 'y' });
+    expect(blocks).toHaveLength(2);
+    expect(parseArticleBody('   ')).toEqual([]);
+  });
+
+  it('joins multi-line quotes', () => {
+    expect(parseArticleBody('> rad ett\n> rad två')).toEqual([{ kind: 'quote', text: 'rad ett rad två' }]);
   });
 });

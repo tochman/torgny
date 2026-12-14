@@ -3,7 +3,11 @@ import { useEffect } from 'react';
 
 export interface DocumentMeta {
   title: string;
-  lang: string;
+  /**
+   * Page language. Pages leave it out: `<html lang>` follows the interface language,
+   * set by LanguageProvider (Implement the Torgny design, FR5.3).
+   */
+  lang?: string;
   description?: string;
   canonicalUrl?: string;
   ogLocale?: string;
@@ -81,7 +85,7 @@ export function useDocumentMeta(meta: DocumentMeta): void {
     const previousLang = html.getAttribute('lang');
 
     document.title = title;
-    html.setAttribute('lang', lang);
+    if (lang !== undefined) html.setAttribute('lang', lang);
 
     const restorers: Restore[] = [
       metaByName('description', description),
@@ -96,6 +100,7 @@ export function useDocumentMeta(meta: DocumentMeta): void {
     return () => {
       for (const restore of restorers.reverse()) restore();
       document.title = previousTitle;
+      if (lang === undefined) return;
       if (previousLang === null) html.removeAttribute('lang');
       else html.setAttribute('lang', previousLang);
     };
