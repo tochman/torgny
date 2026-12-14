@@ -62,6 +62,10 @@ The current reference assets are:
 
 These are visual references for the design system and CSS theme, not production-ready UI.
 
+## Interaction and motion
+
+Torgny should use considered interface motion and micro-interactions as part of its future UI design system. The current direction and reference catalogue are documented in [interaction and motion](interaction-and-motion.md). These are design preferences for later evaluation, not an implementation specification.
+
 ## Open decisions
 
 Final font families and licensing, exact accessible colour pairings, responsive breakpoints, dark-mode support, image ratios, motion principles and final component dimensions remain open. Decide these during implementation and accessibility testing.
