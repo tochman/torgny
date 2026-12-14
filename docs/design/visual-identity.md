@@ -66,6 +66,10 @@ These are visual references for the design system and CSS theme, not production-
 
 Torgny should use considered interface motion and micro-interactions as part of its future UI design system. The current direction and reference catalogue are documented in [interaction and motion](interaction-and-motion.md). These are design preferences for later evaluation, not an implementation specification.
 
+## Interface design guidelines
+
+Additional visual and interface principles are documented in [interface design guidelines](interface-design-guidelines.md). These include layout, typography, focus visibility, responsive behaviour, social previews and editorial treatments.
+
 ## Open decisions
 
 Final font families and licensing, exact accessible colour pairings, responsive breakpoints, dark-mode support, image ratios, motion principles and final component dimensions remain open. Decide these during implementation and accessibility testing.
