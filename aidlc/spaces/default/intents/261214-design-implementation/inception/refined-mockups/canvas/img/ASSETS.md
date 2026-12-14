@@ -1,0 +1,13 @@
+turbines /_blob/8523e3830b15f0060e50b86824ec70bc
+statue /_blob/57f98063426601b63178720a0e9bc0b6
+man /_blob/7eab2cb16d35e1fa548e1c97da2f2a69
+woman /_blob/d15ae10dc25f3576b3c6397e6057a10e
+riksdag /_blob/611cdb6f9f64ecffbc26caa8860b2d67
+euparl /_blob/dab5130acaccda8c1c905cae0af25794
+solar /_blob/6d1e1dbdc520e4f490691c7ac7b2a5b9
+riksdag-wide /_blob/d7b7d2dad36f505fd2b0e02c17252f73
+statue-wide /_blob/32d6f83e42590e1a19386ba0e4b77562
+euparl-wide /_blob/3a97d78ea7974c0301ab0ddb126c9737
+avatar-flat-cap /_blob/7b3eb1b4b724e4e35c339e8811ffd542
+avatar-straw-hat /_blob/b75bd9ab03196c5e510e2e5e79f89993
+wordmark /_blob/e4131e7ccb782b1a0b72879e2215e478

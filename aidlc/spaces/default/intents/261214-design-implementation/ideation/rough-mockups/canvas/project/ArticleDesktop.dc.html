@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Artikelsida desktop – wireframe</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.ph{background:repeating-linear-gradient(135deg,#e4e4e4 0 14px,#dcdcdc 14px 28px);color:#555;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;text-align:center;padding:10px;box-sizing:border-box}
+.lbl{display:inline-block;background:#111;color:#fff;font-size:12px;font-weight:800;letter-spacing:.06em;padding:5px 9px;align-self:flex-start}
+.txt{height:12px;background:#d6d6d6;border-radius:2px}
+.note{font-size:11px;color:#8a5a00;background:#fff4e0;border:1px dashed #e0a040;padding:3px 6px;align-self:flex-start}
+</style>
+</helmet>
+<div style="width:1440px;font-family:Inter,system-ui,sans-serif;color:#111;background:#fff">
+  <header style="background:#111;color:#fff;height:96px;display:flex;align-items:center;gap:40px;padding:0 40px">
+    <div style="font-size:44px;font-weight:800;letter-spacing:-.02em">Torgny<span style="color:#9a9a9a">/</span></div>
+    <nav style="display:flex;gap:28px;font-size:16px;font-weight:600;flex-grow:1;justify-content:center"><span>POLITIK</span><span style="border-bottom:3px solid #fff">EU</span><span>ANALYS</span><span>DEBATT</span><span>IDÉER</span><span>SKRIBENTER</span></nav>
+    <div style="font-size:12px;color:#999">⌕ · SV|EN · Prenumerera · ◯ (som startsidan)</div>
+  </header>
+  <section style="position:relative;height:560px;background:#f4f2ef;display:flex">
+    <div style="width:46%;padding:56px 48px 40px 72px;display:flex;flex-direction:column;gap:18px;box-sizing:border-box;z-index:1">
+      <div style="display:flex;gap:10px;align-items:center"><span class="lbl">ANALYS</span><span style="font-size:13px;font-weight:600;color:#444">EUROPA · ENERGI</span></div>
+      <h1 style="margin:0;font-size:52px;line-height:1.02;font-weight:800;letter-spacing:-.02em">Europas energipolitik kräver nya prioriteringar</h1>
+      <div style="width:56px;height:5px;background:#111"></div>
+      <p style="margin:0;font-size:21px;line-height:1.4">Klimatmål, konkurrenskraft och försörjningstrygghet måste gå hand i hand.</p>
+    </div>
+    <div class="ph" style="position:absolute;right:0;top:0;bottom:0;width:58%">Ledbild full bredd · automatisk behandling</div>
+  </section>
+  <div style="max-width:720px;margin:0 auto;padding:28px 0 0;display:flex;align-items:center;gap:16px;border-bottom:1px solid #e2e2e2;padding-bottom:20px">
+    <div class="ph" style="width:56px;height:56px;border-radius:50%;padding:0;font-size:9px">avatar</div>
+    <div><div style="font-weight:800">Bart Ketling</div><div style="font-size:14px;color:#555">Politisk analytiker</div></div>
+    <div style="margin-left:auto;display:flex;gap:16px;font-size:14px;color:#444"><span>1 december 2026</span><span>◷ 8 min läsning</span><span style="border:1px solid #bbb;padding:1px 6px;font-weight:600">Svenska</span></div>
+  </div>
+  <article style="max-width:720px;margin:0 auto;padding:32px 0 48px;display:flex;flex-direction:column;gap:14px">
+    <span class="note">Brödtext: läsbar serif eller sans (väljs bland typsnittsparen), ~68 tecken per rad</span>
+    <div class="txt" style="width:100%"></div><div class="txt" style="width:96%"></div><div class="txt" style="width:98%"></div><div class="txt" style="width:62%"></div>
+    <h2 style="margin:18px 0 0;font-size:28px;font-weight:800">Mellanrubrik</h2>
+    <div class="txt" style="width:100%"></div><div class="txt" style="width:94%"></div><div class="txt" style="width:80%"></div>
+    <blockquote style="margin:18px 0;position:relative;font-size:30px;line-height:1.2;font-weight:800;padding-left:0">
+      <span aria-hidden="true" style="position:absolute;left:-34px;top:-6px;font-size:56px;color:#999">”</span>Ett pullquote med hängande citattecken utanför textkolumnen.
+    </blockquote>
+    <div class="txt" style="width:100%"></div><div class="txt" style="width:97%"></div><div class="txt" style="width:58%"></div>
+    <figure style="margin:16px 0;display:flex;flex-direction:column;gap:8px"><div class="ph" style="height:340px">Bild i texten · behandlad</div><figcaption style="font-size:14px;color:#555">Bildtext. Foto: fotograf / licens</figcaption></figure>
+    <div class="txt" style="width:100%"></div><div class="txt" style="width:91%"></div><div class="txt" style="width:40%"></div>
+    <aside style="margin-top:28px;background:#f4f2ef;display:flex;gap:18px;padding:20px;align-items:center">
+      <div class="ph" style="width:96px;height:96px;font-size:9px">porträtt</div>
+      <div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:12px;font-weight:800;letter-spacing:.06em">OM SKRIBENTEN</span><strong style="font-size:20px">Bart Ketling</strong><span style="font-size:14px">Politisk analytiker. Kort biografi på en till två rader.</span><a href="#" style="font-size:14px;font-weight:700;color:#111">Alla 42 artiklar →</a></div>
+    </aside>
+  </article>
+  <footer style="background:#111;color:#ddd;padding:36px 40px;font-size:14px">Sidfot som på startsidan</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2080}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
