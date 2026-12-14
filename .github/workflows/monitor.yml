@@ -1,0 +1,135 @@
+name: Monitor
+
+# Synthetic monitoring for production (Observability Setup).
+# Every 15 minutes: check the site, the SPA fallback and the `articles` edge function.
+# A sustained failure opens (or updates) a GitHub issue labelled `monitor-alert`,
+# assigned to the repository owner; recovery comments on and closes it.
+# SLO: 99.5% of checks succeed over a 30-day rolling window; function p95 < 1000 ms.
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: monitor
+  cancel-in-progress: false
+
+env:
+  SITE_URL: https://torgny.netlify.app
+  LATENCY_BUDGET_MS: '1000'
+  ALERT_LABEL: monitor-alert
+
+jobs:
+  probe:
+    name: Probe production
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      availability: ${{ steps.checks.outputs.availability }}
+      latency_ms: ${{ steps.checks.outputs.latency_ms }}
+      detail: ${{ steps.checks.outputs.detail }}
+    steps:
+      - name: Run checks
+        id: checks
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          set -uo pipefail
+          detail=""
+          ok=true
+
+          # Each check gets 3 attempts, 10 s apart, so a single blip does not alert.
+          check_page () {
+            local path="$1"
+            for attempt in 1 2 3; do
+              body=$(curl --silent --show-error --max-time 15 --write-out '\n%{http_code}' "$SITE_URL$path") || body=$'\n000'
+              code=$(printf '%s' "$body" | tail -n1)
+              if [ "$code" = "200" ] && printf '%s' "$body" | grep -q 'id="root"'; then
+                echo "page $path: ok (attempt $attempt)"; return 0
+              fi
+              echo "page $path: HTTP $code (attempt $attempt)"; sleep 10
+            done
+            return 1
+          }
+
+          check_page "/" || { ok=false; detail="$detail site / failed;"; }
+          check_page "/articles/monitor-check" || { ok=false; detail="$detail SPA fallback failed;"; }
+
+          latency_ms=""
+          fn_ok=false
+          for attempt in 1 2 3; do
+            out=$(curl --silent --output /dev/null --max-time 15 \
+              --write-out '%{http_code} %{time_total}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/articles" \
+              -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+              -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+              -H 'Content-Type: application/json' \
+              --data '{"action":"list"}') || out="000 15"
+            code=${out%% *}
+            latency_ms=$(awk -v t="${out##* }" 'BEGIN { printf "%d", t * 1000 }')
+            echo "function list: HTTP $code in ${latency_ms} ms (attempt $attempt)"
+            if [ "$code" = "200" ]; then fn_ok=true; break; fi
+            sleep 10
+          done
+          $fn_ok || { ok=false; detail="$detail articles function failed (last HTTP $code);"; }
+
+          echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
+          echo "latency_ms=$latency_ms" >> "$GITHUB_OUTPUT"
+          echo "detail=${detail:-all checks passed}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### Production probe"
+            echo "- availability: $($ok && echo up || echo down)"
+            echo "- articles function latency: ${latency_ms} ms (budget ${LATENCY_BUDGET_MS} ms)"
+            echo "- detail: ${detail:-all checks passed}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          # The run's own conclusion is the availability SLI: failure = a failed check.
+          $ok
+
+  alert:
+    name: Open or resolve alert
+    needs: probe
+    if: always()
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      AVAILABILITY: ${{ needs.probe.outputs.availability }}
+      PROBE_RESULT: ${{ needs.probe.result }}
+      LATENCY_MS: ${{ needs.probe.outputs.latency_ms }}
+      DETAIL: ${{ needs.probe.outputs.detail }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Open, update or close the alert issue
+        run: |
+          set -euo pipefail
+          gh label create "$ALERT_LABEL" --color D93F0B --description "Production monitor alert" 2>/dev/null || true
+          open_issue=$(gh issue list --label "$ALERT_LABEL" --state open --json number --jq '.[0].number // empty')
+          now=$(date -u +%Y-%m-%dT%H:%MZ)
+
+          if [ "$PROBE_RESULT" != "success" ] || [ "$AVAILABILITY" = "down" ]; then
+            msg="**DOWN** at $now — ${DETAIL:-probe job did not complete}. Run: $RUN_URL"
+            if [ -n "$open_issue" ]; then
+              gh issue comment "$open_issue" --body "$msg"
+            else
+              gh issue create --title "Production down: torgny.netlify.app" --label "$ALERT_LABEL" \
+                --assignee "${{ github.repository_owner }}" \
+                --body "$msg"$'\n\n'"Runbook: aidlc/spaces/default/intents/261214-app-setup-story/operation/deployment-pipeline/rollback-runbook.md"
+            fi
+            exit 0
+          fi
+
+          if [ -n "$LATENCY_MS" ] && [ "$LATENCY_MS" -gt "$LATENCY_BUDGET_MS" ]; then
+            echo "::warning::articles function took ${LATENCY_MS} ms (budget ${LATENCY_BUDGET_MS} ms)"
+          fi
+
+          if [ -n "$open_issue" ]; then
+            gh issue comment "$open_issue" --body "**Recovered** at $now — all checks passing. Run: $RUN_URL"
+            gh issue close "$open_issue"
+          fi
