@@ -25,7 +25,7 @@ Redeploy the function from the last good commit:
 
 ```bash
 git checkout <last-good-sha> -- supabase/functions
-npx supabase functions deploy articles --project-ref <SUPABASE_PROJECT_REF>
+npx supabase@3.6.0 functions deploy articles --remote=<SUPABASE_PROJECT_REF>
 git checkout HEAD -- supabase/functions
 ```
 
