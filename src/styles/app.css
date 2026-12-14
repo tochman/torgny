@@ -34,7 +34,7 @@
   --color-ink: #111111;
   --color-paper: #ffffff;
   --color-surface-muted: #f4f2ef;
-  --color-accent: #ff5a00;
+  --color-accent: #ff8200;
   --color-text-meta: #3a3a3a;
   --color-text-muted: #595959;
   --color-on-dark-muted: #a6a6a6;
@@ -213,7 +213,20 @@
   .treated-halftone {
     background-image: radial-gradient(circle, var(--color-ink) 1.1px, transparent 1.6px);
     background-size: 6px 6px;
-    opacity: 0.35;
+    opacity: 0.4;
+    mix-blend-mode: multiply;
+  }
+
+  /* The orange shape sits behind the subject: multiply leaves dark subjects dark
+     and shows the orange on the light background, as in the reference images. */
+  .treated-shape {
+    mix-blend-mode: multiply;
+  }
+
+  /* Halftone inside the orange shape, fading across it. */
+  .treated-shape-dots {
+    opacity: 0.28;
+    mask-image: linear-gradient(to bottom left, black, transparent 75%);
   }
 
   .treated-grain {

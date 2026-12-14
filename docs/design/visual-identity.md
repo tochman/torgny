@@ -6,7 +6,7 @@
 
 Torgny is a modern political magazine and community focused on Sweden and Europe. The visual identity should feel like an independent, confident editorial publication: contemporary, intellectually curious, open to disagreement and comfortable with strong points of view.
 
-The selected direction combines a restrained black-and-white foundation with signal orange (`#FF5A00`), bold editorial typography, documentary monochrome photography, halftone grain, dot fields, angular shapes and disciplined editorial grids.
+The selected direction combines a restrained black-and-white foundation with signal orange (`#FF8200`), bold editorial typography, documentary monochrome photography, halftone grain, dot fields, angular shapes and disciplined editorial grids.
 
 The direction takes inspiration from the graphic confidence of modern technology and culture magazines while retaining the reading comfort expected of a serious publication.
 

@@ -1,4 +1,5 @@
-import type { CSSProperties } from 'react';
+import { useState, type CSSProperties, type SyntheticEvent } from 'react';
+import { cachedImageStyle, detectImageStyle, type ImageStyle } from '../lib/imageStyle';
 import { HALFTONE_CORNER, MOTIFS, motifFor } from '../lib/imageTreatment';
 
 export interface TreatedImageProps {
@@ -17,13 +18,33 @@ export interface TreatedImageProps {
   testId?: string;
   /** Varies the orange motif when the same photo appears in several places (e.g. the article slug). */
   motifKey?: string;
+  /**
+   * Dissolves the left edge into the surface behind (the text side of a card), as in
+   * the reference images: always, from the tablet layout up, or only on desktop.
+   */
+  fadeEdge?: 'left' | 'left-md' | 'left-lg';
+}
+
+const FADE_CLASS: Record<NonNullable<TreatedImageProps['fadeEdge']>, string> = {
+  left: '[mask-image:linear-gradient(to_right,transparent,black_30%)]',
+  'left-md': 'md:[mask-image:linear-gradient(to_right,transparent,black_30%)]',
+  'left-lg': 'lg:[mask-image:linear-gradient(to_right,transparent,black_30%)]',
+};
+
+/** Another origin is asked for CORS, so its pixels can be checked; same-origin needs nothing. */
+function isCrossOrigin(src: string): boolean {
+  return /^https?:\/\//i.test(src) && !src.startsWith(window.location.origin);
 }
 
 /**
- * Torgny's automatic image treatment (FR3.1): monochrome photo with raised contrast,
- * a varied orange motif (slash, band, wedge, frame, underline or none; stable per image),
- * a halftone corner and fine grain.
- * Editors upload ordinary photos; the treatment is applied here.
+ * Torgny's automatic image treatment (FR3.1).
+ *
+ * An image already in Torgny style (monochrome with the orange motif in it) is shown
+ * as it is. Any other photo gets the treatment: bright, high-contrast monochrome; a
+ * varied orange shape (slash, band, wedge, frame, underline or none; stable per image)
+ * blended so it sits behind dark subjects, with halftone dots in it; a halftone field;
+ * and fine grain. Until the image has loaded and been checked it is shown in plain
+ * monochrome, so no shape appears and then vanishes.
  */
 export function TreatedImage({
   src,
@@ -36,38 +57,81 @@ export function TreatedImage({
   className = '',
   testId = 'treated-image',
   motifKey,
+  fadeEdge,
 }: TreatedImageProps) {
+  const [style, setStyle] = useState<ImageStyle | undefined>(() => cachedImageStyle(src));
+  const [checkedSrc, setCheckedSrc] = useState(src);
+  // A host that refuses CORS gets one plain retry; its image is then treated as a photo.
+  const [corsRefused, setCorsRefused] = useState(false);
+  if (checkedSrc !== src) {
+    setCheckedSrc(src);
+    setStyle(cachedImageStyle(src));
+    setCorsRefused(false);
+  }
+
+  const crossOrigin = !corsRefused && isCrossOrigin(src) ? 'anonymous' : undefined;
+  const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
+    setStyle(detectImageStyle(event.currentTarget, src));
+  };
+  const onError = () => {
+    if (crossOrigin) setCorsRefused(true);
+  };
+
+  const pretreated = style === 'torgny';
   const motifName = motifFor(motifKey ?? src, kind);
   const motif = MOTIFS[motifName];
-  const style: CSSProperties = ratio ? { aspectRatio: ratio } : {};
+  const showTreatment = style === 'photo';
+  const wrapperStyle: CSSProperties = ratio ? { aspectRatio: ratio } : {};
+  const fadeClass = fadeEdge ? FADE_CLASS[fadeEdge] : '';
+
   return (
     <div
-      className={`relative overflow-hidden bg-border-soft ${ratio ? 'w-full' : 'h-full w-full'} ${className}`}
-      style={style}
+      className={`relative isolate overflow-hidden ${fadeEdge ? fadeClass : 'bg-border-soft'} ${ratio ? 'w-full' : 'h-full w-full'} ${className}`}
+      style={wrapperStyle}
       data-testid={testId}
-      data-motif={motifName}
+      data-motif={showTreatment ? motifName : undefined}
+      data-image-style={style ?? 'checking'}
     >
       <img
         src={src}
         alt={alt}
+        crossOrigin={crossOrigin}
         loading={priority || eager ? 'eager' : 'lazy'}
         decoding={priority ? 'sync' : 'async'}
         fetchPriority={priority ? 'high' : 'auto'}
-        className="absolute inset-0 h-full w-full object-cover grayscale contrast-115"
+        onLoad={onLoad}
+        onError={onError}
+        className={`absolute inset-0 h-full w-full object-cover transition-[filter] duration-200 motion-reduce:transition-none ${
+          pretreated ? '' : 'grayscale contrast-125 brightness-110'
+        }`}
         style={objectPosition ? { objectPosition } : undefined}
       />
-      <span
-        aria-hidden="true"
-        className={`treated-halftone absolute h-2/5 w-2/5 ${HALFTONE_CORNER[motif.halftone]}`}
-      />
-      {motif.clipPath ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 bg-accent"
-          style={{ clipPath: motif.clipPath }}
-        />
+      {showTreatment ? (
+        <>
+          <span
+            aria-hidden="true"
+            className={`treated-halftone absolute h-1/2 w-1/2 ${HALFTONE_CORNER[motif.halftone]}`}
+          />
+          {motif.clipPath ? (
+            <>
+              <span
+                aria-hidden="true"
+                className="treated-shape absolute inset-0 bg-accent"
+                style={{ clipPath: motif.clipPath }}
+              />
+              <span
+                aria-hidden="true"
+                className="treated-halftone treated-shape-dots absolute inset-0"
+                style={{ clipPath: motif.clipPath }}
+              />
+            </>
+          ) : null}
+        </>
       ) : null}
-      <span aria-hidden="true" className="treated-grain absolute inset-0" />
+      {/* Grain is there from the first paint (it is a large background image, so adding
+          it late would count as the page's main content arriving late); only an image
+          already in Torgny style goes without it. */}
+      {pretreated ? null : <span aria-hidden="true" className="treated-grain absolute inset-0" />}
     </div>
   );
 }

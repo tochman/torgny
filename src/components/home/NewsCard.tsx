@@ -22,6 +22,7 @@ export function NewsCard({ article, testId }: { article: ArticleSummary; testId:
             src={article.leadImageUrl}
             alt={article.leadImageAlt}
             motifKey={article.slug}
+            fadeEdge="left"
           />
         </div>
       )}

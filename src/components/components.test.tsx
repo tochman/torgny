@@ -12,8 +12,20 @@ import { EmptyState } from './EmptyState';
 import { FormatFilter } from './FormatFilter';
 import { LoadMore } from './LoadMore';
 import { Skeleton } from './Skeleton';
-import { MOTIFS, motifFor, stableHash, type MotifName } from '../lib/imageTreatment';
+import {
+  MOTIFS,
+  PORTRAIT_MOTIFS,
+  motifFor,
+  stableHash,
+  type MotifName,
+} from '../lib/imageTreatment';
+import { detectImageStyle } from '../lib/imageStyle';
 import { TreatedImage } from './TreatedImage';
+
+vi.mock('../lib/imageStyle', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/imageStyle')>()),
+  detectImageStyle: vi.fn(() => 'photo'),
+}));
 
 describe('ContentLabel (FR1.3)', () => {
   it('renders black text on an orange block, never orange text', () => {
@@ -31,14 +43,50 @@ describe('ContentLabel (FR1.3)', () => {
 });
 
 describe('TreatedImage (FR3.1–FR3.3)', () => {
-  it('reserves its space, keeps the alt text and hides the treatment layers', () => {
+  it('reserves its space, keeps the alt text and adds the treatment once the photo is checked', () => {
     render(<TreatedImage src="/images/sample/turbines.webp" alt="Vindkraftverk" ratio="4 / 3" />);
     const wrapper = screen.getByTestId('treated-image');
     expect(wrapper).toHaveStyle({ aspectRatio: '4 / 3' });
     const image = screen.getByRole('img', { name: 'Vindkraftverk' });
     expect(image).toHaveClass('grayscale');
     expect(image).toHaveAttribute('loading', 'lazy');
-    expect(wrapper.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3);
+    // Until the image is loaded and checked: plain monochrome, no shapes.
+    expect(wrapper).toHaveAttribute('data-image-style', 'checking');
+    expect(wrapper.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+    expect(wrapper.querySelector('.treated-grain')).not.toBeNull();
+    expect(wrapper.querySelector('.bg-accent')).toBeNull();
+    fireEvent.load(image);
+    expect(wrapper).toHaveAttribute('data-image-style', 'photo');
+    expect(wrapper.querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThanOrEqual(2);
+    expect(wrapper.querySelector('.treated-grain')).not.toBeNull();
+  });
+
+  it('shows an image already in Torgny style as it is: in colour, with no added motif', () => {
+    vi.mocked(detectImageStyle).mockReturnValueOnce('torgny');
+    render(<TreatedImage src="/images/sample/pretreated.webp" alt="Porträtt" kind="portrait" />);
+    const image = screen.getByRole('img', { name: 'Porträtt' });
+    fireEvent.load(image);
+    const wrapper = screen.getByTestId('treated-image');
+    expect(wrapper).toHaveAttribute('data-image-style', 'torgny');
+    expect(image).not.toHaveClass('grayscale');
+    expect(wrapper.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
+    expect(wrapper).not.toHaveAttribute('data-motif');
+  });
+
+  it('asks another origin for CORS so it can be checked, and retries plainly if refused', () => {
+    render(<TreatedImage src="https://images.example.org/photo.jpg" alt="Foto" />);
+    const image = screen.getByRole('img', { name: 'Foto' });
+    expect(image).toHaveAttribute('crossorigin', 'anonymous');
+    fireEvent.error(image);
+    expect(image).not.toHaveAttribute('crossorigin');
+    render(<TreatedImage src="/images/sample/riksdag.webp" alt="Riksdagen" />);
+    expect(screen.getByRole('img', { name: 'Riksdagen' })).not.toHaveAttribute('crossorigin');
+  });
+
+  it('fades the text-side edge into the card when asked', () => {
+    render(<TreatedImage src="/a.webp" fadeEdge="left-lg" testId="faded" />);
+    expect(screen.getByTestId('faded').className).toMatch(/lg:\[mask-image/);
+    expect(screen.getByTestId('faded')).not.toHaveClass('bg-border-soft');
   });
 
   it('treats an image without alt text as decorative', () => {
@@ -63,16 +111,17 @@ describe('TreatedImage (FR3.1–FR3.3)', () => {
   });
 
   it('keeps portrait motifs to the lower edge or corners, never over the face', () => {
-    const lower: MotifName[] = [
-      'wedge-bottom-right',
-      'slash-bottom-left',
-      'band-bottom',
-      'underline',
-      'frame-bottom-left',
-      'none',
-    ];
+    for (const name of PORTRAIT_MOTIFS) {
+      const clip = MOTIFS[name].clipPath;
+      if (!clip) continue;
+      // Every point of a portrait shape lies in the lower 40% or within 8% of a side.
+      for (const [, x, y] of clip.matchAll(/(\d+)%? (\d+)%?/g)) {
+        const nearSide = Number(x) <= 8 || Number(x) >= 92;
+        expect(Number(y) >= 40 || nearSide).toBe(true);
+      }
+    }
     for (let index = 0; index < 40; index += 1) {
-      expect(lower).toContain(motifFor(`/portrait-${index}.webp`, 'portrait'));
+      expect(PORTRAIT_MOTIFS).toContain(motifFor(`/portrait-${index}.webp`, 'portrait'));
     }
   });
 
@@ -82,6 +131,7 @@ describe('TreatedImage (FR3.1–FR3.3)', () => {
     );
     expect(noneKey).toBeDefined();
     const { container } = render(<TreatedImage src="/same.webp" motifKey={noneKey} />);
+    fireEvent.load(container.querySelector('img')!);
     expect(container.querySelector('[data-motif="none"]')).not.toBeNull();
     expect(container.querySelectorAll('.bg-accent')).toHaveLength(0);
     expect(MOTIFS.none.clipPath).toBeNull();

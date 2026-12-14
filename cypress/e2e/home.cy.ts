@@ -26,7 +26,7 @@ describe('Homepage', () => {
     cy.stubArticlesApi();
     cy.visit('/');
     cy.get('[data-testid="lead-story"] [data-testid="content-label"]')
-      .should('have.css', 'background-color', 'rgb(255, 90, 0)')
+      .should('have.css', 'background-color', 'rgb(255, 130, 0)')
       .and('have.css', 'color', 'rgb(17, 17, 17)');
   });
 

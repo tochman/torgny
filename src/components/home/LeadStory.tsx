@@ -27,6 +27,7 @@ export function LeadStory({ article }: { article: ArticleSummary }) {
             priority
             objectPosition="50% 40%"
             motifKey={article.slug}
+            fadeEdge="left-md"
           />
         </div>
       )}

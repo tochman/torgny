@@ -24,6 +24,7 @@ export function BigQuestionCard({ article }: { article: ArticleSummary }) {
             objectPosition="70% 50%"
             eager
             motifKey={article.slug}
+            fadeEdge="left-lg"
           />
         </div>
       )}
