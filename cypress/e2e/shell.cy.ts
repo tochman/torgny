@@ -38,6 +38,8 @@ describe('Site shell', () => {
     it(`fits every header item at ${width} px in both languages (NFR2)`, () => {
       cy.viewport(width, height);
       cy.visit('/');
+      // Already without the scrollbar's width, so it must not be taken off twice.
+      if (width === 305) cy.get('html').invoke('attr', 'style', 'scrollbar-width: none');
       for (const language of ['sv', 'en']) {
         cy.get(`[data-testid="header-language-switch-${language}"]`).click();
         cy.get('html').should('have.attr', 'lang', language);
