@@ -178,9 +178,17 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
     await signOut();
   });
 
-  it('is refused by the function itself without a signature, in its own words (NFR9)', async () => {
-    const response = await fetch(functionAddress, { method: 'POST', body: '{}' });
-    expect(response.status).toBe(401);
-    expect(await response.json()).toEqual({ error: 'refused' });
+  it('is refused by the function itself without a signature, in its own words (NFR4, NFR9)', async () => {
+    const times: number[] = [];
+    // The first call starts the function, and a local Supabase may have to fetch its packages then.
+    for (const call of ['first', 'second']) {
+      const start = performance.now();
+      const response = await fetch(functionAddress, { method: 'POST', body: '{}' });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: 'refused' });
+      times.push(performance.now() - start);
+      console.info(`feed, ${call} call: ${Math.round(times.at(-1) ?? 0)} ms`);
+    }
+    expect(times[1]).toBeLessThan(5_000);
   });
 });
