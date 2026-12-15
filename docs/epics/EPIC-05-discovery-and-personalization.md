@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0501: Browse by topic and coverage area** ✅ Done
+**US-0501: Browse by topic and coverage area** 🚀 Deployed
 
 - As a **reader**, in order to **ensure that I can find material relevant to my interests**, I would like to **browse Torgny by topic and political coverage area**.
 
 - **Epic:** EPIC-05
-- **Status:** Done, not yet deployed: section pages, a Sverige page, and filters for format, coverage area, topic and language that combine.
+- **Status:** Deployed 2026-12-15: section pages, a Sverige page, and filters for format, coverage area, topic and language that combine.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

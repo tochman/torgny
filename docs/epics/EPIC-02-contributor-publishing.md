@@ -81,12 +81,12 @@
   - [ ] The generated translation is never published automatically as a result of the generation request. If generation fails or returns incomplete text, the original remains intact and the contributor can retry or cancel.
 - **Dependencies:** TBD
 
-**US-0205: Build a public author profile** ✅ Done
+**US-0205: Build a public author profile** 🚀 Deployed
 
 - As a **contributor**, in order to **readers can understand who I am and discover my work**, I would like to **a public author profile**.
 
 - **Epic:** EPIC-02
-- **Status:** Done, not yet deployed: public profile pages with portrait, role, biography, topics and published articles, marked with the language of their text.
+- **Status:** Deployed 2026-12-15: public profile pages with portrait, role, biography, topics and published articles, marked with the language of their text.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

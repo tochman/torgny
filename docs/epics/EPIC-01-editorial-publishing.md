@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0101: Read editorial articles** ✅ Done
+**US-0101: Read editorial articles** 🚀 Deployed
 
 - As a **reader**, in order to **ensure that I can understand issues shaping Sweden and Europe**, I would like to **read editorial articles in a clear, accessible format**.
 
 - **Epic:** EPIC-01
-- **Status:** Done, not yet deployed: reading page, sharing, language and layout, and every article shows whether it is editorial, contributor, external analysis or sponsored.
+- **Status:** Deployed 2026-12-15: reading page, sharing, language and layout, and every article shows whether it is editorial, contributor, external analysis or sponsored.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -29,12 +29,12 @@
   - [x] The page remains understandable when optional metadata or a lead image is absent; unavailable fields are omitted rather than shown as empty placeholders. Keyboard navigation, text resizing and assistive-technology labels support the primary reading flow.
 - **Dependencies:** TBD
 
-**US-0102: Publish in Swedish or English** ✅ Done
+**US-0102: Publish in Swedish or English** 🚀 Deployed
 
 - As an **editor**, in order to **ensure that Torgny can serve both language communities as equal audiences**, I would like to **publish an article in Swedish or English**.
 
 - **Epic:** EPIC-01
-- **Status:** Done, not yet deployed: every article has one explicit language, shown to readers and available as a filter.
+- **Status:** Deployed 2026-12-15: every article has one explicit language, shown to readers and available as a filter.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -81,12 +81,12 @@
   - [ ] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
 - **Dependencies:** TBD
 
-**US-0105: Present recurring editorial formats** ✅ Done
+**US-0105: Present recurring editorial formats** 🚀 Deployed
 
 - As a **reader**, in order to **ensure that I can quickly find the kinds of coverage I value**, I would like to **recognize recurring editorial formats**.
 
 - **Epic:** EPIC-01
-- **Status:** Done, not yet deployed: eleven formats as structured data, labelled on cards and articles, and filterable. An unknown format does not break a page.
+- **Status:** Deployed 2026-12-15: eleven formats as structured data, labelled on cards and articles, and filterable. An unknown format does not break a page.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
