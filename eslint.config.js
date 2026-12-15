@@ -16,7 +16,12 @@ const supabaseImportRestriction = {
             'Only modules in src/resources/ may import Supabase. Use a resource hook (src/resources/useArticle.ts) instead.',
         },
         {
-          group: ['**/supabaseClient', '**/supabaseClient.ts'],
+          group: [
+            '**/supabaseClient',
+            '**/supabaseClient.ts',
+            '**/editorialClient',
+            '**/editorialClient.ts',
+          ],
           message:
             'Only modules in src/resources/ may import the Supabase client. Use a resource hook instead.',
         },

@@ -1,0 +1,87 @@
+import { type MouseEvent, useEffect, useRef } from 'react';
+import { ArticleView, type ViewedArticle } from '../components/ArticleView';
+import type { ArticleContent, ArticleListItem, EditorialContributor } from './model';
+import { isImageAddress } from './publishCheck';
+import { type Text, useTexts } from './texts';
+import { Button } from './ui';
+
+const optional = (value: string) => (value.trim() === '' ? undefined : value);
+const image = (address: string) => (isImageAddress(address) ? address : undefined);
+
+function toViewed(
+  { content, contributors, articles, publishedAt }: ArticlePreviewProps,
+  text: Text,
+): ViewedArticle {
+  const contributor = contributors.find(({ id }) => id === content.contributorId);
+  const other = articles.find(({ id }) => id === content.pairedArticleId);
+  return {
+    slug: content.slug,
+    headline: optional(content.headline) ?? text('preview.noHeadline'),
+    language: content.language || undefined,
+    origin: content.origin,
+    format: content.format,
+    coverageArea: content.coverageArea || undefined,
+    topic: optional(content.topic),
+    standfirst: optional(content.standfirst),
+    body: content.body,
+    leadImageUrl: image(content.leadImageUrl),
+    leadImageAlt: optional(content.leadImageAlt),
+    leadImageCredit: optional(content.leadImageCredit),
+    publishedAt,
+    contributor: contributor && {
+      ...contributor,
+      language: contributor.language || 'sv',
+      portraitUrl: image(contributor.portraitUrl),
+      portraitAlt: optional(contributor.portraitAlt),
+    },
+    pair:
+      other && content.format === 'opposing_view'
+        ? { slug: other.slug, headline: other.headline, contributorName: other.contributorName }
+        : undefined,
+  };
+}
+
+export interface ArticlePreviewProps {
+  content: ArticleContent;
+  contributors: EditorialContributor[];
+  /** The articles that can be the other side. */
+  articles: ArticleListItem[];
+  publishedAt?: string;
+  onBack: () => void;
+}
+
+/** The text as readers will see it, also before it is saved (FR6). */
+export function ArticlePreview(props: ArticlePreviewProps) {
+  const { text } = useTexts();
+  const backButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+    backButton.current?.focus();
+  }, []);
+
+  const openInNewTab = (event: MouseEvent) => {
+    const link = event.target instanceof Element ? event.target.closest('a') : null;
+    if (!link) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.open(link.href, '_blank', 'noopener,noreferrer');
+  };
+
+  return (
+    <section aria-label={text('preview.title')} data-testid="article-preview">
+      <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-3 bg-accent p-3.5 text-ink">
+        <p className="m-0 text-base font-semibold" data-testid="preview-banner">
+          <strong className="font-black uppercase">{text('preview.title')}</strong>{' '}
+          {text('preview.text')}
+        </p>
+        <Button ref={backButton} onClick={props.onBack} testId="preview-back">
+          {text('preview.back')}
+        </Button>
+      </div>
+      <div onClickCapture={openInNewTab} data-opens-new-tab className="border-4 border-accent">
+        <ArticleView article={toViewed(props, text)} />
+      </div>
+    </section>
+  );
+}

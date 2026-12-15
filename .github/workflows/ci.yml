@@ -105,6 +105,16 @@ jobs:
       # Applies supabase/migrations and supabase/seed.sql to a fresh local stack.
       - run: supabase start
       - run: supabase test db
+      # The editor tool's own code against this database, with sign-in and file storage
+      # (supabase/tests/editorTool.integration.test.ts).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+        env:
+          CYPRESS_INSTALL_BINARY: '0'
+      - run: npm run test:integration
       - if: always()
         run: supabase stop --no-backup
 
@@ -198,6 +208,36 @@ jobs:
           if [ -n "$slug" ]; then
             check "{\"action\":\"related\",\"slug\":\"$slug\"}"
           fi
+
+          # The editor tool shows its sign-in form in a real browser (NFR9).
+          form=false
+          for attempt in 1 2 3; do
+            dom=$(timeout 60 google-chrome --headless=new --no-sandbox --disable-gpu \
+              --virtual-time-budget=15000 --dump-dom "$SITE_URL/redaktion" 2>/dev/null) || dom=""
+            if [[ "$dom" == *'data-testid="sign-in-form"'* ]]; then form=true; break; fi
+            echo "no sign-in form at /redaktion (attempt $attempt)"; sleep 5
+          done
+          $form || { echo "::error::/redaktion does not show the sign-in form"; exit 1; }
+
+          # The key that everybody can read in the site's code must not give the editorial list
+          # (NFR1). 404 is also a failure: then the function is not there.
+          code=$(curl --silent --output refused.json --write-out '%{http_code}' --max-time 15 \
+            --retry 5 --retry-delay 5 \
+            -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/editorial_list" \
+            -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+            -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+            -H 'Content-Type: application/json' --data '{}')
+          echo "editorial_list without sign-in: HTTP $code"
+          if [ "$code" != "401" ] && [ "$code" != "403" ]; then
+            echo "::error::editorial_list was not refused without sign-in (HTTP $code)"
+            exit 1
+          fi
+
+          # The headers in netlify.toml. A warning only: the page itself also asks not to be indexed.
+          headers=$(curl --silent --head --max-time 15 "$SITE_URL/redaktion") || headers=""
+          for header in x-robots-tag x-frame-options referrer-policy; do
+            grep -qi "^$header:" <<< "$headers" || echo "::warning::/redaktion is sent without $header"
+          done
         env:
           SITE_URL: ${{ steps.netlify.outputs.url }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}

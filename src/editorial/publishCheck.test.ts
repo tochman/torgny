@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import databaseTest from '../../supabase/tests/editor_tool.test.sql?raw';
+import type { ArticleContent } from './model';
+import { imagesWithoutCredit, publishProblems } from './publishCheck';
+import { makeContent } from '../test/editorialFactories';
+
+// The cases are read from the database test, so that both checks are tested with the same ones.
+const base = JSON.parse(
+  /create temp table publish_base as select\s+'(.+)'::jsonb/.exec(databaseTest)?.[1] ?? '',
+);
+const cases = [...databaseTest.matchAll(/^ {2}\('([^']+)', '(\{.*\})', '([^']*)'\)[,;]$/gm)].map(
+  ([, name = '', changes = '', problems = '']) => ({ name, changes, problems }),
+);
+
+function contentOf(row: Record<string, unknown>): ArticleContent {
+  return makeContent({
+    headline: (row.headline as string | null) ?? '',
+    body: (row.body as string | null) ?? '',
+    language: (row.language as 'sv' | null) ?? '',
+    contributorId: (row.contributor_id as string | null) ?? '',
+    sections: row.sections as ArticleContent['sections'],
+    leadImageUrl: (row.lead_image_url as string | null) ?? '',
+    leadImageAlt: (row.lead_image_alt as string | null) ?? '',
+  });
+}
+
+describe('what stops a publication (FR5.3, FR7.1), the same cases as in the database', () => {
+  it('finds the cases', () => expect(cases).toHaveLength(19));
+
+  it.each(cases)('$name', ({ changes, problems }) => {
+    const content = contentOf({ ...base, ...JSON.parse(changes) });
+    const found = publishProblems(content).map(({ field, reason, detail }) =>
+      [field, reason, detail].filter((part) => part !== undefined).join(' '),
+    );
+    expect(found.join('; ')).toBe(problems);
+  });
+});
+
+it('counts images without a photo credit, which do not stop anything (FR5.3)', () => {
+  const body = '![a](/a.webp) Text | Foto: X\n\n![b](/b.webp) Text\n\nEtt stycke';
+  expect(imagesWithoutCredit(makeContent({ body }))).toBe(1);
+  expect(imagesWithoutCredit(makeContent({ body, leadImageUrl: '/c.webp' }))).toBe(2);
+  expect(imagesWithoutCredit(makeContent({ leadImageUrl: '/c.webp', leadImageCredit: 'X' }))).toBe(
+    0,
+  );
+});

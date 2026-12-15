@@ -44,21 +44,21 @@
   - [ ] Featured status can be added and removed without changing authorship, publication status or contributor ownership. Expired or removed features no longer appear in featured placements.
 - **Dependencies:** TBD
 
-**US-0603: Manage editorial content and publication schedules** 📋 Planned
+**US-0603: Manage editorial content and publication schedules** ✅ Done
 
 - As an **editor**, in order to **ensure that Torgny can operate a consistent editorial calendar**, I would like to **manage publication status and scheduling**.
 
 - **Epic:** EPIC-06
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-15 (built and approved, not yet released): the editor tool at `/redaktion`.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Authorized editors can create, review, schedule, publish, update and unpublish editorial content.
-  - [ ] **Technical/product behaviour:** The system records relevant publication state and timestamps.
-  - [ ] **Technical/product behaviour:** Permissions restrict editorial actions to authorized roles.
-  - [ ] **Business:** Updates and corrections can be distinguished from original publication.
-  - [ ] Scheduling uses a clearly identified time zone and does not publish an item before its scheduled time. Failed publication is visible to authorized editors and leaves the prior public state intact.
-  - [ ] **User experience:** The editor can select the article's language. The language is preserved when the article is edited or republished. (Moved from US-0102.)
+  - [x] **User experience:** Authorized editors can create, review, schedule, publish, update and unpublish editorial content.
+  - [x] **Technical/product behaviour:** The system records relevant publication state and timestamps.
+  - [x] **Technical/product behaviour:** Permissions restrict editorial actions to authorized roles.
+  - [x] **Business:** Updates and corrections can be distinguished from original publication.
+  - [x] Scheduling uses a clearly identified time zone and does not publish an item before its scheduled time. Failed publication is visible to authorized editors and leaves the prior public state intact.
+  - [x] **User experience:** The editor can select the article's language. The language is preserved when the article is edited or republished. (Moved from US-0102.)
 - **Dependencies:** TBD
 
 **US-0604: Moderate comments and debate** 📋 Planned
@@ -78,17 +78,17 @@
   - [ ] Each moderation action identifies the affected content, action, reason, responsible moderator and time. A report being dismissed does not automatically remove content, and a moderation action does not silently alter unrelated content.
 - **Dependencies:** TBD
 
-**US-0605: Manage roles and permissions** 📋 Planned
+**US-0605: Manage roles and permissions** 🚧 In progress
 
 - As a **publication administrator**, in order to **ensure that editorial, moderation, contributor and commercial responsibilities remain controlled**, I would like to **assign appropriate roles**.
 
 - **Epic:** EPIC-06
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-15: one role, editor, which an administrator gives and takes away in Supabase. Missing: the other roles, and managing roles in the tool.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
   - [ ] **Business:** Roles distinguish readers, contributors, editors, moderators, administrators and commercial staff where required.
-  - [ ] **Technical/product behaviour:** Users can only perform actions permitted by their role.
+  - [x] **Technical/product behaviour:** Users can only perform actions permitted by their role.
   - [ ] **Technical/product behaviour:** Commercial permissions do not grant editorial control.
   - [ ] **Technical/product behaviour:** Sensitive administrative actions are auditable.
   - [ ] A user cannot grant themselves or another user permissions beyond their own authority. Role changes take effect consistently and sensitive changes retain an audit record.
@@ -142,19 +142,19 @@
   - [ ] Where practical, an appeal is not decided solely by the same person whose decision is being challenged; the operating policy remains to be agreed.
 - **Dependencies:** US-0604, US-0605, US-0310
 
-**US-0609: Maintain editorial content versions** 📋 Planned
+**US-0609: Maintain editorial content versions** 🚧 In progress
 
 - As an **editor**, in order to **work safely on content that may already be published**, I would like to **review and manage editorial revisions and versions**.
 - **Epic:** EPIC-06
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-15: a working version beside the published one, and a kept copy of every published version. Missing: comparing and restoring versions in the tool, and linked language versions.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] Authorized editors can distinguish the currently published version from an unpublished working revision.
-  - [ ] A working revision does not replace the public version until an authorized publication action occurs.
-  - [ ] The editor can identify who made a revision and when it was saved.
+  - [x] Authorized editors can distinguish the currently published version from an unpublished working revision.
+  - [x] A working revision does not replace the public version until an authorized publication action occurs.
+  - [x] The editor can identify who made a revision and when it was saved.
   - [ ] The editor can compare or otherwise inspect relevant differences between versions where the product supports it.
-  - [ ] A failed save or publication does not silently discard the last successfully stored version.
+  - [x] A failed save or publication does not silently discard the last successfully stored version.
   - [ ] Version handling preserves the relationship between language versions and the content's publication identity.
 - **Dependencies:** US-0603, US-0103
 
@@ -189,6 +189,23 @@
   - [ ] Restrictions do not silently remove unrelated account access or paid entitlements.
 - **Dependencies:** US-0604, US-0605, US-0608
 
+
+## Decisions
+
+Made 2026-12-15, with the editor tool:
+
+- There is one role, editor. Every editor can change and publish every article. "Review" in US-0603 is met by the preview; approval by a second person belongs to a later story.
+- Only someone with administrator access to Supabase adds and removes editors. Removing one works at their next request.
+- Changes to a published article stay in a working version until the editor presses "Publicera ändringar". The article then keeps its original date and place in the lists.
+- Publishing again after unpublishing counts as a new publication with a new date. The address stays the same.
+- Times are given and shown in Swedish time. A scheduled article becomes public by itself.
+- The address is locked from the first publication. A contributor's address is set when they are added.
+- If somebody else has saved the article meanwhile, the save is refused and nobody's text is overwritten.
+- Sponsored articles and external analyses keep their label, and the tool cannot set it. (US-0904)
+- Publishing requires alt text for every image. A missing photo credit is pointed out but does not stop the publication.
+- A copy of every published version is kept. An administrator can recover a text from it; the tool does not show the copies.
+- Articles, contributors and images cannot be deleted in the tool. Unpublishing is enough in this version.
+- An uploaded image has a public address that is hard to guess, also before the article is published. The text of a draft is never public.
 
 ## Outstanding product decisions
 

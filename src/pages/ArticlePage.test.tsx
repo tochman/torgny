@@ -93,6 +93,13 @@ describe('ArticlePage', () => {
     expect(content.endsWith('…')).toBe(true);
   });
 
+  it('describes it without the marks in the text (editor tool FR4.2)', () => {
+    const article = makeArticle({ standfirst: undefined, body: '**Fet** och [länk](/eu).' });
+    useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
+    renderAt('/articles/x');
+    expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute('content', 'Fet och länk.');
+  });
+
   it('renders the not-found page for not_found (FR7.6)', () => {
     useArticle.mockReturnValue({ state: 'error', error: 'not_found', reload: vi.fn() });
     renderAt('/articles/finns-inte');

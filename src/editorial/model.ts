@@ -1,0 +1,374 @@
+// What the editor tool works with, and the checks of what the database answers.
+// Form fields are always strings; an empty one means that nothing is chosen or written yet.
+import {
+  type ContentOrigin,
+  type CoverageArea,
+  type Format,
+  type Language,
+  type Section,
+  isContentOrigin,
+  isCoverageArea,
+  isFormat,
+  isLanguage,
+  isSection,
+} from '../domain/article';
+
+/** The fields that an editor writes (FR3.1). */
+export interface ArticleContent {
+  headline: string;
+  slug: string;
+  standfirst: string;
+  body: string;
+  language: Language | '';
+  format: Format;
+  sections: Section[];
+  coverageArea: CoverageArea | '';
+  topic: string;
+  contributorId: string;
+  origin: ContentOrigin;
+  pairedArticleId: string;
+  leadImageUrl: string;
+  leadImageAlt: string;
+  leadImageCredit: string;
+}
+
+export const EMPTY_CONTENT: ArticleContent = {
+  headline: '',
+  slug: '',
+  standfirst: '',
+  body: '',
+  language: '',
+  format: 'editorial',
+  sections: [],
+  coverageArea: '',
+  topic: '',
+  contributorId: '',
+  origin: 'editorial',
+  pairedArticleId: '',
+  leadImageUrl: '',
+  leadImageAlt: '',
+  leadImageCredit: '',
+};
+
+/** What readers see of an article right now (FR2.2). */
+export const ARTICLE_STATES = ['draft', 'scheduled', 'published'] as const;
+export type ArticleState = (typeof ARTICLE_STATES)[number];
+
+export interface EditorialArticle {
+  id: string;
+  /** Goes up with every change, so that nobody overwrites what somebody else did (FR3.8). */
+  revision: number;
+  state: ArticleState;
+  /** The working version differs from the one that is published or scheduled. */
+  hasChanges: boolean;
+  publishedAt?: string;
+  slugLocked: boolean;
+  content: ArticleContent;
+  createdAt: string;
+  createdBy?: string;
+  savedAt: string;
+  savedBy?: string;
+  /** When and by whom the published or scheduled version was published or scheduled. */
+  releasedAt?: string;
+  releasedBy?: string;
+}
+
+/** One row in the article list (FR2.1). */
+export interface ArticleListItem {
+  id: string;
+  slug: string;
+  headline: string;
+  language?: Language;
+  format: Format;
+  contributorName?: string;
+  state: ArticleState;
+  hasChanges: boolean;
+  publishedAt?: string;
+  changedAt: string;
+}
+
+/** The fields of a contributor that an editor writes (FR8.1). */
+export interface ContributorContent {
+  name: string;
+  role: string;
+  language: Language | '';
+  bio: string;
+  topics: string[];
+  portraitUrl: string;
+  portraitAlt: string;
+}
+
+export interface EditorialContributor extends ContributorContent {
+  id: string;
+  slug: string;
+  /** Kept as the database wrote it: a Date would lose the last decimals. */
+  updatedAt: string;
+}
+
+/** Something that stops a save or a publication, and the field it concerns (FR7.1). */
+export interface Problem {
+  field: string;
+  reason: string;
+  detail?: string;
+}
+
+export interface Conflict {
+  outcome: 'conflict';
+  changedAt: string;
+  changedBy?: string;
+}
+
+export type SaveOutcome =
+  | { outcome: 'saved'; article: EditorialArticle }
+  | { outcome: 'problems'; problems: Problem[] }
+  | Conflict
+  | { outcome: 'slug_taken' | 'slug_locked' | 'origin_protected' | 'not_found' };
+
+export type PublishAction = 'publish' | 'schedule' | 'reschedule' | 'update';
+
+export type PublishOutcome =
+  | { outcome: 'done'; article: EditorialArticle }
+  | { outcome: 'problems'; problems: Problem[] }
+  | Conflict
+  | { outcome: 'time_passed' | 'time_invalid' | 'state_changed' | 'not_found' };
+
+export type ContributorOutcome =
+  | { outcome: 'saved'; contributor: EditorialContributor }
+  | { outcome: 'problems'; problems: Problem[] }
+  | Conflict
+  | { outcome: 'not_found' };
+
+/** An answer that does not have the agreed form. The message names the field, never its content (NFR8). */
+export class InvalidAnswerError extends Error {
+  constructor(field: string) {
+    super(`Unexpected value in "${field}".`);
+    this.name = 'InvalidAnswerError';
+  }
+}
+
+type Row = Record<string, unknown>;
+
+function asRow(value: unknown, field: string): Row {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+    throw new InvalidAnswerError(field);
+  }
+  return value as Row;
+}
+
+function check<T>(row: Row, field: string, guard: (value: unknown) => value is T): T {
+  const value = row[field];
+  if (!guard(value)) throw new InvalidAnswerError(field);
+  return value;
+}
+
+const isString = (value: unknown): value is string => typeof value === 'string';
+const isNumber = (value: unknown): value is number => typeof value === 'number';
+const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+const isState = (value: unknown): value is ArticleState =>
+  (ARTICLE_STATES as readonly unknown[]).includes(value);
+const isSections = (value: unknown): value is Section[] =>
+  Array.isArray(value) && value.every(isSection);
+const isStrings = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(isString);
+
+/** Null in the database is an empty field in a form. */
+function field(row: Row, name: string): string {
+  return row[name] === null ? '' : check(row, name, isString);
+}
+
+function choice<T extends string>(row: Row, name: string, guard: (v: unknown) => v is T): T | '' {
+  return row[name] === null ? '' : check(row, name, guard);
+}
+
+const optional = (row: Row, name: string): string | undefined => field(row, name) || undefined;
+
+export function toEditorialArticle(value: unknown): EditorialArticle {
+  const row = asRow(value, 'article');
+  return {
+    id: check(row, 'id', isString),
+    revision: check(row, 'revision', isNumber),
+    state: check(row, 'state', isState),
+    hasChanges: check(row, 'has_changes', isBoolean),
+    publishedAt: optional(row, 'published_at'),
+    slugLocked: check(row, 'slug_locked', isBoolean),
+    content: {
+      headline: check(row, 'headline', isString),
+      slug: check(row, 'slug', isString),
+      standfirst: field(row, 'standfirst'),
+      body: check(row, 'body', isString),
+      language: choice(row, 'language', isLanguage),
+      format: check(row, 'format', isFormat),
+      sections: check(row, 'sections', isSections),
+      coverageArea: choice(row, 'coverage_area', isCoverageArea),
+      topic: field(row, 'topic'),
+      contributorId: field(row, 'contributor_id'),
+      origin: check(row, 'origin', isContentOrigin),
+      pairedArticleId: field(row, 'paired_article_id'),
+      leadImageUrl: field(row, 'lead_image_url'),
+      leadImageAlt: field(row, 'lead_image_alt'),
+      leadImageCredit: field(row, 'lead_image_credit'),
+    },
+    createdAt: check(row, 'created_at', isString),
+    createdBy: optional(row, 'created_by'),
+    savedAt: check(row, 'saved_at', isString),
+    savedBy: optional(row, 'saved_by'),
+    releasedAt: optional(row, 'released_at'),
+    releasedBy: optional(row, 'released_by'),
+  };
+}
+
+/** The row that editorial_save reads. `slugProposed`: the address comes from the headline (FR3.4). */
+export function toArticleRow(content: ArticleContent, slugProposed: boolean): Row {
+  return {
+    headline: content.headline,
+    slug: content.slug,
+    slug_proposed: slugProposed,
+    standfirst: content.standfirst || null,
+    body: content.body,
+    language: content.language || null,
+    format: content.format,
+    sections: content.sections,
+    coverage_area: content.coverageArea || null,
+    topic: content.topic || null,
+    contributor_id: content.contributorId || null,
+    origin: content.origin,
+    paired_article_id: content.pairedArticleId || null,
+    lead_image_url: content.leadImageUrl || null,
+    lead_image_alt: content.leadImageAlt || null,
+    lead_image_credit: content.leadImageCredit || null,
+  };
+}
+
+export function toArticleList(value: unknown): ArticleListItem[] {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('list');
+  return value.map((item) => {
+    const row = asRow(item, 'list');
+    return {
+      id: check(row, 'id', isString),
+      slug: check(row, 'slug', isString),
+      headline: check(row, 'headline', isString),
+      language: choice(row, 'language', isLanguage) || undefined,
+      format: check(row, 'format', isFormat),
+      contributorName: optional(row, 'contributor_name'),
+      state: check(row, 'state', isState),
+      hasChanges: check(row, 'has_changes', isBoolean),
+      publishedAt: optional(row, 'published_at'),
+      changedAt: check(row, 'changed_at', isString),
+    };
+  });
+}
+
+function toContributor(value: unknown): EditorialContributor {
+  const row = asRow(value, 'contributor');
+  return {
+    id: check(row, 'id', isString),
+    slug: check(row, 'slug', isString),
+    updatedAt: check(row, 'updated_at', isString),
+    name: check(row, 'name', isString),
+    role: check(row, 'role', isString),
+    language: check(row, 'language', isLanguage),
+    bio: check(row, 'bio', isString),
+    topics: check(row, 'topics', isStrings),
+    portraitUrl: field(row, 'portrait_url'),
+    portraitAlt: field(row, 'portrait_alt'),
+  };
+}
+
+export function toContributors(value: unknown): EditorialContributor[] {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('contributors');
+  return value.map(toContributor);
+}
+
+/** The row that editorial_save_contributor reads. The address is only used for a new one (FR8.3). */
+export function toContributorRow(content: ContributorContent, slug: string): Row {
+  return {
+    slug,
+    name: content.name,
+    role: content.role,
+    language: content.language || null,
+    bio: content.bio,
+    topics: content.topics,
+    portrait_url: content.portraitUrl || null,
+    portrait_alt: content.portraitAlt || null,
+  };
+}
+
+function toProblems(value: unknown): Problem[] {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('problems');
+  return value.map((item) => {
+    const row = asRow(item, 'problems');
+    return {
+      field: check(row, 'field', isString),
+      reason: check(row, 'reason', isString),
+      detail: optional(row, 'detail'),
+    };
+  });
+}
+
+/**
+ * Reads the answer to a change. `success` is the outcome that carries the stored row; `plain` are
+ * the outcomes that say everything by their name.
+ */
+function readOutcome<Success, Plain extends string>(
+  value: unknown,
+  success: (row: Row) => Success | undefined,
+  plain: readonly Plain[],
+): Success | { outcome: 'problems'; problems: Problem[] } | Conflict | { outcome: Plain } {
+  const row = asRow(value, 'answer');
+  const outcome = check(row, 'outcome', isString);
+  const result = success(row);
+  if (result) return result;
+  if (outcome === 'problems') return { outcome, problems: toProblems(row.problems) };
+  if (outcome === 'conflict') {
+    return {
+      outcome,
+      changedAt: check(row, 'changed_at', isString),
+      changedBy: optional(row, 'changed_by'),
+    };
+  }
+  const known = plain.find((name) => name === outcome);
+  if (!known) throw new InvalidAnswerError('outcome');
+  return { outcome: known };
+}
+
+export function toSaveOutcome(value: unknown): SaveOutcome {
+  return readOutcome(
+    value,
+    (row) =>
+      row.outcome === 'saved'
+        ? { outcome: 'saved' as const, article: toEditorialArticle(row.article) }
+        : undefined,
+    ['slug_taken', 'slug_locked', 'origin_protected', 'not_found'] as const,
+  );
+}
+
+export function toPublishOutcome(value: unknown): PublishOutcome {
+  return readOutcome(
+    value,
+    (row) =>
+      row.outcome === 'done'
+        ? { outcome: 'done' as const, article: toEditorialArticle(row.article) }
+        : undefined,
+    ['time_passed', 'time_invalid', 'state_changed', 'not_found'] as const,
+  );
+}
+
+export function toContributorOutcome(value: unknown): ContributorOutcome {
+  return readOutcome(
+    value,
+    (row) =>
+      row.outcome === 'saved'
+        ? { outcome: 'saved' as const, contributor: toContributor(row.contributor) }
+        : undefined,
+    ['not_found'] as const,
+  );
+}
+
+/** Whether two versions of the fields are the same. Used for "Unsaved changes" (FR3.6). */
+export function sameContent(a: ArticleContent, b: ArticleContent): boolean {
+  return (Object.keys(EMPTY_CONTENT) as (keyof ArticleContent)[]).every((key) =>
+    key === 'sections'
+      ? [...a.sections].sort().join() === [...b.sections].sort().join()
+      : a[key] === b[key],
+  );
+}

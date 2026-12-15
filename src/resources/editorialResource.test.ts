@@ -1,0 +1,248 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { EMPTY_CONTENT } from '../editorial/model';
+import { makeEditorialRow } from '../test/editorialFactories';
+
+const rpc = vi.fn();
+const auth = {
+  signInWithPassword: vi.fn(),
+  signOut: vi.fn(),
+  getSession: vi.fn(),
+  onAuthStateChange: vi.fn(),
+};
+const upload = vi.fn();
+const bucket = {
+  upload,
+  getPublicUrl: (name: string) => ({
+    data: { publicUrl: `https://storage.example.org/images/${name}` },
+  }),
+};
+const from = vi.fn(() => bucket);
+
+vi.mock('./editorialClient', () => ({
+  getEditorialClient: () => ({ rpc, auth, storage: { from } }),
+}));
+
+const resource = await import('./editorialResource');
+
+const SECRETS = ['hemlig-rubrik', 'anna@example.org', 'hemligt-lösenord'];
+const answer = (data: unknown) => ({ data, error: null, status: 200 });
+const refusal = (status: number, code = '') => ({
+  data: null,
+  error: { code, message: SECRETS.join(' '), details: SECRETS.join(' ') },
+  status,
+});
+
+describe('editorialResource', () => {
+  let logged: ReturnType<typeof vi.spyOn>;
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    from.mockReturnValue(bucket);
+    logged = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  // NFR8: whatever happened in a test, nothing sensitive was logged.
+  afterEach(() => {
+    const text = JSON.stringify(logged.mock.calls);
+    for (const secret of SECRETS) expect(text).not.toContain(secret);
+    logged.mockRestore();
+  });
+
+  const content = { ...EMPTY_CONTENT, headline: 'hemlig-rubrik', slug: 'hemlig-rubrik' };
+
+  it('saves an article: what is sent, and what comes back (FR3)', async () => {
+    rpc.mockResolvedValue(answer({ outcome: 'saved', article: makeEditorialRow({ revision: 4 }) }));
+    const result = await resource.saveArticle({
+      id: 'a-1',
+      revision: 3,
+      content,
+      slugProposed: true,
+    });
+
+    expect(rpc).toHaveBeenCalledWith('editorial_save', {
+      p_id: 'a-1',
+      p_revision: 3,
+      p_article: expect.objectContaining({
+        headline: 'hemlig-rubrik',
+        slug_proposed: true,
+        language: null,
+        contributor_id: null,
+        sections: [],
+      }),
+    });
+    expect(result).toMatchObject({
+      ok: true,
+      data: { outcome: 'saved', article: { revision: 4 } },
+    });
+  });
+
+  it.each([
+    [
+      { outcome: 'conflict', changed_at: '2026-12-01T10:00:00Z', changed_by: 'Anna' },
+      { outcome: 'conflict', changedAt: '2026-12-01T10:00:00Z', changedBy: 'Anna' },
+    ],
+    [
+      { outcome: 'problems', problems: [{ field: 'headline', reason: 'missing', detail: null }] },
+      {
+        outcome: 'problems',
+        problems: [{ field: 'headline', reason: 'missing', detail: undefined }],
+      },
+    ],
+    [{ outcome: 'slug_taken' }, { outcome: 'slug_taken' }],
+  ])('reads the outcome %o', async (row, expected) => {
+    rpc.mockResolvedValue(answer(row));
+    const result = await resource.saveArticle({
+      id: 'a-1',
+      revision: 3,
+      content,
+      slugProposed: false,
+    });
+    expect(result).toEqual({ ok: true, data: expected });
+  });
+
+  it('publishes, unpublishes and discards with the revision (FR7)', async () => {
+    rpc.mockResolvedValue(answer({ outcome: 'time_passed' }));
+    expect(await resource.publishArticle('a-1', 2, 'schedule', '2026-12-24T14:00:00Z')).toEqual({
+      ok: true,
+      data: { outcome: 'time_passed' },
+    });
+    await resource.unpublishArticle('a-1', 2);
+    await resource.discardChanges('a-1', 2);
+    expect(rpc.mock.calls).toEqual([
+      [
+        'editorial_publish',
+        { p_id: 'a-1', p_revision: 2, p_action: 'schedule', p_publish_at: '2026-12-24T14:00:00Z' },
+      ],
+      ['editorial_unpublish', { p_id: 'a-1', p_revision: 2 }],
+      ['editorial_discard', { p_id: 'a-1', p_revision: 2 }],
+    ]);
+  });
+
+  it('reads an article, a missing article and the lists', async () => {
+    rpc.mockResolvedValueOnce(answer(makeEditorialRow()));
+    expect(await resource.getEditorialArticle('a-1')).toMatchObject({
+      ok: true,
+      data: { id: 'a-1', content: { standfirst: '', language: 'sv' } },
+    });
+    rpc.mockResolvedValueOnce(answer(null));
+    expect(await resource.getEditorialArticle('a-2')).toEqual({ ok: true, data: null });
+    rpc.mockResolvedValue(answer([]));
+    expect(await resource.listEditorialArticles()).toEqual({ ok: true, data: [] });
+    expect(await resource.listEditorialContributors()).toEqual({ ok: true, data: [] });
+  });
+
+  it('adds a contributor (FR8.1)', async () => {
+    rpc.mockResolvedValue(answer({ outcome: 'not_found' }));
+    const person = {
+      name: 'N',
+      role: 'R',
+      language: 'sv' as const,
+      bio: 'B',
+      topics: [],
+      portraitUrl: '',
+      portraitAlt: '',
+    };
+    await resource.saveContributor({ id: 'c-1', updatedAt: null, slug: 'n', content: person });
+    expect(rpc).toHaveBeenCalledWith('editorial_save_contributor', {
+      p_id: 'c-1',
+      p_updated_at: null,
+      p_contributor: expect.objectContaining({ slug: 'n', name: 'N', portrait_url: null }),
+    });
+  });
+
+  it.each([
+    [401, 'session_ended'],
+    [403, 'no_access'],
+    [400, 'invalid'],
+    [500, 'network'],
+    [0, 'network'],
+  ])('tells status %i apart as %s (FR1.6, FR1.7, FR3.7)', async (status, error) => {
+    rpc.mockResolvedValue(refusal(status, '42501'));
+    expect(await resource.listEditorialArticles()).toEqual({ ok: false, error });
+    expect(logged).toHaveBeenCalledOnce();
+  });
+
+  it('tells a lost connection and an answer in the wrong form', async () => {
+    rpc.mockRejectedValueOnce(new TypeError(SECRETS.join(' ')));
+    expect(await resource.listEditorialArticles()).toEqual({ ok: false, error: 'network' });
+    rpc.mockResolvedValueOnce(answer(makeEditorialRow({ headline: null, body: 'hemlig-rubrik' })));
+    expect(await resource.getEditorialArticle('a-1')).toEqual({ ok: false, error: 'invalid_data' });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'hemlig-rubrik' }));
+    expect(await resource.unpublishArticle('a-1', 1)).toEqual({ ok: false, error: 'invalid_data' });
+  });
+
+  it.each([
+    [400, 'wrong'],
+    [422, 'wrong'],
+    [429, 'too_many'],
+    [500, 'network'],
+    [undefined, 'network'],
+  ])('a sign-in refused with status %s is "%s" (FR1.3)', async (status, error) => {
+    auth.signInWithPassword.mockResolvedValue({
+      error: { status, code: 'x', message: 'anna@example.org' },
+    });
+    expect(await resource.signIn(' anna@example.org ', 'hemligt-lösenord')).toEqual({
+      ok: false,
+      error,
+    });
+    expect(auth.signInWithPassword).toHaveBeenCalledWith({
+      email: 'anna@example.org',
+      password: 'hemligt-lösenord',
+    });
+  });
+
+  it('signs in, reads the session and the name, and signs out on this device only (FR1)', async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: null });
+    expect(await resource.signIn('anna@example.org', 'x')).toEqual({ ok: true, data: null });
+    auth.getSession.mockResolvedValue({ data: { session: {} } });
+    expect(await resource.hasSession()).toBe(true);
+    rpc.mockResolvedValue(answer('Anna'));
+    expect(await resource.getEditorName()).toEqual({ ok: true, data: 'Anna' });
+    auth.signOut.mockRejectedValue(new Error('anna@example.org'));
+    await expect(resource.signOut()).resolves.toBeUndefined();
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'local' });
+  });
+
+  it('tells when the session ends, until it is asked to stop (FR1.7)', () => {
+    const unsubscribe = vi.fn();
+    auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe } } });
+    const listener = vi.fn();
+    const stop = resource.onSessionEnd(listener);
+    const emit = auth.onAuthStateChange.mock.calls[0]?.[0] as (event: string) => void;
+    emit('TOKEN_REFRESHED');
+    expect(listener).not.toHaveBeenCalled();
+    emit('SIGNED_OUT');
+    expect(listener).toHaveBeenCalledOnce();
+    stop();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it('uploads an image under a random name, never the name of the file (FR5.2)', async () => {
+    upload.mockResolvedValue({ error: null });
+    const file = new File(['x'], 'hemlig-rubrik.webp', { type: 'image/webp' });
+    const result = await resource.uploadImage(file);
+    const name = upload.mock.calls[0]?.[0] as string;
+    expect(name).toMatch(/^[0-9a-f-]{36}\.webp$/);
+    expect(result).toEqual({ ok: true, data: `https://storage.example.org/images/${name}` });
+  });
+
+  it.each([
+    [answer('Anna'), 'invalid'],
+    [answer(null), 'no_access'],
+    [refusal(401), 'session_ended'],
+  ])('finds out why an upload was refused', async (me, error) => {
+    upload.mockResolvedValue({ error: { status: 400, statusCode: '403' } });
+    rpc.mockResolvedValue(me);
+    expect(await resource.uploadImage(new Blob(['x'], { type: 'image/jpeg' }))).toEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  it('tells a lost connection during an upload', async () => {
+    upload.mockResolvedValue({ error: { message: 'x' } });
+    expect(await resource.uploadImage(new Blob(['x']))).toEqual({ ok: false, error: 'network' });
+    upload.mockRejectedValue(new Error('x'));
+    expect(await resource.uploadImage(new Blob(['x']))).toEqual({ ok: false, error: 'network' });
+  });
+});

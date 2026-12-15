@@ -1,0 +1,336 @@
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  makeEditorialArticle,
+  makeEditorialContributor,
+  makeListItem,
+} from '../test/editorialFactories';
+import { answered, failed, renderAsEditor } from '../test/editorialRender';
+import type { ArticleContent, EditorialArticle } from './model';
+
+const resource = vi.hoisted(() => ({
+  getEditorialArticle: vi.fn(),
+  listEditorialArticles: vi.fn(),
+  listEditorialContributors: vi.fn(),
+  saveArticle: vi.fn(),
+  saveContributor: vi.fn(),
+  publishArticle: vi.fn(),
+  unpublishArticle: vi.fn(),
+  discardChanges: vi.fn(),
+  uploadImage: vi.fn(),
+}));
+vi.mock('../resources/editorialResource', () => resource);
+const { ArticleEditPage } = await import('./ArticleEditPage');
+
+interface Sent {
+  id: string;
+  revision: number | null;
+  content: ArticleContent;
+  slugProposed: boolean;
+}
+const sent = (nth = 0) => resource.saveArticle.mock.calls[nth]?.[0] as Sent;
+
+/** Saves like the database: what was sent comes back, with the next revision. */
+const saves = (overrides: Partial<EditorialArticle> = {}) =>
+  resource.saveArticle.mockImplementation((request: Sent) =>
+    answered({
+      outcome: 'saved',
+      article: makeEditorialArticle(
+        { id: request.id, revision: (request.revision ?? 0) + 1, ...overrides },
+        request.content,
+      ),
+    }),
+  );
+
+const openNew = () => renderAsEditor(<ArticleEditPage id="a-1" isNew />);
+async function openStored(article = makeEditorialArticle()) {
+  resource.getEditorialArticle.mockImplementation(() => answered(article));
+  renderAsEditor(<ArticleEditPage id="a-1" isNew={false} />);
+  await screen.findByTestId('edit-headline');
+}
+const save = () => userEvent.click(screen.getByTestId('save'));
+const state = () => screen.getByTestId('save-state');
+
+describe('writing an article (FR3)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    resource.listEditorialContributors.mockImplementation(() =>
+      answered([
+        makeEditorialContributor(),
+        makeEditorialContributor({ id: 'c-2', name: 'Erik Lund' }),
+      ]),
+    );
+    resource.listEditorialArticles.mockImplementation(() =>
+      answered([
+        makeListItem({ id: 'p-1', headline: 'Ute', state: 'published' }),
+        makeListItem({ id: 'p-2', headline: 'Utkastet' }),
+        makeListItem({ id: 'a-1', headline: 'Den här', state: 'published' }),
+      ]),
+    );
+    saves();
+  });
+
+  it('saves a draft with only a headline, and never guesses a language (FR3.2, FR3.3)', async () => {
+    openNew();
+    expect(screen.getByLabelText('Språk')).toHaveDisplayValue('Välj språk');
+    expect(state()).toHaveTextContent('Inte sparad än');
+    await userEvent.type(screen.getByLabelText('Rubrik'), 'Är det här nytt?');
+    expect(state()).toHaveTextContent('Ej sparade ändringar');
+    await save();
+    expect(sent()).toMatchObject({
+      id: 'a-1',
+      revision: null,
+      slugProposed: true,
+      content: {
+        headline: 'Är det här nytt?',
+        slug: 'ar-det-har-nytt',
+        language: '',
+        contributorId: '',
+        sections: [],
+      },
+    });
+    await waitFor(() => expect(state()).toHaveTextContent('Sparad'));
+  });
+
+  it('does not save without a headline, and leads to the field (FR3.3)', async () => {
+    openNew();
+    await save();
+    expect(resource.saveArticle).not.toHaveBeenCalled();
+    await userEvent.click(within(screen.getByRole('alert')).getByText('Rubrik saknas.'));
+    expect(screen.getByLabelText('Rubrik')).toHaveFocus();
+    expect(screen.getByLabelText('Rubrik')).toHaveAccessibleDescription(/Rubrik saknas\./);
+  });
+
+  it('can change every field (FR3.1)', async () => {
+    const user = userEvent.setup();
+    openNew();
+    await screen.findByRole('option', { name: 'Erik Lund' });
+    await user.type(screen.getByLabelText('Rubrik'), 'R');
+    await user.type(screen.getByLabelText('Ingress'), 'I');
+    await user.type(screen.getByLabelText('Text'), 'T');
+    await user.selectOptions(screen.getByLabelText('Språk'), 'en');
+    await user.selectOptions(screen.getByLabelText('Skribent'), 'c-2');
+    await user.click(screen.getByLabelText('Debatt'));
+    await user.click(screen.getByLabelText('EU'));
+    await user.selectOptions(screen.getByLabelText('Format'), 'opposing_view');
+    await user.selectOptions(screen.getByLabelText('Bevakningsområde'), 'europa');
+    await user.type(screen.getByLabelText('Ämne'), 'Energi');
+    await user.selectOptions(screen.getByLabelText('Ursprung'), 'contributor');
+    const pair = screen.getByLabelText('Den andra sidan');
+    // Only published and scheduled articles, and not the article itself.
+    expect(
+      within(pair)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Inget', 'Ute']);
+    await user.selectOptions(pair, 'p-1');
+    await user.clear(screen.getByLabelText('Adress'));
+    await user.type(screen.getByLabelText('Adress'), 'egen-adress');
+    await save();
+    expect(sent()).toMatchObject({
+      slugProposed: false,
+      content: {
+        headline: 'R',
+        standfirst: 'I',
+        body: 'T',
+        language: 'en',
+        contributorId: 'c-2',
+        sections: ['eu', 'debatt'],
+        format: 'opposing_view',
+        coverageArea: 'europa',
+        topic: 'Energi',
+        origin: 'contributor',
+        pairedArticleId: 'p-1',
+        slug: 'egen-adress',
+      },
+    });
+  });
+
+  it('keeps an address of its own when the headline changes, and locks it after publication (FR3.4)', async () => {
+    await openStored(makeEditorialArticle({ state: 'published', slugLocked: true }));
+    expect(screen.getByLabelText('Adress')).toHaveAttribute('readonly');
+    await userEvent.type(screen.getByLabelText('Rubrik'), ' till');
+    expect(screen.getByLabelText('Adress')).toHaveValue('en-rubrik');
+  });
+
+  it('shows a protected label as text, and sends it back unchanged (FR3.5)', async () => {
+    await openStored(makeEditorialArticle({}, { origin: 'sponsored' }));
+    expect(screen.queryByLabelText('Ursprung')).not.toBeInTheDocument();
+    expect(screen.getByTestId('edit-origin-protected')).toHaveTextContent(
+      'Sponsrat. Den märkningen kan inte ändras här.',
+    );
+    await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+    await save();
+    expect(sent().content.origin).toBe('sponsored');
+  });
+
+  it('keeps the text when saving fails, and tries again (FR3.7)', async () => {
+    resource.saveArticle.mockImplementationOnce(() => failed('network'));
+    await openStored();
+    await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+    await save();
+    expect(await screen.findByTestId('save-failed')).toHaveTextContent('Din text finns kvar här.');
+    expect(state()).toHaveTextContent('Ej sparade ändringar');
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik!');
+    await userEvent.click(screen.getByTestId('save-retry'));
+    await waitFor(() => expect(state()).toHaveTextContent('Sparad'));
+    expect(screen.queryByTestId('save-failed')).not.toBeInTheDocument();
+  });
+
+  it('keeps what is written while the text is being saved', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    resource.saveArticle.mockImplementationOnce(() => new Promise((resolve) => (finish = resolve)));
+    await openStored();
+    await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+    await save();
+    expect(state()).toHaveTextContent('Sparar…');
+    await userEvent.type(screen.getByLabelText('Ingress'), 'Nytt');
+    finish({
+      ok: true,
+      data: {
+        outcome: 'saved',
+        article: makeEditorialArticle({ revision: 2 }, { headline: 'En rubrik!' }),
+      },
+    });
+    await waitFor(() => expect(state()).toHaveTextContent('Ej sparade ändringar'));
+    expect(screen.getByLabelText('Ingress')).toHaveValue('Nytt');
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik!');
+  });
+
+  it('explains when somebody else has saved, and offers to copy or load (FR3.8)', async () => {
+    const user = userEvent.setup();
+    resource.saveArticle.mockImplementation(() =>
+      answered({ outcome: 'conflict', changedAt: '2026-12-01T10:00:00Z', changedBy: 'Erik' }),
+    );
+    await openStored();
+    await user.type(screen.getByLabelText('Rubrik'), '!');
+    await user.click(screen.getByTestId('save'));
+    const notice = await screen.findByTestId('conflict');
+    expect(notice).toHaveTextContent('Erik ändrade artikeln 1 december 2026 kl. 11:00.');
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik!');
+
+    await user.click(screen.getByTestId('conflict-copy'));
+    expect(await navigator.clipboard.readText()).toBe('En rubrik!\n\nText.');
+    expect(screen.getByTestId('conflict-copied')).toHaveTextContent('Din text är kopierad.');
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    resource.getEditorialArticle.mockImplementation(() =>
+      answered(makeEditorialArticle({ revision: 5 }, { headline: 'Eriks rubrik' })),
+    );
+    await user.click(screen.getByTestId('conflict-load'));
+    expect(await screen.findByLabelText('Rubrik')).toHaveValue('Eriks rubrik');
+    expect(screen.queryByTestId('conflict')).not.toBeInTheDocument();
+    confirm.mockRestore();
+  });
+
+  it.each([
+    [{ outcome: 'slug_taken' }, 'Adress', 'Adressen används redan'],
+    [
+      { outcome: 'problems', problems: [{ field: 'topic', reason: 'too_long' }] },
+      'Ämne',
+      'för lång',
+    ],
+  ])('shows what the database refuses beside its field: %o', async (outcome, label, message) => {
+    resource.saveArticle.mockImplementation(() => answered(outcome));
+    await openStored();
+    await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+    await save();
+    await waitFor(() =>
+      expect(screen.getByLabelText(label)).toHaveAccessibleDescription(
+        expect.stringContaining(message),
+      ),
+    );
+  });
+
+  it('takes over the locked address when the article has become public meanwhile (FR3.4)', async () => {
+    resource.saveArticle.mockImplementationOnce(() => answered({ outcome: 'slug_locked' }));
+    await openStored(
+      makeEditorialArticle({ state: 'scheduled', publishedAt: '2026-12-01T08:00:00Z' }),
+    );
+    await userEvent.type(screen.getByLabelText('Rubrik'), ' ny');
+    resource.getEditorialArticle.mockImplementation(() =>
+      answered(
+        makeEditorialArticle({
+          state: 'published',
+          slugLocked: true,
+          publishedAt: '2026-12-01T08:00:00Z',
+        }),
+      ),
+    );
+    await save();
+    await waitFor(() => expect(screen.getByLabelText('Adress')).toHaveAttribute('readonly'));
+    expect(screen.getByLabelText('Adress')).toHaveValue('en-rubrik');
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik ny');
+    await save();
+    expect(sent(1)).toMatchObject({ slugProposed: false, content: { slug: 'en-rubrik' } });
+  });
+
+  it('warns before the page is left with unsaved changes, and only then (FR3.6)', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    const reload = () => {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    await openStored();
+    expect(reload()).toBe(false);
+    await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+    expect(reload()).toBe(true);
+
+    const link = document.body.appendChild(
+      Object.assign(document.createElement('a'), { href: '/eu' }),
+    );
+    expect(fireEvent.click(link)).toBe(false);
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('inte är sparade'));
+    link.remove();
+
+    await save();
+    await waitFor(() => expect(state()).toHaveTextContent('Sparad'));
+    expect(reload()).toBe(false);
+    confirm.mockRestore();
+  });
+
+  it('saves with Ctrl+S', async () => {
+    await openStored();
+    await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+    await userEvent.keyboard('{Control>}s{/Control}');
+    expect(resource.saveArticle).toHaveBeenCalledOnce();
+  });
+
+  it('adds a contributor from here and chooses it (FR8.1)', async () => {
+    resource.saveContributor.mockImplementation((request: { id: string }) =>
+      answered({
+        outcome: 'saved',
+        contributor: makeEditorialContributor({ id: request.id, name: 'Ada Ny' }),
+      }),
+    );
+    openNew();
+    await userEvent.click(screen.getByTestId('add-contributor'));
+    await userEvent.type(within(screen.getByRole('dialog')).getByLabelText('Namn'), 'Ada Ny');
+    await userEvent.click(screen.getByTestId('contributor-save'));
+    await waitFor(() => expect(screen.getByLabelText('Skribent')).toHaveDisplayValue('Ada Ny'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('previews what is written, also unsaved, and goes back to it (FR6.1)', async () => {
+    await openStored();
+    await userEvent.type(screen.getByLabelText('Rubrik'), ' osparad');
+    await userEvent.click(screen.getByTestId('preview'));
+    expect(screen.getByTestId('article-headline')).toHaveTextContent('En rubrik osparad');
+    expect(screen.getByTestId('edit-headline')).not.toBeVisible();
+    await userEvent.click(screen.getByTestId('preview-back'));
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik osparad');
+    expect(screen.getByTestId('preview')).toHaveFocus();
+  });
+
+  it('says when the article does not exist or cannot be loaded', async () => {
+    resource.getEditorialArticle.mockImplementationOnce(() => failed('network'));
+    renderAsEditor(<ArticleEditPage id="a-1" isNew={false} />);
+    resource.getEditorialArticle.mockImplementation(() => answered(null));
+    await userEvent.click(await screen.findByTestId('load-retry'));
+    expect(await screen.findByTestId('article-not-found')).toHaveTextContent(
+      'Artikeln finns inte.',
+    );
+  });
+});

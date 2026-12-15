@@ -226,6 +226,15 @@ describe('App routes and site shell (FR4)', () => {
     });
   });
 
+  it.each(['/', '/eu', '/skribenter', '/sok', '/om-torgny'])(
+    'does not link to the editor tool from %s (editor tool FR1.8)',
+    (path) => {
+      renderAt(path);
+      expect(document.querySelectorAll('a[href]').length).toBeGreaterThan(5);
+      expect(document.querySelector('a[href*="redaktion"]')).toBeNull();
+    },
+  );
+
   it('mounts with the browser router', () => {
     render(<App />);
     expect(screen.getByRole('main')).toBeInTheDocument();

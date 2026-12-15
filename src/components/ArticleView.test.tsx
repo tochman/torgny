@@ -67,6 +67,39 @@ describe('ArticleView (FR7)', () => {
     expect(body).toHaveTextContent('Sista stycket som fortsätter.');
   });
 
+  it('shows lists, bold, italics and links (editor tool FR4.2, FR4.3)', () => {
+    const marked =
+      'Ett **starkt** och *kursivt* ord.\n\n- [EU](/eu)\n- [Riksdagen](https://example.org/r)\n\n2. två\n3. tre';
+    renderWithProviders(<ArticleView article={makeArticle({ body: marked })} />);
+    const body = screen.getByTestId('article-body');
+    expect(body.querySelector('strong')).toHaveTextContent('starkt');
+    expect(body.querySelector('em')).toHaveTextContent('kursivt');
+    expect(body.querySelectorAll('ul li')).toHaveLength(2);
+    expect(body.querySelector('ol')).toHaveAttribute('start', '2');
+    const inside = within(body).getByRole('link', { name: 'EU' });
+    expect(inside).toHaveAttribute('href', '/eu');
+    expect(inside).not.toHaveAttribute('rel');
+    expect(within(body).getByRole('link', { name: 'Riksdagen' })).toHaveAttribute('rel', 'noopener noreferrer');
+  });
+
+  it('shows HTML and unsafe links as text (editor tool FR4.3)', () => {
+    const body = '<img src=x onerror=alert(1)> <script>alert(1)</script> [klicka](javascript:alert(1))';
+    renderWithProviders(<ArticleView article={makeArticle({ body })} />);
+    const shown = screen.getByTestId('article-body');
+    expect(shown).toHaveTextContent(body);
+    expect(shown.querySelector('img, script, a')).toBeNull();
+  });
+
+  it('leaves out a missing author, date and language, for the preview (editor tool FR6.1)', () => {
+    const article = makeArticle();
+    const draft = { ...article, contributor: undefined, publishedAt: undefined, language: undefined };
+    renderWithProviders(<ArticleView article={draft} />);
+    for (const part of ['article-contributor-link', 'article-date', 'article-language', 'author-box']) {
+      expect(screen.queryByTestId(part)).not.toBeInTheDocument();
+    }
+    expect(screen.getByTestId('article')).not.toHaveAttribute('lang');
+  });
+
   it('omits optional parts when absent and keeps the article language (FR7.5, FR5.2)', () => {
     const article = makeArticle({
       language: 'en',

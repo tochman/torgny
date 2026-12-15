@@ -1,0 +1,15 @@
+/*
+ * Styles for the editor tool, loaded with it and never on a public page (NFR2). The tokens come
+ * from app.css, which is always loaded first.
+ *
+ * All of src/ is scanned, not only the tool: these utilities come after the ones in app.css, so a
+ * plain utility here would otherwise win over a "md:" one there in the parts that both use.
+ */
+@reference './app.css';
+@import 'tailwindcss/utilities' layer(utilities) source('../');
+
+@layer components {
+  .accent-ink {
+    accent-color: var(--color-ink);
+  }
+}

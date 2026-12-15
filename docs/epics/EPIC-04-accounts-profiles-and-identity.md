@@ -12,19 +12,19 @@
 
 ## User Stories
 
-**US-0401: Create an account** 📋 Planned
+**US-0401: Create an account** 🚧 In progress
 
 - As a **reader**, in order to **ensure that I can participate, follow contributors and manage my preferences**, I would like to **create a Torgny account**.
 
 - **Epic:** EPIC-04
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-15: sign-in and sign-out for editors. Missing: accounts for readers, registration, verification, and account recovery without an administrator.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
   - [ ] **User experience:** Registration explains the information required and the account's purpose.
   - [ ] **User experience:** The user can sign in and sign out.
   - [ ] **Technical/product behaviour:** Account credentials and sessions are handled securely.
-  - [ ] **Business:** Public reading should not require registration unless a specific feature or access rule justifies it.
+  - [x] **Business:** Public reading should not require registration unless a specific feature or access rule justifies it.
   - [ ] **Technical/product behaviour:** Account recovery is supported through an appropriate verified process.
   - [ ] An account is not treated as verified until the required verification step is completed. Repeated or expired verification attempts produce a clear recovery path without exposing whether another user's private account exists.
 - **Dependencies:** TBD
@@ -144,9 +144,20 @@
 - **Dependencies:** US-0401
 
 
+## Decisions
+
+Made 2026-12-15, with the editor tool:
+
+- Only editors have accounts. Reading requires no account, and the public site has no link to the sign-in page.
+- Editors sign in with e-mail and password at `/redaktion`. Two-step sign-in is not included.
+- An administrator creates accounts and resets passwords in Supabase. Public sign-up is closed.
+- A failed sign-in gives the same message whether the address or the password is wrong.
+- The e-mail address, name and sign-in data are all that is stored about an editor. Readers never see them.
+
 ## Outstanding product decisions
 
   - [ ] Which account verification methods are required at launch?
   - [ ] What public attribution remains on contributions and comments after account deletion?
   - [ ] Which privacy choices require explicit consent, and which are handled through other lawful bases?
   - [ ] Which account-security events should trigger notifications?
+  - [ ] What are editors told about the data stored about them? There is no privacy policy yet (US-1002). To be settled before anyone outside the founding team gets an account.

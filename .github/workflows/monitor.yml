@@ -77,6 +77,18 @@ jobs:
           done
           $rendered || { ok=false; detail="$detail homepage did not render (no headline);"; }
 
+          # The editor tool is fetched on demand, so it can fail while the site works.
+          form=false
+          for attempt in 1 2 3; do
+            dom=$(timeout 60 google-chrome --headless=new --no-sandbox --disable-gpu \
+              --virtual-time-budget=15000 --dump-dom "$SITE_URL/redaktion" 2>/dev/null) || dom=""
+            if [[ "$dom" == *'data-testid="sign-in-form"'* ]]; then
+              echo "render /redaktion: ok (attempt $attempt)"; form=true; break
+            fi
+            echo "render /redaktion: no sign-in form (attempt $attempt)"; sleep 10
+          done
+          $form || { ok=false; detail="$detail the editor tool did not show its sign-in form;"; }
+
           # Each action of the articles function. Latency (the NFR4 SLI) is measured on
           # `home`, the heaviest action.
           latency_ms=""
