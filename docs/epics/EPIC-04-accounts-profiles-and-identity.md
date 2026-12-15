@@ -46,12 +46,12 @@
   - [ ] **User experience:** The user can change language preference in account settings, and it is applied consistently after sign-in. (Moved from US-0403.)
 - **Dependencies:** TBD
 
-**US-0403: Use a preferred language** ✅ Done
+**US-0403: Use a preferred language** 🚀 Deployed
 
 - As a **user**, in order to **ensure that Torgny is comfortable to use**, I would like to **choose Swedish or English as my preferred interface language**.
 
 - **Epic:** EPIC-04
-- **Status:** Done, not yet deployed: the Swedish/English switch changes the interface and is remembered on the device.
+- **Status:** Deployed 2026-12-15: the Swedish/English switch changes the interface and is remembered on the device.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

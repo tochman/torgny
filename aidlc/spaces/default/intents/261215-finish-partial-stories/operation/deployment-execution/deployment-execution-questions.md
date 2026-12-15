@@ -16,4 +16,4 @@ B) I'll merge it: the person merges, and the live site is checked afterwards
 C) Not now: the pull request stays open
 X) Other (please specify)
 
-[Answer]:
+[Answer]: A

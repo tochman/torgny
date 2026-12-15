@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0901: Display clearly identified advertisements** ✅ Done
+**US-0901: Display clearly identified advertisements** 🚀 Deployed
 
 - As a **advertiser**, in order to **ensure that I can reach relevant readers**, I would like to **place display advertisements in agreed Torgny placements**.
 
 - **Epic:** EPIC-09
-- **Status:** Done, not yet deployed: ads are labelled ANNONS with their sponsor, and show only in their placement and active period.
+- **Status:** Deployed 2026-12-15: ads are labelled ANNONS with their sponsor, and show only in their placement and active period.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

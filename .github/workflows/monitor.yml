@@ -59,7 +59,7 @@ jobs:
             return 1
           }
 
-          for path in / /articles/monitor-check /eu /skribenter/bart-ketling; do
+          for path in / /articles/monitor-check /eu /sverige /skribenter/bart-ketling; do
             check_page "$path" || { ok=false; detail="$detail page $path failed;"; }
           done
 
@@ -104,6 +104,7 @@ jobs:
           call_fn home '{"action":"home"}' || { ok=false; detail="$detail function home failed;"; }
           call_fn list '{"action":"list"}' || { ok=false; detail="$detail function list failed;"; }
           call_fn section '{"action":"list","section":"eu"}' || { ok=false; detail="$detail function section list failed;"; }
+          call_fn filters '{"action":"filters","section":"eu"}' || { ok=false; detail="$detail function filters failed;"; }
           call_fn contributor '{"action":"contributor","slug":"bart-ketling"}' || { ok=false; detail="$detail function contributor failed;"; }
 
           echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
