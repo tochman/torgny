@@ -6,7 +6,7 @@
 
 > External political analysis from Riksdagsmonitor and EU Parliament Monitor. Source identity, supporting references and provenance must be retained. The European Parliament MCP Server is a separate data and tool layer.
 
-**Stories:** US-0701, US-0702, US-0703, US-0704, US-0705, US-0706, US-0707, US-0708, US-0709
+**Stories:** US-0701, US-0702, US-0703, US-0704, US-0705, US-0706, US-0707, US-0708, US-0709, US-0710, US-0711, US-0712
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -156,9 +156,72 @@
 - **Dependencies:** US-0703, US-0704, US-0607, US-0108
 
 
+**US-0710: Receive analyses from Riksdagsmonitor**
+
+- As an **editor**, in order to **have new and corrected analyses available as soon as they are published**, I would like to **receive them from Riksdagsmonitor automatically, with their evidence**.
+
+- **Epic:** EPIC-07
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Technical/product behaviour:** One ingest function accepts notifications only from configured sources. It verifies an HMAC SHA-256 signature over the timestamp and the body with that source's own secret, and refuses an unknown source, a bad signature or a timestamp more than five minutes off.
+  - [ ] **Technical/product behaviour:** A notification holds only the event, the analysis id and the version. Torgny fetches the content from the feed URL configured for that source, never from a URL given in the notification.
+  - [ ] **Technical/product behaviour:** Each received analysis is stored as a source record keyed on source, id and version, with the text, every cited `dok_id` and vote, and the specialists' evidence as supplied. A repeated notification for a version already stored changes nothing.
+  - [ ] **Technical/product behaviour:** A scheduled read of the source's feed index picks up any version that no notification announced.
+  - [ ] **Business:** Receiving an analysis never publishes anything. It becomes available for editorial review (US-0701, US-0704).
+  - [ ] **Business:** A withdrawal from the source marks the source record as withdrawn and flags every Torgny article built on it for editorial handling (US-0709). Nothing is unpublished automatically.
+  - [ ] A fetch that fails, or content that does not match the expected format, is recorded as failed with its reason and is not treated as a new item. It is tried again on the next scheduled read.
+  - [ ] Adding EU Parliament Monitor as a source requires only a new source configuration, not a new function (US-0702).
+  - [ ] Tests with a fake source show that a bad signature, an old timestamp, an unknown source and a replayed notification are all refused.
+- **Dependencies:** US-0701, US-0703, US-0707; Riksdagsmonitor US-0210 (article feed and notifications)
+
+**US-0711: Write a social-liberal analysis from a source analysis**
+
+- As an **editor**, in order to **offer readers Torgny's social-liberal reading of what happens in the Riksdag**, I would like to **have a draft written from a Riksdagsmonitor analysis and its evidence**.
+
+- **Epic:** EPIC-07
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Technical/product behaviour:** A background job, separate from the ingest function, writes the draft from the source record's findings and evidence. It does not rewrite the source's neutral text with a slant.
+  - [ ] **Business:** The perspective is the one set out in Torgny's written editorial line. The writer reads that document itself, never a summary of it.
+  - [ ] **Technical/product behaviour:** Every factual claim in the draft cites a `dok_id` or vote from the source record. The draft adds no facts that the source record does not support.
+  - [ ] **Business:** The strongest argument of each opposing party or position is presented fairly before it is answered. No opponent is made to look foolish.
+  - [ ] **Business:** Opinion is written as Torgny's view and is never presented as a finding of Riksdagsmonitor.
+  - [ ] **Technical/product behaviour:** The draft is saved with origin editorial and status draft, with provenance naming the Riksdagsmonitor analysis, its version and a link. It is distinguishable from the source analysis itself (US-0703).
+  - [ ] **Business:** A draft is never published without an editorial decision (US-0704).
+  - [ ] **Technical/product behaviour:** The tokens and cost of each draft are recorded, and a draft that would exceed the configured budget is not started.
+  - [ ] When the source analysis gets a new version, every draft and published article built on it is flagged for review (US-0707) and is not rewritten automatically.
+- **Notes:** Decided by the product owner on 2026-12-14: perspective pieces are written in Torgny, never in Riksdagsmonitor, which publishes only its neutral analysis. A perspective piece is Torgny's editorial content built on an external source, not an external analysis.
+- **Dependencies:** US-0703, US-0704, US-0710
+
+**US-0712: Review a perspective draft before an editor decides**
+
+- As an **editor**, in order to **publish perspective pieces that are factually sound and fair to opponents**, I would like to **receive an independent review of each draft with it**.
+
+- **Epic:** EPIC-07
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Technical/product behaviour:** Two reviewers, neither of them the writer, read each draft separately and never see each other's reports.
+  - [ ] **Technical/product behaviour:** The cold reader receives only the draft. It reports what it understood, whether it could tell opinion from fact, and whether it could tell that the piece is Torgny's view based on a Riksdagsmonitor analysis.
+  - [ ] **Technical/product behaviour:** The source reviewer reads the draft against the source record and reports every factual claim the evidence does not support and every opinion stated as fact.
+  - [ ] **Business:** Both reviewers report any opposing position that is caricatured or left out.
+  - [ ] **User experience:** The reviewers change nothing. Their findings are shown to the editor with the draft, sorted as A, B or C.
+  - [ ] A draft with an A finding cannot be published until an editor has recorded a decision on that finding.
+  - [ ] **Technical/product behaviour:** Publishing records the editor who approved the piece, so that editorial responsibility is identifiable.
+- **Dependencies:** US-0704, US-0711
+
+
 ## Outstanding product decisions
 
   - [ ] What minimum source metadata is required before an analysis can be considered for publication?
   - [ ] Which analysis types require mandatory human review, and who is qualified to perform it?
   - [ ] How should an analysis be treated when its source system republishes or retracts it?
   - [ ] Should Torgny display an explicit AI-generated label and, if so, what wording and placement should be used?
+  - [ ] Who writes and owns the editorial line document that describes Torgny's social-liberal outlook for US-0711?
+  - [ ] Is a perspective piece labelled as AI-generated, or does named editorial responsibility cover it? From 2 August 2026, Article 50(4) of the AI Act requires a disclosure for AI-generated text that informs the public on matters of public interest, unless it has been under human review and someone holds editorial responsibility; the Commission's guidelines read that exception narrowly.
+  - [ ] Which Riksdagsmonitor analysis types get a perspective piece, and how many per day or week?
