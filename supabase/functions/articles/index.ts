@@ -1,6 +1,6 @@
 // Supabase Edge Function `articles` (Deno runtime).
 // Reads published content with the anon key, so row-level security applies,
-// and filters on status = 'published' as a second guard (FR2.7, NFR6).
+// and filters on status = 'published' and the ad period as a second guard (FR2.7, NFR4, NFR6).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   type AdRow,
@@ -8,6 +8,7 @@ import {
   type ArticleRow,
   type ArticleSummaryRow,
   type ContributorRow,
+  type FilterOptionsRow,
   type ListFilter,
   handleArticlesRequest,
 } from '../_shared/articleHandler.ts';
@@ -24,9 +25,9 @@ const ARTICLE_COLUMNS =
   'published_at, updated_at';
 const CONTRIBUTOR_REF_COLUMNS = 'slug, name, role, portrait_url, portrait_alt';
 const SUMMARY_COLUMNS =
-  'id, slug, language, format, sections, coverage_area, topic, paired_article_id, headline, standfirst, ' +
+  'id, slug, language, origin, format, sections, coverage_area, topic, paired_article_id, headline, standfirst, ' +
   `body_word_count, lead_image_url, lead_image_alt, published_at, contributor:contributors(${CONTRIBUTOR_REF_COLUMNS})`;
-const CONTRIBUTOR_COLUMNS = `id, ${CONTRIBUTOR_REF_COLUMNS}, bio, topics`;
+const CONTRIBUTOR_COLUMNS = `id, ${CONTRIBUTOR_REF_COLUMNS}, language, bio, topics`;
 const AD_COLUMNS = 'id, sponsor_name, headline, body, image_url, image_alt, link_url, published_at';
 
 function json(status: number, body: unknown): Response {
@@ -82,7 +83,10 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
     async listPublished(filter: ListFilter) {
       let query = publishedSummaries(supabase, true);
       if (filter.section) query = query.contains('sections', [filter.section]);
+      if (filter.coverage) query = query.eq('coverage_area', filter.coverage);
       if (filter.format) query = query.eq('format', filter.format);
+      if (filter.topic !== undefined) query = query.eq('topic', filter.topic);
+      if (filter.language) query = query.eq('language', filter.language);
       if (filter.contributorId) query = query.eq('contributor_id', filter.contributorId);
       if (filter.origin) query = query.eq('origin', filter.origin);
       const { data, error, count } = await query
@@ -93,11 +97,25 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
       // The select string is built from constants, so supabase-js cannot infer the row type.
       return { rows: (data as unknown as ArticleSummaryRow[] | null) ?? [], total: count ?? 0 };
     },
-    async newestPublishedAd() {
+    async filterOptions({ section, coverage }) {
+      const { data, error } = await supabase
+        .rpc('article_filter_options', {
+          p_section: section ?? null,
+          p_coverage: coverage ?? null,
+        })
+        .single();
+      if (error) throw error;
+      return data as FilterOptionsRow;
+    },
+    async newestActiveAd(placement, now) {
+      const at = now.toISOString();
       const { data, error } = await supabase
         .from('ads')
         .select(AD_COLUMNS)
         .eq('status', 'published')
+        .eq('placement', placement)
+        .lte('starts_at', at)
+        .or(`ends_at.is.null,ends_at.gt."${at}"`)
         .order('published_at', { ascending: false })
         .limit(1)
         .maybeSingle();

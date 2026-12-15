@@ -161,7 +161,7 @@ jobs:
           set -euo pipefail
           echo "Checking $SITE_URL"
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/" | grep -q 'id="root"'
-          for path in /articles/smoke-check-route /eu /skribenter/bart-ketling; do
+          for path in /articles/smoke-check-route /eu /sverige /skribenter/bart-ketling; do
             curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL$path" | grep -q 'id="root"'
           done
           call() {
@@ -173,7 +173,7 @@ jobs:
               -H 'Content-Type: application/json' \
               --data "$1"
           }
-          for body in '{"action":"list"}' '{"action":"home"}' '{"action":"list","section":"eu"}' '{"action":"contributor","slug":"bart-ketling"}'; do
+          for body in '{"action":"list"}' '{"action":"home"}' '{"action":"list","section":"eu"}' '{"action":"filters","section":"eu"}' '{"action":"list","coverage":"sverige","format":"notice","topic":"Energi","language":"sv"}' '{"action":"contributor","slug":"bart-ketling"}'; do
             status=$(call "$body")
             echo "articles function $body returned HTTP $status"
             test "$status" = "200"

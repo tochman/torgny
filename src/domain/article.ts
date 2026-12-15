@@ -15,6 +15,11 @@ export const FORMATS = [
   'big_question',
   'opposing_view',
   'editorial',
+  'daily_briefing',
+  'explainer',
+  'interview',
+  'column',
+  'series',
 ] as const;
 export type Format = (typeof FORMATS)[number];
 
@@ -35,6 +40,8 @@ export interface ContributorSummary {
 }
 
 export interface Contributor extends ContributorSummary {
+  /** Language of role, bio and topics (FR4.1). */
+  language: Language;
   bio: string;
   topics: string[];
   articleCount: number;
@@ -44,7 +51,9 @@ export interface ArticleSummary {
   id: string;
   slug: string;
   language: Language;
-  format: Format;
+  origin: ContentOrigin;
+  /** Left out when the site does not know the format (FR2.2). */
+  format?: Format;
   sections: Section[];
   coverageArea?: CoverageArea;
   topic?: string;
@@ -69,7 +78,8 @@ export interface Article {
   slug: string;
   language: Language;
   origin: ContentOrigin;
-  format: Format;
+  /** Left out when the site does not know the format (FR2.2). */
+  format?: Format;
   sections: Section[];
   coverageArea?: CoverageArea;
   topic?: string;
@@ -117,7 +127,15 @@ export interface ArticlePage {
   total: number;
 }
 
-export type ArticleError = 'not_found' | 'invalid_data' | 'network';
+/** The values that the published articles on one page have (FR3.4). */
+export interface FilterOptions {
+  formats: Format[];
+  coverageAreas: CoverageArea[];
+  topics: string[];
+  languages: Language[];
+}
+
+export type ArticleError ='not_found' | 'invalid_data' | 'network';
 
 export type Result<T, E> = { ok: true; data: T } | { ok: false; error: E };
 
@@ -140,6 +158,7 @@ export const isLanguage = (value: unknown): value is Language => isOneOf(LANGUAG
 export const isContentOrigin = (value: unknown): value is ContentOrigin => isOneOf(CONTENT_ORIGINS, value);
 export const isFormat = (value: unknown): value is Format => isOneOf(FORMATS, value);
 export const isSection = (value: unknown): value is Section => isOneOf(SECTIONS, value);
+export const isCoverageArea = (value: unknown): value is CoverageArea => isOneOf(COVERAGE_AREAS, value);
 
 const WORDS_PER_MINUTE = 200;
 
@@ -214,8 +233,13 @@ function sections(row: Row): Section[] {
 function coverageArea(row: Row): CoverageArea | undefined {
   const value = optionalString(row, 'coverage_area');
   if (value === undefined) return undefined;
-  if (!isOneOf(COVERAGE_AREAS, value)) throw new InvalidArticleDataError(`Unsupported coverage area: ${value}`);
+  if (!isCoverageArea(value)) throw new InvalidArticleDataError(`Unsupported coverage area: ${value}`);
   return value;
+}
+
+/** An unknown format is left out, so one new format never takes down a list or a page (FR2.2). */
+function knownFormat(row: Row): Format | undefined {
+  return isFormat(row.format) ? row.format : undefined;
 }
 
 function nonNegativeInt(row: Row, key: string): number {
@@ -248,6 +272,7 @@ export function toContributor(input: unknown): Contributor {
   const row = asRow(input, 'Contributor');
   return {
     ...toContributorSummary(row),
+    language: oneOf(row, 'language', isLanguage),
     bio: requiredString(row, 'bio'),
     topics: stringArray(row, 'topics'),
     articleCount: nonNegativeInt(row, 'article_count'),
@@ -267,13 +292,14 @@ export function toArticleSummary(input: unknown): ArticleSummary {
     id: requiredString(row, 'id'),
     slug: requiredString(row, 'slug'),
     language: oneOf(row, 'language', isLanguage),
-    format: oneOf(row, 'format', isFormat),
+    origin: oneOf(row, 'origin', isContentOrigin),
     sections: sections(row),
     headline: requiredString(row, 'headline'),
     readingMinutes: readingMinutesFromWords(nonNegativeInt(row, 'body_word_count')),
     publishedAt: requiredString(row, 'published_at'),
   };
   return withOptional(base, {
+    format: knownFormat(row),
     coverageArea: coverageArea(row),
     topic: optionalString(row, 'topic'),
     standfirst: optionalString(row, 'standfirst'),
@@ -301,7 +327,6 @@ export function toArticle(input: unknown): Article {
     slug: requiredString(row, 'slug'),
     language: oneOf(row, 'language', isLanguage),
     origin: oneOf(row, 'origin', isContentOrigin),
-    format: oneOf(row, 'format', isFormat),
     sections: sections(row),
     headline: requiredString(row, 'headline'),
     body: requiredString(row, 'body'),
@@ -310,6 +335,7 @@ export function toArticle(input: unknown): Article {
     contributor: toContributor(row.contributor),
   };
   return withOptional(base, {
+    format: knownFormat(row),
     coverageArea: coverageArea(row),
     topic: optionalString(row, 'topic'),
     standfirst: optionalString(row, 'standfirst'),
@@ -371,4 +397,24 @@ export function toArticlePage(input: unknown): ArticlePage {
     throw new InvalidArticleDataError('Article list payload must contain an "articles" array.');
   }
   return { articles: row.articles.map(toArticleSummary), total: nonNegativeInt(row, 'total') };
+}
+
+/** The known values that occur in the row's list, in the site's own order. */
+function knownValues<T extends string>(known: readonly T[], row: Row, key: string): T[] {
+  const values = stringArray(row, key);
+  return known.filter((value) => values.includes(value));
+}
+
+/**
+ * Maps a `filters` payload (FR3.4). Values the site does not know are dropped. Topics are
+ * free text: kept exactly as entered, in Swedish alphabetical order.
+ */
+export function toFilterOptions(input: unknown): FilterOptions {
+  const row = asRow(input, 'Filter options');
+  return {
+    formats: knownValues(FORMATS, row, 'formats'),
+    coverageAreas: knownValues(COVERAGE_AREAS, row, 'coverage_areas'),
+    topics: [...stringArray(row, 'topics')].sort((a, b) => a.localeCompare(b, 'sv')),
+    languages: knownValues(LANGUAGES, row, 'languages'),
+  };
 }

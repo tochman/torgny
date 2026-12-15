@@ -10,14 +10,17 @@ export interface FormatFilterProps {
 }
 
 const CHIP =
-  'h-11 border-2 border-ink px-4.5 text-base font-bold transition-colors duration-150 decoration-accent decoration-3 underline-offset-4';
+  'h-11 shrink-0 whitespace-nowrap border-2 border-ink px-4.5 text-base font-bold transition-colors duration-150 decoration-accent decoration-3 underline-offset-4';
 
-/** Format chips for a section page; exactly one is pressed (FR8.2). */
+/**
+ * Format chips for a section page; exactly one is pressed (FR8.2). One scrolling row below
+ * desktop width, so the list does not jump when the available formats arrive (NFR6).
+ */
 export function FormatFilter({ formats, selected, onSelect }: FormatFilterProps) {
   const t = useT();
   const choices: FormatChoice[] = ['all', ...formats];
   return (
-    <div role="group" aria-label={t('section.filterGroup')} className="flex flex-wrap gap-2.5" data-testid="format-filter">
+    <div role="group" aria-label={t('section.filterGroup')} className="-m-1.5 flex gap-2.5 overflow-x-auto p-1.5 lg:flex-wrap lg:overflow-visible" data-testid="format-filter">
       {choices.map((choice) => {
         const pressed = choice === selected;
         return (

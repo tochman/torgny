@@ -25,6 +25,7 @@ vi.mock('../resources/useArticle', () => ({
     reload: vi.fn(),
   }),
   useArticleFeed: () => emptyFeed,
+  useFilterOptions: () => ({ state: 'loading', reload: vi.fn() }),
 }));
 
 const { App, AppRoutes } = await import('./App');
@@ -57,6 +58,7 @@ describe('App routes and site shell (FR4)', () => {
     expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Politik',
       'EU',
+      'Sverige',
       'Analys',
       'Debatt',
       'Idéer',
@@ -117,6 +119,7 @@ describe('App routes and site shell (FR4)', () => {
     ['/skribenter/finns-inte', 'not-found'],
     ['/skribenter', 'contributors-page'],
     ['/ideer', 'section-page-ideer'],
+    ['/sverige', 'section-page-sverige'],
     ['/nagot/annat', 'not-found'],
   ])('routes %s', (path, testId) => {
     renderAt(path);

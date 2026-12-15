@@ -257,6 +257,32 @@ describe('ArticleCard (FR6.5)', () => {
     expect(link.className).toMatch(/hover:-translate-y-1\.5/);
   });
 
+  it.each([
+    ['contributor', 'Skribent', 'outline'],
+    ['external_analysis', 'Extern analys', 'outline'],
+    ['sponsored', 'Sponsrat', 'sponsored'],
+  ] as const)(
+    'adds the %s origin to the format label, in the interface language (FR1.2–FR1.4)',
+    (origin, text, variant) => {
+      stubReducedMotion(false);
+      renderWithProviders(<ArticleCard article={makeSummary({ origin, language: 'en' })} />);
+      expect(screen.getByTestId('content-label')).toHaveTextContent('Analys');
+      const label = screen.getByTestId('origin-label');
+      expect(label).toHaveTextContent(text);
+      expect(label).toHaveAttribute('data-variant', variant);
+      expect(label.closest('[lang]')).toHaveAttribute('lang', 'sv');
+    },
+  );
+
+  it('leaves out the labels of an editorial article in an unknown format (FR1.2, FR2.2)', () => {
+    stubReducedMotion(false);
+    renderWithProviders(
+      <ArticleCard article={makeSummary({ origin: 'editorial', format: undefined })} />,
+    );
+    expect(screen.queryByTestId('article-labels')).not.toBeInTheDocument();
+    expect(screen.getByTestId('article-card-headline')).toBeInTheDocument();
+  });
+
   it('does not lift under reduced motion (FR10.3)', () => {
     stubReducedMotion(true);
     renderWithProviders(<ArticleCard article={makeSummary()} />);

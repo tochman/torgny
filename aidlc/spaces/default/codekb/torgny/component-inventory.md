@@ -1,58 +1,102 @@
-# Component Inventory: torgny
+# Component Inventory
 
-This is the single inventory of components; other artifacts refer to these headings.
+## Application shell
 
-### App Shell
-- **Location**: `src/app/App.tsx`, `src/app/Layout.tsx`, `src/main.tsx`, `index.html`
-- **Responsibility**: `BrowserRouter` + `AppRoutes` (`/`, `articles/:slug`, `*`); `Layout` renders skip link (`#main`), dark `header.site-header` with the wordmark link "Torgny – till startsidan", and `main#main`. No navigation, footer or language switch.
-- **Depends on**: Pages, Styles and Tokens, `assets/design/torgny-wordmark.svg`
+- **Location**: `src/main.tsx`, `src/app/`
+- **Does**: routes, skip link, header with sections, menu with focus handling, footer, language switch
+- **Uses**: Pages, Interface language, Shared components
 
-### Pages
-- **Location**: `src/pages/HomePage.tsx`, `ArticlePage.tsx`, `NotFoundPage.tsx`
-- **Responsibility**: Home lists published articles ("Senaste artiklarna", empty/loading/error states); Article page renders loading, error with retry, not-found or the article and sets metadata; Not-found page (noindex, link home). All copy hard-coded Swedish.
-- **Depends on**: Article Resource Layer, Presentational Components, Document Meta Hook
+## Pages
 
-### Presentational Components
-- **Location**: `src/components/ArticleView.tsx`, `OriginLabel.tsx`, `StatusMessage.tsx`
-- **Responsibility**: `ArticleView` renders `<article lang>` with origin label, h1, optional standfirst, byline ("Av"/"By"), date (Europe/Stockholm, `sv-SE`/`en-GB`), optional topic, optional lead image (`alt=""`), body split on blank lines. `OriginLabel` maps origin × language to label text (only `editorial` confirmed). `StatusMessage` gives `role=status`/`role=alert`.
-- **Depends on**: Article Domain
+- **Location**: `src/pages/`
+- **Does**: one component per address. Each handles loading, error, not found, empty and ready, and sets its metadata.
+- **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
-### Document Meta Hook
+## Shared components
+
+- **Location**: `src/components/`, `src/components/home/`
+- **Does**:
+  - Reading: `ArticleView`, `ArticleMeta`
+  - Lists: `ArticleCard`, `ArticleFeedList`, `FormatFilter`, `LoadMore`
+  - Homepage: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
+  - Feedback: `Skeleton`, `StatusMessage`, `EmptyState`
+  - Basics: `ContentLabel`, `ComingSoonControl`, `TreatedImage`
+- **Uses**: Domain module, Interface language, Image treatment and motion helpers
+
+## Domain module
+
+- **Location**: `src/domain/`
+- **Does**: content types, allowed values, validating mappers, reading time, article body parser. The body supports subheadings, pull quotes and figures.
+- **Uses**: nothing
+
+## Resource layer
+
+- **Location**: `src/resources/`
+- **Does**: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useContributor`, `useContributors`, and `useArticleFeed` with pages of nine.
+- **Uses**: Domain module, Articles edge function over HTTP
+
+## Interface language
+
+- **Location**: `src/i18n/`
+- **Does**: Swedish and English texts, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device; Swedish is the default.
+- **Uses**: nothing
+
+## Image treatment and motion helpers
+
+- **Location**: `src/lib/`
+- **Does**: detects images already in Torgny's style, draws the treatment for the rest, and provides motion classes that respect reduced motion
+- **Uses**: nothing
+
+## Document metadata hook
+
 - **Location**: `src/hooks/useDocumentMeta.ts`
-- **Responsibility**: Sets `document.title`, `<html lang>`, description, robots, canonical, `og:title/description/locale/url`; restores previous values on unmount.
-- **Depends on**: React only
+- **Does**: sets title, description, canonical link and Open Graph tags, and restores them when the page is left
+- **Uses**: nothing
 
-### Article Domain
-- **Location**: `src/domain/article.ts`
-- **Responsibility**: `LANGUAGES`, `CONTENT_ORIGINS`, `Article`, `ArticleSummary`, `ArticleError`, `Result`, validating mappers from snake_case rows.
-- **Depends on**: nothing
+## Articles edge function
 
-### Article Resource Layer
-- **Location**: `src/resources/supabaseClient.ts`, `articleResource.ts`, `useArticle.ts`
-- **Responsibility**: Only Supabase importer. Singleton client from `VITE_*` env; invokes the `articles` function; maps errors to `ArticleError`; generic `useResource` hook with stale-key protection and `reload`.
-- **Depends on**: Article Domain, `@supabase/supabase-js`, Articles Edge Function
+- **Location**: `supabase/functions/articles/`
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository
+- **Uses**: Article request handler, Database schema
 
-### Styles and Tokens
-- **Location**: `src/styles/tokens.css`, `src/styles/global.css`
-- **Responsibility**: CSS custom properties (colours from `docs/design/color-palette.md` plus `--color-text-meta #595959` for AA contrast; system font stacks; type scale; spacing; `--measure: 68ch`; gutters at 768/1280 px) and global BEM-style rules for header, skip link, article, list, status. No Tailwind, no web fonts.
-- **Depends on**: none
+## Article request handler
 
-### Articles Edge Function
-- **Location**: `supabase/functions/articles/index.ts`, `deno.json`, `supabase/functions/_shared/articleHandler.ts`
-- **Responsibility**: Deno HTTP adapter (CORS, method/JSON checks, repository with anon key and `status='published'` filter) over a pure handler (`parseArticlesRequest`, `handleArticlesRequest`). Contract in `api-documentation.md`.
-- **Depends on**: Articles Database Schema, `@supabase/supabase-js@2` (npm specifier)
+- **Location**: `supabase/functions/_shared/articleHandler.ts`
+- **Does**: validates requests and builds every answer, including homepage slots and opposing pairs
+- **Uses**: nothing; storage is passed in
 
-### Articles Database Schema
-- **Location**: `supabase/migrations/20261214130000_create_articles.sql`, `supabase/seed.sql`, `supabase/config.jsonc`
-- **Responsibility**: `public.articles` (uuid id; unique slug with format check; language check sv/en; origin check 4 values default editorial; status draft/published default draft; headline, standfirst, body, author_name, topic, lead_image_url; published_at required when published; created_at/updated_at), partial index on `published_at desc where published`, `set_updated_at` trigger (`search_path=''`), RLS select-only policy for anon/authenticated. Seed: 2 published (sv full, en minimal) + 1 draft.
-- **Depends on**: Postgres 17 (Supabase)
+## Database schema
 
-### Test Suites
-- **Location**: `src/**/*.test.ts(x)`, `src/test/`, `src/architecture.test.ts`, `supabase/functions/_shared/articleHandler.test.ts`, `cypress/`, `supabase/tests/articles.test.sql`
-- **Responsibility**: Unit/component tests (Vitest + Testing Library), architecture guard, handler tests, Cypress e2e with stubbed function and axe checks, pgTAP RLS/constraint tests. Detail in `code-quality-assessment.md`.
-- **Depends on**: all of the above
+- **Location**: `supabase/migrations/`
+- **Does**: tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers
+- **Uses**: nothing
 
-### CI/CD and Monitoring
-- **Location**: `.github/workflows/ci.yml`, `.github/workflows/monitor.yml`, `netlify.toml`
-- **Responsibility**: PR/push checks, e2e, database tests; deploy on `main` (migrations, function, Netlify, smoke test) in the `production` environment; 15-minute production probe with issue alerting. Detail in `code-quality-assessment.md`.
-- **Depends on**: GitHub Actions secrets, Supabase CLI 3.6.0, Netlify CLI 26.2.0
+## Sample and seed content
+
+- **Location**: `supabase/migrations/20261215090100_sample_content.sql`, `supabase/seed.sql`, `public/images/sample/`
+- **Does**: fictional sample content that also runs in production, only adding what is missing; separate rows for local database tests
+- **Uses**: Database schema
+
+## Test suites and stubs
+
+- **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
+- **Does**: unit, component, browser and database tests, and the stand-in backends
+- **Uses**: Article request handler
+
+## Continuous integration and deployment
+
+- **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test
+- **Uses**: Test suites and stubs
+
+## Uptime monitor
+
+- **Location**: `.github/workflows/monitor.yml`
+- **Does**: probes the live pages and every function action every 15 minutes, and opens or closes a GitHub issue
+- **Uses**: the live site and function
+
+## Product and design documentation
+
+- **Location**: `docs/`, `assets/design/`
+- **Does**: epics and stories, open questions, design guidelines, legal findings about the responsible publisher
+- **Uses**: nothing

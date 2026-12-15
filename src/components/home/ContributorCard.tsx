@@ -15,7 +15,7 @@ export function ContributorCard({ contributor }: { contributor: Contributor }) {
   const { t } = useLanguage();
   return (
     <div
-      className="group relative mx-4 grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3.5 py-1 md:mx-0 lg:block lg:h-78 lg:overflow-hidden lg:border-2 lg:border-border-soft lg:py-0"
+      className="group relative mx-4 grid grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-3.5 py-1 md:mx-0 lg:block lg:min-h-78 lg:overflow-hidden lg:border-2 lg:border-border-soft lg:py-0"
       data-testid="contributor-card"
     >
       {contributor.portraitUrl && (

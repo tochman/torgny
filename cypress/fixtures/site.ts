@@ -1,10 +1,18 @@
 // Sample site data for the stubbed `articles` function, used by Cypress and by the
 // Lighthouse stub server. Rows have the database shape (snake_case), so the real
 // request handler can answer from them (see cypress/support/inMemoryRepository.ts).
-import type { AdRow, ArticleRow, ContributorRow } from '../../supabase/functions/_shared/articleHandler.ts';
+import type {
+  AdPlacement,
+  AdRow,
+  ArticleRow,
+  ContributorRow,
+} from '../../supabase/functions/_shared/articleHandler.ts';
 
 export interface StoredAd extends AdRow {
   status: 'draft' | 'published';
+  placement: AdPlacement;
+  starts_at: string;
+  ends_at: string | null;
 }
 
 export interface SiteData {
@@ -21,6 +29,7 @@ export const CONTRIBUTORS: ContributorRow[] = [
     slug: 'torgnys-redaktion',
     name: 'Torgnys redaktion',
     role: 'Redaktionen',
+    language: 'sv',
     bio: 'Torgnys redaktion skriver ledare, notiser och sammanställningar.',
     portrait_url: null,
     portrait_alt: null,
@@ -31,6 +40,7 @@ export const CONTRIBUTORS: ContributorRow[] = [
     slug: 'bart-ketling',
     name: 'Bart Ketling',
     role: 'Politisk analytiker',
+    language: 'sv',
     bio: 'Bart Ketling skriver om energi, klimat och EU:s inre marknad.',
     portrait_url: `${IMG}/portrait-bart-ketling.webp`,
     portrait_alt: 'Porträtt av Bart Ketling',
@@ -41,6 +51,7 @@ export const CONTRIBUTORS: ContributorRow[] = [
     slug: 'erik-lund',
     name: 'Erik Lund',
     role: 'Debattör',
+    language: 'sv',
     bio: 'Erik Lund skriver om säkerhetspolitik och europeiskt samarbete.',
     portrait_url: `${IMG}/portrait-erik-lund.webp`,
     portrait_alt: 'Porträtt av Erik Lund',
@@ -51,6 +62,7 @@ export const CONTRIBUTORS: ContributorRow[] = [
     slug: 'sofia-nilsson',
     name: 'Sofia Nilsson',
     role: 'Debattör',
+    language: 'sv',
     bio: 'Sofia Nilsson skriver om demokrati och nationellt självbestämmande.',
     portrait_url: `${IMG}/portrait-sofia-nilsson.webp`,
     portrait_alt: 'Porträtt av Sofia Nilsson',
@@ -61,6 +73,7 @@ export const CONTRIBUTORS: ContributorRow[] = [
     slug: 'torgny-eu-monitor',
     name: 'Torgny EU-monitor',
     role: 'Bevakning av EU',
+    language: 'sv',
     bio: 'Korta uppdateringar om beslut och förhandlingar i EU.',
     portrait_url: `${IMG}/portrait-eu-monitor.webp`,
     portrait_alt: 'Illustrerat porträtt för EU-monitor',
@@ -205,6 +218,37 @@ export const ARTICLES: ArticleRow[] = [
     lead_image_credit: 'Foto: Daniela M. / CC BY-SA 4.0',
     published_at: '2026-12-04T13:20:00Z',
   }),
+  // Two pieces about Sweden in new formats, for the origin labels and the Sverige page.
+  article({
+    id: 'a-extern',
+    slug: 'how-swedish-schools-are-funded',
+    language: 'en',
+    origin: 'external_analysis',
+    format: 'explainer',
+    sections: ['politik'],
+    coverage_area: 'sverige',
+    topic: 'Skola',
+    contributor_id: 'c-sofia',
+    headline: 'How Swedish schools are funded',
+    standfirst: 'Municipalities, vouchers and the state: who pays for what.',
+    lead_image_url: `${IMG}/riksdag.webp`,
+    lead_image_alt: 'The Swedish parliament building in Stockholm',
+    lead_image_credit: 'Foto: ArildV / CC BY-SA 3.0',
+    published_at: '2026-11-18T07:00:00Z',
+  }),
+  article({
+    id: 'a-sponsrad',
+    slug: 'sa-byggs-framtidens-elnat',
+    origin: 'sponsored',
+    format: 'interview',
+    sections: ['politik'],
+    coverage_area: 'sverige',
+    topic: 'Energi',
+    contributor_id: 'c-redaktion',
+    headline: 'Så byggs framtidens elnät',
+    standfirst: 'Ett samtal om ledningar, lagring och tillstånd.',
+    published_at: '2026-11-17T07:00:00Z',
+  }),
   article({
     id: 'a-draft',
     slug: 'utkast-som-inte-far-synas',
@@ -227,6 +271,24 @@ export const ADS: StoredAd[] = [
     image_alt: 'Solpaneler',
     link_url: 'https://example.org/nordic-energy-group',
     published_at: '2026-12-01T05:00:00Z',
+    placement: 'homepage',
+    starts_at: '2026-12-01T05:00:00Z',
+    ends_at: null,
+  },
+  {
+    // Newer, but its period is over: the homepage must never show it (FR5.4).
+    id: 'ad-avslutad',
+    status: 'published',
+    sponsor_name: 'Avslutad Sponsor',
+    headline: 'En kampanj som är slut',
+    body: null,
+    image_url: null,
+    image_alt: null,
+    link_url: 'https://example.org/avslutad',
+    published_at: '2026-12-02T05:00:00Z',
+    placement: 'homepage',
+    starts_at: '2026-12-02T05:00:00Z',
+    ends_at: '2026-12-03T05:00:00Z',
   },
 ];
 

@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom';
 import type { ArticleSummary } from '../domain/article';
-import { useLanguage } from '../i18n/language';
 import { CARD_HEADLINE_HOVER, cardMotion, useReducedMotion } from '../lib/motion';
+import { ArticleLabels } from './ArticleLabels';
 import { ArticleMeta } from './ArticleMeta';
-import { ContentLabel } from './ContentLabel';
 import { TreatedImage } from './TreatedImage';
 
 export interface ArticleCardProps {
@@ -23,7 +22,6 @@ export function ArticleCard({
   headingLevel = 3,
   priority = false,
 }: ArticleCardProps) {
-  const { t } = useLanguage();
   const reducedMotion = useReducedMotion();
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const isLead = size === 'lead';
@@ -50,7 +48,7 @@ export function ArticleCard({
         />
       )}
       <span className="flex flex-col gap-3">
-        <ContentLabel>{t(`format.${article.format}`)}</ContentLabel>
+        <ArticleLabels article={article} />
         <Heading
           className={`m-0 font-black ${isLead ? 'text-4xl tracking-card lg:text-7xl' : 'text-3xl'} ${CARD_HEADLINE_HOVER}`}
           data-testid="article-card-headline"

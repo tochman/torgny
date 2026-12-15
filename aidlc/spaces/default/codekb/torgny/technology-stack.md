@@ -1,24 +1,67 @@
-# Technology Stack: torgny
+# Technology Stack
 
-Versions from `package.json` (ranges), configs and workflows.
+Versions are those locked in `package-lock.json` unless noted.
 
-| Layer | Technology | Version | Notes |
-|---|---|---|---|
-| Language | TypeScript | ^6.0.3 | strict, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`, project references |
-| Runtime (build/dev) | Node.js | >=22 <23 | `engines`; CI and Netlify use 22 |
-| UI | React / React DOM | ^19.3.1 | function components, `StrictMode` |
-| Routing | react-router-dom | ^7.18.7 | `BrowserRouter`, nested `Layout` route |
-| Bundler / dev server | Vite | ^8.4.3 | `@vitejs/plugin-react` ^6.3.1; dev 5173, preview 4173 |
-| Styling | Plain CSS + custom properties | — | `src/styles/`; no Tailwind, no CSS-in-JS, system font stacks |
-| Backend | Supabase (Postgres 17, PostgREST, Edge Runtime Deno 2) | CLI 3.6.0 in CI | `supabase/config.jsonc` |
-| Backend client | @supabase/supabase-js | ^2.120.0 (web), `npm:…@2` (Deno) | |
-| Edge function runtime | Deno | 2 | `Deno.serve` |
-| Unit tests | Vitest, jsdom, @vitest/coverage-v8 | ^5.1.2, ^31.3.0, ^5.1.2 | globals, setup `src/test/setup.ts` |
-| Component tests | @testing-library/react, user-event, jest-dom | ^16.3.3, ^14.6.15, ^8.0.0 | |
-| E2E / a11y | Cypress, cypress-axe, axe-core, start-server-and-test | ^15.21.2, ^1.7.0, ^4.14.1, ^3.0.13 | |
-| DB tests | pgTAP | via `supabase test db` | |
-| Lint / format | ESLint, typescript-eslint, react-hooks, react-refresh, Prettier | ^10.17.0, ^8.75.0, ^7.1.1, ^0.5.8, ^3.10.3 | flat config |
-| Hosting | Netlify (static, SPA rewrite) | netlify-cli 26.2.0 pinned | |
-| CI/CD | GitHub Actions | actions/checkout@v4, setup-node@v4, supabase/setup-cli@v1 | |
+## Languages and runtimes
 
-Not present but named by the active intent: Tailwind CSS v4, Archivo and Source Serif 4 web fonts, an i18n library.
+| Technology | Version | Used for |
+|---|---|---|
+| TypeScript | 6.0.3, strict with `noUncheckedIndexedAccess` | Site, function, tests |
+| Node.js | 22 (`>=22 <23`) | Build, tests, stub server |
+| Deno | 2, in the Supabase edge runtime | Edge function |
+| PostgreSQL | 17 | Database |
+| SQL | | Migrations, seed, pgTAP tests |
+
+## Site
+
+| Technology | Version | Used for |
+|---|---|---|
+| React, React DOM | 19.3.1 | User interface |
+| react-router-dom | 7.18.7 | Routing |
+| Tailwind CSS, `@tailwindcss/vite` | 4.3.5 | Styling; tokens in `src/styles/` |
+| `@supabase/functions-js` | 2.120.0 | Calling the function |
+| Fontsource Archivo | 5.3.1 | Headings and interface |
+| Fontsource Source Serif 4 | 5.3.2 | Article text |
+| Vite, `@vitejs/plugin-react` | 8.4.3, 6.3.1 | Development server and build |
+
+## Backend
+
+| Technology | Version | Used for |
+|---|---|---|
+| Supabase | CLI 3.6.0, pinned in CI | Database, edge function, local stack |
+| `@supabase/supabase-js` | major version 2, from `supabase/functions/articles/deno.json` | Database queries in the function |
+
+## Quality tools
+
+| Technology | Version | Used for |
+|---|---|---|
+| Vitest, `@vitest/coverage-v8` | 5.1.2 | Unit and component tests |
+| Testing Library: React, user-event, jest-dom | 16.3.3, 14.6.15, 8.0.0 | Component tests |
+| jsdom | 31.3.0 | Browser stand-in for Vitest |
+| Cypress | 15.21.2 | Browser tests |
+| axe-core, cypress-axe | 4.14.1, 1.7.0 | Accessibility checks |
+| pgTAP | from the Supabase local stack | Database tests |
+| Lighthouse CI | 0.17.0 | Loading speed and layout shift |
+| ESLint, typescript-eslint | 10.17.0, 8.75.0 | Linting |
+| Prettier | 3.10.3 | Formatting |
+
+## Hosting and operations
+
+| Service | Used for |
+|---|---|
+| Netlify | Static site, through `netlify-cli` 26.2.0 pinned in CI |
+| Supabase | Database and edge function |
+| GitHub Actions | Checks, deploy, monitoring |
+| GitHub Issues | Monitoring alerts, labelled `monitor-alert` |
+
+## Configuration names
+
+Values are never in the repository.
+
+| Name | Where it is used |
+|---|---|
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, smoke test, monitor |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function by Supabase |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | Deploy |
+| `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` | Deploy |
+| `ARTICLES_STUB_PORT` | Local stub server |

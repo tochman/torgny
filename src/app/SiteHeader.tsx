@@ -18,11 +18,11 @@ export function SiteHeader() {
 
   return (
     <header className="surface-dark bg-ink text-paper">
-      <div className="mx-auto flex h-16 max-w-page items-center gap-2.5 pr-3 pl-4 md:gap-5.5 md:px-6 lg:h-26 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-page items-center gap-1.5 pr-3 pl-4 md:gap-5.5 md:px-6 lg:h-26 lg:gap-4 lg:px-8">
         <Link
           to="/"
           aria-label={t('header.home')}
-          className="flex items-center"
+          className="flex shrink-0 items-center"
           data-testid="home-link"
         >
           <img
@@ -35,7 +35,7 @@ export function SiteHeader() {
         </Link>
         <div
           aria-hidden="true"
-          className="hidden flex-col border-l-2 border-paper pl-5 text-sm leading-tight font-bold tracking-label uppercase md:flex"
+          className="hidden flex-col border-l-2 border-paper pl-5 text-sm leading-tight font-bold tracking-label uppercase md:flex lg:hidden xl:flex"
           data-testid="tagline"
         >
           <span>{t('header.tagline1')}</span>
@@ -45,7 +45,7 @@ export function SiteHeader() {
 
         <nav
           aria-label={t('header.sectionsNav')}
-          className="hidden grow justify-center gap-6 lg:flex"
+          className="hidden grow justify-center gap-3 lg:flex xl:gap-4"
         >
           {NAV_ITEMS.map((item) => (
             <NavLink

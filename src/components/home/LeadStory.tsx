@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { ArticleSummary } from '../../domain/article';
 import { useLanguage } from '../../i18n/language';
 import { CARD_HEADLINE_HOVER, revealParts, useReducedMotion } from '../../lib/motion';
-import { ContentLabel } from '../ContentLabel';
+import { ArticleLabels } from '../ArticleLabels';
 import { TreatedImage } from '../TreatedImage';
 
 /** The homepage lead story: the newest published analysis (FR6.1, FR6.2). Its headline is the page's h1. */
@@ -16,7 +16,7 @@ export function LeadStory({ article }: { article: ArticleSummary }) {
     <Link
       to={`/articles/${article.slug}`}
       lang={article.language}
-      className="group relative flex flex-col bg-paper no-underline md:grid md:grid-cols-2 lg:block lg:h-150 lg:overflow-hidden"
+      className="group relative flex flex-col bg-paper no-underline md:grid md:grid-cols-2 lg:block lg:min-h-150 lg:overflow-hidden"
       data-testid="lead-story"
     >
       {article.leadImageUrl && (
@@ -32,7 +32,7 @@ export function LeadStory({ article }: { article: ArticleSummary }) {
         </div>
       )}
       <div className="relative flex flex-col gap-3 px-4 pt-4.5 pb-2 md:gap-4.5 md:py-8 md:pr-6 md:pl-6 lg:h-full lg:w-[29.5rem] lg:pt-9 lg:pr-6 lg:pb-8 lg:pl-10">
-        <ContentLabel>{t(`format.${article.format}`)}</ContentLabel>
+        <ArticleLabels article={article} />
         <h1
           className={`m-0 text-lead-sm font-black tracking-headline lg:text-lead ${CARD_HEADLINE_HOVER}`}
           data-testid="lead-headline"

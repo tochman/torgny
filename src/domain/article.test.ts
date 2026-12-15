@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import * as handler from '../../supabase/functions/_shared/articleHandler.ts';
+import migration from '../../supabase/migrations/20261215120000_finish_partial_stories.sql?raw';
 import {
+  COVERAGE_AREAS,
+  FORMATS,
   InvalidArticleDataError,
+  LANGUAGES,
+  SECTIONS,
   readingMinutesFromWords,
   readingTimeMinutes,
   toAd,
@@ -8,6 +14,7 @@ import {
   toArticlePage,
   toArticleSummary,
   toContributor,
+  toFilterOptions,
   toHomeSlots,
 } from './article';
 import {
@@ -75,7 +82,6 @@ describe('toArticle', () => {
   it.each([
     ['language', { language: 'de' }],
     ['origin', { origin: 'advertorial' }],
-    ['format', { format: 'podcast' }],
     ['section', { sections: ['sport'] }],
     ['sections type', { sections: 'eu' }],
     ['coverage area', { coverage_area: 'mars' }],
@@ -85,6 +91,12 @@ describe('toArticle', () => {
     ['contributor', { contributor: null }],
   ])('rejects an invalid %s', (_name, overrides) => {
     expect(() => toArticle(makeArticleRow(overrides))).toThrow(InvalidArticleDataError);
+  });
+
+  it('reads an article whose format it does not know, without a format (FR2.2)', () => {
+    const article = toArticle(makeArticleRow({ format: 'podcast' }));
+    expect(article.slug).toBe('europas-energipolitik-kraver-nya-prioriteringar');
+    expect(article).not.toHaveProperty('format');
   });
 
   it('rejects a non-object', () => {
@@ -100,6 +112,11 @@ describe('toArticleSummary', () => {
     });
   });
 
+  it('maps the origin and rejects one it does not know (FR1.2)', () => {
+    expect(toArticleSummary(makeSummaryRow({ origin: 'sponsored' })).origin).toBe('sponsored');
+    expect(() => toArticleSummary(makeSummaryRow({ origin: 'advertorial' }))).toThrow(InvalidArticleDataError);
+  });
+
   it('omits a missing contributor and rejects a negative word count', () => {
     expect(toArticleSummary(makeSummaryRow({ contributor: null }))).not.toHaveProperty('contributor');
     expect(() => toArticleSummary(makeSummaryRow({ body_word_count: -1 }))).toThrow(InvalidArticleDataError);
@@ -112,11 +129,17 @@ describe('toContributor', () => {
       slug: 'bart-ketling',
       name: 'Bart Ketling',
       role: 'Politisk analytiker',
+      language: 'sv',
       bio: 'Skriver om energi, klimat och EU:s inre marknad.',
       topics: ['Energi', 'EU'],
       articleCount: 3,
       portraitAlt: 'Porträtt av Bart Ketling',
     });
+  });
+
+  it('maps the profile language and rejects an unknown one (FR4.1)', () => {
+    expect(toContributor(makeContributorRow({ language: 'en' })).language).toBe('en');
+    expect(() => toContributor(makeContributorRow({ language: 'de' }))).toThrow(InvalidArticleDataError);
   });
 
   it('rejects invalid topics or count', () => {
@@ -176,8 +199,57 @@ describe('toArticlePage', () => {
     expect(toArticlePage({ articles: [makeSummaryRow()], total: 12 })).toMatchObject({ total: 12 });
   });
 
+  it('keeps every other article when one has an unknown format (FR2.2)', () => {
+    const { articles } = toArticlePage({
+      articles: [makeSummaryRow(), makeSummaryRow({ format: 'podcast' }), makeSummaryRow({ format: 'notice' })],
+      total: 3,
+    });
+    expect(articles.map((article) => article.format)).toEqual(['analysis', undefined, 'notice']);
+  });
+
   it('rejects a payload without an articles array or total', () => {
     expect(() => toArticlePage({ total: 1 })).toThrow(InvalidArticleDataError);
     expect(() => toArticlePage({ articles: [] })).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('toFilterOptions (FR3.4)', () => {
+  const row = {
+    formats: ['podcast', 'notice', 'analysis'],
+    coverage_areas: ['varlden', 'mars', 'europa'],
+    topics: ['Östersjön', 'Zoner', 'energi', 'Energi', 'Ål', 'Ämnen'],
+    languages: ['en', 'de'],
+  };
+
+  it('drops values the site does not know, except topics, and orders the rest', () => {
+    expect(toFilterOptions(row)).toEqual({
+      formats: ['analysis', 'notice'],
+      coverageAreas: ['europa', 'varlden'],
+      // Swedish order: Å, Ä and Ö come last. "energi" and "Energi" are two topics.
+      topics: ['energi', 'Energi', 'Zoner', 'Ål', 'Ämnen', 'Östersjön'],
+      languages: ['en'],
+    });
+  });
+
+  it('gives topics the same order whatever order they arrive in', () => {
+    const reversed = toFilterOptions({ ...row, topics: [...row.topics].reverse() });
+    expect(reversed.topics).toEqual(toFilterOptions(row).topics);
+  });
+
+  it('rejects a malformed payload', () => {
+    expect(() => toFilterOptions(null)).toThrow(InvalidArticleDataError);
+    expect(() => toFilterOptions({ ...row, topics: 'Energi' })).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('allowed values', () => {
+  it('are the same in the site, the function and the migration (FR2.1)', () => {
+    expect(FORMATS).toEqual(handler.FORMATS);
+    expect(SECTIONS).toEqual(handler.SECTIONS);
+    expect(COVERAGE_AREAS).toEqual(handler.COVERAGE_AREAS);
+    expect(LANGUAGES).toEqual(handler.LANGUAGES);
+
+    const check = /check \(format in \(([^)]+)\)\)/.exec(migration)?.[1] ?? '';
+    expect([...check.matchAll(/'([a-z_]+)'/g)].map((match) => match[1])).toEqual([...FORMATS]);
   });
 });

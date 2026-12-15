@@ -12,7 +12,7 @@ export function AdCard({ ad }: { ad: Ad }) {
   return (
     <aside
       aria-label={t('label.ad')}
-      className="surface-dark relative mx-4 mt-1 grid grid-cols-[minmax(0,1fr)_6.5rem] overflow-hidden bg-ink text-paper md:mx-0 md:mt-0 lg:block lg:h-78"
+      className="surface-dark relative mx-4 mt-1 grid grid-cols-[minmax(0,1fr)_6.5rem] overflow-hidden bg-ink text-paper md:mx-0 md:mt-0 lg:block lg:min-h-78"
       data-testid="ad-card"
     >
       {ad.imageUrl && (

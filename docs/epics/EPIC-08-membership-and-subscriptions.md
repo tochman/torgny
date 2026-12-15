@@ -106,6 +106,7 @@
   - [ ] **Technical/product behaviour:** Access is controlled by plan entitlements.
   - [ ] **Business:** Benefits are not advertised until they are available or clearly identified as planned.
   - [ ] A benefit is available only when the subscriber's current plan includes it and the benefit is operationally available. An unavailable or discontinued benefit is not represented as currently accessible.
+  - [ ] **Business:** Subscriber ad-free benefits, if offered, are enforced consistently. A user entitled to an ad-free experience is excluded from placements covered by that entitlement. (Moved from US-0901.)
 - **Dependencies:** TBD
 
 **US-0807: Offer annual billing** 📋 Planned

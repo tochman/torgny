@@ -6,6 +6,7 @@ import type {
   ArticleSummary,
   Contributor,
   ContributorSummary,
+  FilterOptions,
   HomeSlots,
 } from '../domain/article';
 
@@ -15,6 +16,7 @@ export function makeContributorRow(overrides: Record<string, unknown> = {}): Rec
     slug: 'bart-ketling',
     name: 'Bart Ketling',
     role: 'Politisk analytiker',
+    language: 'sv',
     bio: 'Skriver om energi, klimat och EU:s inre marknad.',
     portrait_url: '/images/sample/portrait-bart-ketling.webp',
     portrait_alt: 'Porträtt av Bart Ketling',
@@ -30,6 +32,7 @@ export function makeSummaryRow(overrides: Record<string, unknown> = {}): Record<
     id: '00000000-0000-0000-0000-000000000001',
     slug: 'europas-energipolitik-kraver-nya-prioriteringar',
     language: 'sv',
+    origin: 'contributor',
     format: 'analysis',
     sections: ['analys', 'eu'],
     coverage_area: 'europa',
@@ -108,6 +111,7 @@ export function makeContributorSummary(overrides: Partial<ContributorSummary> = 
 export function makeContributor(overrides: Partial<Contributor> = {}): Contributor {
   return {
     ...makeContributorSummary(),
+    language: 'sv',
     bio: 'Skriver om energi, klimat och EU:s inre marknad.',
     topics: ['Energi', 'EU'],
     articleCount: 3,
@@ -124,6 +128,7 @@ export function makeSummary(overrides: Partial<ArticleSummary> = {}): ArticleSum
     id: `id-${summarySeq}`,
     slug: `artikel-${summarySeq}`,
     language: 'sv',
+    origin: 'contributor',
     format: 'analysis',
     sections: ['analys', 'eu'],
     coverageArea: 'europa',
@@ -171,6 +176,17 @@ export function makeAd(overrides: Partial<Ad> = {}): Ad {
     imageUrl: '/images/sample/solar-panels.webp',
     imageAlt: 'Solpaneler',
     linkUrl: 'https://example.org/nordic-energy-group',
+    ...overrides,
+  };
+}
+
+/** What a page with a few different articles can be filtered by. */
+export function makeFilterOptions(overrides: Partial<FilterOptions> = {}): FilterOptions {
+  return {
+    formats: ['analysis', 'notice'],
+    coverageAreas: ['europa', 'sverige'],
+    topics: ['Energi', 'Försvar'],
+    languages: ['sv', 'en'],
     ...overrides,
   };
 }

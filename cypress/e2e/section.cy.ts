@@ -37,6 +37,67 @@ describe('Section page', () => {
     cy.get('[data-testid="article-list"] [data-card]').should('have.length.at.least', 1);
   });
 
+  it('combines filters, keeps them on reload and steps back through them (FR3.3, FR3.5)', () => {
+    cy.visit('/eu');
+    cy.get('[data-testid="filter-topic"]').select('EU');
+    cy.location('search').should('eq', '?topic=EU');
+    cy.get('[data-testid="list-count"]').should('contain', '9 av 10');
+    cy.get('[data-testid="format-chip-eu_monitor"]').click();
+    cy.location('search').should('eq', '?topic=EU&format=eu_monitor');
+    cy.get('[data-testid="empty-state"]').should('contain', 'matchar filtren');
+
+    cy.reload();
+    cy.get('[data-testid="filter-topic"]').should('have.value', 'EU');
+    cy.get('[data-testid="format-chip-eu_monitor"]').should('have.attr', 'aria-pressed', 'true');
+
+    cy.go('back');
+    cy.location('search').should('eq', '?topic=EU');
+    cy.get('[data-testid="list-count"]').should('contain', '9 av 10');
+    cy.go('back');
+    cy.location('search').should('eq', '');
+    cy.get('[data-testid="filter-topic"]').should('have.value', '');
+  });
+
+  it('filters by keyboard and clears back to the heading (NFR1, FR3.6)', () => {
+    cy.visit('/eu?topic=Finns%20inte');
+    cy.get('[data-testid="format-chip-eu_monitor"]').focus();
+    cy.press(Cypress.Keyboard.Keys.SPACE);
+    cy.location('search').should('contain', 'format=eu_monitor');
+
+    cy.get('[data-testid="filter-topic"]').focus();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'data-testid', 'filter-language');
+
+    cy.get('[data-testid="empty-state-action"]').focus();
+    cy.press(Cypress.Keyboard.Keys.SPACE);
+    cy.location('search').should('eq', '');
+    cy.focused().should('have.attr', 'data-testid', 'section-title');
+    cy.get('[data-testid="article-list"] [data-card]').should('have.length', 9);
+  });
+
+  it('still lists articles when the filter options fail (NFR6)', () => {
+    cy.stubArticlesApi({ failing: ['filters'] });
+    cy.visit('/eu?format=eu_monitor');
+    cy.get('[data-testid="article-list"] [data-card]').should('have.length', 1);
+    cy.get('[data-testid="format-chip-eu_monitor"]').should('have.attr', 'aria-pressed', 'true');
+  });
+
+  it('lists every article about Sweden on the Sverige page, with its origin (FR3.1, FR1.2)', () => {
+    cy.visit('/');
+    cy.get('[data-testid="nav-sverige"]').click();
+    cy.location('pathname').should('eq', '/sverige');
+    cy.get('h1').should('have.length', 1).and('contain', 'Sverige');
+    cy.get('[data-testid="article-list"] [data-card]').should('have.length', 3);
+    cy.get('[data-testid="filter-coverage"]').should('not.exist');
+    cy.contains('[data-card]', 'elnät').should('contain', 'Intervju').and('contain', 'Sponsrat');
+
+    cy.get('[data-testid="filter-language"]').select('Engelska');
+    cy.get('[data-testid="article-list"] [data-card]')
+      .should('have.length', 1)
+      .and('contain', 'Förklaring')
+      .and('contain', 'Extern analys');
+  });
+
   it('explains an empty section', () => {
     cy.visit('/ideer');
     cy.get('[data-testid="empty-state"]').should('contain', 'Inga artiklar inom Idéer ännu');
@@ -54,22 +115,27 @@ describe('Section page', () => {
   ] as const) {
     it(`passes axe at ${width} px (NFR1)`, () => {
       cy.viewport(width, height);
-      cy.visit('/eu');
-      cy.get('[data-testid="article-list"]').should('be.visible');
-      cy.checkSeriousA11y();
+      for (const path of ['/eu', '/sverige', '/eu?topic=Finns%20inte']) {
+        cy.visit(path);
+        cy.get('[data-testid="article-list"], [data-testid="empty-state"]').should('be.visible');
+        cy.checkSeriousA11y();
+      }
     });
   }
 
   for (const [width, height] of [
     [320, 640],
     [834, 1112],
+    [1280, 800],
     [1920, 1080],
   ] as const) {
     it(`has no horizontal scroll at ${width} px (NFR2)`, () => {
       cy.viewport(width, height);
-      cy.visit('/eu');
-      cy.get('[data-testid="article-list"]').should('be.visible');
-      cy.assertNoHorizontalScroll();
+      for (const path of ['/eu', '/sverige']) {
+        cy.visit(path);
+        cy.get('[data-testid="article-list"]').should('be.visible');
+        cy.assertNoHorizontalScroll();
+      }
     });
   }
 });

@@ -81,21 +81,20 @@
   - [ ] The generated translation is never published automatically as a result of the generation request. If generation fails or returns incomplete text, the original remains intact and the contributor can retry or cancel.
 - **Dependencies:** TBD
 
-**US-0205: Build a public author profile** 🚧 Partly live
+**US-0205: Build a public author profile** ✅ Done
 
 - As a **contributor**, in order to **readers can understand who I am and discover my work**, I would like to **a public author profile**.
 
 - **Epic:** EPIC-02
-- **Status:** Partly live: public profile pages with portrait, role, biography and published articles. Missing: contributors editing their own profile.
+- **Status:** Done, not yet deployed: public profile pages with portrait, role, biography, topics and published articles, marked with the language of their text.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** The profile can display a name or approved pseudonym, biography, areas of interest and published contributions.
-  - [ ] **User experience:** The contributor can edit the profile information they are allowed to control.
-  - [ ] **Business:** Public profile fields are distinct from private account information.
-  - [ ] **Technical/product behaviour:** The profile has a stable, shareable URL and language-appropriate metadata.
-  - [ ] **Technical/product behaviour:** The contributor can control optional public profile fields, subject to platform rules.
-  - [ ] A public profile does not expose private contact, authentication or account-recovery information. An unpublished contribution is not listed among public works.
+  - [x] **User experience:** The profile can display a name or approved pseudonym, biography, areas of interest and published contributions.
+  - [x] **Business:** Public profile fields are distinct from private account information.
+  - [x] **Technical/product behaviour:** The profile has a stable, shareable URL and language-appropriate metadata.
+  - [x] A public profile does not expose private contact, authentication or account-recovery information. An unpublished contribution is not listed among public works.
+- **Moved:** the contributor editing permitted fields and controlling optional ones, to US-0212.
 - **Dependencies:** TBD
 
 **US-0206: Share my published work** 📋 Planned
@@ -210,6 +209,8 @@
   - [ ] Profile changes do not break existing article attribution or stable profile links.
   - [ ] Private account information is never exposed as a public profile field by default.
   - [ ] Image upload failures and unsupported image formats are explained without losing the previously saved profile image.
+  - [ ] **User experience:** The contributor can edit the profile information they are allowed to control. (Moved from US-0205.)
+  - [ ] **Technical/product behaviour:** The contributor can control optional public profile fields, subject to platform rules. (Moved from US-0205.)
 - **Dependencies:** US-0205, US-0402, US-0404
 
 

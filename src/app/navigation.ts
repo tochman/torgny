@@ -1,4 +1,5 @@
 import { SECTIONS } from '../domain/article';
+import type { SectionPageKey } from '../pages/SectionPage';
 import type { MessageKey } from '../i18n/dictionaries';
 
 export interface NavItem {
@@ -7,9 +8,14 @@ export interface NavItem {
   testId: string;
 }
 
-/** The six navigation items, in order (FR4.1). */
+/** The sections in order, with the Sverige page directly after EU (FR3.1). */
+export const SECTION_PAGES: SectionPageKey[] = SECTIONS.flatMap((section): SectionPageKey[] =>
+  section === 'eu' ? ['eu', 'sverige'] : [section],
+);
+
+/** The seven navigation items, in order (FR4.1). */
 export const NAV_ITEMS: NavItem[] = [
-  ...SECTIONS.map((section) => ({
+  ...SECTION_PAGES.map((section) => ({
     to: `/${section}`,
     labelKey: `section.${section}` as MessageKey,
     testId: `nav-${section}`,

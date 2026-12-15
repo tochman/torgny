@@ -1,13 +1,12 @@
 import { useParams } from 'react-router-dom';
 import { ArticleView } from '../components/ArticleView';
 import { StatusMessage } from '../components/StatusMessage';
-import type { Article, Language } from '../domain/article';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import type { Article } from '../domain/article';
+import { OG_LOCALES, useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
 import { useArticle } from '../resources/useArticle';
 import { NotFoundPage } from './NotFoundPage';
 
-const OG_LOCALES: Record<Language, string> = { sv: 'sv_SE', en: 'en_GB' };
 const DESCRIPTION_MAX = 160;
 
 function describe(article: Article): string {

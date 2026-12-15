@@ -1,13 +1,20 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ArticleListFilters } from './articleResource';
-import { makeArticle, makeContributor, makeHomeSlots, makeSummary } from '../test/factories';
+import type { ArticleListFilters, PageScope } from './articleResource';
+import {
+  makeArticle,
+  makeContributor,
+  makeFilterOptions,
+  makeHomeSlots,
+  makeSummary,
+} from '../test/factories';
 
 const getArticleBySlug = vi.fn();
 const getHome = vi.fn();
 const listArticles = vi.fn();
 const getContributor = vi.fn();
 const listContributors = vi.fn();
+const getFilterOptions = vi.fn();
 
 vi.mock('./articleResource', () => ({
   getArticleBySlug: (slug: string) => getArticleBySlug(slug),
@@ -15,12 +22,14 @@ vi.mock('./articleResource', () => ({
   listArticles: (filters: ArticleListFilters) => listArticles(filters),
   getContributor: (slug: string) => getContributor(slug),
   listContributors: () => listContributors(),
+  getFilterOptions: (page: PageScope) => getFilterOptions(page),
 }));
 
-const { useArticle, useArticleFeed, useContributor, useContributors, useHome } = await import('./useArticle');
+const { useArticle, useArticleFeed, useContributor, useContributors, useFilterOptions, useHome } =
+  await import('./useArticle');
 
 beforeEach(() => {
-  for (const mock of [getArticleBySlug, getHome, listArticles, getContributor, listContributors]) {
+  for (const mock of [getArticleBySlug, getHome, listArticles, getContributor, listContributors, getFilterOptions]) {
     mock.mockReset();
   }
 });
@@ -76,6 +85,24 @@ describe('useHome, useContributor, useContributors', () => {
     await waitFor(() => expect(one.result.current.state).toBe('ready'));
     await waitFor(() => expect(all.result.current.state).toBe('ready'));
     expect(getContributor).toHaveBeenCalledWith('bart-ketling');
+  });
+});
+
+describe('useFilterOptions (FR3.4)', () => {
+  it('loads once per page, and again for another page', async () => {
+    getFilterOptions.mockResolvedValue({ ok: true, data: makeFilterOptions() });
+    const { result, rerender } = renderHook(({ page }) => useFilterOptions(page), {
+      initialProps: { page: { section: 'eu' } as PageScope },
+    });
+    await waitFor(() => expect(result.current).toMatchObject({ state: 'ready', data: makeFilterOptions() }));
+
+    rerender({ page: { section: 'eu' } });
+    expect(getFilterOptions).toHaveBeenCalledTimes(1);
+
+    rerender({ page: { coverage: 'sverige' } });
+    expect(result.current.state).toBe('loading');
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+    expect(getFilterOptions).toHaveBeenLastCalledWith({ coverage: 'sverige' });
   });
 });
 
@@ -138,5 +165,22 @@ describe('useArticleFeed (FR8.3)', () => {
     expect(result.current.state).toBe('loading');
     await waitFor(() => expect(result.current.state).toBe('ready'));
     expect(listArticles).toHaveBeenLastCalledWith({ section: 'eu', format: 'notice', limit: 9, offset: 0 });
+  });
+
+  it.each([
+    ['coverage area', { coverage: 'sverige' }],
+    ['topic', { topic: 'Energi' }],
+    ['language', { language: 'en' }],
+  ] as [string, ArticleListFilters][])('starts over when the %s changes (FR3.3)', async (_name, filter) => {
+    listArticles.mockResolvedValue(page(2, 2));
+    const { result, rerender } = renderHook((filters: ArticleListFilters) => useArticleFeed(filters), {
+      initialProps: { section: 'eu' } as ArticleListFilters,
+    });
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+
+    rerender({ section: 'eu', ...filter });
+    expect(result.current.state).toBe('loading');
+    await waitFor(() => expect(result.current.state).toBe('ready'));
+    expect(listArticles).toHaveBeenLastCalledWith({ section: 'eu', ...filter, limit: 9, offset: 0 });
   });
 });
