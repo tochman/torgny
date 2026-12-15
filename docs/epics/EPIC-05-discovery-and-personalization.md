@@ -28,12 +28,12 @@
   - [x] A reader can combine relevant filters without receiving contradictory results. Empty categories and unavailable combinations are explained rather than presented as broken navigation.
 - **Dependencies:** TBD
 
-**US-0502: Search across Torgny** ✅ Done
+**US-0502: Search across Torgny** 🚀 Deployed
 
 - As a **reader**, in order to **ensure that I can find articles, analyses, contributors and debates**, I would like to **search published content**.
 
 - **Epic:** EPIC-05
-- **Status:** Done: built and approved 2026-12-15, in the reader-discovery work. Not yet deployed.
+- **Status:** Deployed: built, approved and released 2026-12-15, in the reader-discovery work.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -93,12 +93,12 @@
   - [ ] The feed identifies content origin and language for each item. A feed with no personalized signals still provides a useful non-personalized discovery experience.
 - **Dependencies:** TBD
 
-**US-0506: Discover related content and contributors** ✅ Done
+**US-0506: Discover related content and contributors** 🚀 Deployed
 
 - As a **reader**, in order to **ensure that one useful visit can lead me to other relevant parts of Torgny**, I would like to **discover related articles, debates and contributors**.
 
 - **Epic:** EPIC-05
-- **Status:** Done: built and approved 2026-12-15, in the reader-discovery work. Not yet deployed.
+- **Status:** Deployed: built, approved and released 2026-12-15, in the reader-discovery work.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

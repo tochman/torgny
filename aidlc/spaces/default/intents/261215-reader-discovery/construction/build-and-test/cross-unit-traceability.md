@@ -1,6 +1,6 @@
 # Requirement coverage
 
-**Verdict: one requirement is open, FR6.4.** It is the marking of stories as done and deployed. Done is in place since the build was approved; Deployed follows the release. Every other requirement is built.
+**Verdict: every requirement is covered.** FR6.4 was the last one: the stories were marked as deployed after the release on 2026-12-15.
 
 Coverage here means that a file builds or tests the requirement. Whether the tests have run is in `test-results.md`. This work has no units. Everything was built in Code Generation.
 
@@ -22,7 +22,7 @@ Coverage here means that a file builds or tests the requirement. Whether the tes
 | FR6.1 | `docs/epics/EPIC-05-discovery-and-personalization.md` |
 | FR6.2 | `docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md` |
 | FR6.3 | `docs/epics/EPIC-01-editorial-publishing.md` |
-| FR6.4 | Open. ✅ Done is set in the stories and `docs/FEATURES.md`; 🚀 Deployed follows the release |
+| FR6.4 | 🚀 Deployed is set in the stories and `docs/FEATURES.md` since the release on 2026-12-15 |
 | NFR1, NFR2 | `cypress/e2e/search.cy.ts` |
 | NFR3 | `.github/workflows/ci.yml` |
 | NFR4 | `supabase/tests/reader_discovery.test.sql` |
@@ -30,4 +30,4 @@ Coverage here means that a file builds or tests the requirement. Whether the tes
 | NFR6 | `supabase/migrations/20261215150000_reader_discovery.sql` |
 | NFR7 | `.github/workflows/monitor.yml` |
 
-**Uncovered:** FR6.4, until the release.
+**Uncovered:** none.

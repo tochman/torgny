@@ -1458,3 +1458,123 @@
 **Message Id**: 21b7d4b4
 
 ---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-15T11:25:34Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: deployment-execution
+**Next Stage**: observability-setup
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261215-reader-discovery/operation/deployment-execution/deployment-log.md=not-run; required-sections@aidlc/spaces/default/intents/261215-reader-discovery/operation/deployment-execution/smoke-test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261215-reader-discovery/operation/deployment-execution/health-check-report.md=not-run; required-sections@aidlc/spaces/default/intents/261215-reader-discovery/operation/deployment-execution/deployment-execution-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261215-reader-discovery/operation/deployment-execution/deployment-log.md=not-run
+**Open Decisions**: 0
+**Question Id**: 34411fa2
+**Question Type**: gate
+**Question Chat**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question Shows**: sha256:3bbe4fbc84a48f1a76638304dbe54d88f1e8718b9de6c3b27bc1e1cd44c6de92
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-15T11:25:45Z
+**Event**: HUMAN_TURN
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: c0b1933c
+**Open Questions**: 65ddb7e9, 425466c1, 34411fa2
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261215-reader-discovery/operation/deployment-execution/deployment-execution-questions.md","entries":{"Q1":"e032245eb5c417a7","Q2":"0668704244fa2ae8","Q3":"5c196eee2cbd42cc"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-15T11:25:45Z
+**Event**: QUESTION_REPLIED
+**Session**: 3bc9d793-f96f-4d95-86f6-a8564080fddb
+**Question**: Search, related content and the About page are live and checked. The one miss: the first searches after a quiet period take up to 1.6 seconds (target: 1 second). Do you approve the release step?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-15T11:25:48Z
+**Event**: GATE_APPROVED
+**Stage**: deployment-execution
+**User Input**: Approve
+**Person Reply**: Approve
+**Message Id**: c0b1933c
+**Brief Digest**: none
+**Git Name**: github-actions[bot]
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-15T11:25:48Z
+**Event**: STAGE_COMPLETED
+**Stage**: deployment-execution
+**Validation Basis**: {"graphContract":"sha256:9324fac9ed5362e892b6f0c448c7cd3701eec134e2e24178d842efc36efe955a","inputs":[{"artifact":"build-test-results","contentHash":"sha256:6c2ec64077a54012a0a99be198d7f189dd969dc4a6b026ee8bebe8e7489b216c","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:1785135e57608058e879fca2ff9c9b97ac0a828d69c044c1f25f5b222ac939a2"},{"artifact":"cd-config","contentHash":"sha256:43f8f30d74905d4b35b898627b90927b08a938397816eacc9030777445791a57","instanceCount":1,"presentCount":0,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:d2d27028e21e0c2005a96c4b62e7b6f97eae682b388db7f14d076c9ca1b29100"},{"artifact":"deployment-strategy","contentHash":"sha256:745ff0957307caeb53d9e1cf9210dd0dc1a79d578f99ee9e12a29844ad4b636e","instanceCount":1,"presentCount":0,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:52af735dd2334cb217c03e5aeb58311687ba8665828ccbc1a0f61e4b89b6a180"},{"artifact":"environment-inventory","contentHash":"sha256:465be958ef58e31171198423af400d3e7b89f9559054b2944c0ffd1563debc97","instanceCount":1,"presentCount":0,"producer":"environment-provisioning","required":true,"structureHash":"sha256:577c9ea7e0cc5c91c99775fe36bc3637e7adc827f478114f0624bb3a7df6c444"}],"outputs":[{"artifact":"deployment-execution-questions","contentHash":"sha256:603185cdc17ceffbac485ecc503f8a790060f7dbea86fd5e293550e2a9aad669","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:abf616f8bb87d0a8aba8e6ff83d2de771b5d3d13f698dab90956780812b5c928"},{"artifact":"deployment-log","contentHash":"sha256:5ee49a30094f70ab024aabb18540c1eac177984e7f86ad5b162323ed5869bc86","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:a459a251e06dd18db77cbb45868418aa4bbb9822f5572018fe526bd3b7fdc41b"},{"artifact":"health-check-report","contentHash":"sha256:fc79f7161961df14294b55c0e12750404a916614863ef9fe69f14b72891bf481","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:50e12cb93e0e162df9a205d2ab9e083119120b9e6b5a009fd73651a76e3a2609"},{"artifact":"smoke-test-results","contentHash":"sha256:42cfa0f1afae81843a4677607149f70d65e913db5aacd6902d18b9287b8087ad","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:dd9e2b8654900da2b904a46cb6e55e87148ab8ca6a88a331fe5532f416ae9cc2"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Deployment Execution approved by gate
+**Tokens In**: 48
+**Tokens Out**: 25917
+**Cache Read**: 5368979
+**Cache Write**: 335943
+**Cost USD**: 4.28
+**By Model**: opus-5-5=4.28
+**By Agent**: main=4.28
+**Tokens By Model**: opus-5-5=48/25.9k/5.4M/335.9k
+**Tokens By Agent**: main=48/25.9k/5.4M/335.9k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-15T11:25:48Z
+**Event**: STAGE_STARTED
+**Stage**: observability-setup
+**Agent**: aidlc-operations-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Stage Skip
+**Timestamp**: 2026-12-15T11:28:53Z
+**Event**: STAGE_SKIPPED
+**Stage**: observability-setup
+**Reason**: The production monitor already covers this release: the pages /sok and /om-torgny and the search, contributor search and related requests were added in Code Generation and passed in run 49528583831. Alerts and service levels from the earlier work are unchanged.
+**Skip Kind**: conditional-runtime
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-15T11:28:53Z
+**Event**: PHASE_COMPLETED
+**From phase**: operation
+**To phase**: (end)
+**Stages completed**: 8
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-15T11:28:53Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: operation → end
+
+---
+
+## Workflow Completion
+**Timestamp**: 2026-12-15T11:28:53Z
+**Event**: WORKFLOW_COMPLETED
+**Scope**: express
+**Details**: Scope: express, final stage observability-setup skipped
+**Reason**: The production monitor already covers this release: the pages /sok and /om-torgny and the search, contributor search and related requests were added in Code Generation and passed in run 49528583831. Alerts and service levels from the earlier work are unchanged.
+**Tokens In**: 384
+**Tokens Out**: 272347
+**Cache Read**: 43515028
+**Cache Write**: 2095276
+**Cost USD**: 27.61
+**By Model**: opus-5-5=27.61
+**By Agent**: main=16.36; aidlc-developer-agent=11.24
+**Tokens By Model**: opus-5-5=384/272.3k/43.5M/2.1M
+**Tokens By Agent**: main=266/106.9k/31.4M/993.8k; aidlc-developer-agent=118/165.4k/12.1M/1.1M
+
+---
