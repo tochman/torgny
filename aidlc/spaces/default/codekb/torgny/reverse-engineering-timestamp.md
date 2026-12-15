@@ -3,20 +3,44 @@
 ## Run Record
 
 - Date: 2026-12-15
-- Commit: b17376ebed56817744dbd9b339df5f76112c23fa
+- Commit: 82fcbf17c6aa05773caea7dee6c7398554efcf57
 
-Full rescan. It replaces the earlier store, which was built at commit 652c59d. Project files were read only; nothing was run.
+Focused scan for related content, search, the About page and the coming-soon controls. It updates the full scan made at commit b17376e; text about areas outside the analyzed paths is kept from that scan. Project files were read only; nothing was run.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
-kind: full
-intent: finish-partial-stories
-fingerprint: 5781cdc44ef9b911a588aa7c09f8d2974fc35e43
+kind: partial
+intent: reader-discovery
+fingerprint: fac941b450a3bae3c27605cbbfc141613de432be
 analyzed:
   paths:
-    - ./
+    - src/app/
+    - src/pages/
+    - src/components/
+    - src/domain/
+    - src/resources/
+    - src/hooks/
+    - src/i18n/
+    - src/test/
+    - src/styles/app.css
+    - src/main.tsx
+    - src/architecture.test.ts
+    - supabase/functions/
+    - supabase/migrations/
+    - supabase/tests/
+    - supabase/README.md
+    - cypress/
+    - docs/design/
+    - docs/epics/EPIC-01-editorial-publishing.md
+    - docs/epics/EPIC-05-discovery-and-personalization.md
+    - docs/epics/README.md
+    - docs/epics/OPEN-QUESTIONS.md
+    - docs/FEATURES.md
+    - index.html
+    - package.json
+    - .github/workflows/
   components:
     - Application shell
     - Pages
@@ -24,20 +48,25 @@ analyzed:
     - Domain module
     - Resource layer
     - Interface language
-    - Image treatment and motion helpers
     - Document metadata hook
     - Articles edge function
     - Article request handler
     - Database schema
-    - Sample and seed content
-    - Test suites and stubs
-    - Continuous integration and deployment
     - Uptime monitor
-    - Product and design documentation
 shallow:
   paths:
+    - ./
     - assets/design/
     - public/images/
     - package-lock.json
     - supabase/config.jsonc
+    - supabase/seed.sql
+    - src/lib/
+    - docs/epics/
+    - docs/legal/
+    - docs/user-stories/
+    - scripts/
+    - README.md
+    - lighthouserc.json
+    - netlify.toml
 ```

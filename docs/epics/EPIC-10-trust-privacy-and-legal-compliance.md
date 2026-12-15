@@ -138,6 +138,7 @@
   - [ ] **Business:** The page does not promise source protection or anonymity for tips beyond what has been legally and technically confirmed.
   - [ ] **Technical/product behaviour:** Contact information and routes are maintained by an authorized role and can be updated without a software release where appropriate.
   - [ ] **Business:** The published information is reviewed against applicable Swedish and EU requirements before public launch.
+- **Already in place:** US-0110 gives the About page a contact section with one e-mail address, and "Kontakt" / "Contact" in the footer opens it. The operator's details and the separate contact routes remain in this story.
 - **Dependencies:** US-0607, US-1001, US-1002, US-1005, US-1010
 
 **US-1008: Manage policy versions and notify users of material changes** 📋 Planned
@@ -230,6 +231,7 @@
   - [ ] **Technical/product behaviour:** Parts that others can change without prior moderation, such as comments, are clearly separated from the editorial content.
   - [ ] **Business:** Changes to the registered details are reported to Mediemyndigheten without delay, and renewal is planned before the ten-year validity ends.
   - [ ] The site does not claim to have an utgivningsbevis before it is granted, or after it has expired or been revoked. If the publisher leaves or is no longer eligible, a new one is appointed and reported.
+  - [ ] **User experience:** The About page links to the publisher information once it exists. (Moved from US-0110.)
 - **Dependencies:** US-0201, US-0301, US-0603, US-1007, US-1010
 - **Background:** [Ansvarig utgivare and utgivningsbevis](../legal/ansvarig-utgivare.md) (findings checked 2026-12-15; general information, not legal advice).
 

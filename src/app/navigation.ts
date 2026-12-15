@@ -23,4 +23,9 @@ export const NAV_ITEMS: NavItem[] = [
   { to: '/skribenter', labelKey: 'nav.contributors', testId: 'nav-skribenter' },
 ];
 
+export const SEARCH_PATH = '/sok';
+export const ABOUT_PATH = '/om-torgny';
+/** The contact section of the About page (FR4.1). */
+export const CONTACT_PATH = `${ABOUT_PATH}#kontakt`;
+
 export const WORDMARK_URL = '/torgny-wordmark.svg';

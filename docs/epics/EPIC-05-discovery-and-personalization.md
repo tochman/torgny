@@ -28,20 +28,20 @@
   - [x] A reader can combine relevant filters without receiving contradictory results. Empty categories and unavailable combinations are explained rather than presented as broken navigation.
 - **Dependencies:** TBD
 
-**US-0502: Search across Torgny** 📋 Planned
+**US-0502: Search across Torgny** ✅ Done
 
 - As a **reader**, in order to **ensure that I can find articles, analyses, contributors and debates**, I would like to **search published content**.
 
 - **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
+- **Status:** Done: built and approved 2026-12-15, in the reader-discovery work. Not yet deployed.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Search results identify title, content type, author, language and publication date where available.
-  - [ ] **User experience:** Readers can filter results by language, topic, content type and coverage area. (Includes language in search, moved from US-0102.)
-  - [ ] **Technical/product behaviour:** Search respects publication and access permissions.
-  - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article.
-  - [ ] Search results exclude drafts and content the current visitor is not entitled to access. A query with no results produces a useful empty state and allows the reader to revise filters.
+  - [x] **User experience:** Search results identify title, content type, author, language and publication date where available.
+  - [x] **User experience:** Readers can filter results by language, topic, content type and coverage area. (Includes language in search, moved from US-0102.)
+  - [x] **Technical/product behaviour:** Search respects publication status.
+  - [x] Search results exclude drafts and unpublished content. A query with no results produces a useful empty state and allows the reader to revise filters.
+- **Moved:** translated versions in search results to US-0103. Access permissions for paid content in search to US-0806.
 - **Dependencies:** TBD
 
 **US-0503: Discover content in both languages** 📋 Planned
@@ -93,19 +93,19 @@
   - [ ] The feed identifies content origin and language for each item. A feed with no personalized signals still provides a useful non-personalized discovery experience.
 - **Dependencies:** TBD
 
-**US-0506: Discover related content and contributors** 📋 Planned
+**US-0506: Discover related content and contributors** ✅ Done
 
 - As a **reader**, in order to **ensure that one useful visit can lead me to other relevant parts of Torgny**, I would like to **discover related articles, debates and contributors**.
 
 - **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
+- **Status:** Done: built and approved 2026-12-15, in the reader-discovery work. Not yet deployed.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Article pages can present relevant related content and contributor profiles.
-  - [ ] **Technical/product behaviour:** Relationships are based on shared topics, series, authorship or editorial selection.
-  - [ ] **Business:** Recommendations must not misrepresent sponsored content as an independent editorial recommendation.
-  - [ ] Related content links resolve to currently available items. Sponsored recommendations are clearly labelled and do not appear to be editorial endorsements.
+  - [x] **User experience:** Article pages can present relevant related content and contributor profiles.
+  - [x] **Technical/product behaviour:** Relationships are based on shared topics, series, authorship or editorial selection.
+  - [x] **Business:** Recommendations must not misrepresent sponsored content as an independent editorial recommendation.
+  - [x] Related content links resolve to currently available items. Sponsored recommendations are clearly labelled and do not appear to be editorial endorsements.
 - **Dependencies:** TBD
 
 **US-0507: Follow political institutions and coverage areas** 📋 Planned
@@ -143,4 +143,4 @@
 
   - [ ] Which taxonomy distinguishes topics, institutions, geographic coverage areas, formats and content types?
   - [ ] Should recommendation controls include an explicit chronological or non-personalized feed?
-  - [ ] Which search fields and ranking principles are required for the first release?
+  - [x] Which search fields and ranking principles are required for the first release? **Decided 2026-12-15:** search covers articles and contributors. Articles match on headline, standfirst, topic, author and body text, ranked in that order of importance, with the newest first when equal. Matching contributors are shown above the articles (US-0502).

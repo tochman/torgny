@@ -7,6 +7,8 @@ import {
   InvalidArticleDataError,
   LANGUAGES,
   SECTIONS,
+  cleanSearchText,
+  isSearchable,
   readingMinutesFromWords,
   readingTimeMinutes,
   toAd,
@@ -16,6 +18,7 @@ import {
   toContributor,
   toFilterOptions,
   toHomeSlots,
+  toRelatedContent,
 } from './article';
 import {
   makeAdRow,
@@ -239,6 +242,40 @@ describe('toFilterOptions (FR3.4)', () => {
   it('rejects a malformed payload', () => {
     expect(() => toFilterOptions(null)).toThrow(InvalidArticleDataError);
     expect(() => toFilterOptions({ ...row, topics: 'Energi' })).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('toRelatedContent (FR1)', () => {
+  it('maps articles and contributors, with the origin that labels a sponsored one', () => {
+    const { contributor } = makeSummaryRow();
+    expect(
+      toRelatedContent({ articles: [makeSummaryRow({ origin: 'sponsored' })], contributors: [contributor] }),
+    ).toMatchObject({
+      articles: [{ origin: 'sponsored', readingMinutes: 8 }],
+      contributors: [{ slug: 'bart-ketling', portraitUrl: '/images/sample/portrait-bart-ketling.webp' }],
+    });
+  });
+
+  it('rejects a malformed payload', () => {
+    expect(() => toRelatedContent(undefined)).toThrow(InvalidArticleDataError);
+    expect(() => toRelatedContent({ articles: [] })).toThrow(InvalidArticleDataError);
+    expect(() => toRelatedContent({ articles: [{}], contributors: [] })).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('search text (FR2.10)', () => {
+  it.each([
+    ['  EU ', 'EU', true],
+    ['å'.repeat(100), 'å'.repeat(100), true],
+    ['å'.repeat(101), 'å'.repeat(101), false],
+    ['😀', '😀', false],
+    ['"%', '"%', true],
+    ['\u0000a\ud800', 'a', false],
+    ['', '', false],
+  ])('%j is cleaned and checked as the function does', (input, text, searchable) => {
+    expect(cleanSearchText(input)).toBe(text);
+    expect(isSearchable(text)).toBe(searchable);
+    expect(handler.parseArticlesRequest({ action: 'list', q: input }).ok).toBe(searchable);
   });
 });
 

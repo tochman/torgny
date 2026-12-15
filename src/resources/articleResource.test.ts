@@ -12,8 +12,16 @@ vi.mock('./supabaseClient', () => ({
   getSupabaseClient: () => ({ functions: { invoke } }),
 }));
 
-const { getArticleBySlug, getContributor, getFilterOptions, getHome, listArticles, listContributors } =
-  await import('./articleResource');
+const {
+  getArticleBySlug,
+  getContributor,
+  getFilterOptions,
+  getHome,
+  getRelated,
+  listArticles,
+  listContributors,
+  searchContributors,
+} = await import('./articleResource');
 
 function httpError(status: number) {
   return Object.assign(new Error(`Edge Function returned a non-2xx status code`), {
@@ -107,6 +115,39 @@ describe('articleResource', () => {
     const all = await listContributors();
     expect(invoke).toHaveBeenLastCalledWith('articles', { body: { action: 'contributors' } });
     expect(all.ok && all.data).toHaveLength(1);
+  });
+
+  it('searches articles and contributors, and gets related content (FR1, FR2)', async () => {
+    invoke.mockResolvedValueOnce({ data: { articles: [makeSummaryRow()], total: 1 }, error: null });
+    await listArticles({ q: 'elpriser', language: 'sv', limit: 9, offset: 0 });
+    expect(invoke).toHaveBeenLastCalledWith('articles', {
+      body: { action: 'list', q: 'elpriser', language: 'sv', limit: 9, offset: 0 },
+    });
+
+    invoke.mockResolvedValueOnce({ data: { contributors: [makeContributorRow()] }, error: null });
+    const people = await searchContributors('bart');
+    expect(invoke).toHaveBeenLastCalledWith('articles', { body: { action: 'search_contributors', q: 'bart' } });
+    expect(people.ok && people.data[0]?.slug).toBe('bart-ketling');
+
+    invoke.mockResolvedValueOnce({ data: { related: { articles: [makeSummaryRow()], contributors: [] } }, error: null });
+    const related = await getRelated('europa');
+    expect(invoke).toHaveBeenLastCalledWith('articles', { body: { action: 'related', slug: 'europa' } });
+    expect(related.ok && related.data.articles).toHaveLength(1);
+  });
+
+  it('never logs the search text when a search fails (NFR5)', async () => {
+    for (const outcome of [
+      () => invoke.mockResolvedValueOnce({ data: null, error: httpError(500) }),
+      () => invoke.mockRejectedValueOnce(new TypeError('Failed to fetch')),
+      () => invoke.mockResolvedValueOnce({ data: { nope: true }, error: null }),
+    ]) {
+      outcome();
+      expect((await listArticles({ q: 'hemligtord' })).ok).toBe(false);
+      outcome();
+      expect((await searchContributors('hemligtord')).ok).toBe(false);
+    }
+    expect(consoleError).toHaveBeenCalledTimes(6);
+    expect(consoleError.mock.calls.flat().map(String).join(' ')).not.toContain('hemligtord');
   });
 
   it('returns not_found when the function answers 404', async () => {

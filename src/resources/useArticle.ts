@@ -9,6 +9,7 @@ import type {
   Contributor,
   FilterOptions,
   HomeSlots,
+  RelatedContent,
   Result,
 } from '../domain/article';
 import {
@@ -18,8 +19,10 @@ import {
   getContributor,
   getFilterOptions,
   getHome,
+  getRelated,
   listArticles,
   listContributors,
+  searchContributors,
 } from './articleResource';
 
 export type ResourceState<T> =
@@ -50,7 +53,8 @@ function useResource<T>(load: () => Promise<Result<T, ArticleError>>, key: strin
       })
       .catch((error: unknown) => {
         // The resource never rejects by contract; guard anyway so nothing is swallowed.
-        console.error(`[useResource] unexpected failure for ${key}`, error);
+        // Only the kind of request is logged: the key can hold a search text (NFR5).
+        console.error(`[useResource] unexpected failure for ${key.split(':', 1)[0]}`, error);
         if (active) setResult({ key, value: { state: 'error', error: 'network' } });
       });
     return () => {
@@ -84,6 +88,16 @@ export function useContributor(slug: string): ResourceHook<Contributor> {
 
 export function useContributors(): ResourceHook<Contributor[]> {
   return useResource(listContributors, 'contributors');
+}
+
+/** The contributors that match a search text, at most three (FR2.3). */
+export function useContributorSearch(q: string): ResourceHook<Contributor[]> {
+  return useResource(() => searchContributors(q), `contributorSearch:${q}`);
+}
+
+/** Articles and contributors to go on to from an article (FR1). */
+export function useRelated(slug: string): ResourceHook<RelatedContent> {
+  return useResource(() => getRelated(slug), `related:${slug}`);
 }
 
 /** What the filters on a page can offer; depends on the page only, never on the chosen filters (FR3.4). */
@@ -156,10 +170,13 @@ function settle(
   });
 }
 
-/** A paged list of published articles, 9 at a time, newest first (FR8.1–FR8.3, FR9.1). */
+/**
+ * A paged list of published articles, 9 at a time, newest first, or best match first with
+ * a search text (FR8.1–FR8.3, FR9.1). The key can hold that text, so it is never logged (NFR5).
+ */
 export function useArticleFeed(filters: FeedFilters, pageSize = PAGE_SIZE): ArticleFeed {
-  const { section, coverage, format, topic, language, contributor } = filters;
-  const key = JSON.stringify([section, coverage, format, topic, language, contributor, pageSize]);
+  const { q, section, coverage, format, topic, language, contributor } = filters;
+  const key = JSON.stringify([q, section, coverage, format, topic, language, contributor, pageSize]);
   const [data, setData] = useState<FeedData>(() => initialFeed(key));
   const [attempt, setAttempt] = useState(0);
 
@@ -170,7 +187,7 @@ export function useArticleFeed(filters: FeedFilters, pageSize = PAGE_SIZE): Arti
         if (active) settle(key, outcome, setData, false);
       })
       .catch((error: unknown) => {
-        console.error(`[useArticleFeed] unexpected failure for ${key}`, error);
+        console.error('[useArticleFeed] unexpected failure', error);
         if (active) settle(key, { ok: false, error: 'network' }, setData, false);
       });
     return () => {
@@ -188,7 +205,7 @@ export function useArticleFeed(filters: FeedFilters, pageSize = PAGE_SIZE): Arti
     listArticles({ ...filters, limit: pageSize, offset: current.articles.length })
       .then((outcome) => settle(key, outcome, setData, true))
       .catch((error: unknown) => {
-        console.error(`[useArticleFeed] unexpected failure loading more for ${key}`, error);
+        console.error('[useArticleFeed] unexpected failure loading more', error);
         settle(key, { ok: false, error: 'network' }, setData, true);
       });
   }, [current, filters, key, pageSize]);

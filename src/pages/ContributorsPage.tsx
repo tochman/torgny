@@ -1,17 +1,13 @@
-import { Link } from 'react-router-dom';
+import { ContributorLink } from '../components/ContributorLink';
 import { Skeleton } from '../components/Skeleton';
 import { StatusMessage } from '../components/StatusMessage';
-import { TreatedImage } from '../components/TreatedImage';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
-import { CARD_HEADLINE_HOVER, cardMotion, useReducedMotion } from '../lib/motion';
-import { articleCount } from '../lib/text';
 import { useContributors } from '../resources/useArticle';
 
 /** Route `/skribenter`: every contributor, each linking to their profile (FR9.2). */
 export function ContributorsPage() {
   const t = useT();
-  const reducedMotion = useReducedMotion();
   const resource = useContributors();
   useDocumentMeta({
     title: `${t('contributors.title')} – Torgny`,
@@ -49,22 +45,7 @@ export function ContributorsPage() {
         <ul className="m-0 grid list-none gap-8 p-0 md:grid-cols-2 lg:grid-cols-3" data-testid="contributor-list">
           {resource.data.map((contributor) => (
             <li key={contributor.slug}>
-              <Link
-                to={`/skribenter/${contributor.slug}`}
-                className={`${cardMotion(reducedMotion)} grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-4 no-underline`}
-                data-testid="contributor-list-link"
-              >
-                <span className="block h-24 w-24 bg-surface-muted">
-                  {contributor.portraitUrl && <TreatedImage src={contributor.portraitUrl} kind="portrait" />}
-                </span>
-                <span className="flex flex-col gap-1">
-                  <strong className={`text-3xl font-black ${CARD_HEADLINE_HOVER}`}>{contributor.name}</strong>
-                  <span className="text-meta font-medium text-text-muted">{contributor.role}</span>
-                  <span className="text-meta font-semibold text-text-meta">
-                    {articleCount(t, contributor.articleCount)}
-                  </span>
-                </span>
-              </Link>
+              <ContributorLink contributor={contributor} testId="contributor-list-link" />
             </li>
           ))}
         </ul>

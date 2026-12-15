@@ -54,7 +54,7 @@ describe('HomePage (FR6)', () => {
     const contributor = screen.getByTestId('contributor-card');
     expect(within(contributor).getByTestId('contributor-card-link')).toHaveAttribute('href', '/skribenter/bart-ketling');
     expect(contributor).toHaveTextContent('3 artiklar');
-    expect(within(contributor).getByRole('button', { name: '+ Följ, kommer snart' })).toBeDisabled();
+    expect(within(contributor).queryByText(/följ/i)).not.toBeInTheDocument();
 
     const ad = screen.getByRole('complementary', { name: 'Annons' });
     expect(ad).toHaveTextContent('Nordic Energy Group');

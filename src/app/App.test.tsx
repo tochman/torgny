@@ -1,7 +1,7 @@
-import { render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { MemoryRouter, useNavigate } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LanguageProvider } from '../i18n/LanguageProvider';
 
 const emptyFeed = {
@@ -26,6 +26,8 @@ vi.mock('../resources/useArticle', () => ({
   }),
   useArticleFeed: () => emptyFeed,
   useFilterOptions: () => ({ state: 'loading', reload: vi.fn() }),
+  useContributorSearch: () => ({ state: 'ready', data: [], reload: vi.fn() }),
+  useRelated: () => ({ state: 'loading', reload: vi.fn() }),
 }));
 
 const { App, AppRoutes } = await import('./App');
@@ -43,9 +45,11 @@ function renderAt(path: string) {
 describe('App routes and site shell (FR4)', () => {
   beforeEach(() => {
     document.title = 'Torgny';
+    // jsdom has no scrolling.
+    vi.stubGlobal('scrollTo', vi.fn());
   });
 
-  it('renders landmarks, skip link, wordmark, sections and coming-soon controls', () => {
+  it('renders landmarks, skip link, wordmark and sections, and no coming-soon controls (FR5)', () => {
     renderAt('/');
 
     expect(screen.getByRole('banner')).toBeInTheDocument();
@@ -64,8 +68,23 @@ describe('App routes and site shell (FR4)', () => {
       'Idéer',
       'Skribenter',
     ]);
-    expect(screen.getByRole('button', { name: 'Prenumerera, kommer snart' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: 'Sök, kommer snart' })).toBeDisabled();
+    expect(document.body).not.toHaveTextContent(/kommer snart|prenumerera|konto/i);
+    for (const button of screen.getAllByRole('button')) expect(button).toBeEnabled();
+  });
+
+  it('opens search from the header and the menu (FR2.1)', async () => {
+    renderAt('/');
+    await userEvent.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Sök' }));
+    expect(screen.getByTestId('search-page')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId('menu-button'));
+    await userEvent.click(screen.getByTestId('menu-about'));
+    expect(screen.getByTestId('about-page')).toBeInTheDocument();
+    expect(screen.getByTestId('menu-button')).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(screen.getByTestId('menu-button'));
+    await userEvent.click(screen.getByTestId('menu-search'));
+    expect(screen.getByTestId('search-page')).toBeInTheDocument();
   });
 
   it('marks the current section (FR4.1)', () => {
@@ -120,11 +139,91 @@ describe('App routes and site shell (FR4)', () => {
     ['/skribenter', 'contributors-page'],
     ['/ideer', 'section-page-ideer'],
     ['/sverige', 'section-page-sverige'],
+    ['/sok', 'search-page'],
+    ['/om-torgny', 'about-page'],
     ['/nagot/annat', 'not-found'],
   ])('routes %s', (path, testId) => {
     renderAt(path);
     expect(screen.getByTestId(testId)).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  describe('where a page starts', () => {
+    const scrollTo = vi.fn();
+    const scrollIntoView = vi.fn();
+
+    function BackButton() {
+      const navigate = useNavigate();
+      return (
+        <button type="button" onClick={() => void navigate(-1)}>
+          Bakåt
+        </button>
+      );
+    }
+
+    function renderWithBack(path: string) {
+      render(
+        <LanguageProvider>
+          <MemoryRouter initialEntries={[path]}>
+            <AppRoutes />
+            <BackButton />
+          </MemoryRouter>
+        </LanguageProvider>,
+      );
+    }
+
+    beforeEach(() => {
+      scrollTo.mockReset();
+      scrollIntoView.mockReset();
+      vi.stubGlobal('scrollTo', scrollTo);
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    afterEach(() => {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
+    });
+
+    it('is at the top after a link, but not on back or when only the query string changes', async () => {
+      renderWithBack('/eu');
+      expect(scrollTo).not.toHaveBeenCalled();
+      await userEvent.click(screen.getByTestId('nav-politik'));
+      expect(scrollTo).toHaveBeenCalledExactlyOnceWith(0, 0);
+
+      await userEvent.click(screen.getByRole('button', { name: 'Bakåt' }));
+      expect(screen.getByTestId('section-page-eu')).toBeInTheDocument();
+      expect(scrollTo).toHaveBeenCalledOnce();
+
+      await userEvent.click(screen.getByTestId('header-search'));
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      await userEvent.type(screen.getByTestId('search-input'), 'energi{Enter}');
+      expect(screen.getByTestId('empty-state')).toBeInTheDocument();
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+    });
+
+    it('is at the contact section from Kontakt, also on the About page itself (FR3.3, FR4.1)', async () => {
+      renderWithBack('/');
+      await userEvent.click(screen.getByTestId('footer-contact'));
+      const contact = screen.getByTestId('about-contact');
+      expect(contact).toHaveFocus();
+      expect(scrollIntoView).toHaveBeenCalledOnce();
+
+      // The same address again: the reader has moved on and wants to go back to it.
+      screen.getByTestId('footer-contact').focus();
+      await userEvent.click(screen.getByTestId('footer-contact'));
+      expect(contact).toHaveFocus();
+      expect(scrollIntoView).toHaveBeenCalledTimes(2);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
+
+    it('is at the contact section for a shared link, and survives a broken one', () => {
+      renderWithBack('/om-torgny#kontakt');
+      expect(screen.getByTestId('about-contact')).toHaveFocus();
+      cleanup();
+      renderWithBack('/om-torgny#%E0%A4%A');
+      expect(screen.getByTestId('about-page')).toBeInTheDocument();
+      expect(scrollIntoView).toHaveBeenCalledOnce();
+    });
   });
 
   it('mounts with the browser router', () => {

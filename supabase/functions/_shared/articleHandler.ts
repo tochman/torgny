@@ -5,11 +5,14 @@
 // Actions (Implement the Torgny design, FR2, FR6–FR9):
 //   get          one published article with its contributor and opposing-view pair
 //   list         published summaries filtered by section, coverage area, format, topic,
-//                language and contributor (all combined), paged
+//                language and contributor (all combined), paged; with a search text, only
+//                the articles that match it, best match first
 //   filters      the filter values that published articles in a section or coverage area have
 //   home         the homepage slots: newest published item of each format, ad, contributor
 //   contributor  one contributor profile with its published article count
 //   contributors every contributor with article counts
+//   search_contributors  the contributors that match a search text, with article counts
+//   related      articles and contributors to go on to from one article
 
 export const FORMATS = [
   'analysis',
@@ -144,6 +147,9 @@ export interface ListFilter extends PageScope {
   offset: number;
 }
 
+/** The filters that combine with a search text (FR2.6). */
+export type SearchFilter = Omit<ListFilter, 'contributorId' | 'origin'>;
+
 /**
  * Data access used by the handler. Implementations must only return published
  * articles and ads (RLS already enforces this; the queries filter again).
@@ -154,12 +160,19 @@ export interface ArticleRepository {
   /** The published opposing view whose paired_article_id points at `id`. */
   findPublishedPairingTo(id: string): Promise<ArticleSummaryRow | null>;
   listPublished(filter: ListFilter): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
+  /** Published articles that match every word of `query`, best match first (FR2.2, FR2.4). */
+  searchPublished(
+    query: string,
+    filter: SearchFilter,
+  ): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
   filterOptions(scope: PageScope): Promise<FilterOptionsRow>;
   /** The newest published ad in `placement` whose period includes `now` (FR5.4). */
   newestActiveAd(placement: AdPlacement, now: Date): Promise<AdRow | null>;
   findContributorById(id: string): Promise<ContributorRow | null>;
   findContributorBySlug(slug: string): Promise<ContributorRow | null>;
   listContributors(): Promise<ContributorRow[]>;
+  /** Contributors whose name, role or topics match every word, name matches first (FR2.3). */
+  searchContributors(query: string, limit: number): Promise<ContributorRow[]>;
   /** Published article counts keyed by contributor id. */
   countPublishedByContributor(contributorIds: string[]): Promise<Record<string, number>>;
 }
@@ -168,6 +181,7 @@ export type ArticlesRequest =
   | { action: 'get'; slug: string }
   | (PageScope & {
       action: 'list';
+      q?: string;
       format?: Format;
       topic?: string;
       language?: Language;
@@ -178,7 +192,9 @@ export type ArticlesRequest =
   | (PageScope & { action: 'filters' })
   | { action: 'home' }
   | { action: 'contributor'; slug: string }
-  | { action: 'contributors' };
+  | { action: 'contributors' }
+  | { action: 'search_contributors'; q: string }
+  | { action: 'related'; slug: string };
 
 export interface HandlerResponse {
   status: number;
@@ -195,6 +211,13 @@ export const DEFAULT_LIMIT = 9;
 export const MAX_LIMIT = 24;
 const MAX_OFFSET = 10_000;
 const MAX_TOPIC_LENGTH = 200;
+/** Length of a search text in characters (FR2.10). Keep in step with src/domain/article.ts. */
+export const MIN_SEARCH_LENGTH = 2;
+export const MAX_SEARCH_LENGTH = 100;
+/** Contributors shown above the article hits (FR2.3). */
+const CONTRIBUTOR_HITS = 3;
+/** Related articles, and related contributors (FR1.1, FR1.4). */
+const RELATED_LIMIT = 3;
 
 type ParseResult = { ok: true; request: ArticlesRequest } | { ok: false; message: string };
 type Body = Record<string, unknown>;
@@ -233,10 +256,34 @@ function parseScope(body: Body): { ok: true; scope: PageScope } | { ok: false; m
   return { ok: true, scope };
 }
 
+/**
+ * A search text ready for the database, or null when it is not one (FR2.10). Control
+ * characters and broken Unicode, which the database rejects, become spaces.
+ */
+function parseSearchText(value: unknown): string | null {
+  if (typeof value !== 'string') return null;
+  const text = value
+    .replace(/[\p{Cc}\p{Cs}]/gu, ' ')
+    .normalize('NFC')
+    .trim();
+  const { length } = [...text];
+  return length >= MIN_SEARCH_LENGTH && length <= MAX_SEARCH_LENGTH ? text : null;
+}
+
+const INVALID_SEARCH = {
+  ok: false,
+  message: `q must be a string of ${MIN_SEARCH_LENGTH} to ${MAX_SEARCH_LENGTH} characters.`,
+} as const;
+
 function parseList(body: Body): ParseResult {
   const parsed = parseScope(body);
   if (!parsed.ok) return parsed;
   const { format, topic, language, contributor } = body;
+  const q = body.q === undefined ? undefined : parseSearchText(body.q);
+  if (q === null) return INVALID_SEARCH;
+  if (q !== undefined && contributor !== undefined) {
+    return { ok: false, message: 'q and contributor cannot be combined.' };
+  }
   if (format !== undefined && !isOneOf(FORMATS, format)) {
     return { ok: false, message: 'Unknown format.' };
   }
@@ -256,6 +303,7 @@ function parseList(body: Body): ParseResult {
   if (offset === null) return { ok: false, message: 'offset must be a non-negative integer.' };
 
   const request: ArticlesRequest = { action: 'list', ...parsed.scope, limit, offset };
+  if (q !== undefined) request.q = q;
   if (format !== undefined) request.format = format;
   if (topic !== undefined) request.topic = topic;
   if (language !== undefined) request.language = language;
@@ -280,13 +328,17 @@ export function parseArticlesRequest(input: unknown): ParseResult {
       return { ok: true, request: { action: 'home' } };
     case 'contributors':
       return { ok: true, request: { action: 'contributors' } };
+    case 'search_contributors': {
+      const q = parseSearchText(body.q);
+      return q === null
+        ? INVALID_SEARCH
+        : { ok: true, request: { action: 'search_contributors', q } };
+    }
     case 'get':
-      return isSlug(body.slug)
-        ? { ok: true, request: { action: 'get', slug: body.slug } }
-        : { ok: false, message: 'Invalid slug.' };
     case 'contributor':
+    case 'related':
       return isSlug(body.slug)
-        ? { ok: true, request: { action: 'contributor', slug: body.slug } }
+        ? { ok: true, request: { action: body.action, slug: body.slug } }
         : { ok: false, message: 'Invalid slug.' };
     default:
       return { ok: false, message: 'Unknown action.' };
@@ -366,8 +418,54 @@ async function handleList(
     if (contributor === null) return emptyPage;
     filter.contributorId = contributor.id;
   }
-  const { rows, total } = await repo.listPublished(filter);
+  const { rows, total } =
+    request.q === undefined
+      ? await repo.listPublished(filter)
+      : await repo.searchPublished(request.q, filter);
   return { status: 200, body: { articles: rows, total } };
+}
+
+/**
+ * Where to go on from an article (FR1.1 to FR1.4): the newest articles on the same topic,
+ * then the newest by the same contributor, and others who have written on the topic.
+ */
+async function handleRelated(repo: ArticleRepository, slug: string): Promise<HandlerResponse> {
+  const row = await repo.findPublishedBySlug(slug);
+  if (row === null || row.status !== 'published') return NOT_FOUND('Article');
+
+  const topic = row.topic?.trim() && isUsableTopic(row.topic) ? row.topic : undefined;
+  const [onTopic, bySameContributor, pair, ownContributor] = await Promise.all([
+    topic === undefined ? null : repo.listPublished({ topic, limit: MAX_LIMIT, offset: 0 }),
+    // Enough to fill the block when the article, its pair and every article on the topic are skipped.
+    repo.listPublished({
+      contributorId: row.contributor_id,
+      limit: 2 * RELATED_LIMIT + 2,
+      offset: 0,
+    }),
+    findPair(repo, row),
+    repo.findContributorById(row.contributor_id),
+  ]);
+
+  // The page already links to the opposing article and presents the contributor (FR1.3, FR1.4).
+  const shown = new Set([row.id, pair?.id]);
+  const articles: ArticleSummaryRow[] = [];
+  for (const candidate of [...(onTopic?.rows ?? []), ...bySameContributor.rows]) {
+    if (articles.length === RELATED_LIMIT) break;
+    if (shown.has(candidate.id)) continue;
+    shown.add(candidate.id);
+    articles.push(candidate);
+  }
+
+  const contributors = new Map<string, ContributorRefRow>();
+  for (const { contributor } of onTopic?.rows ?? []) {
+    if (contributors.size === RELATED_LIMIT) break;
+    if (contributor === null || contributor.slug === ownContributor?.slug) continue;
+    contributors.set(contributor.slug, contributor);
+  }
+  return {
+    status: 200,
+    body: { related: { articles, contributors: [...contributors.values()] } },
+  };
 }
 
 async function handleFilters(repo: ArticleRepository, scope: PageScope): Promise<HandlerResponse> {
@@ -436,8 +534,10 @@ async function handleContributor(repo: ArticleRepository, slug: string): Promise
   return contributor === null ? NOT_FOUND('Contributor') : { status: 200, body: { contributor } };
 }
 
-async function handleContributors(repo: ArticleRepository): Promise<HandlerResponse> {
-  const rows = await repo.listContributors();
+async function contributorList(
+  repo: ArticleRepository,
+  rows: ContributorRow[],
+): Promise<HandlerResponse> {
   const counts = await repo.countPublishedByContributor(rows.map((row) => row.id));
   return { status: 200, body: { contributors: rows.map((row) => withCount(row, counts)) } };
 }
@@ -459,7 +559,13 @@ function dispatch(
     case 'contributor':
       return handleContributor(repo, request.slug);
     case 'contributors':
-      return handleContributors(repo);
+      return repo.listContributors().then((rows) => contributorList(repo, rows));
+    case 'search_contributors':
+      return repo
+        .searchContributors(request.q, CONTRIBUTOR_HITS)
+        .then((rows) => contributorList(repo, rows));
+    case 'related':
+      return handleRelated(repo, request.slug);
   }
 }
 

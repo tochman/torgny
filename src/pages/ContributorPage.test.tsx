@@ -54,7 +54,7 @@ describe('ContributorPage (FR9.1, FR9.3)', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bart Ketling');
     expect(screen.getByText('Skribent')).toBeInTheDocument();
     expect(within(screen.getByRole('list', { name: 'Ämnen' })).getAllByRole('listitem')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: '+ Följ, kommer snart' })).toBeDisabled();
+    expect(screen.queryByText(/följ/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('contributor-article-count')).toHaveTextContent('3 artiklar');
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Publicerat av Bart Ketling');
     expect(screen.getByTestId('article-meta')).not.toHaveTextContent('Bart Ketling');

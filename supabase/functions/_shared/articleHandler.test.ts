@@ -8,6 +8,7 @@ import {
   type ContributorRow,
   type ListFilter,
   type PageScope,
+  type SearchFilter,
   handleArticlesRequest,
   parseArticlesRequest,
 } from './articleHandler.ts';
@@ -153,6 +154,22 @@ function fakeRepository(
         total: matching.length,
       };
     }),
+    // Matches headlines only: which fields match, and the ranking, are the database's
+    // (supabase/tests/reader_discovery.test.sql).
+    searchPublished: vi.fn(async (query: string, filter: SearchFilter) => {
+      const matching = published().filter(
+        (r) =>
+          r.headline.includes(query) &&
+          onPage(r, filter) &&
+          (!filter.format || r.format === filter.format) &&
+          (filter.topic === undefined || r.topic === filter.topic) &&
+          (!filter.language || r.language === filter.language),
+      );
+      return {
+        rows: matching.slice(filter.offset, filter.offset + filter.limit).map(toSummary),
+        total: matching.length,
+      };
+    }),
     filterOptions: vi.fn(async (scope: PageScope) => {
       const onThisPage = published().filter((r) => onPage(r, scope));
       const distinct = (values: (string | null)[]) =>
@@ -180,6 +197,9 @@ function fakeRepository(
       async (slug: string) => contributors.find((c) => c.slug === slug) ?? null,
     ),
     listContributors: vi.fn(async () => contributors),
+    searchContributors: vi.fn(async (query: string, limit: number) =>
+      contributors.filter((c) => c.name.includes(query)).slice(0, limit),
+    ),
     countPublishedByContributor: vi.fn(async (ids: string[]) => {
       const counts: Record<string, number> = {};
       for (const row of published()) {
@@ -646,6 +666,184 @@ describe('handleArticlesRequest: contributors', () => {
       ['bart-ketling', 1],
       ['erik-lund', 1],
     ]);
+  });
+});
+
+describe('handleArticlesRequest: search (FR2)', () => {
+  const search = (input: Record<string, unknown>, repo: ArticleRepository) =>
+    handleArticlesRequest({ action: 'list', ...input }, repo, silentLogger);
+
+  it('passes on the text with every filter and the paging, and answers like a list (FR2.2, FR2.6, FR2.8)', async () => {
+    const repo = fakeRepository([
+      makeRow({ headline: 'Elpriset', slug: 'traff' }),
+      makeRow({ headline: 'Skolan' }),
+      makeRow({ headline: 'Elpriset i utkast', status: 'draft' }),
+    ]);
+    const filters = {
+      section: 'analys',
+      coverage: 'europa',
+      format: 'analysis',
+      topic: 'Energi',
+      language: 'sv',
+    };
+    const result = await search({ q: '  Elpriset ', ...filters, limit: 5, offset: 0 }, repo);
+    expect(repo.searchPublished).toHaveBeenCalledWith('Elpriset', {
+      ...filters,
+      limit: 5,
+      offset: 0,
+    });
+    expect(result).toMatchObject({ status: 200, body: { articles: [{ slug: 'traff' }], total: 1 } });
+    expect(repo.listPublished).not.toHaveBeenCalled();
+  });
+
+  it('accepts 2 to 100 characters, also only symbols, and turns what the database rejects into spaces (FR2.10)', async () => {
+    const repo = fakeRepository([]);
+    for (const [q, passedOn] of [
+      ['EU', 'EU'],
+      ['å'.repeat(100), 'å'.repeat(100)],
+      ['😀'.repeat(100), '😀'.repeat(100)],
+      [`"':*&|!()%\\`, `"':*&|!()%\\`],
+      ['en\u0000ergi\ud800pris', 'en ergi pris'],
+      ['kärnkraft', 'kärnkraft'],
+    ]) {
+      const result = await search({ q }, repo);
+      expect(result).toEqual({ status: 200, body: { articles: [], total: 0 } });
+      expect(repo.searchPublished).toHaveBeenLastCalledWith(
+        passedOn,
+        expect.objectContaining({ limit: 9, offset: 0 }),
+      );
+    }
+  });
+
+  it.each([
+    ['empty', ''],
+    ['one character', ' a '],
+    ['only control characters', '\u0000\u0000\u0000'],
+    ['101 characters', 'x'.repeat(101)],
+    ['a number', 42],
+    ['null', null],
+    ['a list', ['energi']],
+  ])('rejects a text that is %s, for articles and contributors (FR2.10)', async (_name, q) => {
+    const repo = fakeRepository([makeRow()]);
+    const message = { status: 400, body: { error: 'q must be a string of 2 to 100 characters.' } };
+    expect(await search({ q }, repo)).toEqual(message);
+    expect(
+      await handleArticlesRequest({ action: 'search_contributors', q }, repo, silentLogger),
+    ).toEqual(message);
+    expect(repo.searchPublished).not.toHaveBeenCalled();
+    expect(repo.searchContributors).not.toHaveBeenCalled();
+  });
+
+  it('refuses a contributor filter together with a text, instead of ignoring it', async () => {
+    const result = await search({ q: 'energi', contributor: 'bart-ketling' }, fakeRepository([]));
+    expect(result.status).toBe(400);
+  });
+
+  it('finds up to three contributors with their article counts (FR2.3)', async () => {
+    const many = ['a', 'b', 'c', 'd'].map((id) => ({ ...bart, id, slug: id, name: `Lund ${id}` }));
+    const repo = fakeRepository([makeRow({ contributor_id: 'a' })], many);
+    const result = await handleArticlesRequest(
+      { action: 'search_contributors', q: 'Lund' },
+      repo,
+      silentLogger,
+    );
+    const { contributors } = result.body as {
+      contributors: { slug: string; article_count: number }[];
+    };
+    expect(contributors.map((c) => [c.slug, c.article_count])).toEqual([
+      ['a', 1],
+      ['b', 0],
+      ['c', 0],
+    ]);
+    expect(contributors[0]).not.toHaveProperty('id');
+  });
+});
+
+describe('handleArticlesRequest: related (FR1)', () => {
+  type Related = {
+    related: { articles: ArticleSummaryRow[]; contributors: { slug: string }[] };
+  };
+  const related = async (slug: string, repo: ArticleRepository) => {
+    const result = await handleArticlesRequest({ action: 'related', slug }, repo, silentLogger);
+    expect(result.status).toBe(200);
+    const body = result.body as Related;
+    return {
+      articles: body.related.articles.map((a) => a.slug),
+      contributors: body.related.contributors.map((c) => c.slug),
+    };
+  };
+
+  it('puts the same topic first, then the same contributor, newest first, at most three (FR1.1, FR1.2)', async () => {
+    const repo = fakeRepository([
+      makeRow({ slug: 'amne-aldre', contributor_id: erik.id }),
+      // On the topic and by the same contributor: shown once (FR1.3).
+      makeRow({ slug: 'amne-nyare' }),
+      makeRow({ slug: 'skribent-aldre', topic: 'Skola' }),
+      makeRow({ slug: 'skribent-nyare', topic: null }),
+      makeRow({ slug: 'annat', topic: 'Skola', contributor_id: erik.id }),
+      makeRow({ slug: 'utkast', status: 'draft' }),
+      makeRow({ slug: 'denna' }),
+    ]);
+    expect((await related('denna', repo)).articles).toEqual([
+      'amne-nyare',
+      'amne-aldre',
+      'skribent-nyare',
+    ]);
+  });
+
+  it('leaves out the opposing article, whichever side links to the other (FR1.3)', async () => {
+    const yes = makeRow({ slug: 'ja', format: 'opposing_view' });
+    const no = makeRow({ slug: 'nej', format: 'opposing_view', paired_article_id: yes.id });
+    const other = makeRow({ slug: 'tredje' });
+    const repo = fakeRepository([yes, no, other]);
+    expect((await related('ja', repo)).articles).toEqual(['tredje']);
+    expect((await related('nej', repo)).articles).toEqual(['tredje']);
+  });
+
+  it('names up to three others on the same topic, each once, never the article’s own contributor (FR1.4)', async () => {
+    const others = ['a', 'b', 'c', 'd'].map((id) => ({ ...bart, id, slug: id, name: id }));
+    const rows = [...others, ...others].map(({ id }) => makeRow({ contributor_id: id }));
+    const elsewhere = makeRow({ topic: 'Skola', contributor_id: erik.id });
+    const repo = fakeRepository(
+      [...rows, elsewhere, makeRow(), makeRow({ slug: 'denna' })],
+      [bart, erik, ...others],
+    );
+    // Newest on the topic first.
+    expect((await related('denna', repo)).contributors).toEqual(['d', 'c', 'b']);
+  });
+
+  it.each([null, '', '  '])(
+    'relates an article with topic %j by its contributor only (FR1.2)',
+    async (topic) => {
+      const repo = fakeRepository([
+        makeRow({ slug: 'samma-skribent' }),
+        makeRow({ topic, contributor_id: erik.id }),
+        makeRow({ slug: 'denna', topic }),
+      ]);
+      expect(await related('denna', repo)).toEqual({
+        articles: ['samma-skribent'],
+        contributors: [],
+      });
+    },
+  );
+
+  it('is empty when nothing is related (FR1.6)', async () => {
+    const repo = fakeRepository([
+      makeRow({ slug: 'denna' }),
+      makeRow({ topic: 'Skola', contributor_id: erik.id }),
+    ]);
+    expect(await related('denna', repo)).toEqual({ articles: [], contributors: [] });
+  });
+
+  it('answers 404 for an unknown or unpublished article, and 400 for a malformed slug (NFR4)', async () => {
+    const repo = fakeRepository([makeRow({ slug: 'utkast', status: 'draft' }), makeRow()]);
+    for (const slug of ['utkast', 'finns-inte']) {
+      expect(
+        await handleArticlesRequest({ action: 'related', slug }, repo, silentLogger),
+      ).toEqual({ status: 404, body: { error: 'Article not found.' } });
+    }
+    const malformed = await handleArticlesRequest({ action: 'related', slug: '../x' }, repo);
+    expect(malformed.status).toBe(400);
   });
 });
 

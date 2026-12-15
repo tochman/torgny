@@ -1,0 +1,72 @@
+import { Link } from 'react-router-dom';
+import { CONTACT_EMAIL } from '../app/contact';
+import { CONTENT_ORIGINS } from '../domain/article';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { useT } from '../i18n/language';
+
+const HEADING = 'm-0 text-4xl font-black tracking-tight md:text-subhead';
+const LINK =
+  'self-start text-lg font-extrabold underline decoration-accent decoration-3 underline-offset-4';
+
+/**
+ * Route `/om-torgny` (US-0110): what Torgny is, how content is labelled, and how to get in
+ * touch. The texts are approved by the product owner (FR3.2).
+ */
+export function AboutPage() {
+  const t = useT();
+  useDocumentMeta({
+    title: `${t('about.title')} – Torgny`,
+    description: t('about.description'),
+    canonicalUrl: `${window.location.origin}/om-torgny`,
+  });
+
+  return (
+    <div
+      className="mx-auto flex max-w-page flex-col gap-10 px-4 pt-10 pb-16 md:px-6 lg:px-18 lg:pt-14"
+      data-testid="about-page"
+    >
+      <header className="flex flex-col gap-3.5">
+        {/* On a phone the title fits on one line, so it does not move the text when the web font arrives (NFR3). */}
+        <h1 className="m-0 text-7xl font-black tracking-display md:text-display-sm lg:text-display">
+          {t('about.title')}
+          <span aria-hidden="true" className="text-accent">
+            /
+          </span>
+        </h1>
+        <p className="m-0 max-w-160 text-lg font-medium lg:text-xl">{t('about.outlook')}</p>
+        <p className="m-0 max-w-160 text-lg font-medium">{t('about.languages')}</p>
+      </header>
+      <section aria-labelledby="about-labels" className="flex max-w-160 flex-col gap-3.5">
+        <h2 id="about-labels" className={HEADING}>
+          {t('about.labelsTitle')}
+        </h2>
+        <ul className="m-0 flex list-none flex-col gap-3.5 p-0">
+          {CONTENT_ORIGINS.map((origin) => (
+            <li key={origin} className="text-lg font-medium">
+              <strong className="font-extrabold">{t(`origin.${origin}`)}</strong>{' '}
+              {t(`about.origin.${origin}`)}
+            </li>
+          ))}
+        </ul>
+        <Link to="/skribenter" className={LINK} data-testid="about-contributors-link">
+          {t('about.contributors')}
+        </Link>
+      </section>
+      <section
+        id="kontakt"
+        tabIndex={-1}
+        aria-labelledby="about-contact"
+        className="flex max-w-160 flex-col gap-3.5 bg-surface-muted p-7 focus:outline-none"
+        data-testid="about-contact"
+      >
+        <h2 id="about-contact" className={HEADING}>
+          {t('about.contactTitle')}
+        </h2>
+        <p className="m-0 text-lg font-medium">{t('about.contactText')}</p>
+        <a href={`mailto:${CONTACT_EMAIL}`} className={LINK} data-testid="about-contact-link">
+          {CONTACT_EMAIL}
+        </a>
+      </section>
+    </div>
+  );
+}

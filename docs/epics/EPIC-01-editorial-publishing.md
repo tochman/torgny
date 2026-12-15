@@ -62,6 +62,7 @@
   - [ ] **Technical/product behaviour:** The relationship between original and translation is maintained when either version is updated or unpublished.
   - [ ] **Technical/product behaviour:** A translation can be marked as machine-produced, editor-reviewed or author-approved.
   - [ ] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
+  - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article. (Moved from US-0502.)
 - **Dependencies:** TBD
 
 **US-0104: Read content in a preferred language** 📋 Planned
@@ -163,23 +164,24 @@
   - [ ] If processing fails or times out, the article can still be saved; the editor is told which image was not processed and can retry. Unsupported file types and oversized files are rejected with a clear message. An article is never published with an image stuck in processing without the editor being told.
 - **Dependencies:** US-0101, US-0102
 
-**US-0110: Understand what Torgny is** 📋 Planned
+**US-0110: Understand what Torgny is** ✅ Done
 
 - As a **first-time reader**, in order to **judge what kind of publication I am reading and who stands behind it**, I would like to **read a clear presentation of Torgny**.
 
 - **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
+- **Status:** Done: built and approved 2026-12-15, in the reader-discovery work. Not yet deployed: the contact address is still a placeholder, and the release waits for the real one.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** The About page presents Torgny as an online magazine (Swedish: nätmagasin) about politics, ideas and Europe, published in Swedish and English.
-  - [ ] **Business:** The page states Torgny's editorial outlook openly, in wording approved by the product owner.
-  - [ ] **Business:** The page explains the difference between editorial articles, contributor articles, externally generated (AI) political analysis and sponsored material.
-  - [ ] **User experience:** The page is available in Swedish and English and follows the selected interface language.
-  - [ ] **User experience:** The "Om Torgny" / "About Torgny" entries in the footer and the menu open the page and no longer say "Kommer snart" / "Coming soon".
-  - [ ] **User experience:** The page links to the contact information (US-1007), the publisher information once it exists (US-1012) and the contributors.
-  - [ ] **Technical/product behaviour:** The page has a stable, shareable URL with its own title and description in each language.
-  - [ ] The page does not describe features that are not available as if they were, and does not claim an ansvarig utgivare or utgivningsbevis before one is in place.
+  - [x] **Business:** The About page presents Torgny as an online magazine (Swedish: nätmagasin) about politics, ideas and Europe, published in Swedish and English.
+  - [x] **Business:** The page states Torgny's editorial outlook openly, in wording approved by the product owner.
+  - [x] **Business:** The page explains the difference between editorial articles, contributor articles, externally generated (AI) political analysis and sponsored material.
+  - [x] **User experience:** The page is available in Swedish and English and follows the selected interface language.
+  - [x] **User experience:** The "Om Torgny" / "About Torgny" entries in the footer and the menu open the page and no longer say "Kommer snart" / "Coming soon".
+  - [ ] **User experience:** The page links to the contact information (US-1007) and the contributors.
+  - [x] **Technical/product behaviour:** The page has a stable, shareable URL with its own title and description in each language.
+  - [x] The page does not describe features that are not available as if they were, and does not claim an ansvarig utgivare or utgivningsbevis before one is in place.
+- **Moved:** the link from the About page to the publisher information to US-1012.
 - **Dependencies:** US-1007, US-1012
 
 ## Outstanding product decisions
@@ -190,5 +192,5 @@
   - [ ] US-0109: Should the processed image be fixed pixels, or should the motif stay a layer drawn by the site so it can follow later design changes?
   - [ ] US-0109: Should the edge function detect faces automatically to keep shapes off them, or should the editor mark the subject?
   - [ ] US-0109: Which image sizes, formats and storage limits apply?
-  - [ ] US-0110: How should the editorial outlook be worded publicly? The product direction says "social-liberal".
-  - [ ] US-0110: Which people (editors, founders) are presented on the page?
+  - [x] US-0110: How should the editorial outlook be worded publicly? The product direction says "social-liberal". **Decided 2026-12-15:** "Torgny är ett socialliberalt nätmagasin om politik, idéer och Europa. Vi tror på individens frihet, en stark demokrati och ett öppet Europa. Våra ledare har en hållning, och vi ger plats åt dem som tycker annorlunda." The English text says the same.
+  - [x] US-0110: Which people (editors, founders) are presented on the page? **Decided 2026-12-15:** nobody by name for now. The page describes the magazine and links to the contributors page.
