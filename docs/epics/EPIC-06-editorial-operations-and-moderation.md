@@ -44,12 +44,12 @@
   - [ ] Featured status can be added and removed without changing authorship, publication status or contributor ownership. Expired or removed features no longer appear in featured placements.
 - **Dependencies:** TBD
 
-**US-0603: Manage editorial content and publication schedules** ✅ Done
+**US-0603: Manage editorial content and publication schedules** 🚀 Deployed
 
 - As an **editor**, in order to **ensure that Torgny can operate a consistent editorial calendar**, I would like to **manage publication status and scheduling**.
 
 - **Epic:** EPIC-06
-- **Status:** Done 2026-12-15 (built and approved, not yet released): the editor tool at `/redaktion`.
+- **Status:** Deployed 2026-12-15: the editor tool at `/redaktion`.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -83,7 +83,7 @@
 - As a **publication administrator**, in order to **ensure that editorial, moderation, contributor and commercial responsibilities remain controlled**, I would like to **assign appropriate roles**.
 
 - **Epic:** EPIC-06
-- **Status:** In progress since 2026-12-15: one role, editor, which an administrator gives and takes away in Supabase. Missing: the other roles, and managing roles in the tool.
+- **Status:** In progress since 2026-12-15. Live: one role, editor, which an administrator gives and takes away in Supabase. Missing: the other roles, and managing roles in the tool.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -146,7 +146,7 @@
 
 - As an **editor**, in order to **work safely on content that may already be published**, I would like to **review and manage editorial revisions and versions**.
 - **Epic:** EPIC-06
-- **Status:** In progress since 2026-12-15: a working version beside the published one, and a kept copy of every published version. Missing: comparing and restoring versions in the tool, and linked language versions.
+- **Status:** In progress since 2026-12-15. Live: a working version beside the published one, and a kept copy of every published version. Missing: comparing and restoring versions in the tool, and linked language versions.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
