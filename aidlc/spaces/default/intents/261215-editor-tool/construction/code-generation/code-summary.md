@@ -1,6 +1,6 @@
 # Code summary: the editor tool
 
-26 of 27 plan steps are finished. Step 23, the test against a real Supabase, is written but has never run, because it needs Docker. CI runs it. Nothing is committed, merged or deployed.
+All 27 plan steps are finished. Step 23, the test against a real Supabase, ran in CI after the build was approved, and passed. The code is in draft pull request 10. Nothing is merged or deployed.
 
 ## What was built
 

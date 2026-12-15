@@ -108,7 +108,7 @@
 ### Whole chain
 
 - [x] **Step 22: Write the Cypress tests** in `cypress/e2e/editor.cy.ts`, with a stand-in for Supabase in `cypress/support/`: sign in; write, format, add an image, preview and publish by keyboard alone (NFR3); schedule; back button with unsaved changes; session that ends; somebody else saved; sign out and back button. Axe, and no horizontal scroll at 320, 834, 1280 and 1920 px in both languages (NFR3, NFR4). A public page does not load the tool's code (NFR2).
-- [ ] **Step 23: Test against a real local Supabase in CI.** New `supabase/tests/editorTool.integration.test.ts` with its own Vitest configuration, run in the "Database tests" job after `supabase start`. It uses the tool's real resource code and test accounts created in that temporary database: sign in, save, upload, publish, read as a visitor, schedule, and be removed as editor. This is the only test of the connection between the parts, because there is no test copy of the site and this computer has no Docker.
+- [x] **Step 23: Test against a real local Supabase in CI.** New `supabase/tests/editorTool.integration.test.ts` with its own Vitest configuration, run in the "Database tests" job after `supabase start`. It uses the tool's real resource code and test accounts created in that temporary database: sign in, save, upload, publish, read as a visitor, schedule, and be removed as editor. This is the only test of the connection between the parts, because there is no test copy of the site and this computer has no Docker.
 
 ### Release setup and documents
 
