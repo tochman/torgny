@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import type { Article } from '../domain/article';
-import { type BodyBlock, parseArticleBody } from '../domain/articleBody';
+import type { Article, Contributor } from '../domain/article';
+import { type BodyBlock, type Inline, parseArticleBody, parseInline } from '../domain/articleBody';
 import { readingTimeMinutes } from '../domain/article';
 import { useLanguage } from '../i18n/language';
 import { articleCount } from '../lib/text';
@@ -8,14 +8,72 @@ import { ArticleLabels } from './ArticleLabels';
 import { ContentLabel } from './ContentLabel';
 import { TreatedImage } from './TreatedImage';
 
+/**
+ * What the view shows. A public article has everything; in the editor tool's preview the
+ * language, author and date may still be missing (editor tool FR6.1).
+ */
+export interface ViewedArticle extends Omit<
+  Article,
+  'id' | 'sections' | 'language' | 'publishedAt' | 'updatedAt' | 'contributor'
+> {
+  language?: Article['language'];
+  publishedAt?: string;
+  contributor?: Omit<Contributor, 'articleCount'> & { articleCount?: number };
+}
+
+const LINK_CLASS = 'underline decoration-accent decoration-2 underline-offset-3';
+
+function InlineParts({ parts }: { parts: Inline[] }) {
+  return parts.map((part, index) => {
+    if (typeof part === 'string') return part;
+    const children = <InlineParts parts={part.children} />;
+    if (part.kind === 'strong') return <strong key={index}>{children}</strong>;
+    if (part.kind === 'em') return <em key={index}>{children}</em>;
+    return part.href.startsWith('/') ? (
+      <Link key={index} to={part.href} className={LINK_CLASS} data-testid="body-link">
+        {children}
+      </Link>
+    ) : (
+      <a
+        key={index}
+        href={part.href}
+        rel="noopener noreferrer"
+        className={LINK_CLASS}
+        data-testid="body-link"
+      >
+        {children}
+      </a>
+    );
+  });
+}
+
+/** A text with its bold, italic and linked parts (editor tool FR4.2). */
+function InlineText({ text }: { text: string }) {
+  return <InlineParts parts={parseInline(text)} />;
+}
+
 function Block({ block }: { block: BodyBlock }) {
   switch (block.kind) {
     case 'heading':
       return (
         <h2 className="m-0 mt-2.5 font-sans text-4xl font-black tracking-tight md:text-subhead">
-          {block.text}
+          <InlineText text={block.text} />
         </h2>
       );
+    case 'list': {
+      const items = block.items.map((item, index) => (
+        <li key={index} className="mb-2 pl-1">
+          <InlineText text={item} />
+        </li>
+      ));
+      return block.ordered ? (
+        <ol start={block.start} className="m-0 list-decimal pl-8">
+          {items}
+        </ol>
+      ) : (
+        <ul className="m-0 list-disc pl-8">{items}</ul>
+      );
+    }
     case 'quote':
       return (
         <blockquote className="relative my-2 font-sans" data-testid="pull-quote">
@@ -26,7 +84,7 @@ function Block({ block }: { block: BodyBlock }) {
             ”
           </span>
           <p className="m-0 pt-12 text-4xl font-extrabold tracking-tight md:pt-0 md:text-5xl">
-            {block.text}
+            <InlineText text={block.text} />
           </p>
         </blockquote>
       );
@@ -36,18 +94,22 @@ function Block({ block }: { block: BodyBlock }) {
           <TreatedImage src={block.src} alt={block.alt} ratio="16 / 9" />
           {(block.caption || block.credit) && (
             <figcaption className="text-meta font-medium text-text-meta">
-              {block.caption}
+              {block.caption && <InlineText text={block.caption} />}
               {block.credit && <span className="font-bold"> {block.credit}</span>}
             </figcaption>
           )}
         </figure>
       );
     default:
-      return <p className="m-0">{block.text}</p>;
+      return (
+        <p className="m-0">
+          <InlineText text={block.text} />
+        </p>
+      );
   }
 }
 
-function Hero({ article }: { article: Article }) {
+function Hero({ article }: { article: ViewedArticle }) {
   const { t, language } = useLanguage();
   const kicker = [article.coverageArea && t(`coverage.${article.coverageArea}`), article.topic]
     .filter(Boolean)
@@ -105,7 +167,7 @@ function Hero({ article }: { article: Article }) {
   );
 }
 
-function Byline({ article }: { article: Article }) {
+function Byline({ article }: { article: ViewedArticle }) {
   const { t, language, formatDate } = useLanguage();
   const { contributor } = article;
   return (
@@ -114,41 +176,47 @@ function Byline({ article }: { article: Article }) {
       className="flex flex-wrap items-center gap-x-3.5 gap-y-2 border-b-2 border-border-soft pb-6"
       data-testid="article-byline"
     >
-      {contributor.portraitUrl && (
+      {contributor?.portraitUrl && (
         <span className="block h-14 w-14 shrink-0 overflow-hidden rounded-full">
           <TreatedImage src={contributor.portraitUrl} kind="portrait" />
         </span>
       )}
-      <span className="flex grow flex-col">
-        <Link
-          to={`/skribenter/${contributor.slug}`}
-          className="text-lg font-extrabold underline decoration-accent decoration-2 underline-offset-3"
-          data-testid="article-contributor-link"
+      {contributor && (
+        <span className="flex grow flex-col">
+          <Link
+            to={`/skribenter/${contributor.slug}`}
+            className="text-lg font-extrabold underline decoration-accent decoration-2 underline-offset-3"
+            data-testid="article-contributor-link"
+          >
+            {contributor.name}
+          </Link>
+          <span className="text-meta font-medium text-text-muted">{contributor.role}</span>
+        </span>
+      )}
+      {article.publishedAt && (
+        <time
+          dateTime={article.publishedAt}
+          className="text-meta font-semibold text-text-meta"
+          data-testid="article-date"
         >
-          {contributor.name}
-        </Link>
-        <span className="text-meta font-medium text-text-muted">{contributor.role}</span>
-      </span>
-      <time
-        dateTime={article.publishedAt}
-        className="text-meta font-semibold text-text-meta"
-        data-testid="article-date"
-      >
-        {formatDate(article.publishedAt)}
-      </time>
+          {formatDate(article.publishedAt)}
+        </time>
+      )}
       <span className="text-meta font-semibold text-text-meta" data-testid="article-reading-time">
         <span aria-hidden="true">◷ </span>
         {t('article.readingTime', { minutes: readingTimeMinutes(article.body) })}
       </span>
-      <ContentLabel variant="outline" testId="article-language">
-        <span className="sr-only">{t('article.language', { language: '' })}</span>
-        {t(`language.${article.language}`)}
-      </ContentLabel>
+      {article.language && (
+        <ContentLabel variant="outline" testId="article-language">
+          <span className="sr-only">{t('article.language', { language: '' })}</span>
+          {t(`language.${article.language}`)}
+        </ContentLabel>
+      )}
     </div>
   );
 }
 
-function PairLink({ article }: { article: Article }) {
+function PairLink({ article }: { article: ViewedArticle }) {
   const { t, language } = useLanguage();
   if (!article.pair) return null;
   return (
@@ -175,14 +243,13 @@ function PairLink({ article }: { article: Article }) {
   );
 }
 
-function AuthorBox({ article }: { article: Article }) {
+function AuthorBox({ contributor }: { contributor: NonNullable<ViewedArticle['contributor']> }) {
   const { t, language } = useLanguage();
-  const { contributor } = article;
   return (
     <aside
       lang={language}
       aria-label={t('article.aboutAuthor')}
-      className="mt-3 grid gap-5.5 bg-surface-muted p-7 sm:grid-cols-[6rem_minmax(0,1fr)]"
+      className={`mt-3 grid gap-5.5 bg-surface-muted p-7 ${contributor.portraitUrl ? 'sm:grid-cols-[6rem_minmax(0,1fr)]' : ''}`}
       data-testid="author-box"
     >
       {contributor.portraitUrl && (
@@ -200,22 +267,24 @@ function AuthorBox({ article }: { article: Article }) {
         </h2>
         <strong className="text-2xl font-black">{contributor.name}</strong>
         <p className="m-0 text-md font-medium">{contributor.bio}</p>
-        <Link
-          to={`/skribenter/${contributor.slug}`}
-          className="self-start text-base font-extrabold underline decoration-accent decoration-2 underline-offset-3"
-          data-testid="author-box-link"
-        >
-          {contributor.articleCount === 1
-            ? articleCount(t, 1)
-            : t('article.allArticles', { count: contributor.articleCount })}
-        </Link>
+        {contributor.articleCount !== undefined && (
+          <Link
+            to={`/skribenter/${contributor.slug}`}
+            className="self-start text-base font-extrabold underline decoration-accent decoration-2 underline-offset-3"
+            data-testid="author-box-link"
+          >
+            {contributor.articleCount === 1
+              ? articleCount(t, 1)
+              : t('article.allArticles', { count: contributor.articleCount })}
+          </Link>
+        )}
       </div>
     </aside>
   );
 }
 
 export interface ArticleViewProps {
-  article: Article;
+  article: ViewedArticle;
 }
 
 /** One article (FR7.1–FR7.5). Optional parts render only when present. */
@@ -231,7 +300,7 @@ export function ArticleView({ article }: ArticleViewProps) {
             <Block key={index} block={block} />
           ))}
         </div>
-        <AuthorBox article={article} />
+        {article.contributor && <AuthorBox contributor={article.contributor} />}
       </div>
     </article>
   );

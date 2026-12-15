@@ -112,3 +112,6 @@ insert into public.ads (sponsor_name, headline, body, image_url, image_alt, link
 values
   ('Lokal Sponsor', 'Publicerad testannons', null, null, null, 'https://example.org/annons', 'published', '2026-11-01 08:00:00+01'),
   ('Utkast Sponsor', 'Annonsutkast som inte får synas', null, null, null, 'https://example.org/utkast', 'draft', null);
+
+-- The migrations ran before the articles above existed, so give them working versions too.
+select editorial.import_articles();

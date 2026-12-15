@@ -1,0 +1,22 @@
+import { createContext, useContext } from 'react';
+import type { Result } from '../domain/article';
+import type { EditorialError } from '../resources/editorialResource';
+
+export interface Session {
+  /** The signed-in editor's name. */
+  name: string;
+  signOut: () => void;
+  /**
+   * Waits for an answer from the resource, and shows the sign-in form or the page for accounts
+   * without access when the answer says so. Every request in the tool goes through here.
+   */
+  run: <T>(request: Promise<Result<T, EditorialError>>) => Promise<Result<T, EditorialError>>;
+}
+
+export const SessionContext = createContext<Session | null>(null);
+
+export function useSession(): Session {
+  const session = useContext(SessionContext);
+  if (!session) throw new Error('useSession is used outside SessionProvider.');
+  return session;
+}

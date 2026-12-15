@@ -8,17 +8,85 @@ Run `supabase --help` to see what the CLI can do, or read the [local development
 
 ## Content model
 
-All tables have row level security. The public (`anon`) role can only read; nothing in the browser can write.
+All tables have row level security. The public (`anon`) role can only read. Only editors can write, with the editor tool and its database functions (see [The editor tool](#the-editor-tool)).
 
 | Table | What it holds | Public can read |
 |---|---|---|
 | `contributors` | Writers and desks: `slug`, `name`, `role`, `bio`, `portrait_url`, `portrait_alt`, `topics`, and `language` (`sv` or `en`), the language that role, biography and topics are written in. The editorial desk is `torgnys-redaktion`. | Every row |
-| `articles` | Every piece of content. `format` is one of `editorial`, `analysis`, `big_question`, `opposing_view`, `notice`, `eu_monitor`, `daily_briefing`, `explainer`, `interview`, `column`, `series`. `origin` is `editorial`, `contributor`, `external_analysis` or `sponsored`, and readers see it as a label. `topic` is free text and is matched exactly as entered, so "Energi" and "Energy" are two topics. `sections` is a list of `politik`, `eu`, `analys`, `debatt`, `ideer` (sections are tags; a published article needs at least one). `coverage_area` is `europa`, `sverige` or `varlden`. `contributor_id` is required. An `opposing_view` may name the other side in `paired_article_id`. `lead_image_alt` and `lead_image_credit` go with `lead_image_url`. `body_word_count` is generated from `body` and gives reading time. `search_vector` is generated from headline, standfirst, topic and body, and is what search looks in. Both follow every edit by themselves. | Published rows only |
+| `articles` | Every piece of content. `format` is one of `editorial`, `analysis`, `big_question`, `opposing_view`, `notice`, `eu_monitor`, `daily_briefing`, `explainer`, `interview`, `column`, `series`. `origin` is `editorial`, `contributor`, `external_analysis` or `sponsored`, and readers see it as a label. `topic` is free text and is matched exactly as entered, so "Energi" and "Energy" are two topics. `sections` is a list of `politik`, `eu`, `analys`, `debatt`, `ideer` (sections are tags; a published article needs at least one). `coverage_area` is `europa`, `sverige` or `varlden`. `contributor_id` is required. An `opposing_view` may name the other side in `paired_article_id`. `lead_image_alt` and `lead_image_credit` go with `lead_image_url`. `body_word_count` is generated from `body` and gives reading time. `search_vector` is generated from headline, standfirst, topic and body, and is what search looks in. Both follow every edit by themselves. A scheduled article is a published row whose `published_at` is in the future. | Published rows only, from `published_at` |
 | `ads` | Sponsored content: `sponsor_name`, `headline`, `body`, `image_url`, `image_alt`, `link_url` (https only), `status`, `placement` (one today: `homepage`), `starts_at` (default: when the row is added) and `ends_at` (optional, must be later than `starts_at`; empty means until it is unpublished). Shown with the label "Annons". No tracking. | Published rows only, from `starts_at` up to, but not including, `ends_at` |
 
-Body text conventions, one block per paragraph separated by a blank line: `## ` starts a subheading, `> ` a pull quote, and `![alt text](/images/x.webp) Caption | Foto: Name / licence` a figure.
+Body text conventions, one block per paragraph separated by a blank line: `## ` starts a subheading, `> ` a pull quote, and `![alt text](/images/x.webp) Caption | Foto: Name / licence` a figure. A block where every line starts with `- ` is a bulleted list, and with `1. ` a numbered one. Within a block, `**bold**`, `*italics*` and `[text](address)` work. An address is `https://…`, `http://…`, a page on Torgny (`/eu`) or an e-mail address (`mailto:…`). HTML is shown as text. The editor tool's buttons write these marks.
 
 Images are treated (monochrome, orange band, halftone, grain) by the frontend, so editors upload ordinary photos.
+
+## The editor tool
+
+The tool is at `/redaktion` on the site. Editors sign in there with e-mail and password. Enter articles in the tool, not directly in `public.articles`: a row entered there is not in the tool until `select editorial.import_articles();` has been run.
+
+### Where things are
+
+Texts that readers must not see are in their own schema, `editorial`, which the public API does not expose. No role can read or write its tables directly.
+
+| Table | What it holds |
+|---|---|
+| `editorial.editors` | Who is an editor: `user_id` (the account in Supabase Auth), `name`, `added_at` and `removed_at`. The row stays when an editor is removed, so that the record still says who did what. |
+| `editorial.articles` | The working version of every article, with the same `id` as in `public.articles`. `revision` goes up with every change, so that nobody overwrites somebody else. `first_published_at` locks the address. |
+| `editorial.article_events` | Who published, scheduled or took down an article and when, with a copy of every published version in `content`. Rows are only added. |
+
+`public.articles` gets a text only when it is published or scheduled. If an opposing article is taken down or scheduled, its id can still be read from the published one, but nothing else about it. A scheduled article becomes visible at its time by itself, because the public read rule also requires that `published_at` has passed.
+
+Images are in the storage bucket `images`: JPEG or WebP of at most 5 MB, with public addresses that are hard to guess. Editors can add images, and nobody can list, replace or delete them through the API.
+
+### Functions
+
+The tool calls these with the editor's own sign-in. Each one first checks that the caller is an editor right now, so a removed editor is refused at the next request. The public key alone is refused.
+
+| Function | Does |
+|---|---|
+| `editorial_me` | The editor's name, or nothing for everybody else |
+| `editorial_list`, `editorial_get` | All articles with their state; one article's working version |
+| `editorial_save` | Creates or saves a working version |
+| `editorial_publish` | Publishes, schedules, changes the time, or publishes changes, after checking that the site can show the article |
+| `editorial_unpublish`, `editorial_discard` | Takes an article down or cancels its schedule; replaces the working version with the public one |
+| `editorial_contributors`, `editorial_save_contributor` | Contributors |
+
+### Add or remove an editor
+
+Only someone with administrator access to Supabase can do this. Public sign-up must be closed first, see below.
+
+1. Look for the address under **Authentication → Users**. If it is already there and you did not create it, somebody else may know its password: delete that account. Never confirm it or use it.
+2. Create the account with **Add user**, with a password of at least 12 characters, and confirm the e-mail address there.
+3. In the SQL editor, run `select editorial.add_editor('namn@example.org', 'Förnamn Efternamn');`. The name is shown to other editors, never to readers. The answer says when the account was created: check that it was you.
+
+To take the access away, run `select editorial.remove_editor('namn@example.org');`. It works at the editor's next request. Do this before you delete the account.
+
+If it answers that there is no such editor, the editor may have changed their address. This shows everybody who has access, with the address they have now:
+
+```sql
+select e.user_id, e.name, u.email, e.added_at
+from editorial.editors e
+left join auth.users u on u.id = e.user_id
+where e.removed_at is null;
+```
+
+Run `remove_editor` with that address, or `update editorial.editors set removed_at = now() where user_id = '...';`.
+
+A forgotten password is also reset under **Authentication → Users**. Public sign-up must be closed in the live project (**Authentication → Sign In / Providers → Allow new users to sign up**); `config.jsonc` only sets it locally. An account that is not an editor can do nothing in the tool, also if sign-up is open.
+
+### Recover a text
+
+Every published version is kept. This shows them, the newest first:
+
+```sql
+select e.at, e.action, e.content ->> 'headline' as headline, e.content ->> 'body' as body
+from editorial.article_events e
+join editorial.articles a on a.id = e.article_id
+where a.slug = 'artikelns-adress' and e.content is not null
+order by e.id desc;
+```
+
+Copy the text into the article in the tool. Drafts that were never published have no copies.
 
 ## Migrations
 
@@ -26,6 +94,7 @@ Images are treated (monochrome, orange band, halftone, grain) by the frontend, s
 - `20261215090100_sample_content.sql`: sample content for production, so every homepage module, section and profile has something to show: the writers Bart Ketling, Erik Lund, Sofia Nilsson and Torgny EU-monitor (all fictional), articles in the first six formats, and an ad from the fictional sponsor Nordic Energy Group. It only inserts, and only what is not there yet (`on conflict do nothing` / `where not exists`), so it is safe to run again and never overwrites an editor's change. Photos are openly licensed and listed with their credits in `public/images/sample/CREDITS.md`.
 - `20261215120000_finish_partial_stories.sql`: five more article formats, `contributors.language`, placement and period on `ads`, and the function `article_filter_options`. It only adds or widens, so the site and function that are live before the release keep working. Existing contributors are set to Swedish, and existing ads keep running from the time they were published.
 - `20261215150000_reader_discovery.sql`: search. It adds the column `articles.search_vector` and three functions: `search_articles` (the ids of the matching published articles, best match first, and their total number), `search_contributors` (ids) and the helper `search_words`, which decides what counts as a word. It only adds, so the site and function that are live before the release keep working. Adding the column rewrites the `articles` table, which is quick with a few hundred articles. There is no index on the column yet; the file says when and how to add one.
+- `20261216090000_editor_tool.sql`: the editor tool. It adds the schema `editorial`, the `editorial_*` functions and the storage bucket `images`, makes a working version and a first copy of every article, and changes the public read rule for articles so that an article with a future `published_at` is hidden. No row in `public.articles` is changed, so the site and function that are live before the release keep working.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -54,7 +123,11 @@ A release applies the migrations, then deploys the function, then the site, so e
 
 - **New formats wait for the site.** Give no article one of the five formats added in `20261215120000_finish_partial_stories.sql` until the new site is live. The site before it fails on a format it does not know, and takes the whole list down with it.
 - **Roll back the site first, then the function.** The new site needs the new function, also for search and related content. If an article already has a new format, change its format before rolling back the site. The migration can stay: the older function and site work with it.
+- **If the site before the editor tool is rolled back to,** it shows the marks for bold, italics, links and lists as plain symbols. Nothing is lost, and they look right again with the newer site. There is no tool in the older site, so nothing can be edited until then.
+- **Leave the editor tool's migration in place.** The read rule it changed is what hides scheduled articles: putting the old rule back would show them at once. Drafts and old versions are only in the schema `editorial`, so never drop it without a backup.
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. This needs Docker.
+
+`npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.

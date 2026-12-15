@@ -1,0 +1,108 @@
+// Test data for the editor tool. Kept apart from factories.ts, which the public pages' tests use.
+import {
+  type ArticleContent,
+  type ArticleListItem,
+  EMPTY_CONTENT,
+  type EditorialArticle,
+  type EditorialContributor,
+} from '../editorial/model';
+
+/** An article as `editorial_get` gives it. */
+export function makeEditorialRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'a-1',
+    revision: 1,
+    state: 'draft',
+    has_changes: false,
+    published_at: null,
+    slug: 'en-rubrik',
+    slug_locked: false,
+    language: 'sv',
+    headline: 'En rubrik',
+    standfirst: null,
+    body: 'Text.',
+    format: 'editorial',
+    sections: ['eu'],
+    coverage_area: null,
+    topic: null,
+    contributor_id: 'c-1',
+    origin: 'editorial',
+    paired_article_id: null,
+    lead_image_url: null,
+    lead_image_alt: null,
+    lead_image_credit: null,
+    created_at: '2026-12-01T08:00:00Z',
+    created_by: 'Anna',
+    saved_at: '2026-12-01T09:00:00Z',
+    saved_by: 'Anna',
+    released_at: null,
+    released_by: null,
+    ...overrides,
+  };
+}
+
+/** A complete article that can be published. */
+export function makeContent(overrides: Partial<ArticleContent> = {}): ArticleContent {
+  return {
+    ...EMPTY_CONTENT,
+    headline: 'En rubrik',
+    slug: 'en-rubrik',
+    body: 'Text.',
+    language: 'sv',
+    sections: ['eu'],
+    contributorId: 'c-1',
+    ...overrides,
+  };
+}
+
+export function makeEditorialArticle(
+  overrides: Partial<EditorialArticle> = {},
+  content: Partial<ArticleContent> = {},
+): EditorialArticle {
+  return {
+    id: 'a-1',
+    revision: 1,
+    state: 'draft',
+    hasChanges: false,
+    slugLocked: false,
+    content: makeContent(content),
+    createdAt: '2026-12-01T08:00:00Z',
+    createdBy: 'Anna',
+    savedAt: '2026-12-01T09:00:00Z',
+    savedBy: 'Anna',
+    ...overrides,
+  };
+}
+
+export function makeListItem(overrides: Partial<ArticleListItem> = {}): ArticleListItem {
+  return {
+    id: 'a-1',
+    slug: 'en-rubrik',
+    headline: 'En rubrik',
+    language: 'sv',
+    format: 'editorial',
+    contributorName: 'Bart Ketling',
+    state: 'draft',
+    hasChanges: false,
+    changedAt: '2026-12-01T09:00:00Z',
+    ...overrides,
+  };
+}
+
+export function makeEditorialContributor(
+  overrides: Partial<EditorialContributor> = {},
+): EditorialContributor {
+  return {
+    id: 'c-1',
+    slug: 'bart-ketling',
+    updatedAt: '2026-12-01T09:00:00.123456+00:00',
+    name: 'Bart Ketling',
+    role: 'Politisk analytiker',
+    language: 'sv',
+    bio: 'Skriver om energi.',
+    topics: ['Energi'],
+    portraitUrl: '',
+    portraitAlt: '',
+    ...overrides,
+  };
+}

@@ -8,8 +8,8 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 
 | Person | What they can do |
 |---|---|
-| Reader | Read everything that is published, without an account |
-| Editorial team | Enter articles, contributors and ads directly in the database; there is no editor interface |
+| Reader | Read and search everything that is published, without an account |
+| Editorial team | Enter articles, contributors and ads directly in the database; there is no editor interface, sign-in or editor role |
 
 Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet.
 
@@ -17,13 +17,15 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 
 - A homepage filled automatically with the newest item of each kind: lead analysis, big question, two opposing views, notice, EU monitor, a contributor and an ad.
 - Six listing pages: five sections (Politik, EU, Analys, Debatt, Idéer) and Sverige, which lists by coverage area. They can be filtered by format, coverage area, topic and language, nine articles at a time.
-- Article pages with byline, date, reading time, language, images with credit, an author presentation, and a link to the other side of an opposing pair. They do not suggest other related articles.
+- Search across articles and contributors, with the same filters for the articles.
+- Article pages with byline, date, reading time, language, images with credit, an author presentation, and a link to the other side of an opposing pair. Below the article: up to three related articles and up to three contributors who write about the same topic.
 - Labels that show the format of an article and whether it is by a contributor, an external analysis or sponsored.
 - A list of contributors and a profile page for each.
+- An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address.
 - An interface in Swedish or English, remembered on the device. Articles always stay in the language they were written in.
 - Torgny's own image look, applied automatically to ordinary photos.
 
-Search, subscribe, account, follow, "About Torgny" and "Contact" are visible but marked as coming soon. None of them has a page or function behind it.
+Nothing on the site is marked as coming soon any more. Features that do not exist are not shown.
 
 ## Business terms
 
@@ -35,13 +37,14 @@ Search, subscribe, account, follow, "About Torgny" and "Contact" are visible but
 | Coverage area | Europe, Sweden or the world |
 | Topic | One optional free-text subject per article, compared exactly as written |
 | Origin | Where the content comes from: editorial, contributor, external analysis or sponsored. Shown to readers as a label; on cards, editorial pieces have none. |
-| Contributor | A writer or a desk, with one language for the profile text. Editorial pieces belong to the desk "Torgnys redaktion". |
+| Contributor | A writer or a desk, with one language for the profile text. Editorial pieces belong to the desk "Torgnys redaktion". A contributor is not a user account. |
 | Opposing pair | Two opinion pieces that answer the same question differently |
+| Draft, published | The only two states of an article. Unpublishing means going back to draft. |
 
 ## Business rules in force
 
 - Only published articles can be read by the public, and only published ads within their start and end time.
-- A published article needs a date and at least one section.
+- A published article needs a date and at least one section. The date is only shown and sorted by: a future date does not hold the article back.
 - Only an opposing view can be paired, and never with itself.
 - Every article has one language and one contributor. Two language versions of the same article are not connected.
 - An ad always shows the advertising label and its sponsor, and links over https.
@@ -49,4 +52,6 @@ Search, subscribe, account, follow, "About Torgny" and "Contact" are visible but
 
 ## Where the plans live
 
-`docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions. Seven stories were completed and deployed on 2026-12-15: US-0101, US-0102, US-0105, US-0205, US-0403, US-0501 and US-0901. US-0110 (About Torgny), US-0502 (search) and US-0506 (related content) are planned drafts that have not been reviewed. US-0110 builds on US-1007 (contact) and US-1012 (publisher), which are also only planned.
+`docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions. Ten stories were deployed by 2026-12-15: US-0101, US-0102, US-0105, US-0110, US-0205, US-0403, US-0501, US-0502, US-0506 and US-0901.
+
+Everything else is a planned draft that has not been reviewed. The editorial foundation is spread over US-0603 (create, publish, update and unpublish), US-0401 (accounts and sign-in), US-0605 (roles) and US-0609 (versions). Corrections (US-0108, US-0607), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on it. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned, and Torgny stores no user accounts yet.

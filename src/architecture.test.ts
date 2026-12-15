@@ -10,7 +10,7 @@ const sources = import.meta.glob<string>(['./**/*.ts', './**/*.tsx'], {
 });
 
 const FORBIDDEN_IMPORT =
-  /(?:import|export)\s[^;]*?from\s*['"]([^'"]*(?:@supabase\/[^'"]*|supabaseClient[^'"]*))['"]|import\(\s*['"]([^'"]*(?:@supabase\/[^'"]*|supabaseClient[^'"]*))['"]\s*\)/g;
+  /(?:import|export)\s[^;]*?from\s*['"]([^'"]*(?:@supabase\/[^'"]*|(?:supabase|editorial)Client[^'"]*))['"]|import\(\s*['"]([^'"]*(?:@supabase\/[^'"]*|(?:supabase|editorial)Client[^'"]*))['"]\s*\)/g;
 
 function findForbiddenImports(source: string): string[] {
   return [...source.matchAll(FORBIDDEN_IMPORT)].map((match) => match[1] ?? match[2] ?? '');
@@ -42,5 +42,32 @@ describe('architecture: resource pattern (FR3.3, FR3.4)', () => {
       );
 
     expect(offenders).toEqual([]);
+  });
+});
+
+// Editor tool NFR2: what readers load never contains the tool. Code under src/editorial/ and the
+// resource modules that belong to it are only reached through one delayed import.
+describe('architecture: the editor tool is loaded on demand', () => {
+  const isTool = (path: string) =>
+    path.startsWith('./editorial/') || path.startsWith('./resources/editorial');
+  const isTest = (path: string) => path.startsWith('./test/') || /\.test\.tsx?$/.test(path);
+  const publicSources = Object.entries(sources).filter(([path]) => !isTool(path) && !isTest(path));
+  const TOOL_MODULE = /['"][^'"\n]*\/(?:editorial\/|editorial(?:Client|Resource))[^'"\n]*['"]/g;
+
+  it('no public module imports it, except the delayed import in App.tsx', () => {
+    expect(publicSources.length).toBeGreaterThan(20);
+    const mentions = publicSources.flatMap(([path, source]) =>
+      [...source.matchAll(TOOL_MODULE)].map((match) => `${path}: ${match[0]}`),
+    );
+    expect(mentions).toEqual(["./app/App.tsx: '../editorial/EditorialApp'"]);
+    expect(sources['./app/App.tsx']).toContain("import('../editorial/EditorialApp')");
+  });
+
+  it('only the tool imports the full Supabase client', () => {
+    const users = Object.entries(sources)
+      .filter(([path]) => !isTest(path))
+      .filter(([, source]) => source.includes('@supabase/supabase-js'))
+      .map(([path]) => path);
+    expect(users).toEqual(['./resources/editorialClient.ts']);
   });
 });

@@ -1,0 +1,8 @@
+/*
+ * What every page loads: the design system without the editor tool's own styles, which are in
+ * editorial.css (NFR2). These lines are not in app.css, because editorial.css refers to that file
+ * and would then leave out the tool's classes too.
+ */
+@import './app.css';
+@source not '../editorial';
+@source not '../**/*.test.*';

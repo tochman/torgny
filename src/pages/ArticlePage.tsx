@@ -3,6 +3,7 @@ import { ArticleView } from '../components/ArticleView';
 import { RelatedContent } from '../components/RelatedContent';
 import { StatusMessage } from '../components/StatusMessage';
 import type { Article } from '../domain/article';
+import { plainText } from '../domain/articleBody';
 import { OG_LOCALES, useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
 import { useArticle } from '../resources/useArticle';
@@ -11,7 +12,7 @@ import { NotFoundPage } from './NotFoundPage';
 const DESCRIPTION_MAX = 160;
 
 function describe(article: Article): string {
-  const source = article.standfirst ?? article.body;
+  const source = article.standfirst ?? plainText(article.body);
   const text = source.replace(/\s+/g, ' ').trim();
   return text.length <= DESCRIPTION_MAX ? text : `${text.slice(0, DESCRIPTION_MAX - 1).trimEnd()}…`;
 }

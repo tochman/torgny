@@ -3,7 +3,10 @@ import { createContext, useContext } from 'react';
 import type { Language } from '../domain/article';
 import { DICTIONARIES, type MessageKey } from './dictionaries';
 
-/** The only thing Torgny stores on the device (NFR8). */
+/**
+ * The only thing Torgny stores on a reader's device (NFR8). The editor tool also keeps the
+ * session of a signed-in editor (src/resources/editorialClient.ts).
+ */
 export const LANGUAGE_STORAGE_KEY = 'torgny.interfaceLanguage';
 export const DEFAULT_LANGUAGE: Language = 'sv';
 

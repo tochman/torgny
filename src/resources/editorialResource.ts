@@ -1,0 +1,242 @@
+// The editor tool's data: sign-in, articles, contributors and images (editor tool FR1 to FR8).
+// Every outcome is a typed Result. Failures are logged with their status and code only: never an
+// article's text, an e-mail address or a password, and so never an error's message (NFR8).
+import { type Result, err, ok } from '../domain/article';
+import {
+  type ArticleContent,
+  type ArticleListItem,
+  type ContributorContent,
+  type ContributorOutcome,
+  type EditorialArticle,
+  type EditorialContributor,
+  InvalidAnswerError,
+  type PublishAction,
+  type PublishOutcome,
+  type SaveOutcome,
+  toArticleList,
+  toArticleRow,
+  toContributorOutcome,
+  toContributorRow,
+  toContributors,
+  toEditorialArticle,
+  toPublishOutcome,
+  toSaveOutcome,
+} from '../editorial/model';
+import { getEditorialClient } from './editorialClient';
+
+/**
+ * session_ended: nobody is signed in any more. no_access: signed in, but not an editor.
+ * invalid: the request was refused. network: no answer, or the service has a fault.
+ */
+export type EditorialError = 'session_ended' | 'no_access' | 'invalid' | 'network' | 'invalid_data';
+
+export type SignInError = 'wrong' | 'too_many' | 'network';
+
+type Answer<T> = Promise<Result<T, EditorialError>>;
+
+const IMAGE_BUCKET = 'images';
+const ONE_YEAR_SECONDS = '31536000';
+
+function logFailure(what: string, status?: number, code?: string) {
+  console.error(
+    `[editorialResource] ${what} failed (status ${status ?? '-'}, code ${code ?? '-'})`,
+  );
+}
+
+function errorFor(status: number): EditorialError {
+  if (status === 401) return 'session_ended';
+  if (status === 403) return 'no_access';
+  return status >= 400 && status < 500 ? 'invalid' : 'network';
+}
+
+/** Runs one of the tool's database functions and checks the form of its answer. */
+async function call<T>(
+  name: string,
+  args: Record<string, unknown>,
+  map: (value: unknown) => T,
+): Answer<T> {
+  let answer: unknown;
+  try {
+    const { data, error, status } = await getEditorialClient().rpc(name, args);
+    if (error) {
+      logFailure(name, status, error.code);
+      return err(errorFor(status));
+    }
+    answer = data;
+  } catch {
+    logFailure(name);
+    return err('network');
+  }
+  try {
+    return ok(map(answer));
+  } catch (error) {
+    const reason = error instanceof InvalidAnswerError ? error.message : '';
+    console.error(`[editorialResource] ${name} gave an unexpected answer. ${reason}`);
+    return err('invalid_data');
+  }
+}
+
+// Sign-in (FR1) --------------------------------------------------------------------
+
+/** Every failed sign-in is "wrong", whichever of the address and password it was (FR1.3). */
+export async function signIn(email: string, password: string): Promise<Result<null, SignInError>> {
+  try {
+    const { error } = await getEditorialClient().auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+    if (!error) return ok(null);
+    logFailure('sign-in', error.status, error.code);
+    if (error.status === 429) return err('too_many');
+    return err(error.status && error.status >= 400 && error.status < 500 ? 'wrong' : 'network');
+  } catch {
+    logFailure('sign-in');
+    return err('network');
+  }
+}
+
+/** Forgets the session on this device first, so it also works without a connection (FR1.2). */
+export async function signOut(): Promise<void> {
+  try {
+    const { error } = await getEditorialClient().auth.signOut({ scope: 'local' });
+    if (error) logFailure('sign-out', error.status, error.code);
+  } catch {
+    logFailure('sign-out');
+  }
+}
+
+/** Whether this device has a session. Whether it gives access is for the database to say. */
+export async function hasSession(): Promise<boolean> {
+  try {
+    const { data } = await getEditorialClient().auth.getSession();
+    return data.session !== null;
+  } catch {
+    logFailure('reading the session');
+    return false;
+  }
+}
+
+/** Tells when the session ends by itself, or in another tab. Returns a function that stops it. */
+export function onSessionEnd(listener: () => void): () => void {
+  try {
+    const { data } = getEditorialClient().auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') listener();
+    });
+    return () => data.subscription.unsubscribe();
+  } catch {
+    logFailure('listening to the session');
+    return () => undefined;
+  }
+}
+
+/** The signed-in editor's name, or null for an account that is not an editor (FR1.4). */
+export function getEditorName(): Answer<string | null> {
+  return call('editorial_me', {}, (value) => {
+    if (value === null || typeof value === 'string') return value;
+    throw new InvalidAnswerError('name');
+  });
+}
+
+// Articles ----------------------------------------------------------------------------
+
+export function listEditorialArticles(): Answer<ArticleListItem[]> {
+  return call('editorial_list', {}, toArticleList);
+}
+
+/** One working version, or null when there is none with that id. */
+export function getEditorialArticle(id: string): Answer<EditorialArticle | null> {
+  return call('editorial_get', { p_id: id }, (value) =>
+    value === null ? null : toEditorialArticle(value),
+  );
+}
+
+export interface SaveRequest {
+  id: string;
+  /** The revision that the editor started from; null for a new article. */
+  revision: number | null;
+  content: ArticleContent;
+  slugProposed: boolean;
+}
+
+export function saveArticle(request: SaveRequest): Answer<SaveOutcome> {
+  const args = {
+    p_id: request.id,
+    p_revision: request.revision,
+    p_article: toArticleRow(request.content, request.slugProposed),
+  };
+  return call('editorial_save', args, toSaveOutcome);
+}
+
+export function publishArticle(
+  id: string,
+  revision: number,
+  action: PublishAction,
+  publishAt?: string,
+): Answer<PublishOutcome> {
+  const args = {
+    p_id: id,
+    p_revision: revision,
+    p_action: action,
+    p_publish_at: publishAt ?? null,
+  };
+  return call('editorial_publish', args, toPublishOutcome);
+}
+
+/** Takes an article down, or returns a scheduled one to draft (FR7.5, FR7.8). */
+export function unpublishArticle(id: string, revision: number): Answer<PublishOutcome> {
+  return call('editorial_unpublish', { p_id: id, p_revision: revision }, toPublishOutcome);
+}
+
+/** Replaces the working version with the published or scheduled one (FR7.6). */
+export function discardChanges(id: string, revision: number): Answer<PublishOutcome> {
+  return call('editorial_discard', { p_id: id, p_revision: revision }, toPublishOutcome);
+}
+
+// Contributors ---------------------------------------------------------------------------
+
+export function listEditorialContributors(): Answer<EditorialContributor[]> {
+  return call('editorial_contributors', {}, toContributors);
+}
+
+export interface ContributorRequest {
+  id: string;
+  /** `updatedAt` of the version that the editor started from; null for a new contributor. */
+  updatedAt: string | null;
+  slug: string;
+  content: ContributorContent;
+}
+
+export function saveContributor(request: ContributorRequest): Answer<ContributorOutcome> {
+  const args = {
+    p_id: request.id,
+    p_updated_at: request.updatedAt,
+    p_contributor: toContributorRow(request.content, request.slug),
+  };
+  return call('editorial_save_contributor', args, toContributorOutcome);
+}
+
+// Images (FR5) -------------------------------------------------------------------------------
+
+/** Stores a prepared image under a random name and gives its public address. */
+export async function uploadImage(image: Blob): Answer<string> {
+  const name = `${crypto.randomUUID()}.${image.type === 'image/webp' ? 'webp' : 'jpg'}`;
+  try {
+    const bucket = getEditorialClient().storage.from(IMAGE_BUCKET);
+    const { error } = await bucket.upload(name, image, {
+      contentType: image.type,
+      cacheControl: ONE_YEAR_SECONDS,
+    });
+    if (!error) return ok(bucket.getPublicUrl(name).data.publicUrl);
+
+    const { status, statusCode } = error as { status?: number; statusCode?: string };
+    logFailure('image upload', status, statusCode);
+    if (!status || status >= 500) return err('network');
+    // The storage service gives the same answer to every refusal, so ask the database why.
+    const editor = await getEditorName();
+    if (!editor.ok) return editor;
+    return err(editor.data === null ? 'no_access' : 'invalid');
+  } catch {
+    logFailure('image upload');
+    return err('network');
+  }
+}

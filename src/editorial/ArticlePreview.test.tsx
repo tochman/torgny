@@ -1,0 +1,75 @@
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeContent, makeEditorialContributor, makeListItem } from '../test/editorialFactories';
+import { renderWithProviders } from '../test/render';
+import { ArticlePreview, type ArticlePreviewProps } from './ArticlePreview';
+import { EMPTY_CONTENT } from './model';
+
+const show = (props: Partial<ArticlePreviewProps>) =>
+  renderWithProviders(
+    <ArticlePreview
+      content={makeContent()}
+      contributors={[makeEditorialContributor()]}
+      articles={[]}
+      onBack={vi.fn()}
+      {...props}
+    />,
+  );
+
+describe('the preview (FR6)', () => {
+  const open = vi.fn();
+  beforeEach(() => {
+    open.mockReset();
+    vi.stubGlobal('open', open);
+    vi.stubGlobal('scrollTo', vi.fn());
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows the text as on the article page, clearly marked (FR6.1, FR6.2)', () => {
+    show({
+      content: makeContent({
+        body: 'Ett **fett** ord.',
+        format: 'opposing_view',
+        pairedArticleId: 'p-1',
+        leadImageUrl: '/a.webp',
+        leadImageAlt: 'En bild',
+      }),
+      articles: [makeListItem({ id: 'p-1', slug: 'andra', headline: 'Den andra' })],
+      publishedAt: '2026-12-24T14:00:00Z',
+    });
+    expect(screen.getByTestId('preview-banner')).toHaveTextContent('Förhandsgranskning');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('En rubrik');
+    expect(screen.getByTestId('article-body').querySelector('strong')).toHaveTextContent('fett');
+    expect(screen.getByTestId('article-contributor-link')).toHaveTextContent('Bart Ketling');
+    expect(screen.getByTestId('article-date')).toHaveTextContent('24 december 2026');
+    expect(screen.getByTestId('article-pair-link')).toHaveAttribute('href', '/articles/andra');
+    expect(screen.getByRole('img', { name: 'En bild' })).toBeInTheDocument();
+  });
+
+  it('leaves out everything that is missing, or that the site cannot show (FR6.1)', () => {
+    show({
+      content: { ...EMPTY_CONTENT, leadImageUrl: 'http://example.org/a.jpg' },
+      contributors: [],
+    });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('(Rubrik saknas)');
+    for (const part of [
+      'article-lead-image',
+      'article-contributor-link',
+      'article-date',
+      'author-box',
+    ]) {
+      expect(screen.queryByTestId(part)).not.toBeInTheDocument();
+    }
+  });
+
+  it('opens links in a new tab, so that the text is not lost', async () => {
+    show({ content: makeContent({ body: '[EU](/eu)' }) });
+    await userEvent.click(screen.getByRole('link', { name: 'EU' }));
+    expect(open).toHaveBeenCalledWith(
+      `${window.location.origin}/eu`,
+      '_blank',
+      'noopener,noreferrer',
+    );
+  });
+});
