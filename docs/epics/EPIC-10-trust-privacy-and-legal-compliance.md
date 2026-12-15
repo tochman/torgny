@@ -1,6 +1,6 @@
 # EPIC-10: Trust, privacy and legal compliance
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,7 +12,7 @@
 
 ## User Stories
 
-**US-1001: Read and accept the terms of use**
+**US-1001: Read and accept the terms of use** 📋 Planned
 
 - As a **visitor or registered user**, in order to **understand the rules and responsibilities that apply when using Torgny**, I would like to **read the current terms of use in a clear and accessible form**.
 
@@ -30,7 +30,7 @@
   - [ ] **Business:** Paid membership, billing, renewal, cancellation and consumer information are covered by the applicable subscription terms in EPIC-08 and are consistent with these general terms.
 - **Dependencies:** US-0401, US-0604, US-0802, US-1008, US-1010
 
-**US-1002: Read the privacy policy**
+**US-1002: Read the privacy policy** 📋 Planned
 
 - As a **visitor or user**, in order to **understand how Torgny handles my personal data**, I would like to **read a clear privacy policy before and while using the service**.
 
@@ -48,7 +48,7 @@
   - [ ] **Technical/product behaviour:** The policy can be updated and its effective date and version identified.
 - **Dependencies:** US-0407, US-1006, US-1008, US-1010
 
-**US-1003: Read the cookie policy and cookie inventory**
+**US-1003: Read the cookie policy and cookie inventory** 📋 Planned
 
 - As a **visitor**, in order to **understand what information is stored on or accessed from my device**, I would like to **see a current cookie policy describing Torgny's cookies and similar technologies**.
 
@@ -65,7 +65,7 @@
   - [ ] **Technical/product behaviour:** The policy explains how a visitor can review or withdraw consent.
 - **Dependencies:** US-0901, US-1004, US-1006, US-1008
 
-**US-1004: Manage cookie and similar technology consent**
+**US-1004: Manage cookie and similar technology consent** 📋 Planned
 
 - As a **visitor**, in order to **control optional storage and tracking on my device**, I would like to **accept, reject or select cookie purposes and change my choice later**.
 
@@ -85,7 +85,7 @@
   - [ ] **Business:** Refusing optional cookies does not block ordinary access to public content or unrelated account functions.
 - **Dependencies:** US-1003, US-1006, US-1008
 
-**US-1005: Exercise personal data rights**
+**US-1005: Exercise personal data rights** 📋 Planned
 
 - As a **person whose data Torgny processes**, in order to **exercise my rights under applicable data protection law**, I would like to **submit and follow a request concerning my personal data**.
 
@@ -103,7 +103,7 @@
   - [ ] **Business:** A request is not automatically fulfilled where doing so would conflict with a valid legal retention obligation or another applicable exception; the user receives an appropriate explanation.
 - **Dependencies:** US-0406, US-0407, US-1002, US-1006, US-1010
 
-**US-1006: Maintain personal data processing and retention records**
+**US-1006: Maintain personal data processing and retention records** 📋 Planned
 
 - As an **authorized privacy or operations owner**, in order to **keep Torgny's public privacy information accurate and handle personal data responsibly**, I would like to **maintain an overview of processing activities, service providers and retention rules**.
 
@@ -121,7 +121,7 @@
   - [ ] **Business:** Retention is not defined as indefinite by default; any exceptions require a documented purpose and applicable basis.
 - **Dependencies:** US-0406, US-0802, US-0905, US-1002, US-1005, US-1010
 
-**US-1007: Find the service provider and contact Torgny**
+**US-1007: Find the service provider and contact Torgny** 📋 Planned
 
 - As a **visitor or user**, in order to **know who operates Torgny and where to direct a question, tip, article idea or complaint**, I would like to **find clear provider information and appropriate contact routes**.
 
@@ -140,7 +140,7 @@
   - [ ] **Business:** The published information is reviewed against applicable Swedish and EU requirements before public launch.
 - **Dependencies:** US-0607, US-1001, US-1002, US-1005, US-1010
 
-**US-1008: Manage policy versions and notify users of material changes**
+**US-1008: Manage policy versions and notify users of material changes** 📋 Planned
 
 - As an **authorized policy owner**, in order to **keep Torgny's public commitments current and traceable**, I would like to **publish, version and communicate changes to legal and privacy documents**.
 
@@ -158,7 +158,7 @@
   - [ ] **Business:** Policy publication and effective dates are coordinated with actual product behaviour; a policy cannot be used to legitimize a feature that has not been reviewed or configured accordingly.
 - **Dependencies:** US-1001, US-1002, US-1003, US-1009, US-1010
 
-**US-1009: Read the community rules and content standards**
+**US-1009: Read the community rules and content standards** 📋 Planned
 
 - As a **reader or contributor**, in order to **understand what participation and publishing behaviour is acceptable on Torgny**, I would like to **read clear community rules and content standards**.
 
@@ -175,7 +175,7 @@
   - [ ] **Business:** The rules explain that moderation decisions are made under published standards and do not promise that every disputed statement will be removed.
 - **Dependencies:** US-0301, US-0303, US-0306, US-0604, US-0608, US-1001, US-1008
 
-**US-1010: Assess applicable legal and regulatory obligations before launch**
+**US-1010: Assess applicable legal and regulatory obligations before launch** 📋 Planned
 
 - As a **Torgny product owner or authorized compliance owner**, in order to **understand which legal obligations apply to the service and its operating model**, I would like to **complete and maintain a documented legal applicability assessment**.
 
@@ -193,7 +193,7 @@
   - [ ] **Business:** The assessment is reviewed by appropriately qualified legal counsel before public launch and when the service, markets or operating entity materially change.
 - **Dependencies:** US-1001, US-1002, US-1003, US-1004, US-1005, US-1007, US-1009
 
-**US-1011: Handle personal data incidents and breaches**
+**US-1011: Handle personal data incidents and breaches** 📋 Planned
 
 - As an **authorized privacy or security owner**, in order to **respond responsibly when personal data may have been exposed, lost or accessed unlawfully**, I would like to **record, assess and manage personal data incidents**.
 
@@ -211,7 +211,7 @@
   - [ ] **Business:** The process is tested before public launch and reviewed after material incidents or changes to the service.
 - **Dependencies:** US-1006, US-1010
 
-**US-1012: Appoint and show the ansvarig utgivare (responsible publisher)**
+**US-1012: Appoint and show the ansvarig utgivare (responsible publisher)** 📋 Planned
 
 - As a **Torgny product owner**, in order to **give the magazine constitutional protection and make clear who is legally responsible for what it publishes**, I would like to **hold an utgivningsbevis (publishing certificate) for the site and show who the ansvarig utgivare is**.
 

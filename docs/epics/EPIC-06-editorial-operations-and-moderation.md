@@ -1,6 +1,6 @@
 # EPIC-06: Editorial operations and moderation
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,7 +12,7 @@
 
 ## User Stories
 
-**US-0601: Review and manage submitted contributions**
+**US-0601: Review and manage submitted contributions** 📋 Planned
 
 - As an **editor**, in order to **ensure that Torgny can maintain clear publication standards**, I would like to **review submitted contributions**.
 
@@ -28,7 +28,7 @@
   - [ ] A decision is recorded against the correct submission and the contributor can distinguish pending, accepted, rejected and returned-for-revision states. Repeated review actions do not create conflicting simultaneous decisions.
 - **Dependencies:** TBD
 
-**US-0602: Feature selected contributions**
+**US-0602: Feature selected contributions** 📋 Planned
 
 - As an **editor**, in order to **ensure that high-quality contributions can reach a wider audience**, I would like to **feature selected contributor articles**.
 
@@ -44,7 +44,7 @@
   - [ ] Featured status can be added and removed without changing authorship, publication status or contributor ownership. Expired or removed features no longer appear in featured placements.
 - **Dependencies:** TBD
 
-**US-0603: Manage editorial content and publication schedules**
+**US-0603: Manage editorial content and publication schedules** 📋 Planned
 
 - As an **editor**, in order to **ensure that Torgny can operate a consistent editorial calendar**, I would like to **manage publication status and scheduling**.
 
@@ -60,7 +60,7 @@
   - [ ] Scheduling uses a clearly identified time zone and does not publish an item before its scheduled time. Failed publication is visible to authorized editors and leaves the prior public state intact.
 - **Dependencies:** TBD
 
-**US-0604: Moderate comments and debate**
+**US-0604: Moderate comments and debate** 📋 Planned
 
 - As a **moderator**, in order to **ensure that Torgny can maintain a safe and constructive community**, I would like to **review reports and take moderation actions**.
 
@@ -77,7 +77,7 @@
   - [ ] Each moderation action identifies the affected content, action, reason, responsible moderator and time. A report being dismissed does not automatically remove content, and a moderation action does not silently alter unrelated content.
 - **Dependencies:** TBD
 
-**US-0605: Manage roles and permissions**
+**US-0605: Manage roles and permissions** 📋 Planned
 
 - As a **publication administrator**, in order to **ensure that editorial, moderation, contributor and commercial responsibilities remain controlled**, I would like to **assign appropriate roles**.
 
@@ -93,7 +93,7 @@
   - [ ] A user cannot grant themselves or another user permissions beyond their own authority. Role changes take effect consistently and sensitive changes retain an audit record.
 - **Dependencies:** TBD
 
-**US-0606: Review translations**
+**US-0606: Review translations** 📋 Planned
 
 - As an **editor**, in order to **ensure that the meaning and terminology of published material are preserved across languages**, I would like to **review translations**.
 
@@ -110,7 +110,7 @@
   - [ ] An approved translation is tied to the exact language version reviewed. Editing the translation after approval changes its review state or otherwise makes the need for re-review visible.
 - **Dependencies:** TBD
 
-**US-0607: Manage corrections and complaints**
+**US-0607: Manage corrections and complaints** 📋 Planned
 
 - As an **editor**, in order to **ensure that readers can trust Torgny's handling of errors and concerns**, I would like to **manage corrections and complaints about published material**.
 
@@ -126,7 +126,7 @@
   - [ ] A correction is associated with the affected publication and language version. A complaint is not automatically treated as proof of an error, and the editorial outcome is recorded.
 - **Dependencies:** TBD
 
-**US-0608: Review a moderation appeal**
+**US-0608: Review a moderation appeal** 📋 Planned
 
 - As an **authorized moderator or reviewer**, in order to **apply moderation rules fairly**, I would like to **review and decide an appeal separately from the original moderation action**.
 - **Epic:** EPIC-06
@@ -141,7 +141,7 @@
   - [ ] Where practical, an appeal is not decided solely by the same person whose decision is being challenged; the operating policy remains to be agreed.
 - **Dependencies:** US-0604, US-0605, US-0310
 
-**US-0609: Maintain editorial content versions**
+**US-0609: Maintain editorial content versions** 📋 Planned
 
 - As an **editor**, in order to **work safely on content that may already be published**, I would like to **review and manage editorial revisions and versions**.
 - **Epic:** EPIC-06
@@ -157,7 +157,7 @@
   - [ ] Version handling preserves the relationship between language versions and the content's publication identity.
 - **Dependencies:** US-0603, US-0103
 
-**US-0610: Manage the editorial calendar**
+**US-0610: Manage the editorial calendar** 📋 Planned
 
 - As an **editor**, in order to **coordinate upcoming publication**, I would like to **view and manage a shared editorial calendar**.
 - **Epic:** EPIC-06
@@ -172,7 +172,7 @@
   - [ ] Calendar visibility follows editorial permissions and does not expose unpublished material publicly.
 - **Dependencies:** US-0601, US-0603, US-0605
 
-**US-0611: Apply and review participation restrictions**
+**US-0611: Apply and review participation restrictions** 📋 Planned
 
 - As an **authorized moderator**, in order to **enforce community rules proportionately**, I would like to **apply, review and end temporary or permanent participation restrictions**.
 - **Epic:** EPIC-06

@@ -45,6 +45,7 @@ The images are design references, not production-ready page implementations. The
 
 ## Product planning
 
+- [Features](docs/FEATURES.md) — all epics and the status of every story.
 - [Epic overview](docs/epics/README.md) — product areas, boundaries and canonical epic documents.
 - [User stories](docs/user-stories/README.md) — index of draft user stories and acceptance criteria.
 - [Open product decisions](docs/epics/OPEN-QUESTIONS.md) — unresolved cross-epic decisions and capabilities requiring scope.

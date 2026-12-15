@@ -1,6 +1,6 @@
 # EPIC-09: Advertising and sponsorship
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0901: Display clearly identified advertisements**
+**US-0901: Display clearly identified advertisements** 🚧 Partly live
 
 - As a **advertiser**, in order to **ensure that I can reach relevant readers**, I would like to **place display advertisements in agreed Torgny placements**.
 
 - **Epic:** EPIC-09
-- **Status:** Draft — not yet reviewed
+- **Status:** Partly live: an ad entered as content, labelled ANNONS with its sponsor. Missing: managing ad placements.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -29,7 +29,7 @@
   - [ ] An advertisement cannot appear in an unapproved placement or outside its active campaign period. A user entitled to an ad-free experience is excluded from placements covered by that entitlement.
 - **Dependencies:** TBD
 
-**US-0902: Sponsor a newsletter**
+**US-0902: Sponsor a newsletter** 📋 Planned
 
 - As a **sponsor**, in order to **ensure that my organization can reach an audience interested in its subject**, I would like to **sponsor an eligible newsletter placement**.
 
@@ -45,7 +45,7 @@
   - [ ] The sponsor, placement and delivery period are visible in the agreed newsletter format. Reporting distinguishes sent, delivered, opened and clicked measures where those measures are available.
 - **Dependencies:** TBD
 
-**US-0903: Sponsor a thematic series or event**
+**US-0903: Sponsor a thematic series or event** 📋 Planned
 
 - As a **sponsor**, in order to **ensure that I can associate my organization with a subject relevant to the audience**, I would like to **support a clearly defined thematic series or event**.
 
@@ -61,7 +61,7 @@
   - [ ] The sponsorship disclosure remains visible in all agreed event or series materials. Sponsor recognition does not imply editorial approval of the sponsor or its position.
 - **Dependencies:** TBD
 
-**US-0904: Publish sponsored content transparently**
+**US-0904: Publish sponsored content transparently** 📋 Planned
 
 - As a **commercial partner**, in order to **ensure that the commercial relationship is visible to readers**, I would like to **submit or commission clearly labelled sponsored material**.
 
@@ -78,7 +78,7 @@
   - [ ] Sponsored status and sponsor identity remain visible in article pages, cards, search results and share previews. Removing sponsorship requires an authorized decision and does not convert the material into independent editorial content.
 - **Dependencies:** TBD
 
-**US-0905: Manage commercial campaigns**
+**US-0905: Manage commercial campaigns** 📋 Planned
 
 - As an **authorized commercial user**, in order to **ensure that Torgny can sell and fulfil advertising and sponsorship agreements**, I would like to **manage campaigns and placements**.
 
@@ -94,7 +94,7 @@
   - [ ] A campaign cannot be activated without the required approved creative, placement, schedule and commercial authorization. Paused, ended or rejected campaigns are not delivered.
 - **Dependencies:** TBD
 
-**US-0906: Review campaign performance**
+**US-0906: Review campaign performance** 📋 Planned
 
 - As a **advertiser or sponsor**, in order to **ensure that I can assess the value of the placement**, I would like to **receive understandable campaign reporting**.
 
@@ -110,7 +110,7 @@
   - [ ] Reports state the reporting period, metric definitions and known limitations. Small or privacy-sensitive audiences are aggregated or withheld according to the reporting policy.
 - **Dependencies:** TBD
 
-**US-0907: Maintain a commercial and editorial firewall**
+**US-0907: Maintain a commercial and editorial firewall** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can distinguish journalism from commercial messages**, I would like to **trust that advertising and sponsorship do not determine Torgny's editorial conclusions**.
 
@@ -126,7 +126,7 @@
   - [ ] Commercial staff cannot approve editorial conclusions or change moderation outcomes through commercial permissions. Any exceptional conflict or attempted interference can be escalated and recorded.
 - **Dependencies:** TBD
 
-**US-0908: Review and manage advertising creative**
+**US-0908: Review and manage advertising creative** 📋 Planned
 
 - As an **authorized commercial user**, in order to **ensure that advertisements are suitable before delivery**, I would like to **submit, review, approve or reject campaign creative**.
 - **Epic:** EPIC-09
@@ -142,7 +142,7 @@
   - [ ] Advertisements retain their required sponsor and advertising disclosures in every supported placement.
 - **Dependencies:** US-0901, US-0905
 
-**US-0909: Manage advertiser and sponsor records**
+**US-0909: Manage advertiser and sponsor records** 📋 Planned
 
 - As an **authorized commercial user**, in order to **manage commercial relationships consistently**, I would like to **maintain advertiser and sponsor information and its relationship to campaigns**.
 - **Epic:** EPIC-09
@@ -157,7 +157,7 @@
   - [ ] Access to commercial records follows the separation between commercial and editorial permissions.
 - **Dependencies:** US-0905, US-0907
 
-**US-0910: Review political and sensitive advertising eligibility**
+**US-0910: Review political and sensitive advertising eligibility** 📋 Planned
 
 - As an **authorized commercial and policy reviewer**, in order to **protect Torgny's independence and comply with applicable requirements**, I would like to **assess political or otherwise sensitive advertising before it is accepted**.
 - **Epic:** EPIC-09

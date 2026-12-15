@@ -1,6 +1,6 @@
 # EPIC-01: Editorial publishing
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0101: Read editorial articles**
+**US-0101: Read editorial articles** 🚧 Partly live
 
 - As a **reader**, in order to **ensure that I can understand issues shaping Sweden and Europe**, I would like to **read editorial articles in a clear, accessible format**.
 
 - **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
+- **Status:** Partly live: reading page, sharing, language and layout are done. Missing: the page does not show whether an article is editorial, contributor, external analysis or sponsored.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -29,12 +29,12 @@
   - [ ] The page remains understandable when optional metadata or a lead image is absent; unavailable fields are omitted rather than shown as empty placeholders. Keyboard navigation, text resizing and assistive-technology labels support the primary reading flow.
 - **Dependencies:** TBD
 
-**US-0102: Publish in Swedish or English**
+**US-0102: Publish in Swedish or English** 🚧 Partly live
 
 - As an **editor**, in order to **ensure that Torgny can serve both language communities as equal audiences**, I would like to **publish an article in Swedish or English**.
 
 - **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
+- **Status:** Partly live: every article has one explicit language, shown to readers. Missing: the editor's language choice (no editor tools yet).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -46,7 +46,7 @@
   - [ ] The selected language is validated against the supported set; unsupported or missing language values are not silently inferred from the coverage area. The language is preserved when the article is edited or republished.
 - **Dependencies:** TBD
 
-**US-0103: Connect translated versions**
+**US-0103: Connect translated versions** 📋 Planned
 
 - As an **editor**, in order to **ensure that readers can switch language without losing the relationship between versions**, I would like to **associate a translated article with its original**.
 
@@ -64,7 +64,7 @@
   - [ ] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
 - **Dependencies:** TBD
 
-**US-0104: Read content in a preferred language**
+**US-0104: Read content in a preferred language** 📋 Planned
 
 - As a **reader**, in order to **I can find relevant content comfortably while retaining access to other-language material**, I would like to **Torgny to prioritize my preferred language**.
 
@@ -81,12 +81,12 @@
   - [ ] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
 - **Dependencies:** TBD
 
-**US-0105: Present recurring editorial formats**
+**US-0105: Present recurring editorial formats** 🚧 Partly live
 
 - As a **reader**, in order to **ensure that I can quickly find the kinds of coverage I value**, I would like to **recognize recurring editorial formats**.
 
 - **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
+- **Status:** Partly live: formats are structured data, labelled on cards and articles, and can be filtered. Missing: configuring the set of formats.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -97,7 +97,7 @@
   - [ ] A format can be assigned independently of topic, coverage area and content origin. Removing or renaming a format does not orphan published articles or make their content inaccessible.
 - **Dependencies:** TBD
 
-**US-0106: Save an article**
+**US-0106: Save an article** 📋 Planned
 
 - As a **registered reader**, in order to **ensure that I can return to it later**, I would like to **save an article**.
 
@@ -113,7 +113,7 @@
   - [ ] The same article cannot appear multiple times in the reading list merely because the reader saved different language versions. If an item becomes unavailable, its state is explained and the reader can remove it.
 - **Dependencies:** TBD
 
-**US-0107: Present sources and references**
+**US-0107: Present sources and references** 📋 Planned
 
 - As a **reader**, in order to **assess the basis of an article's claims**, I would like to **open the sources and references associated with an editorial article**.
 - **Epic:** EPIC-01
@@ -128,7 +128,7 @@
   - [ ] References remain associated with the correct language version and are available to editorial review.
 - **Dependencies:** US-0101, US-0603, US-0607
 
-**US-0108: See article update and correction information**
+**US-0108: See article update and correction information** 📋 Planned
 
 - As a **reader**, in order to **understand whether an article has changed since publication**, I would like to **see relevant update and correction information**.
 - **Epic:** EPIC-01
@@ -143,7 +143,7 @@
   - [ ] Update and correction information is retained for each language version without implying that one version was updated when only another was changed.
 - **Dependencies:** US-0101, US-0603, US-0607
 
-**US-0109: Give article images the Torgny style automatically**
+**US-0109: Give article images the Torgny style automatically** 📋 Planned
 
 - As an **editor**, in order to **ensure that every article looks like Torgny without manual image editing**, I would like to **have the images I add to an article processed into the Torgny image style by the system**.
 - **Epic:** EPIC-01
@@ -163,7 +163,7 @@
   - [ ] If processing fails or times out, the article can still be saved; the editor is told which image was not processed and can retry. Unsupported file types and oversized files are rejected with a clear message. An article is never published with an image stuck in processing without the editor being told.
 - **Dependencies:** US-0101, US-0102
 
-**US-0110: Understand what Torgny is**
+**US-0110: Understand what Torgny is** 📋 Planned
 
 - As a **first-time reader**, in order to **judge what kind of publication I am reading and who stands behind it**, I would like to **read a clear presentation of Torgny**.
 

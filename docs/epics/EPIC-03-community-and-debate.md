@@ -1,6 +1,6 @@
 # EPIC-03: Community and debate
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,7 +12,7 @@
 
 ## User Stories
 
-**US-0301: Comment on published content**
+**US-0301: Comment on published content** 📋 Planned
 
 - As a **registered reader**, in order to **ensure that I can respond and contribute to the discussion**, I would like to **comment on an article or analysis**.
 
@@ -29,7 +29,7 @@
   - [ ] A comment is not duplicated when a submission is retried after an uncertain response. If comments are disabled or the content is no longer available, the participant receives a clear explanation and the comment is not posted.
 - **Dependencies:** TBD
 
-**US-0302: Reply to an argument**
+**US-0302: Reply to an argument** 📋 Planned
 
 - As a **participant**, in order to **ensure that readers can follow which argument I am addressing**, I would like to **reply to a specific comment**.
 
@@ -45,7 +45,7 @@
   - [ ] A reply remains linked to its intended parent comment. If the parent is hidden or removed, the thread preserves enough context to explain the reply without exposing content that moderators have removed.
 - **Dependencies:** TBD
 
-**US-0303: Participate in a structured debate**
+**US-0303: Participate in a structured debate** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can compare positions rather than only exchange short comments**, I would like to **participate in a debate organized around a clear question and distinct arguments**.
 
@@ -62,7 +62,7 @@
   - [ ] A closed or archived debate cannot accept new contributions unless an authorized moderator reopens it. Participants can distinguish the debate's current status and its participation rules.
 - **Dependencies:** TBD
 
-**US-0304: Participate across languages**
+**US-0304: Participate across languages** 📋 Planned
 
 - As a **Swedish- or English-speaking participant**, in order to **ensure that language does not prevent participation**, I would like to **take part in a discussion where people may write in either language**.
 
@@ -80,7 +80,7 @@
   - [ ] The original text remains available even when a translation is shown. If translation is unavailable or fails, the original contribution remains readable and the interface does not show fabricated translated text.
 - **Dependencies:** TBD
 
-**US-0305: Follow a discussion**
+**US-0305: Follow a discussion** 📋 Planned
 
 - As a **participant**, in order to **ensure that I can return when someone responds**, I would like to **follow a discussion and receive relevant notifications**.
 
@@ -97,7 +97,7 @@
   - [ ] Notifications are sent only for events covered by the participant's active preferences. Muting or unfollowing a discussion affects future notifications and does not erase the discussion.
 - **Dependencies:** TBD
 
-**US-0306: Report a contribution**
+**US-0306: Report a contribution** 📋 Planned
 
 - As a **participant**, in order to **ensure that moderators can review it**, I would like to **report a comment or contribution that may violate community rules**.
 
@@ -113,7 +113,7 @@
   - [ ] A participant cannot see another reporter's identity or private report. Duplicate reports can be associated with the same moderation case without creating the impression that each report has been independently upheld.
 - **Dependencies:** TBD
 
-**US-0307: Take part in a weekly question or reader pulse**
+**US-0307: Take part in a weekly question or reader pulse** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can contribute my perspective and see how other readers respond**, I would like to **respond to a recurring question about a current issue**.
 
@@ -129,7 +129,7 @@
   - [ ] The participation limit and closing time are visible before submission. Results identify the number and nature of responses and are not described as representative public opinion without a separately established methodology.
 - **Dependencies:** TBD
 
-**US-0308: Edit or remove my own comment**
+**US-0308: Edit or remove my own comment** 📋 Planned
 
 - As a **participant**, in order to **correct a contribution or remove something I no longer wish to display**, I would like to **edit or delete my own comment where permitted**.
 - **Epic:** EPIC-03
@@ -145,7 +145,7 @@
   - [ ] Moderators retain access to information required for legitimate moderation and audit purposes, subject to the applicable retention policy.
 - **Dependencies:** US-0301, US-0302, US-0604
 
-**US-0309: Control interactions with another participant**
+**US-0309: Control interactions with another participant** 📋 Planned
 
 - As a **participant**, in order to **manage my own discussion experience**, I would like to **mute or block another participant where the platform allows it**.
 - **Epic:** EPIC-03
@@ -160,7 +160,7 @@
   - [ ] The feature does not replace reporting or moderator action when community rules may have been violated.
 - **Dependencies:** US-0301, US-0306, US-0401
 
-**US-0310: Appeal a moderation decision**
+**US-0310: Appeal a moderation decision** 📋 Planned
 
 - As a **participant**, in order to **request a fair reconsideration**, I would like to **appeal a moderation decision that affects my content or participation**.
 - **Epic:** EPIC-03

@@ -1,6 +1,6 @@
 # EPIC-05: Discovery and personalization
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0501: Browse by topic and coverage area**
+**US-0501: Browse by topic and coverage area** 🚧 Partly live
 
 - As a **reader**, in order to **ensure that I can find material relevant to my interests**, I would like to **browse Torgny by topic and political coverage area**.
 
 - **Epic:** EPIC-05
-- **Status:** Draft — not yet reviewed
+- **Status:** Partly live: browsing by section and filtering by format. Missing: filtering by topic and coverage area.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -28,7 +28,7 @@
   - [ ] A reader can combine relevant filters without receiving contradictory results. Empty categories and unavailable combinations are explained rather than presented as broken navigation.
 - **Dependencies:** TBD
 
-**US-0502: Search across Torgny**
+**US-0502: Search across Torgny** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can find articles, analyses, contributors and debates**, I would like to **search published content**.
 
@@ -44,7 +44,7 @@
   - [ ] Search results exclude drafts and content the current visitor is not entitled to access. A query with no results produces a useful empty state and allows the reader to revise filters.
 - **Dependencies:** TBD
 
-**US-0503: Discover content in both languages**
+**US-0503: Discover content in both languages** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can benefit from the full Torgny publication**, I would like to **discover relevant Swedish and English material**.
 
@@ -60,7 +60,7 @@
   - [ ] The same underlying article and its translation are identifiable as related versions. A strict language filter returns only the selected language while the default experience can still surface both languages.
 - **Dependencies:** TBD
 
-**US-0504: Follow topics**
+**US-0504: Follow topics** 📋 Planned
 
 - As a **registered reader**, in order to **ensure that I can find new material about subjects I care about**, I would like to **follow topics**.
 
@@ -76,7 +76,7 @@
   - [ ] A reader can remove a followed topic. Topic changes do not silently transfer or delete the reader's preferences without an explicit mapping or explanation.
 - **Dependencies:** TBD
 
-**US-0505: See a personalized content feed**
+**US-0505: See a personalized content feed** 📋 Planned
 
 - As a **reader**, in order to **I can find useful content efficiently**, I would like to **a feed informed by my language and followed interests**.
 
@@ -93,7 +93,7 @@
   - [ ] The feed identifies content origin and language for each item. A feed with no personalized signals still provides a useful non-personalized discovery experience.
 - **Dependencies:** TBD
 
-**US-0506: Discover related content and contributors**
+**US-0506: Discover related content and contributors** 📋 Planned
 
 - As a **reader**, in order to **ensure that one useful visit can lead me to other relevant parts of Torgny**, I would like to **discover related articles, debates and contributors**.
 
@@ -108,7 +108,7 @@
   - [ ] Related content links resolve to currently available items. Sponsored recommendations are clearly labelled and do not appear to be editorial endorsements.
 - **Dependencies:** TBD
 
-**US-0507: Follow political institutions and coverage areas**
+**US-0507: Follow political institutions and coverage areas** 📋 Planned
 
 - As a **reader**, in order to **follow the work of institutions over time**, I would like to **follow relevant political institutions and coverage areas as well as topics**.
 - **Epic:** EPIC-05
@@ -123,7 +123,7 @@
   - [ ] The feature does not imply that Torgny covers every activity or publication from an institution.
 - **Dependencies:** US-0501, US-0504, US-0706
 
-**US-0508: Understand why content is recommended**
+**US-0508: Understand why content is recommended** 📋 Planned
 
 - As a **reader**, in order to **make informed choices about my feed**, I would like to **understand why a particular item is recommended to me**.
 - **Epic:** EPIC-05

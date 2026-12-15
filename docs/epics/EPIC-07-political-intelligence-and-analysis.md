@@ -1,6 +1,6 @@
 # EPIC-07: Political intelligence and analysis
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,7 +12,7 @@
 
 ## User Stories
 
-**US-0701: Make Swedish political analyses available**
+**US-0701: Make Swedish political analyses available** 📋 Planned
 
 - As an **editor**, in order to **support sustained coverage of the Swedish parliament and government**, I would like to **review analyses made available by Riksdagsmonitor**.
 
@@ -28,7 +28,7 @@
   - [ ] An incoming analysis that is incomplete, duplicated or missing essential identity information is not silently treated as a new publishable item. Editors can distinguish source availability from editorial approval.
 - **Dependencies:** TBD
 
-**US-0702: Make European Parliament analyses available**
+**US-0702: Make European Parliament analyses available** 📋 Planned
 
 - As an **editor**, in order to **support sustained coverage of the European Parliament**, I would like to **review analyses made available by EU Parliament Monitor**.
 
@@ -44,7 +44,7 @@
   - [ ] The analysis source is identified as EU Parliament Monitor. The European Parliament MCP Server is not displayed as the author or publisher of the analysis.
 - **Dependencies:** TBD
 
-**US-0703: Preserve provenance and evidence**
+**US-0703: Preserve provenance and evidence** 📋 Planned
 
 - As an **editor or reader**, in order to **assess where an analysis's claims come from**, I would like to **see its origin and supporting sources**.
 
@@ -60,7 +60,7 @@
   - [ ] Every displayed reference corresponds to metadata actually supplied or independently added during review. A missing, malformed or unavailable reference is identified as such and is not fabricated.
 - **Dependencies:** TBD
 
-**US-0704: Review an external analysis before publication**
+**US-0704: Review an external analysis before publication** 📋 Planned
 
 - As an **editor**, in order to **ensure that Torgny can apply appropriate editorial standards**, I would like to **assess an external analysis before publishing it**.
 
@@ -76,7 +76,7 @@
   - [ ] An analysis cannot be published merely because it was received. The editorial decision and any required review status are visible, and rejection or hold does not delete the source record.
 - **Dependencies:** TBD
 
-**US-0705: Publish an analysis in one or both languages**
+**US-0705: Publish an analysis in one or both languages** 📋 Planned
 
 - As an **editor**, in order to **ensure that it can reach the relevant audience**, I would like to **publish an external analysis in Swedish, English or both**.
 
@@ -93,7 +93,7 @@
   - [ ] Each language version preserves the same underlying source-analysis identity. A translation is not represented as a separate independently generated analysis.
 - **Dependencies:** TBD
 
-**US-0706: Browse Swedish and European political coverage**
+**US-0706: Browse Swedish and European political coverage** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can follow the institutions and issues that matter to me**, I would like to **distinguish Swedish political coverage from European Parliament coverage**.
 
@@ -108,7 +108,7 @@
   - [ ] Coverage area and language can be filtered independently. A reader can find Swedish coverage published in English and European coverage published in Swedish.
 - **Dependencies:** TBD
 
-**US-0707: Review new versions of political analyses**
+**US-0707: Review new versions of political analyses** 📋 Planned
 
 - As an **editor**, in order to **avoid publishing stale or duplicate analysis**, I would like to **identify and compare updated versions received from an analysis source**.
 - **Epic:** EPIC-07
@@ -124,7 +124,7 @@
   - [ ] If the relationship to an earlier item cannot be established reliably, the system does not guess that the items are the same.
 - **Dependencies:** US-0701, US-0702, US-0703, US-0704
 
-**US-0708: Assess the currency of an analysis**
+**US-0708: Assess the currency of an analysis** 📋 Planned
 
 - As an **editor or reader**, in order to **understand the time relevance of a political analysis**, I would like to **see when it was produced and what period or events it covers**.
 - **Epic:** EPIC-07
@@ -139,7 +139,7 @@
   - [ ] A freshness indicator does not imply that the analysis is factually correct or independently verified.
 - **Dependencies:** US-0701, US-0702, US-0703, US-0704
 
-**US-0709: Handle source problems and analysis corrections**
+**US-0709: Handle source problems and analysis corrections** 📋 Planned
 
 - As an **editor**, in order to **maintain trust in published analysis**, I would like to **record and respond to broken, changed or disputed source material**.
 - **Epic:** EPIC-07

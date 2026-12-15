@@ -1,6 +1,6 @@
 # EPIC-08: Membership and subscriptions
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,7 +12,7 @@
 
 ## User Stories
 
-**US-0801: Read public content without subscribing**
+**US-0801: Read public content without subscribing** 📋 Planned
 
 - As a **visitor**, in order to **ensure that I can discover the publication and decide whether it is valuable to me**, I would like to **access public Torgny content without paying**.
 
@@ -28,7 +28,7 @@
   - [ ] Access is checked when the content is opened, not only when a link is first displayed. A public article remains accessible without account registration unless a clearly stated exception applies.
 - **Dependencies:** TBD
 
-**US-0802: Subscribe to Torgny Plus**
+**US-0802: Subscribe to Torgny Plus** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can access additional content and reader benefits**, I would like to **subscribe to a paid membership tier**.
 
@@ -45,7 +45,7 @@
   - [ ] A checkout that is abandoned, declined or interrupted does not grant paid access. Duplicate payment notifications do not create duplicate subscriptions or entitlements.
 - **Dependencies:** TBD
 
-**US-0803: Support Torgny as a supporter**
+**US-0803: Support Torgny as a supporter** 📋 Planned
 
 - As a **reader who values Torgny**, in order to **ensure that I can contribute more to the publication's long-term independence**, I would like to **choose a higher supporter tier**.
 
@@ -61,7 +61,7 @@
   - [ ] Supporter status does not grant special moderation, publication or editorial rights. The supporter offer states the actual benefits and price before purchase.
 - **Dependencies:** TBD
 
-**US-0804: Manage my subscription**
+**US-0804: Manage my subscription** 📋 Planned
 
 - As a **subscriber**, in order to **ensure that I can update billing details, understand renewal and cancel when I choose**, I would like to **manage my subscription**.
 
@@ -77,7 +77,7 @@
   - [ ] Cancellation and plan changes show their effective date. A cancelled subscription is not treated as immediately expired unless the applicable terms say so.
 - **Dependencies:** TBD
 
-**US-0805: Subscribe in my preferred language**
+**US-0805: Subscribe in my preferred language** 📋 Planned
 
 - As a **Swedish- or English-speaking subscriber**, in order to **I can understand the offer and terms**, I would like to **the subscription journey and account communications in my preferred language**.
 
@@ -92,7 +92,7 @@
   - [ ] The language used for checkout and essential account communications is consistent throughout the journey. The subscription's scope remains Torgny-wide, regardless of content language.
 - **Dependencies:** TBD
 
-**US-0806: Receive member benefits**
+**US-0806: Receive member benefits** 📋 Planned
 
 - As a **subscriber**, in order to **my subscription provides clear ongoing value**, I would like to **access to the benefits included in my plan**.
 
@@ -108,7 +108,7 @@
   - [ ] A benefit is available only when the subscriber's current plan includes it and the benefit is operationally available. An unavailable or discontinued benefit is not represented as currently accessible.
 - **Dependencies:** TBD
 
-**US-0807: Offer annual billing**
+**US-0807: Offer annual billing** 📋 Planned
 
 - As a **subscriber**, in order to **I can pay less frequently and potentially receive a discounted rate**, I would like to **an annual payment option**.
 
@@ -124,7 +124,7 @@
   - [ ] The total amount, billing interval, renewal date and any discount are visible before confirmation. Switching billing periods does not create overlapping active subscriptions unintentionally.
 - **Dependencies:** TBD
 
-**US-0808: Resolve a failed or overdue payment**
+**US-0808: Resolve a failed or overdue payment** 📋 Planned
 
 - As a **subscriber**, in order to **maintain or understand my membership**, I would like to **receive clear information and next steps when a payment fails**.
 - **Epic:** EPIC-08
@@ -139,7 +139,7 @@
   - [ ] The subscriber is informed when payment recovery succeeds or when access changes.
 - **Dependencies:** US-0802, US-0804
 
-**US-0809: View payment history and receipts**
+**US-0809: View payment history and receipts** 📋 Planned
 
 - As a **subscriber**, in order to **keep track of my payments**, I would like to **view my payment history and retrieve available receipts**.
 - **Epic:** EPIC-08
@@ -154,7 +154,7 @@
   - [ ] Payment information is visible only to the account holder and authorized personnel.
 - **Dependencies:** US-0802, US-0804
 
-**US-0810: Understand subscription expiry and renewal**
+**US-0810: Understand subscription expiry and renewal** 📋 Planned
 
 - As a **subscriber**, in order to **avoid unexpected loss or continuation of access**, I would like to **understand when my subscription renews or expires**.
 - **Epic:** EPIC-08

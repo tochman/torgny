@@ -1,6 +1,6 @@
 # EPIC-04: Accounts, profiles and identity
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,7 +12,7 @@
 
 ## User Stories
 
-**US-0401: Create an account**
+**US-0401: Create an account** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can participate, follow contributors and manage my preferences**, I would like to **create a Torgny account**.
 
@@ -29,7 +29,7 @@
   - [ ] An account is not treated as verified until the required verification step is completed. Repeated or expired verification attempts produce a clear recovery path without exposing whether another user's private account exists.
 - **Dependencies:** TBD
 
-**US-0402: Manage my profile**
+**US-0402: Manage my profile** 📋 Planned
 
 - As a **registered user**, in order to **ensure that my public identity reflects how I want to participate**, I would like to **manage my profile**.
 
@@ -45,12 +45,12 @@
   - [ ] A profile preview reflects only fields marked public. Clearing an optional public field removes it from the public profile without deleting unrelated account information.
 - **Dependencies:** TBD
 
-**US-0403: Use a preferred language**
+**US-0403: Use a preferred language** 🚧 Partly live
 
 - As a **user**, in order to **ensure that Torgny is comfortable to use**, I would like to **choose Swedish or English as my preferred interface language**.
 
 - **Epic:** EPIC-04
-- **Status:** Draft — not yet reviewed
+- **Status:** Partly live: the Swedish/English switch changes the interface and is remembered on the device. Missing: the account setting (no accounts yet).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -61,7 +61,7 @@
   - [ ] The selected interface language is applied consistently after navigation and sign-in. Content language and interface language remain separate values.
 - **Dependencies:** TBD
 
-**US-0404: Use a public name or approved pseudonym**
+**US-0404: Use a public name or approved pseudonym** 📋 Planned
 
 - As a **contributor or debate participant**, in order to **ensure that I can choose how I am identified publicly**, I would like to **use a public name or an approved pseudonym**.
 
@@ -77,7 +77,7 @@
   - [ ] The same public identity is used consistently across the user's profile, contributions and comments. A change to public identity does not expose the private identity or break historical attribution.
 - **Dependencies:** TBD
 
-**US-0405: Manage notification preferences**
+**US-0405: Manage notification preferences** 📋 Planned
 
 - As a **user**, in order to **ensure that I receive relevant updates without unwanted messages**, I would like to **control notifications**.
 
@@ -92,7 +92,7 @@
   - [ ] A disabled optional category does not generate its corresponding notification. Essential account-security and service notices are clearly distinguished from optional engagement or marketing messages.
 - **Dependencies:** TBD
 
-**US-0406: Close or delete my account**
+**US-0406: Close or delete my account** 📋 Planned
 
 - As a **registered user**, in order to **stop using Torgny and exercise control over my account**, I would like to **request account closure or deletion**.
 - **Epic:** EPIC-04
@@ -108,7 +108,7 @@
   - [ ] Any legally or operationally required retention is explained and limited to the applicable purpose.
 - **Dependencies:** US-0401, US-0402, US-0205, US-0301, US-0804
 
-**US-0407: Manage privacy and communication choices**
+**US-0407: Manage privacy and communication choices** 📋 Planned
 
 - As a **user**, in order to **understand and control how Torgny uses my information**, I would like to **review and change available privacy and communication preferences**.
 - **Epic:** EPIC-04
@@ -125,7 +125,7 @@
   - [ ] The interface does not imply that consent is required where another lawful basis applies; legal basis and exact consent wording remain subject to policy and legal review.
 - **Dependencies:** US-0401, US-0405, US-0805, US-1002, US-1004, US-1005
 
-**US-0408: Review account security and active sessions**
+**US-0408: Review account security and active sessions** 📋 Planned
 
 - As a **registered user**, in order to **protect my account**, I would like to **review relevant security activity and manage active sessions**.
 - **Epic:** EPIC-04

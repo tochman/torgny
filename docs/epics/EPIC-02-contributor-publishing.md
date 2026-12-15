@@ -1,6 +1,6 @@
 # EPIC-02: Contributor publishing
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
@@ -12,7 +12,7 @@
 
 ## User Stories
 
-**US-0201: Create and publish a contribution**
+**US-0201: Create and publish a contribution** 📋 Planned
 
 - As a **registered contributor**, in order to **ensure that I can share my ideas with readers on Torgny**, I would like to **write and publish an article or opinion piece**.
 
@@ -30,7 +30,7 @@
   - [ ] A submission requiring review is not publicly accessible before approval. A direct-publication action is available only when the contributor's permission explicitly allows it.
 - **Dependencies:** TBD
 
-**US-0202: Publish in my chosen language**
+**US-0202: Publish in my chosen language** 📋 Planned
 
 - As a **contributor**, in order to **ensure that I can contribute in the language in which I express myself best**, I would like to **write in Swedish or English**.
 
@@ -46,7 +46,7 @@
   - [ ] Changing the interface language does not change the contribution's selected publication language. A language value is required before submission and is visible in the preview.
 - **Dependencies:** TBD
 
-**US-0203: Provide a translation**
+**US-0203: Provide a translation** 📋 Planned
 
 - As a **contributor**, in order to **ensure that I can reach readers in both language communities**, I would like to **provide a second-language version of my article**.
 
@@ -63,7 +63,7 @@
   - [ ] The translation is not treated as a separate unrelated contribution. Updating one language version does not silently modify or republish another version.
 - **Dependencies:** TBD
 
-**US-0204: Request AI-assisted translation**
+**US-0204: Request AI-assisted translation** 📋 Planned
 
 - As a **contributor**, in order to **ensure that I can make my work available to readers in the other language**, I would like to **request an AI-assisted translation**.
 
@@ -81,12 +81,12 @@
   - [ ] The generated translation is never published automatically as a result of the generation request. If generation fails or returns incomplete text, the original remains intact and the contributor can retry or cancel.
 - **Dependencies:** TBD
 
-**US-0205: Build a public author profile**
+**US-0205: Build a public author profile** 🚧 Partly live
 
 - As a **contributor**, in order to **readers can understand who I am and discover my work**, I would like to **a public author profile**.
 
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Partly live: public profile pages with portrait, role, biography and published articles. Missing: contributors editing their own profile.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -98,7 +98,7 @@
   - [ ] A public profile does not expose private contact, authentication or account-recovery information. An unpublished contribution is not listed among public works.
 - **Dependencies:** TBD
 
-**US-0206: Share my published work**
+**US-0206: Share my published work** 📋 Planned
 
 - As a **contributor**, in order to **ensure that I can bring readers from my own networks to Torgny**, I would like to **share a public link to my article**.
 
@@ -115,7 +115,7 @@
   - [ ] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.
 - **Dependencies:** TBD
 
-**US-0207: Follow a contributor**
+**US-0207: Follow a contributor** 📋 Planned
 
 - As a **reader**, in order to **ensure that I can discover when that person publishes new work**, I would like to **follow a contributor**.
 
@@ -132,7 +132,7 @@
   - [ ] A reader cannot follow the same contributor more than once. Unfollowing removes the contributor from the reader's followed list and stops future follow-based recommendations or notifications according to the reader's settings.
 - **Dependencies:** TBD
 
-**US-0208: See my contribution performance**
+**US-0208: See my contribution performance** 📋 Planned
 
 - As a **contributor**, in order to **ensure that I can understand whether readers are finding and engaging with it**, I would like to **see meaningful statistics about my published work**.
 
@@ -148,7 +148,7 @@
   - [ ] Metrics identify their measurement period and definitions. Data is not shown as real-time or complete when the underlying measurement is delayed, unavailable or aggregated.
 - **Dependencies:** TBD
 
-**US-0209: Publish a recurring column or series**
+**US-0209: Publish a recurring column or series** 📋 Planned
 
 - As a **regular contributor**, in order to **ensure that readers can follow a continuing line of thought**, I would like to **group my articles into a column or series**.
 
@@ -164,7 +164,7 @@
   - [ ] A series contains only contributions the owner is authorized to associate with it. Removing an article from a series does not delete the article or change its authorship.
 - **Dependencies:** TBD
 
-**US-0210: Save and manage contribution drafts**
+**US-0210: Save and manage contribution drafts** 📋 Planned
 
 - As a **contributor**, in order to **work on an article over time**, I would like to **save, reopen and manage unpublished drafts**.
 - **Epic:** EPIC-02
@@ -180,7 +180,7 @@
   - [ ] Drafts are not included in public search, feeds, author profiles or share previews.
 - **Dependencies:** US-0201, US-0202, US-0401
 
-**US-0211: Edit a published contribution**
+**US-0211: Edit a published contribution** 📋 Planned
 
 - As a **contributor**, in order to **correct or improve my published work**, I would like to **submit or make edits to an article after publication**.
 - **Epic:** EPIC-02
@@ -196,7 +196,7 @@
   - [ ] The contributor receives a clear result when an edit is saved, rejected or requires editorial review.
 - **Dependencies:** US-0201, US-0210, US-0601, US-0607
 
-**US-0212: Manage my public contributor presentation**
+**US-0212: Manage my public contributor presentation** 📋 Planned
 
 - As a **contributor**, in order to **present a recognizable public identity**, I would like to **manage my profile image, biography, links and areas of interest**.
 - **Epic:** EPIC-02

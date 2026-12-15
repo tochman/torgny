@@ -1,6 +1,6 @@
 # EPIC-00: Bug fixes and minor tasks
 
-> Epic file — for an overview of all epics see [README.md](README.md).
+> Epic file — for an overview of all epics see [FEATURES.md](../FEATURES.md).
 
 ---
 
