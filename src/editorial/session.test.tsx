@@ -1,7 +1,12 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeEditorialArticle, makeListItem } from '../test/editorialFactories';
+import {
+  makeAnalysis,
+  makeAnalysisSummary,
+  makeEditorialArticle,
+  makeListItem,
+} from '../test/editorialFactories';
 import { answered, failed } from '../test/editorialRender';
 import { renderWithProviders } from '../test/render';
 
@@ -20,6 +25,11 @@ const resource = vi.hoisted(() => ({
   listEditorialContributors: vi.fn(),
   saveContributor: vi.fn(),
   uploadImage: vi.fn(),
+  listAnalyses: vi.fn(),
+  getAnalysis: vi.fn(),
+  listArticleAnalyses: vi.fn(),
+  linkAnalysis: vi.fn(),
+  handleWithdrawal: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 
@@ -50,6 +60,21 @@ describe('signing in to the editor tool (FR1)', () => {
     resource.listEditorialArticles.mockImplementation(() => answered([makeListItem()]));
     resource.listEditorialContributors.mockImplementation(() => answered([]));
     resource.getEditorialArticle.mockImplementation(() => answered(makeEditorialArticle()));
+    resource.listArticleAnalyses.mockImplementation(() => answered([]));
+    resource.listAnalyses.mockImplementation(() =>
+      answered({ sources: [], analyses: [makeAnalysisSummary()], failures: [] }),
+    );
+    resource.getAnalysis.mockImplementation(() => answered(makeAnalysis()));
+  });
+
+  it('leads from the menu to the analyses and on to one of them (US-0701)', async () => {
+    resource.hasSession.mockResolvedValue(true);
+    openTool();
+    await userEvent.click(await screen.findByTestId('nav-analyses'));
+    expect(screen.getByRole('heading', { level: 1, name: 'Analyser' })).toBeInTheDocument();
+    await userEvent.click(await screen.findByTestId('analysis-row-link'));
+    expect(await screen.findByTestId('analysis-body')).toBeInTheDocument();
+    expect(resource.getAnalysis).toHaveBeenCalledWith('n-1');
   });
 
   it('shows only the form to a visitor, whatever the address (FR1.1)', async () => {

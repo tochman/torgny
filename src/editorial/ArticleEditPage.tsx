@@ -8,6 +8,7 @@ import {
   listEditorialContributors,
   saveArticle,
 } from '../resources/editorialResource';
+import { AnalysisLinks } from './AnalysisLinks';
 import { DetailFields, TextFields, type ArticleFieldsProps } from './ArticleFields';
 import { ArticlePreview } from './ArticlePreview';
 import {
@@ -399,6 +400,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
               onWorking={setPublishing}
             />
             <DetailFields {...fields} />
+            {stored && <AnalysisLinks articleId={stored.id} />}
             {stored && (
               <div
                 className="flex flex-col gap-1 text-meta font-medium text-text-muted"

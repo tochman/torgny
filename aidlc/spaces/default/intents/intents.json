@@ -36,7 +36,15 @@
     "slug": "editor-tool",
     "dirName": "261215-editor-tool",
     "scope": "express",
-    "status": "in-flight",
+    "status": "complete",
     "request": "61197fea"
+  },
+  {
+    "uuid": "01a27a88-04dc-783f-a93f-1a972f624f98",
+    "slug": "riksdagsmonitor-feed",
+    "dirName": "261215-riksdagsmonitor-feed",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "949427ce"
   }
 ]

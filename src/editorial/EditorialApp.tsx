@@ -15,10 +15,12 @@ import { WORDMARK_URL } from '../app/navigation';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
 import '../styles/editorial.css';
+import { AnalysesPage } from './AnalysesPage';
+import { AnalysisPage } from './AnalysisPage';
 import { ArticleEditPage } from './ArticleEditPage';
 import { ArticleListPage } from './ArticleListPage';
 import { ContributorsPage } from './ContributorsPage';
-import { LIST_PATH, NEW_ARTICLE, PEOPLE_PATH, type PlaceState } from './paths';
+import { ANALYSES_PATH, LIST_PATH, NEW_ARTICLE, PEOPLE_PATH, type PlaceState } from './paths';
 import { SessionProvider } from './session';
 import type { Session } from './sessionContext';
 import { useTexts } from './texts';
@@ -69,6 +71,9 @@ function Frame({ session, children }: { session: Session | null; children: React
               </NavLink>
               <NavLink to={PEOPLE_PATH} className={linkClass} data-testid="nav-contributors">
                 {text('people.title')}
+              </NavLink>
+              <NavLink to={ANALYSES_PATH} className={linkClass} data-testid="nav-analyses">
+                {text('analyses.title')}
               </NavLink>
             </nav>
           )}
@@ -128,6 +133,11 @@ function ArticleRoute() {
   return <ArticleEditPage key={articleId} id={articleId} isNew={isNew} />;
 }
 
+function AnalysisRoute() {
+  const { id = '' } = useParams();
+  return <AnalysisPage key={id} id={id} />;
+}
+
 function UnknownPage() {
   const { text } = useTexts();
   return (
@@ -149,6 +159,8 @@ export default function EditorialApp() {
         <Route index element={<ArticleListPage />} />
         <Route path="artiklar/:id" element={<ArticleRoute />} />
         <Route path="skribenter" element={<ContributorsPage />} />
+        <Route path="analyser" element={<AnalysesPage />} />
+        <Route path="analyser/:id" element={<AnalysisRoute />} />
         <Route path="*" element={<UnknownPage />} />
       </Routes>
     </SessionProvider>

@@ -3,6 +3,16 @@
 // article's text, an e-mail address or a password, and so never an error's message (NFR8).
 import { type Result, err, ok } from '../domain/article';
 import {
+  type AnalysesOverview,
+  type Analysis,
+  type LinkOutcome,
+  type LinkedAnalysis,
+  toAnalysesOverview,
+  toAnalysis,
+  toLinkOutcome,
+  toLinkedAnalyses,
+} from '../editorial/analysisModel';
+import {
   type ArticleContent,
   type ArticleListItem,
   type ContributorContent,
@@ -213,6 +223,41 @@ export function saveContributor(request: ContributorRequest): Answer<Contributor
     p_contributor: toContributorRow(request.content, request.slug),
   };
   return call('editorial_save_contributor', args, toContributorOutcome);
+}
+
+// Analyses from other sites (US-0701, US-0710) -------------------------------------------------
+
+/** Received analyses, where they come from, and those that could not be fetched. */
+export function listAnalyses(): Answer<AnalysesOverview> {
+  return call('editorial_analyses', {}, toAnalysesOverview);
+}
+
+/** One analysis to read, or null when there is none with that id. */
+export function getAnalysis(id: string): Answer<Analysis | null> {
+  return call('editorial_analysis', { p_id: id }, (value) =>
+    value === null ? null : toAnalysis(value),
+  );
+}
+
+/** The analyses that an article builds on. */
+export function listArticleAnalyses(articleId: string): Answer<LinkedAnalysis[]> {
+  return call('editorial_article_analyses', { p_article: articleId }, toLinkedAnalyses);
+}
+
+/** Links an article to an analysis, or removes the link. The article itself is not changed. */
+export function linkAnalysis(
+  articleId: string,
+  analysisId: string,
+  linked: boolean,
+): Answer<LinkOutcome> {
+  const args = { p_article: articleId, p_analysis: analysisId, p_linked: linked };
+  return call('editorial_link_analysis', args, toLinkOutcome);
+}
+
+/** Says that somebody has dealt with the withdrawal of an analysis that an article builds on. */
+export function handleWithdrawal(articleId: string, analysisId: string): Answer<LinkOutcome> {
+  const args = { p_article: articleId, p_analysis: analysisId };
+  return call('editorial_handle_withdrawal', args, toLinkOutcome);
 }
 
 // Images (FR5) -------------------------------------------------------------------------------

@@ -12,20 +12,20 @@
 
 ## User Stories
 
-**US-0701: Make Swedish political analyses available** 📋 Planned
+**US-0701: Make Swedish political analyses available** ✅ Done
 
 - As an **editor**, in order to **support sustained coverage of the Swedish parliament and government**, I would like to **review analyses made available by Riksdagsmonitor**.
 
 - **Epic:** EPIC-07
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-15, not deployed yet.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Riksdagsmonitor is identified as the origin of the relevant analysis.
-  - [ ] **User experience:** Editors can identify available analyses and their status.
-  - [ ] **Technical/product behaviour:** The source identity, source references and available metadata are retained.
-  - [ ] **Business:** The story does not prescribe whether content is received through an API, files, MCP or another mechanism.
-  - [ ] An incoming analysis that is incomplete, duplicated or missing essential identity information is not silently treated as a new publishable item. Editors can distinguish source availability from editorial approval.
+  - [x] **Business:** Riksdagsmonitor is identified as the origin of the relevant analysis.
+  - [x] **User experience:** Editors can identify available analyses and their status.
+  - [x] **Technical/product behaviour:** The source identity, source references and available metadata are retained.
+  - [x] **Business:** The story does not prescribe whether content is received through an API, files, MCP or another mechanism.
+  - [x] An incoming analysis that is incomplete, duplicated or missing essential identity information is not silently treated as a new publishable item. Editors can distinguish source availability from editorial approval.
 - **Dependencies:** TBD
 
 **US-0702: Make European Parliament analyses available** 📋 Planned
@@ -156,24 +156,29 @@
 - **Dependencies:** US-0703, US-0704, US-0607, US-0108
 
 
-**US-0710: Receive analyses from Riksdagsmonitor** 📋 Planned
+**US-0710: Receive analyses from Riksdagsmonitor** ✅ Done
 
 - As an **editor**, in order to **have new and corrected analyses available as soon as they are published**, I would like to **receive them from Riksdagsmonitor automatically, with their evidence**.
 
 - **Epic:** EPIC-07
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-15, not deployed yet. Not met: cited votes are not stored, because Riksdagsmonitor's feed does not list them. They can be found through the cited committee reports.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Technical/product behaviour:** One ingest function accepts notifications only from configured sources. It verifies an HMAC SHA-256 signature over the timestamp and the body with that source's own secret, and refuses an unknown source, a bad signature or a timestamp more than five minutes off.
-  - [ ] **Technical/product behaviour:** A notification holds only the event, the analysis id and the version. Torgny fetches the content from the feed URL configured for that source, never from a URL given in the notification.
-  - [ ] **Technical/product behaviour:** Each received analysis is stored as a source record keyed on source, id and version, with the text, every cited `dok_id` and vote, and the specialists' evidence as supplied. A repeated notification for a version already stored changes nothing.
-  - [ ] **Technical/product behaviour:** A scheduled read of the source's feed index picks up any version that no notification announced.
-  - [ ] **Business:** Receiving an analysis never publishes anything. It becomes available for editorial review (US-0701, US-0704).
-  - [ ] **Business:** A withdrawal from the source marks the source record as withdrawn and flags every Torgny article built on it for editorial handling (US-0709). Nothing is unpublished automatically.
-  - [ ] A fetch that fails, or content that does not match the expected format, is recorded as failed with its reason and is not treated as a new item. It is tried again on the next scheduled read.
-  - [ ] Adding EU Parliament Monitor as a source requires only a new source configuration, not a new function (US-0702).
-  - [ ] Tests with a fake source show that a bad signature, an old timestamp, an unknown source and a replayed notification are all refused.
+  - [x] **Technical/product behaviour:** One ingest function accepts notifications only from configured sources. It verifies an HMAC SHA-256 signature over the timestamp and the body with that source's own secret, and refuses an unknown source, a bad signature or a timestamp more than five minutes off.
+  - [x] **Technical/product behaviour:** A notification holds only the event, the analysis id and the version. Torgny fetches the content from the feed URL configured for that source, never from a URL given in the notification.
+  - [ ] **Technical/product behaviour:** Each received analysis is stored as a source record keyed on source, id and version, with the text, every cited `dok_id` and vote, and the specialists' evidence as supplied. A repeated notification within five minutes, for a version already stored, is accepted and changes nothing.
+  - [x] **Technical/product behaviour:** A scheduled read of the source's feed index picks up any version that no notification announced.
+  - [x] **Business:** Receiving an analysis never publishes anything. It becomes available for editorial review (US-0701, US-0704).
+  - [x] **Business:** A withdrawal from the source marks the source record as withdrawn and flags every Torgny article built on it for editorial handling (US-0709). Nothing is unpublished automatically.
+  - [x] A fetch that fails, or content that does not match the expected format, is recorded as failed with its reason and is not treated as a new item. It is tried again on the next scheduled read.
+  - [x] Adding EU Parliament Monitor as a source requires only a new source configuration, not a new function (US-0702).
+  - [x] Tests with a fake source show that a bad signature, an old timestamp, an unknown source and a notification replayed after more than five minutes are all refused, and that one replayed within five minutes changes nothing.
+- **Notes:** Decided by the product owner on 2026-12-15, for this story and US-0701:
+  - Torgny receives only analyses that have a text in Swedish or English. The others in the source's index are left out.
+  - Editors get a list of the received analyses and a page to read each one.
+  - Linking an article to an analysis, and the flag on the article when the analysis is withdrawn, are built now, with this story.
+  - A correct notification that is repeated within five minutes is accepted and changes nothing. After that it is refused as too old.
 - **Dependencies:** US-0701, US-0703, US-0707; Riksdagsmonitor US-0210 (article feed and notifications)
 
 **US-0711: Write a social-liberal analysis from a source analysis** 📋 Planned

@@ -1,4 +1,5 @@
 // Test data for the editor tool. Kept apart from factories.ts, which the public pages' tests use.
+import type { Analysis, AnalysisSummary, LinkedAnalysis } from '../editorial/analysisModel';
 import {
   type ArticleContent,
   type ArticleListItem,
@@ -85,6 +86,76 @@ export function makeListItem(overrides: Partial<ArticleListItem> = {}): ArticleL
     state: 'draft',
     hasChanges: false,
     changedAt: '2026-12-01T09:00:00Z',
+    flagged: false,
+    ...overrides,
+  };
+}
+
+/** An analysis as the list and an article's panel get it from the database. */
+export function makeAnalysisRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    id: 'n-1',
+    external_id: '2026-12-15-testanalys',
+    source_name: 'Riksdagsmonitor',
+    type: 'interpellations',
+    title_sv: 'Frågor om värmen',
+    title_en: null,
+    published_on: '2026-12-15',
+    received_at: '2026-12-15T16:00:00Z',
+    status: 'new',
+    withdrawn_at: null,
+    ...overrides,
+  };
+}
+
+export function makeAnalysisSummary(overrides: Partial<AnalysisSummary> = {}): AnalysisSummary {
+  return {
+    id: 'n-1',
+    externalId: '2026-12-15-testanalys',
+    sourceName: 'Riksdagsmonitor',
+    type: 'interpellations',
+    title: { sv: 'Frågor om värmen', en: 'Questions about the heat' },
+    publishedOn: '2026-12-15',
+    receivedAt: '2026-12-15T16:00:00Z',
+    status: 'new',
+    ...overrides,
+  };
+}
+
+export function makeAnalysis(overrides: Partial<Analysis> = {}): Analysis {
+  return {
+    ...makeAnalysisSummary(),
+    version: '0123456789abcdef',
+    changedOn: '2026-12-16',
+    covers: { start: '2026-12-07', end: '2026-12-11' },
+    languages: {
+      sv: {
+        title: 'Frågor om värmen',
+        summary: 'Kort om värmen.',
+        pageUrl: 'https://riksdagsmonitor.example.org/sv.html',
+        body: '## Vad som hände\nEn ledamot frågar.',
+      },
+      en: {
+        title: 'Questions about the heat',
+        summary: null,
+        pageUrl: 'https://riksdagsmonitor.example.org/en.html',
+        body: '## What happened\nA member asks.',
+      },
+    },
+    documents: [],
+    specialists: null,
+    changes: [],
+    articles: [],
+    ...overrides,
+  };
+}
+
+export function makeLinkedAnalysis(overrides: Partial<LinkedAnalysis> = {}): LinkedAnalysis {
+  return {
+    ...makeAnalysisSummary(),
+    linkedAt: '2026-12-16T08:00:00Z',
+    linkedBy: 'Anna',
+    flagged: false,
     ...overrides,
   };
 }

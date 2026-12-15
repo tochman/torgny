@@ -77,6 +77,16 @@ describe('the article list (FR2)', () => {
     expect(screen.getByTestId('list-count')).toHaveTextContent('Inga artiklar stämmer');
   });
 
+  it('flags an article that builds on a withdrawn analysis (US-0710 FR6.3)', async () => {
+    listEditorialArticles.mockImplementation(() =>
+      answered([makeListItem(), makeListItem({ id: 'f', flagged: true })]),
+    );
+    renderAsEditor(<ArticleListPage />);
+    const rows = await screen.findAllByTestId('article-row');
+    expect(rows[0]).not.toHaveTextContent('Analys återkallad');
+    expect(rows[1]).toHaveTextContent('Analys återkallad');
+  });
+
   it('shows 50 at a time', async () => {
     const many = Array.from({ length: 60 }, (_, n) =>
       makeListItem({ id: `x${n}`, headline: `Rubrik ${n}` }),

@@ -2,8 +2,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  makeAnalysisSummary,
   makeEditorialArticle,
   makeEditorialContributor,
+  makeLinkedAnalysis,
   makeListItem,
 } from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
@@ -19,6 +21,10 @@ const resource = vi.hoisted(() => ({
   unpublishArticle: vi.fn(),
   discardChanges: vi.fn(),
   uploadImage: vi.fn(),
+  listAnalyses: vi.fn(),
+  listArticleAnalyses: vi.fn(),
+  linkAnalysis: vi.fn(),
+  handleWithdrawal: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const { ArticleEditPage } = await import('./ArticleEditPage');
@@ -55,6 +61,7 @@ const state = () => screen.getByTestId('save-state');
 describe('writing an article (FR3)', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    resource.listArticleAnalyses.mockImplementation(() => answered([]));
     resource.listEditorialContributors.mockImplementation(() =>
       answered([
         makeEditorialContributor(),
@@ -91,6 +98,27 @@ describe('writing an article (FR3)', () => {
       },
     });
     await waitFor(() => expect(state()).toHaveTextContent('Sparad'));
+  });
+
+  it('links analyses once the article is saved, without touching what is written (US-0710 FR6)', async () => {
+    resource.listAnalyses.mockImplementation(() =>
+      answered({ sources: [], analyses: [makeAnalysisSummary()], failures: [] }),
+    );
+    resource.linkAnalysis.mockImplementation(() =>
+      answered({ outcome: 'done', analyses: [makeLinkedAnalysis()] }),
+    );
+    openNew();
+    await userEvent.type(screen.getByLabelText('Rubrik'), 'Ny');
+    expect(screen.queryByTestId('analysis-links')).not.toBeInTheDocument();
+    await save();
+    await userEvent.click(await screen.findByTestId('add-link'));
+    await userEvent.type(screen.getByLabelText('Rubrik'), 'are');
+    await userEvent.click(await screen.findByTestId('choose-analysis'));
+    expect(await screen.findByTestId('linked-analysis')).toBeInTheDocument();
+    expect(resource.linkAnalysis).toHaveBeenCalledWith('a-1', 'n-1', true);
+    expect(resource.saveArticle).toHaveBeenCalledOnce();
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('Nyare');
+    expect(state()).toHaveTextContent('Ej sparade ändringar');
   });
 
   it('does not save without a headline, and leads to the field (FR3.3)', async () => {

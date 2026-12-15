@@ -1,0 +1,194 @@
+// The whole way of an analysis against a real local Supabase: a signed notification from a fake
+// source, the function's own logic, the real database, and what an editor then sees (US-0710 AC9).
+// Run by `npm run test:integration` after `supabase start`, in the "Database tests" job in CI.
+//
+// The logic runs here and not in the function's own process, so that the fake source can stand in
+// for its fetch. The last test calls the real function as well.
+import { execFileSync } from 'node:child_process';
+import { createHmac, randomUUID } from 'node:crypto';
+import { createClient } from '@supabase/supabase-js';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { EMPTY_CONTENT } from '../../src/editorial/model';
+import {
+  getAnalysis,
+  handleWithdrawal,
+  linkAnalysis,
+  listAnalyses,
+  listEditorialArticles,
+  saveArticle,
+  signIn,
+  signOut,
+} from '../../src/resources/editorialResource';
+import { type FeedSurroundings, handleFeedRequest } from '../functions/_shared/feedHandler';
+import { createFeedRepository } from '../functions/_shared/feedRepository';
+
+/** The addresses and keys of the running local Supabase. */
+function localSupabase() {
+  const output = execFileSync('supabase', ['status', '-o', 'env'], { encoding: 'utf8' });
+  const values = new Map(
+    [...output.matchAll(/^(\w+)="?([^"\n]*)"?$/gm)].map(([, name, value]) => [name, value]),
+  );
+  const read = (...names: string[]): string => {
+    const value = names.map((name) => values.get(name)).find(Boolean);
+    if (!value) throw new Error(`\`supabase status\` did not give ${names.join(' or ')}`);
+    return value;
+  };
+  return {
+    url: read('API_URL'),
+    publicKey: read('ANON_KEY', 'PUBLISHABLE_KEY'),
+    adminKey: read('SERVICE_ROLE_KEY', 'SECRET_KEY'),
+    database: read('DB_URL'),
+  };
+}
+
+type Answer<T> = { ok: true; data: T } | { ok: false; error: string };
+function data<T>(answer: Answer<T>): T {
+  if (!answer.ok) throw new Error(`The request failed: ${answer.error}`);
+  return answer.data;
+}
+
+const noSession = { auth: { persistSession: false, autoRefreshToken: false } };
+const run = randomUUID().slice(0, 8);
+const SOURCE = `test-${run}`;
+const FEED = `https://${SOURCE}.example.org/feed/v1`;
+const SECRET = randomUUID() + randomUUID();
+const ID = `2026-12-15-kedjan-${run}`;
+const V1 = '1'.repeat(16);
+const V2 = '2'.repeat(16);
+const editor = { email: `${randomUUID()}@example.org`, password: randomUUID() };
+
+/** The file that the fake source publishes now. */
+let published: Record<string, unknown>;
+const file = (version: string, changes: Record<string, unknown> = {}) => ({
+  schemaVersion: 1,
+  id: ID,
+  version,
+  status: 'published',
+  type: 'committeeReports',
+  publishedOn: '2026-12-15',
+  changedOn: '2026-12-15',
+  covers: null,
+  aiGenerated: true,
+  languages: {
+    sv: {
+      title: 'Hela kedjan',
+      summary: 'Kort.',
+      pageUrl: `https://${SOURCE}.example.org/a`,
+      body: '## Text',
+    },
+    en: null,
+  },
+  documents: [],
+  evidence: { status: 'not-available' },
+  changes: [],
+  ...changes,
+});
+
+describe('from a notification to what an editor sees, with a real Supabase', () => {
+  let around: FeedSurroundings;
+  let functionAddress: string;
+
+  /** Sends a signed notification, as a source does, and waits until it has been dealt with. */
+  async function notify(event: string, version: string, secret = SECRET): Promise<number> {
+    const body = JSON.stringify({ event, id: ID, version });
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const mark = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
+    const { response, work } = await handleFeedRequest(
+      new Request('https://torgny.example.org/feed', {
+        method: 'POST',
+        body,
+        headers: {
+          'X-Feed-Source': SOURCE,
+          'X-Feed-Timestamp': timestamp,
+          'X-Feed-Signature': `sha256=${mark}`,
+        },
+      }),
+      around,
+    );
+    await work?.();
+    return response.status;
+  }
+
+  const listed = async () =>
+    data(await listAnalyses()).analyses.find((analysis) => analysis.externalId === ID);
+
+  beforeAll(async () => {
+    const local = localSupabase();
+    functionAddress = `${local.url}/functions/v1/feed`;
+    vi.stubEnv('VITE_SUPABASE_URL', local.url);
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', local.publicKey);
+    const admin = createClient(local.url, local.adminKey, noSession);
+    const { error } = await admin.auth.admin.createUser({ ...editor, email_confirm: true });
+    if (error) throw error;
+    const statement =
+      `select editorial.add_editor('${editor.email}', 'Test Editor'); ` +
+      `insert into editorial.sources (id, name, feed_url) values ('${SOURCE}', 'Testkälla', '${FEED}')`;
+    execFileSync('psql', [local.database, '-v', 'ON_ERROR_STOP=1', '-c', statement]);
+
+    around = {
+      repository: createFeedRepository(admin),
+      secret: (name) =>
+        name === `FEED_SECRET_${SOURCE.toUpperCase().replace('-', '_')}` ? SECRET : undefined,
+      fetch: async (address) =>
+        address === `${FEED}/articles/${ID}.json`
+          ? Response.json(published)
+          : new Response(null, { status: 404 }),
+      now: () => Date.now(),
+      log: { info: () => undefined, error: (message) => console.error(message) },
+    };
+    data(await signIn(editor.email, editor.password));
+  });
+
+  it('stores a new analysis once, and nothing from somebody else (FR1, FR3.1, FR4.1)', async () => {
+    published = file(V1);
+    expect(await notify('published', V1, randomUUID())).toBe(401);
+    expect(await listed()).toBeUndefined();
+    expect(await notify('published', V1)).toBe(202);
+    expect(await notify('published', V1)).toBe(202);
+    const analysis = await listed();
+    expect(analysis).toMatchObject({ sourceName: 'Testkälla', status: 'new' });
+    expect(analysis?.title).toEqual({ sv: 'Hela kedjan', en: null });
+  });
+
+  it('flags a linked article when the source withdraws, until it is handled (FR3.4, FR6)', async () => {
+    const analysis = await listed();
+    if (!analysis) throw new Error('The analysis was not stored.');
+    const article = randomUUID();
+    const content = { ...EMPTY_CONTENT, headline: 'Bygger på den', slug: `kedjan-${run}` };
+    data(await saveArticle({ id: article, revision: null, content, slugProposed: false }));
+    data(await linkAnalysis(article, analysis.id, true));
+    const isFlagged = async () =>
+      data(await listEditorialArticles()).find((item) => item.id === article)?.flagged;
+    expect(await isFlagged()).toBe(false);
+
+    published = file(V2, {
+      status: 'withdrawn',
+      languages: { sv: null, en: null },
+      changes: [{ on: '2026-12-16', kind: 'withdrawn', reason: 'Fel källa' }],
+    });
+    expect(await notify('withdrawn', V2)).toBe(202);
+    expect(await isFlagged()).toBe(true);
+    const read = data(await getAnalysis(analysis.id));
+    expect(read).toMatchObject({ status: 'withdrawn', articles: [{ id: article, flagged: true }] });
+    expect(read?.languages.sv?.body).toBe('## Text');
+    expect(read?.changes.at(-1)?.reason).toBe('Fel källa');
+
+    data(await handleWithdrawal(article, analysis.id));
+    expect(await isFlagged()).toBe(false);
+    await signOut();
+  });
+
+  it('is refused by the function itself without a signature, in its own words (NFR4, NFR9)', async () => {
+    const times: number[] = [];
+    // The first call starts the function, and a local Supabase may have to fetch its packages then.
+    for (const call of ['first', 'second']) {
+      const start = performance.now();
+      const response = await fetch(functionAddress, { method: 'POST', body: '{}' });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: 'refused' });
+      times.push(performance.now() - start);
+      console.info(`feed, ${call} call: ${Math.round(times.at(-1) ?? 0)} ms`);
+    }
+    expect(times[1]).toBeLessThan(5_000);
+  });
+});

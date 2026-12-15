@@ -17,7 +17,7 @@
 - As a **reader**, in order to **ensure that I can participate, follow contributors and manage my preferences**, I would like to **create a Torgny account**.
 
 - **Epic:** EPIC-04
-- **Status:** In progress since 2026-12-15: sign-in and sign-out for editors. Missing: accounts for readers, registration, verification, and account recovery without an administrator.
+- **Status:** In progress since 2026-12-15. Live: sign-in and sign-out for editors. Missing: accounts for readers, registration, verification, and account recovery without an administrator.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

@@ -169,7 +169,26 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
       - name: Deploy edge functions
-        run: supabase functions deploy articles --yes --remote="$SUPABASE_PROJECT_REF"
+        run: |
+          supabase functions deploy articles --yes --remote="$SUPABASE_PROJECT_REF"
+          # Its own checks are its only guard: supabase/config.jsonc turns the platform's key check off.
+          supabase functions deploy feed --yes --remote="$SUPABASE_PROJECT_REF"
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      # The hourly read of the sources starts in the database, which cannot know its own address
+      # (US-0710 FR2.2). Writing the same address again changes nothing.
+      - name: Tell the database where the feed function is
+        run: |
+          set -euo pipefail
+          address="https://$SUPABASE_PROJECT_REF.supabase.co/functions/v1/feed"
+          jq --null-input --arg query "select editorial.set_feed_address('$address')" '{query: $query}' |
+            curl --fail --silent --show-error --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors \
+              --output /dev/null \
+              -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              -H 'Content-Type: application/json' --data @-
+          echo "The hourly read has its address."
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -252,6 +271,18 @@ jobs:
           echo "editorial_list without sign-in: HTTP $code"
           if [ "$code" != "401" ] && [ "$code" != "403" ]; then
             echo "::error::editorial_list was not refused without sign-in (HTTP $code)"
+            exit 1
+          fi
+
+          # A notification without a signature must be refused by the function itself (US-0710 NFR1).
+          # Another body with 401 is the platform's answer: then no source can reach the function.
+          code=$(curl --silent --output feed.json --write-out '%{http_code}' --max-time 15 \
+            --retry 5 --retry-delay 5 \
+            -X POST "$VITE_SUPABASE_URL/functions/v1/feed" \
+            -H 'Content-Type: application/json' --data '{}')
+          echo "feed without a signature: HTTP $code"
+          if [ "$code" != "401" ] || [ "$(jq -r '.error? // empty' feed.json)" != "refused" ]; then
+            echo "::error::the feed function did not refuse an unsigned notification itself (HTTP $code)"
             exit 1
           fi
 
