@@ -156,7 +156,7 @@
 - **Dependencies:** US-0703, US-0704, US-0607, US-0108
 
 
-**US-0710: Receive analyses from Riksdagsmonitor**
+**US-0710: Receive analyses from Riksdagsmonitor** 📋 Planned
 
 - As an **editor**, in order to **have new and corrected analyses available as soon as they are published**, I would like to **receive them from Riksdagsmonitor automatically, with their evidence**.
 
@@ -176,7 +176,7 @@
   - [ ] Tests with a fake source show that a bad signature, an old timestamp, an unknown source and a replayed notification are all refused.
 - **Dependencies:** US-0701, US-0703, US-0707; Riksdagsmonitor US-0210 (article feed and notifications)
 
-**US-0711: Write a social-liberal analysis from a source analysis**
+**US-0711: Write a social-liberal analysis from a source analysis** 📋 Planned
 
 - As an **editor**, in order to **offer readers Torgny's social-liberal reading of what happens in the Riksdag**, I would like to **have a draft written from a Riksdagsmonitor analysis and its evidence**.
 
@@ -197,7 +197,7 @@
 - **Notes:** Decided by the product owner on 2026-12-14: perspective pieces are written in Torgny, never in Riksdagsmonitor, which publishes only its neutral analysis. A perspective piece is Torgny's editorial content built on an external source, not an external analysis.
 - **Dependencies:** US-0703, US-0704, US-0710
 
-**US-0712: Review a perspective draft before an editor decides**
+**US-0712: Review a perspective draft before an editor decides** 📋 Planned
 
 - As an **editor**, in order to **publish perspective pieces that are factually sound and fair to opponents**, I would like to **receive an independent review of each draft with it**.
 
