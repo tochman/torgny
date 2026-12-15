@@ -257,6 +257,115 @@ const sv = {
   'people.saveFailed': 'Skribenten sparades inte. Det du har skrivit finns kvar.',
   'people.conflict':
     'Någon annan har ändrat skribenten. Inget har skrivits över. Stäng och öppna igen för att se den nyare versionen.',
+
+  'analyses.title': 'Analyser',
+  'analyses.notApproved':
+    'Analyser som andra webbplatser har gjort med AI. Torgny har varken godkänt eller publicerat dem, och läsarna ser dem inte.',
+  'analyses.failed': 'Analyserna kunde inte hämtas.',
+  'analyses.read': '{source} lästes senast {time}.',
+  'analyses.neverRead': '{source} har inte kunnat läsas än.',
+  'analyses.late': 'Den ska läsas varje timme, så nya analyser kan saknas.',
+  'analyses.readFailed': 'Senaste försöket misslyckades {time}: {reason}',
+  'analyses.search': 'Sök i analysernas rubriker',
+  'analyses.status': 'Status',
+  'analyses.allStatuses': 'Alla',
+  'analyses.empty': 'Inga analyser har tagits emot än.',
+  'analyses.noMatch': 'Inga analyser stämmer med sökningen.',
+  'analyses.publishedOn': 'Publicerad av källan {date}',
+
+  'analysisStatus.new': 'Ny',
+  'analysisStatus.corrected': 'Rättad',
+  'analysisStatus.withdrawn': 'Återkallad',
+
+  'analysisType.propositions': 'Propositioner',
+  'analysisType.motions': 'Motioner',
+  'analysisType.committee-reports': 'Utskottsbetänkanden',
+  'analysisType.interpellations': 'Interpellationer',
+  'analysisType.realtime-monitor': 'Realtidsövervakning',
+  'analysisType.evening-analysis': 'Kvällsanalys',
+  'analysisType.week-ahead': 'Veckan framåt',
+  'analysisType.month-ahead': 'Månaden framåt',
+  'analysisType.quarter-ahead': 'Kvartalet framåt',
+  'analysisType.year-ahead': 'Året framåt',
+  'analysisType.election-cycle': 'Mandatperiod',
+  'analysisType.weekly-review': 'Veckorapport',
+  'analysisType.monthly-review': 'Månadsrapport',
+
+  'failures.title': 'Kunde inte hämtas',
+  'failures.text':
+    'De här analyserna är inte mottagna. Torgny försöker igen varje timme, och de försvinner härifrån när det lyckas.',
+  'failure.unreachable': 'Källan svarade inte.',
+  'failure.status': 'Källan svarade med ett fel.',
+  'failure.too_large': 'Filen är för stor.',
+  'failure.format': 'Innehållet har inte det avtalade formatet.',
+  'failure.wrong_id': 'Filen hör till en annan analys.',
+  'failure.no_text': 'Analysen har ingen text på svenska eller engelska längre.',
+  'failure.not_stored': 'Analysen hämtades men kunde inte sparas hos Torgny.',
+  'failure.other': 'Okänt fel.',
+
+  'analysis.back': 'Till analyserna',
+  'analysis.failed': 'Analysen kunde inte hämtas.',
+  'analysis.notFound': 'Analysen finns inte.',
+  'analysis.madeWithAi':
+    'Analysen är gjord med AI av {source}. Torgny har varken godkänt eller publicerat den.',
+  'analysis.readAt': 'Läs analysen hos {source}',
+  'analysis.withdrawn': '{source} återkallade analysen {date}',
+  'analysis.reason': 'Skäl:',
+  'analysis.lastText': 'Texten nedan är den senaste som togs emot före återkallelsen.',
+  'analysis.language': 'Analysens språk',
+  'analysis.in.sv': 'På svenska',
+  'analysis.in.en': 'På engelska',
+  'analysis.missing.sv': 'Analysen finns inte på svenska.',
+  'analysis.missing.en': 'Analysen finns inte på engelska.',
+  'analysis.text': 'Analysen',
+  'analysis.table': 'Tabell {number}, kan rullas i sidled',
+  'analysis.changes': 'Rättelser',
+  'analysis.correctedOn': 'Rättad {date}:',
+  'analysis.withdrawnOn': 'Återkallad {date}:',
+  'analysis.articles': 'Artiklar som bygger på analysen',
+  'analysis.noArticles': 'Inga artiklar på Torgny är länkade till analysen.',
+  'analysis.documents': 'Dokument',
+  'analysis.noDocuments': 'Källan har inte angett några dokument.',
+  'analysis.evidence': 'Specialisternas underlag',
+  'analysis.evidenceText':
+    'Arbetsanteckningar från {source}, på engelska. Där de skiljer sig från analysens text gäller texten.',
+  'analysis.noEvidence': '{source} har inte lämnat något underlag från specialister.',
+  'analysis.source': 'Källa:',
+  'analysis.openQuestions': 'Öppna frågor',
+  'analysis.about': 'Om analysen',
+  'analysis.publishedOn': 'Publicerad av källan',
+  'analysis.changedOn': 'Senast ändrad av källan',
+  'analysis.covers': 'Gäller perioden',
+  'analysis.notGiven': 'Inte angiven',
+  'analysis.receivedAt': 'Först mottagen av Torgny',
+  'analysis.version': 'Version',
+  'analysis.id': 'Källans id',
+
+  'confidence.high': 'Hög säkerhet',
+  'confidence.medium': 'Medelhög säkerhet',
+  'confidence.low': 'Låg säkerhet',
+
+  'links.title': 'Bygger på analyser',
+  'links.text':
+    'Bara redaktionen ser det här. Ändringar sparas direkt och påverkar inte artikelns text.',
+  'links.loadFailed': 'Länkarna till analyser kunde inte hämtas.',
+  'links.none': 'Artikeln är inte länkad till någon analys.',
+  'links.add': 'Länka till en analys',
+  'links.noMatch': 'Det finns ingen analys att välja.',
+  'links.linked': 'Länkad {time} av {name}',
+  'links.remove': 'Ta bort länken',
+  'links.removeNamed': 'Ta bort länken till {title}',
+  'links.doneAdded': 'Analysen är länkad.',
+  'links.doneRemoved': 'Länken är borttagen.',
+  'links.failed': 'Det är osäkert om ändringen gick fram. Här visas hur det är nu.',
+
+  'flag.label': 'Analys återkallad',
+  'flag.text':
+    '{source} har återkallat analysen. Torgny fick veta det {time}. Se efter om artikeln behöver ändras.',
+  'flag.handle': 'Markera som hanterad',
+  'flag.handleNamed': 'Markera som hanterad: {title}',
+  'flag.handled': 'Återkallelsen hanterades {time} av {name}',
+  'flag.doneHandled': 'Återkallelsen är markerad som hanterad.',
 } as const;
 
 export type TextKey = keyof typeof sv;
@@ -514,6 +623,115 @@ const en: Record<TextKey, string> = {
   'people.saveFailed': 'The contributor was not saved. What you have written is still here.',
   'people.conflict':
     'Somebody else has changed the contributor. Nothing was overwritten. Close and open again to see the newer version.',
+
+  'analyses.title': 'Analyses',
+  'analyses.notApproved':
+    'Analyses that other sites have made with AI. Torgny has neither approved nor published them, and readers do not see them.',
+  'analyses.failed': 'The analyses could not be loaded.',
+  'analyses.read': '{source} was last read {time}.',
+  'analyses.neverRead': '{source} has not been read yet.',
+  'analyses.late': 'It should be read every hour, so new analyses may be missing.',
+  'analyses.readFailed': 'The latest attempt failed {time}: {reason}',
+  'analyses.search': 'Search titles of analyses',
+  'analyses.status': 'Status',
+  'analyses.allStatuses': 'All',
+  'analyses.empty': 'No analyses have been received yet.',
+  'analyses.noMatch': 'No analyses match the search.',
+  'analyses.publishedOn': 'Published by the source {date}',
+
+  'analysisStatus.new': 'New',
+  'analysisStatus.corrected': 'Corrected',
+  'analysisStatus.withdrawn': 'Withdrawn',
+
+  'analysisType.propositions': 'Government bills',
+  'analysisType.motions': 'Motions',
+  'analysisType.committee-reports': 'Committee reports',
+  'analysisType.interpellations': 'Interpellations',
+  'analysisType.realtime-monitor': 'Realtime monitor',
+  'analysisType.evening-analysis': 'Evening analysis',
+  'analysisType.week-ahead': 'Week ahead',
+  'analysisType.month-ahead': 'Month ahead',
+  'analysisType.quarter-ahead': 'Quarter ahead',
+  'analysisType.year-ahead': 'Year ahead',
+  'analysisType.election-cycle': 'Election cycle',
+  'analysisType.weekly-review': 'Weekly review',
+  'analysisType.monthly-review': 'Monthly review',
+
+  'failures.title': 'Could not be fetched',
+  'failures.text':
+    'These analyses have not been received. Torgny tries again every hour, and they disappear from here when it works.',
+  'failure.unreachable': 'The source did not answer.',
+  'failure.status': 'The source answered with an error.',
+  'failure.too_large': 'The file is too large.',
+  'failure.format': 'The content does not have the agreed format.',
+  'failure.wrong_id': 'The file belongs to another analysis.',
+  'failure.no_text': 'The analysis no longer has a text in Swedish or English.',
+  'failure.not_stored': 'The analysis was fetched but could not be stored at Torgny.',
+  'failure.other': 'Unknown error.',
+
+  'analysis.back': 'To the analyses',
+  'analysis.failed': 'The analysis could not be loaded.',
+  'analysis.notFound': 'The analysis does not exist.',
+  'analysis.madeWithAi':
+    'The analysis is made with AI by {source}. Torgny has neither approved nor published it.',
+  'analysis.readAt': 'Read the analysis at {source}',
+  'analysis.withdrawn': '{source} withdrew the analysis {date}',
+  'analysis.reason': 'Reason:',
+  'analysis.lastText': 'The text below is the last one received before the withdrawal.',
+  'analysis.language': 'Language of the analysis',
+  'analysis.in.sv': 'In Swedish',
+  'analysis.in.en': 'In English',
+  'analysis.missing.sv': 'The analysis does not exist in Swedish.',
+  'analysis.missing.en': 'The analysis does not exist in English.',
+  'analysis.text': 'The analysis',
+  'analysis.table': 'Table {number}, can be scrolled sideways',
+  'analysis.changes': 'Corrections',
+  'analysis.correctedOn': 'Corrected {date}:',
+  'analysis.withdrawnOn': 'Withdrawn {date}:',
+  'analysis.articles': 'Articles that build on the analysis',
+  'analysis.noArticles': 'No articles on Torgny are linked to the analysis.',
+  'analysis.documents': 'Documents',
+  'analysis.noDocuments': 'The source has not named any documents.',
+  'analysis.evidence': "The specialists' findings",
+  'analysis.evidenceText':
+    'Working notes from {source}, in English. Where they differ from the text of the analysis, the text goes first.',
+  'analysis.noEvidence': '{source} has not given any findings from specialists.',
+  'analysis.source': 'Source:',
+  'analysis.openQuestions': 'Open questions',
+  'analysis.about': 'About the analysis',
+  'analysis.publishedOn': 'Published by the source',
+  'analysis.changedOn': 'Last changed by the source',
+  'analysis.covers': 'Covers the period',
+  'analysis.notGiven': 'Not given',
+  'analysis.receivedAt': 'First received by Torgny',
+  'analysis.version': 'Version',
+  'analysis.id': "The source's id",
+
+  'confidence.high': 'High confidence',
+  'confidence.medium': 'Medium confidence',
+  'confidence.low': 'Low confidence',
+
+  'links.title': 'Builds on analyses',
+  'links.text':
+    "Only the editors see this. Changes are saved at once and do not affect the article's text.",
+  'links.loadFailed': 'The links to analyses could not be loaded.',
+  'links.none': 'The article is not linked to any analysis.',
+  'links.add': 'Link to an analysis',
+  'links.noMatch': 'There is no analysis to choose.',
+  'links.linked': 'Linked {time} by {name}',
+  'links.remove': 'Remove the link',
+  'links.removeNamed': 'Remove the link to {title}',
+  'links.doneAdded': 'The analysis is linked.',
+  'links.doneRemoved': 'The link is removed.',
+  'links.failed': 'It is uncertain whether the change arrived. This is how it is now.',
+
+  'flag.label': 'Analysis withdrawn',
+  'flag.text':
+    '{source} has withdrawn the analysis. Torgny learned of it {time}. See whether the article needs to change.',
+  'flag.handle': 'Mark as handled',
+  'flag.handleNamed': 'Mark as handled: {title}',
+  'flag.handled': 'The withdrawal was handled {time} by {name}',
+  'flag.doneHandled': 'The withdrawal is marked as handled.',
 };
 
 const TEXTS = { sv, en };
@@ -526,6 +744,10 @@ export interface EditorTexts {
   moment: (iso: string) => string;
   /** What is wrong, in words. */
   problem: (problem: Problem) => string;
+  /** Why an analysis or an index could not be fetched, with the technical detail if there is one. */
+  failure: (reason: string, detail?: string) => string;
+  /** The kind of an analysis. One that Torgny has no name for is shown as the source writes it. */
+  analysisType: (type: string) => string;
 }
 
 export function useTexts(): EditorTexts {
@@ -551,6 +773,15 @@ export function useTexts(): EditorTexts {
             text('problem.other'),
           { detail },
         ),
+      failure: (reason, detail) => {
+        const words = texts[`failure.${reason}`] ?? text('failure.other');
+        return detail ? `${words} (${detail})` : words;
+      },
+      analysisType: (type) => {
+        // Sources write "committeeReports" as well as "committee-reports".
+        const name = type.replace(/(?<=[a-z0-9])[A-Z]/g, '-$&').toLowerCase();
+        return texts[`analysisType.${name}`] ?? type;
+      },
     };
   }, [language, formatDate]);
 }

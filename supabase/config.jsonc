@@ -467,6 +467,14 @@
     // },
   },
 
+  "functions": {
+    // Other sites call this one, and have no Supabase key. It checks their signatures itself before
+    // it does anything else (functions/_shared/feedHandler.ts).
+    "feed": {
+      "verify_jwt": false
+    }
+  },
+
   "analytics": {
     "enabled": true,
     "port": 54327,

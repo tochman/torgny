@@ -3,8 +3,8 @@
 ## Application shell
 
 - **Location**: `src/main.tsx`, `src/app/`
-- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to About and Contact, language switch, and the contact address
-- **Uses**: Pages, Interface language, Shared components
+- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to About and Contact, language switch, and the contact address. Loads the editor tool on demand, outside the public header and footer.
+- **Uses**: Pages, Editor tool, Interface language, Shared components
 
 ## Pages
 
@@ -18,34 +18,51 @@
 - **Does**:
   - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`
   - Lists: `ArticleCard`, `ArticleFeedList`, `ArticleFilters`, `FormatFilter`, `SelectFilter`, `LoadMore`, `ContributorLink`
-  - Search: `SearchForm`, the only form with a text field
+  - Search: `SearchForm`, the only public form with a text field
   - Homepage: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
   - Feedback: `Skeleton`, `StatusMessage`, `EmptyState`
   - Basics: `ContentLabel`, `TreatedImage`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
 
+## Editor tool
+
+- **Location**: `src/editorial/`, `src/styles/editorial.css`
+- **Does**:
+  - Sign-in, sign-out and the page for accounts without access: `session.tsx`, `SignInForm`
+  - List of articles with state, search and filter: `ArticleListPage`
+  - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `ArticlePreview`
+  - Publishing, scheduling, discarding and unpublishing: `PublishPanel`
+  - Contributors: `ContributorsPage`, `ContributorDialog`
+  - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`
+  - Types and checks of every answer: `model.ts`
+- **Uses**: Resource layer, Shared components (`ArticleView`), Domain module, Interface language, Document metadata hook
+
+It has no page for anything received from outside.
+
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, article body parser. The body supports subheadings, pull quotes and figures.
+- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, article body parser. The body supports subheadings, pull quotes, lists, figures, bold, italics and links.
 - **Uses**: nothing
 
 ## Resource layer
 
 - **Location**: `src/resources/`
-- **Does**: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read; there is no cache and no hook for saving.
-- **Uses**: Domain module, Articles edge function over HTTP
+- **Does**:
+  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache.
+  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions and uploads images, through the full client in `editorialClient.ts`
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP
 
 ## Interface language
 
 - **Location**: `src/i18n/`
-- **Does**: Swedish and English texts, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device; Swedish is the default. A test asserts that nothing else is stored.
+- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device; Swedish is the default. A test asserts that the public site stores nothing else. The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`.
 - **Uses**: nothing
 
 ## Image treatment and motion helpers
 
 - **Location**: `src/lib/`
-- **Does**: detects images already in Torgny's style, draws the treatment for the rest, and provides motion classes that respect reduced motion
+- **Does**: detects images already in Torgny's style, draws the treatment for the rest, and provides motion classes that respect reduced motion. `backGuard.ts` in the same folder lets the editor tool stop the browser's back button.
 - **Uses**: nothing
 
 ## Document metadata hook
@@ -63,20 +80,26 @@
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository. Uses the anon key and does not identify the caller.
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository. Uses the anon key and does not identify the caller. It is the only edge function.
 - **Uses**: Article request handler, Database schema
 
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
 - **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots and opposing pairs
-- **Uses**: nothing; storage is passed in
+- **Uses**: nothing; storage, log and clock are passed in
 
 ## Database schema
 
 - **Location**: `supabase/migrations/`
-- **Does**: tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. There is no table for users, roles, versions or images.
+- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index.
 - **Uses**: nothing
+
+## Editorial schema and functions
+
+- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`
+- **Does**: the private schema `editorial` with editors, working versions and a record of publications; nine `public.editorial_*` functions that check the caller, save with revisions, check and publish; and the storage bucket `images`. There is no table for received analyses or their sources.
+- **Uses**: Database schema, Supabase Auth and Storage
 
 ## Sample and seed content
 
@@ -87,19 +110,19 @@
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser and database tests, and the stand-in backends. The stand-ins are read-only and cover only the `articles` function.
-- **Uses**: Article request handler
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions and image upload, and remembers what is saved.
+- **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address or an open public sign-up. It sets no secrets for edge functions.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: probes seven live pages and the function actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor` every 15 minutes, checks that the homepage renders a heading, and opens or closes a GitHub issue
+- **Does**: probes seven live pages and the function actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor` every 15 minutes, checks that the homepage renders a heading and that `/redaktion` shows its sign-in form, and opens or closes a GitHub issue. It is the only scheduled job.
 - **Uses**: the live site and function
 
 ## Product and design documentation

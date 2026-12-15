@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_CONTENT } from '../editorial/model';
-import { makeEditorialRow } from '../test/editorialFactories';
+import { makeAnalysisRow, makeEditorialRow } from '../test/editorialFactories';
 
 const rpc = vi.fn();
 const auth = {
@@ -129,6 +129,146 @@ describe('editorialResource', () => {
     rpc.mockResolvedValue(answer([]));
     expect(await resource.listEditorialArticles()).toEqual({ ok: true, data: [] });
     expect(await resource.listEditorialContributors()).toEqual({ ok: true, data: [] });
+  });
+
+  it('reads the flag in the article list, also from a database without it (US-0710 FR6.3, NFR7)', async () => {
+    const row = makeEditorialRow({ contributor_name: null, changed_at: '2026-12-01T09:00:00Z' });
+    rpc.mockResolvedValue(answer([row, { ...row, flagged: true }]));
+    const result = await resource.listEditorialArticles();
+    expect(result.ok && result.data.map(({ flagged }) => flagged)).toEqual([false, true]);
+  });
+
+  it('reads the list of analyses, with sources and failures (US-0701 FR4)', async () => {
+    const times = { failed_at: '2026-12-15T12:00:00Z' };
+    rpc.mockResolvedValue(
+      answer({
+        sources: [
+          { id: 's', name: 'S', read_at: null, ...times, failure: 'status', failure_detail: '404' },
+        ],
+        analyses: [makeAnalysisRow()],
+        failures: [
+          { source_name: 'S', external_id: 'x', reason: 'format', detail: null, ...times },
+        ],
+      }),
+    );
+    expect(await resource.listAnalyses()).toEqual({
+      ok: true,
+      data: {
+        sources: [
+          {
+            id: 's',
+            name: 'S',
+            readAt: undefined,
+            failedAt: times.failed_at,
+            failure: 'status',
+            failureDetail: '404',
+          },
+        ],
+        analyses: [
+          {
+            id: 'n-1',
+            externalId: '2026-12-15-testanalys',
+            sourceName: 'Riksdagsmonitor',
+            type: 'interpellations',
+            title: { sv: 'Frågor om värmen', en: null },
+            publishedOn: '2026-12-15',
+            receivedAt: '2026-12-15T16:00:00Z',
+            status: 'new',
+            withdrawnAt: undefined,
+          },
+        ],
+        failures: [
+          {
+            sourceName: 'S',
+            externalId: 'x',
+            reason: 'format',
+            detail: undefined,
+            failedAt: times.failed_at,
+          },
+        ],
+      },
+    });
+  });
+
+  it('reads an analysis and a missing one, and refuses one in the wrong form (US-0701 FR5)', async () => {
+    const finding = {
+      statement: 'F',
+      confidence: 'high',
+      evidence: [{ source: 'imf', excerpt: null, url: null }],
+    };
+    const specialist = {
+      role: 'R',
+      summary: null,
+      confidence: 'low',
+      findings: [finding],
+      openQuestions: ['Q'],
+    };
+    const change = { on: '2026-12-16', kind: 'withdrawn', reason: 'R' };
+    const article = { id: 'a-1', headline: 'H', state: 'draft', flagged: true };
+    const text = { title: 'T', summary: null, pageUrl: 'https://x.se', body: 'hemlig-rubrik' };
+    const row = makeAnalysisRow({
+      version: 'v',
+      changes: [change],
+      articles: [article],
+      content: {
+        changedOn: '2026-12-16',
+        covers: null,
+        languages: { sv: text, en: null },
+        documents: [{ id: 'HD1', title: null, url: null }],
+        evidence: { status: 'available', specialists: [specialist] },
+      },
+    });
+    rpc.mockResolvedValueOnce(answer(row));
+    expect(await resource.getAnalysis('n-1')).toMatchObject({
+      ok: true,
+      data: {
+        covers: null,
+        languages: { sv: text, en: null },
+        documents: [{ id: 'HD1', title: null, url: null }],
+        specialists: [specialist],
+        changes: [change],
+        articles: [article],
+      },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_analysis', { p_id: 'n-1' });
+    rpc.mockResolvedValueOnce(answer(null));
+    expect(await resource.getAnalysis('n-2')).toEqual({ ok: true, data: null });
+    rpc.mockResolvedValueOnce(answer({ ...row, status: 'hemlig-rubrik' }));
+    expect(await resource.getAnalysis('n-1')).toEqual({ ok: false, error: 'invalid_data' });
+  });
+
+  it('links, removes and handles, and reads what is linked then (US-0710 FR6)', async () => {
+    const linked = makeAnalysisRow({
+      linked_at: '2026-12-16T08:00:00Z',
+      linked_by: 'Anna',
+      handled_at: null,
+      handled_by: null,
+      flagged: true,
+    });
+    rpc.mockResolvedValueOnce(answer([linked]));
+    expect(await resource.listArticleAnalyses('a-1')).toMatchObject({
+      ok: true,
+      data: [{ id: 'n-1', linkedBy: 'Anna', handledAt: undefined, flagged: true }],
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done', analyses: [linked] }));
+    expect(await resource.linkAnalysis('a-1', 'n-1', true)).toMatchObject({
+      ok: true,
+      data: { outcome: 'done', analyses: [{ id: 'n-1' }] },
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'not_found' }));
+    expect(await resource.handleWithdrawal('a-1', 'n-1')).toEqual({
+      ok: true,
+      data: { outcome: 'not_found' },
+    });
+    expect(rpc.mock.calls.slice(1)).toEqual([
+      ['editorial_link_analysis', { p_article: 'a-1', p_analysis: 'n-1', p_linked: true }],
+      ['editorial_handle_withdrawal', { p_article: 'a-1', p_analysis: 'n-1' }],
+    ]);
+    rpc.mockResolvedValueOnce(answer({ outcome: 'hemlig-rubrik' }));
+    expect(await resource.linkAnalysis('a-1', 'n-1', false)).toEqual({
+      ok: false,
+      error: 'invalid_data',
+    });
   });
 
   it('adds a contributor (FR8.1)', async () => {

@@ -56,6 +56,81 @@ const FIRST_ARTICLE: Row = {
   released_by: EDITOR.name,
 };
 
+/** Analyses from another site. The first has all that an analysis can have, and a wide table. */
+const ANALYSIS: Row = {
+  id: 'b0000000-0000-4000-8000-000000000001',
+  external_id: '2026-12-14-interpellationer',
+  source_name: 'Riksdagsmonitor',
+  type: 'interpellations',
+  title_sv: 'Ledamöter frågar om energiförsörjningstrygghetsfrågorna',
+  title_en: 'Members ask about energy security',
+  published_on: '2026-12-14',
+  received_at: NOW,
+  status: 'corrected',
+  withdrawn_at: null,
+};
+const WITHDRAWN_ANALYSIS: Row = {
+  ...ANALYSIS,
+  id: 'b0000000-0000-4000-8000-000000000002',
+  external_id: '2026-12-13-motioner',
+  type: 'motions',
+  title_sv: 'Motioner om skolan',
+  title_en: null,
+  status: 'withdrawn',
+  withdrawn_at: NOW,
+};
+const CELLS = ['Dokument', 'Ledamot', 'Minister', 'Departement', 'Inlämnad', 'Svar senast', 'Ämne'];
+const tableRow = (cells: string[]) => `| ${cells.join(' | ')} |`;
+const ANALYSIS_BODY = [
+  '## Vad som hände',
+  '### Ingress',
+  'En ledamot **frågar** om värmen, se [frågan](https://data.riksdagen.se/dokument/HD1) och [risker](#rm-risk).',
+  '',
+  tableRow(CELLS),
+  tableRow(CELLS.map(() => '---')),
+  tableRow(CELLS.map((cell) => `${cell} med ett långt innehåll`)),
+  '',
+  '<script>window.hacked = true</script>',
+  '',
+  '- En punkt',
+  '- En till',
+].join('\n');
+const languageVersion = (title: string) => ({
+  title,
+  summary: 'Kort om innehållet.',
+  pageUrl: 'https://riksdagsmonitor.example.org/analys.html',
+  body: ANALYSIS_BODY,
+});
+const ANALYSIS_CONTENT: Row = {
+  changedOn: '2026-12-15',
+  covers: { start: '2026-12-07', end: '2026-12-11' },
+  languages: { sv: languageVersion('På svenska'), en: languageVersion('In English') },
+  documents: [
+    { id: 'HD1', title: 'Värmen i norr', url: 'https://data.riksdagen.se/dokument/HD1' },
+    { id: 'HD2', title: null, url: null },
+  ],
+  evidence: {
+    status: 'available',
+    specialists: [
+      {
+        role: 'Risk analyst',
+        summary: 'Prices may rise.',
+        confidence: 'medium',
+        findings: [
+          {
+            statement: 'The sale is not decided.',
+            confidence: 'high',
+            evidence: [
+              { source: 'HD1', excerpt: 'planerar', url: 'https://data.riksdagen.se/dokument/HD1' },
+            ],
+          },
+        ],
+        openQuestions: ['Who buys?'],
+      },
+    ],
+  },
+};
+
 const base64 = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
 
 /** A token that only looks like one; nothing here checks it. */
@@ -89,11 +164,98 @@ Cypress.Commands.add('stubEditorial', () => {
     return { outcome: 'done', article: next };
   };
 
+  const analyses = [ANALYSIS, WITHDRAWN_ANALYSIS];
+  /** The links of every article, the newest first. */
+  const links: { article: string; analysis: string; handled: boolean }[] = [];
+  const isFlagged = (link: (typeof links)[number]) =>
+    link.analysis === WITHDRAWN_ANALYSIS.id && !link.handled;
+  const linked = (article: unknown) =>
+    links
+      .filter((link) => link.article === article)
+      .map((link) => ({
+        ...analyses.find(({ id }) => id === link.analysis),
+        linked_at: NOW,
+        linked_by: EDITOR.name,
+        handled_at: link.handled ? NOW : null,
+        handled_by: link.handled ? EDITOR.name : null,
+        flagged: isFlagged(link),
+      }));
+
   const functions: Record<string, (args: Row) => unknown> = {
     editorial_me: () => EDITOR.name,
+    editorial_analyses: () => ({
+      sources: [
+        {
+          id: 'riksdagsmonitor',
+          name: 'Riksdagsmonitor',
+          read_at: new Date().toISOString(),
+          failed_at: null,
+          failure: null,
+          failure_detail: null,
+        },
+      ],
+      analyses,
+      failures: [
+        {
+          source_name: 'Riksdagsmonitor',
+          external_id: '2026-12-12-trasig',
+          reason: 'format',
+          detail: 'languages',
+          failed_at: NOW,
+        },
+      ],
+    }),
+    editorial_analysis: (args) => {
+      const row = analyses.find(({ id }) => id === args.p_id);
+      if (!row) return null;
+      const isWithdrawn = row === WITHDRAWN_ANALYSIS;
+      return {
+        ...row,
+        version: '0123456789abcdef',
+        content: ANALYSIS_CONTENT,
+        changes: [
+          {
+            on: '2026-12-15',
+            kind: isWithdrawn ? 'withdrawn' : 'corrected',
+            reason: 'En siffra var fel.',
+          },
+        ],
+        articles: links
+          .filter(({ analysis }) => analysis === row.id)
+          .map((link) => ({
+            id: link.article,
+            headline: articles.get(link.article)?.headline,
+            state: articles.get(link.article)?.state,
+            flagged: isFlagged(link),
+          })),
+      };
+    },
+    editorial_article_analyses: (args) => linked(args.p_article),
+    editorial_link_analysis: (args) => {
+      const place = links.findIndex(
+        (link) => link.article === args.p_article && link.analysis === args.p_analysis,
+      );
+      if (args.p_linked && place < 0) {
+        links.unshift({
+          article: args.p_article as string,
+          analysis: args.p_analysis as string,
+          handled: false,
+        });
+      }
+      if (!args.p_linked && place >= 0) links.splice(place, 1);
+      return { outcome: 'done', analyses: linked(args.p_article) };
+    },
+    editorial_handle_withdrawal: (args) => {
+      for (const link of links) {
+        if (link.article === args.p_article && link.analysis === args.p_analysis)
+          link.handled = true;
+      }
+      return { outcome: 'done', analyses: linked(args.p_article) };
+    },
     editorial_list: () =>
       [...articles.values()].reverse().map((row) => ({
         ...row,
+        flagged: links.some((link) => link.article === row.id && isFlagged(link)),
         contributor_name: contributors.find(({ id }) => id === row.contributor_id)?.name ?? null,
         changed_at: row.saved_at,
       })),

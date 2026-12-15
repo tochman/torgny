@@ -1,0 +1,49 @@
+// What the list of analyses, the reading page and an article's panel all show.
+import { useLanguage } from '../i18n/language';
+import type { AnalysisStatus, AnalysisSummary } from './analysisModel';
+import { useTexts } from './texts';
+
+const LOOK: Record<AnalysisStatus, string> = {
+  new: 'border-ink bg-paper text-ink',
+  corrected: 'border-ink bg-surface-muted text-ink',
+  withdrawn: 'border-ink bg-ink text-paper',
+};
+
+export function StatusLabel({ status }: { status: AnalysisStatus }) {
+  const { text } = useTexts();
+  return (
+    <span
+      className={`border-2 px-2 py-0.5 text-meta font-extrabold ${LOOK[status]}`}
+      data-testid="analysis-status"
+    >
+      {text(`analysisStatus.${status}`)}
+    </span>
+  );
+}
+
+/** Status, type, source and date (FR4.1). */
+export function AnalysisFacts({ analysis }: { analysis: AnalysisSummary }) {
+  const { text, analysisType } = useTexts();
+  const { formatDate } = useLanguage();
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-meta font-semibold text-text-meta">
+      <StatusLabel status={analysis.status} />
+      <span>{analysisType(analysis.type)}</span>
+      <span>{analysis.sourceName}</span>
+      <span>{text('analyses.publishedOn', { date: formatDate(analysis.publishedOn) })}</span>
+    </div>
+  );
+}
+
+/** On an article that builds on a withdrawn analysis (FR6.3). */
+export function FlagLabel({ testId }: { testId: string }) {
+  const { text } = useTexts();
+  return (
+    <span
+      className="border-2 border-accent bg-accent px-2 py-0.5 text-meta font-extrabold text-ink"
+      data-testid={testId}
+    >
+      {text('flag.label')}
+    </span>
+  );
+}

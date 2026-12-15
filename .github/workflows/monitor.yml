@@ -129,6 +129,20 @@ jobs:
           call_fn filters '{"action":"filters","section":"eu"}' || { ok=false; detail="$detail function filters failed;"; }
           call_fn contributor '{"action":"contributor","slug":"bart-ketling"}' || { ok=false; detail="$detail function contributor failed;"; }
 
+          # The feed function must be there and itself refuse a notification without a signature
+          # (US-0710 NFR1, NFR9). Whether the sources are read in time is shown in the editor tool.
+          refused=false
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output feed.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/feed" \
+              -H 'Content-Type: application/json' --data '{}') || code="000"
+            if [ "$code" = "401" ] && [ "$(jq -r '.error? // empty' feed.json)" = "refused" ]; then
+              echo "function feed: refused as it should (attempt $attempt)"; refused=true; break
+            fi
+            echo "function feed: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          $refused || { ok=false; detail="$detail function feed did not refuse an unsigned notification;"; }
+
           echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
           echo "latency_ms=$latency_ms" >> "$GITHUB_OUTPUT"
           echo "detail=${detail:-all checks passed}" >> "$GITHUB_OUTPUT"

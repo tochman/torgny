@@ -85,6 +85,8 @@ export interface ArticleListItem {
   hasChanges: boolean;
   publishedAt?: string;
   changedAt: string;
+  /** Builds on an analysis that has been withdrawn, and nobody has handled it (US-0710 FR6.3). */
+  flagged: boolean;
 }
 
 /** The fields of a contributor that an editor writes (FR8.1). */
@@ -146,25 +148,25 @@ export class InvalidAnswerError extends Error {
   }
 }
 
-type Row = Record<string, unknown>;
+export type Row = Record<string, unknown>;
 
-function asRow(value: unknown, field: string): Row {
+export function asRow(value: unknown, field: string): Row {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) {
     throw new InvalidAnswerError(field);
   }
   return value as Row;
 }
 
-function check<T>(row: Row, field: string, guard: (value: unknown) => value is T): T {
+export function check<T>(row: Row, field: string, guard: (value: unknown) => value is T): T {
   const value = row[field];
   if (!guard(value)) throw new InvalidAnswerError(field);
   return value;
 }
 
-const isString = (value: unknown): value is string => typeof value === 'string';
+export const isString = (value: unknown): value is string => typeof value === 'string';
 const isNumber = (value: unknown): value is number => typeof value === 'number';
-const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
-const isState = (value: unknown): value is ArticleState =>
+export const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
+export const isState = (value: unknown): value is ArticleState =>
   (ARTICLE_STATES as readonly unknown[]).includes(value);
 const isSections = (value: unknown): value is Section[] =>
   Array.isArray(value) && value.every(isSection);
@@ -180,7 +182,8 @@ function choice<T extends string>(row: Row, name: string, guard: (v: unknown) =>
   return row[name] === null ? '' : check(row, name, guard);
 }
 
-const optional = (row: Row, name: string): string | undefined => field(row, name) || undefined;
+export const optional = (row: Row, name: string): string | undefined =>
+  field(row, name) || undefined;
 
 export function toEditorialArticle(value: unknown): EditorialArticle {
   const row = asRow(value, 'article');
@@ -254,6 +257,8 @@ export function toArticleList(value: unknown): ArticleListItem[] {
       hasChanges: check(row, 'has_changes', isBoolean),
       publishedAt: optional(row, 'published_at'),
       changedAt: check(row, 'changed_at', isString),
+      // Not there until the database has been updated. The list must work without it.
+      flagged: row.flagged === true,
     };
   });
 }
