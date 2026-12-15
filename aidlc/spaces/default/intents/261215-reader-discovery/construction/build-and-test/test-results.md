@@ -1,8 +1,8 @@
 # Test results
 
-Run on 2026-12-15, locally with Node 22.23.5 and in CI run 49523945261 on draft pull request 8, commit a47a5aa. Nothing was deployed.
+Run on 2026-12-15, locally with Node 22.23.5 and in CI run 49526122345 on draft pull request 8, commit 36c2b65. Nothing was deployed.
 
-**Outcome: one failure.** The article page is slower than its limit in CI.
+**Outcome: everything passes.** An earlier run failed on the speed of the article page, which is now fixed.
 
 ## Build
 
@@ -13,10 +13,10 @@ Success, locally and in CI.
 | Check | Where it ran | Total | Passed | Failed | Skipped |
 |---|---|---|---|---|---|
 | Lint, type check | Node, locally and in CI | - | Pass | - | - |
-| Unit tests | jsdom, locally and in CI | 278 in 21 files | 278 | 0 | 0 |
-| Cypress | a real browser engine, locally and in CI | 80 in 7 files | 80 | 0 | 0 |
+| Unit tests | jsdom, locally and in CI | 279 in 21 files | 279 | 0 | 0 |
+| Cypress | a real browser engine, locally and in CI | 81 in 7 files | 81 | 0 | 0 |
 | Database tests (pgTAP) | Supabase in CI, and PGlite locally | 70 in 4 files | 70 | 0 | 0 |
-| Lighthouse | Chrome, mobile, in CI | 3 pages | 2 pages | 1 page | 0 |
+| Lighthouse | Chrome, mobile, in CI | 3 pages | 3 pages | 0 | 0 |
 
 The unit test run covers every file named in `unit-test-instructions.md`, so that command was not run separately.
 
@@ -34,22 +34,24 @@ Median run per page. Limits: largest contentful paint 2,500 ms, layout shift 0.1
 
 | Page | Locally | In CI | Layout shift, locally |
 |---|---|---|---|
-| `/` | 1,723 ms | 1,732 ms | 0.000 |
-| An article | 2,405 ms | **2,778 ms** | 0.000 |
-| `/eu` | 754 ms | 755 ms | 0.000 |
+| `/` | 1,733 ms | 1,734 ms | 0.000 |
+| An article | 2,371 ms | 2,328 ms | 0.000 |
+| `/eu` | 754 ms | 753 ms | 0.001 |
 
 The new pages are not in `lighthouserc.json`. During Code Generation they were measured with a temporary setup: `/sok?q=energi` at 754 ms and `/om-torgny` at 753 ms, with a layout shift of at most 0.010.
 
-## Failure: the article page paints its main image too late
+## Fixed: the article page painted its main image too late
 
-- **Check:** Lighthouse in CI, largest contentful paint on an article page.
-- **Assertion:** expected at most 2,500 ms, found 2,778. The three runs measured 2,780, 2,778 and 2,404 ms.
+- **First run:** CI run 49523945261 (commit a47a5aa) measured 2,780, 2,778 and 2,404 ms on an article page. The limit is 2,500.
 - **Not noise:** in eight CI runs on `main` the same page measured 2,328 to 2,406 ms in all 24 samples.
-- **Cause:** the related content asks for its data as soon as the article appears, while the main image is loading. It then loads a 200 kB photo for a card further down the page. Both compete with the main image on the simulated phone connection.
-- **Root cause stage:** Code Generation, `src/components/RelatedContent.tsx`.
-- **Candidate fix:** load the related content only when the reader comes near the end of the article.
-- **Decision 2026-12-15:** the product owner accepted the failure. The fix was not made and the limit was not changed.
-- **Consequence:** the deploy job needs the speed check to pass, so this failure blocks a release as long as it remains.
+- **Cause:** the related content asked for its data and a 200 kB photo while the main image was loading.
+- **Decisions 2026-12-15:** the product owner first accepted the failure, and then chose to fix it before the release.
+- **Fix:** commit 36c2b65 loads the related content when the reader comes near the end of the article. The limit was not changed.
+- **After the fix:** 2,403, 2,328 and 2,327 ms in CI run 49526122345.
+
+## A CI job that had to be run again
+
+In the first attempt of run 49526122345 the database job stopped before any test ran: port 54322 was already in use on the CI machine. The second attempt passed on the same commit.
 
 ## Not run
 

@@ -27,3 +27,14 @@ C) Don't release now: the pull request stays open
 X) Other (please specify)
 
 [Answer]: A
+
+## Q3. [Product owner] Release
+
+Both answers above are carried out in commit 36c2b65, and CI run 49526122345 passes. Merging pull request 8 deploys to production. Release it now?
+
+A) Merge it now: add the latest records to the pull request, wait for CI, merge, follow the deploy and check the live site
+B) I'll merge it: the person merges, and the live site is checked afterwards
+C) Not now: the pull request stays open
+X) Other (please specify)
+
+[Answer]: A
