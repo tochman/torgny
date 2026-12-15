@@ -6,7 +6,7 @@
 
 > Editorial content, the reader-facing publication experience and language versions. Editorial articles must be distinguishable from contributor submissions, external political analyses and sponsored material.
 
-**Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106, US-0107, US-0108, US-0109
+**Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106, US-0107, US-0108, US-0109, US-0110
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -163,6 +163,24 @@
   - [ ] If processing fails or times out, the article can still be saved; the editor is told which image was not processed and can retry. Unsupported file types and oversized files are rejected with a clear message. An article is never published with an image stuck in processing without the editor being told.
 - **Dependencies:** US-0101, US-0102
 
+**US-0110: Understand what Torgny is**
+
+- As a **first-time reader**, in order to **judge what kind of publication I am reading and who stands behind it**, I would like to **read a clear presentation of Torgny**.
+
+- **Epic:** EPIC-01
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Business:** The About page presents Torgny as an online magazine (Swedish: nätmagasin) about politics, ideas and Europe, published in Swedish and English.
+  - [ ] **Business:** The page states Torgny's editorial outlook openly, in wording approved by the product owner.
+  - [ ] **Business:** The page explains the difference between editorial articles, contributor articles, externally generated (AI) political analysis and sponsored material.
+  - [ ] **User experience:** The page is available in Swedish and English and follows the selected interface language.
+  - [ ] **User experience:** The "Om Torgny" / "About Torgny" entries in the footer and the menu open the page and no longer say "Kommer snart" / "Coming soon".
+  - [ ] **User experience:** The page links to the contact information (US-1007), the publisher information once it exists (US-1012) and the contributors.
+  - [ ] **Technical/product behaviour:** The page has a stable, shareable URL with its own title and description in each language.
+  - [ ] The page does not describe features that are not available as if they were, and does not claim an ansvarig utgivare or utgivningsbevis before one is in place.
+- **Dependencies:** US-1007, US-1012
 
 ## Outstanding product decisions
 
@@ -172,3 +190,5 @@
   - [ ] US-0109: Should the processed image be fixed pixels, or should the motif stay a layer drawn by the site so it can follow later design changes?
   - [ ] US-0109: Should the edge function detect faces automatically to keep shapes off them, or should the editor mark the subject?
   - [ ] US-0109: Which image sizes, formats and storage limits apply?
+  - [ ] US-0110: How should the editorial outlook be worded publicly? The product direction says "social-liberal".
+  - [ ] US-0110: Which people (editors, founders) are presented on the page?

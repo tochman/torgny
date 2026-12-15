@@ -30,7 +30,7 @@ Cross-epic unresolved decisions and capabilities that still need scope ownership
 | ID | Epic | Responsibility | Stories |
 |---|---|---|---:|
 | EPIC-00 | [Bug fixes and minor tasks](EPIC-00-bug-fixes-and-minor-tasks.md) | Defects and small self-contained corrections. | 0 |
-| EPIC-01 | [Editorial publishing](EPIC-01-editorial-publishing.md) | Editorial content, reader experience and language versions. | 9 |
+| EPIC-01 | [Editorial publishing](EPIC-01-editorial-publishing.md) | Editorial content, reader experience and language versions. | 10 |
 | EPIC-02 | [Contributor publishing](EPIC-02-contributor-publishing.md) | Contributor publishing, profiles and audience building. | 12 |
 | EPIC-03 | [Community and debate](EPIC-03-community-and-debate.md) | Comments, structured debate and participation. | 10 |
 | EPIC-04 | [Accounts, profiles and identity](EPIC-04-accounts-profiles-and-identity.md) | Accounts, identity, profiles and preferences. | 8 |
@@ -39,7 +39,7 @@ Cross-epic unresolved decisions and capabilities that still need scope ownership
 | EPIC-07 | [Political intelligence and analysis](EPIC-07-political-intelligence-and-analysis.md) | Riksdagsmonitor and EU Parliament Monitor analysis. | 9 |
 | EPIC-08 | [Membership and subscriptions](EPIC-08-membership-and-subscriptions.md) | Membership, subscriptions, billing and entitlements. | 10 |
 | EPIC-09 | [Advertising and sponsorship](EPIC-09-advertising-and-sponsorship.md) | Advertising, sponsorships and campaigns. | 10 |
-| EPIC-10 | [Trust, privacy and legal compliance](EPIC-10-trust-privacy-and-legal-compliance.md) | Public terms, privacy, cookies, consent, user rights and legal compliance. | 11 |
+| EPIC-10 | [Trust, privacy and legal compliance](EPIC-10-trust-privacy-and-legal-compliance.md) | Public terms, privacy, cookies, consent, user rights and legal compliance. | 12 |
 
 ## Cross-cutting product principles
 

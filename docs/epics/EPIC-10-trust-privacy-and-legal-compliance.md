@@ -6,7 +6,7 @@
 
 > Establish the public rules, transparency information and operational safeguards required to run Torgny as a public digital publication and community. This epic covers terms of use, privacy information, cookies and consent, user rights, legal contact information and the internal processes needed to keep these commitments accurate. It does not replace legal review by qualified counsel.
 
-**Stories:** US-1001, US-1002, US-1003, US-1004, US-1005, US-1006, US-1007, US-1008, US-1009, US-1010, US-1011
+**Stories:** US-1001, US-1002, US-1003, US-1004, US-1005, US-1006, US-1007, US-1008, US-1009, US-1010, US-1011, US-1012
 
 **Status:** Working draft — product and legal review required. Stories are draft requirements, not approved implementation scope.
 
@@ -121,9 +121,9 @@
   - [ ] **Business:** Retention is not defined as indefinite by default; any exceptions require a documented purpose and applicable basis.
 - **Dependencies:** US-0406, US-0802, US-0905, US-1002, US-1005, US-1010
 
-**US-1007: Find the service provider and contact Torgny about legal matters**
+**US-1007: Find the service provider and contact Torgny**
 
-- As a **visitor or user**, in order to **know who operates Torgny and where to direct a question or complaint**, I would like to **find clear provider information and appropriate contact routes**.
+- As a **visitor or user**, in order to **know who operates Torgny and where to direct a question, tip, article idea or complaint**, I would like to **find clear provider information and appropriate contact routes**.
 
 - **Epic:** EPIC-10
 - **Status:** Draft — not yet reviewed
@@ -133,9 +133,12 @@
   - [ ] **Business:** Torgny publicly identifies the legal entity or person providing the service, including the required business and contact details for the markets in which it operates.
   - [ ] **User experience:** Visitors can find the information without signing in, including from a persistent site location.
   - [ ] **User experience:** Contact routes distinguish general enquiries, privacy requests, complaints and, where applicable, notices concerning illegal content or service decisions.
+  - [ ] **User experience:** Contact routes also cover the newsroom: news tips, article pitches from would-be contributors, and corrections of published articles (handled under US-0607).
+  - [ ] **User experience:** The "Kontakt" / "Contact" entry in the footer opens the contact information, in Swedish and English, and no longer says "Kommer snart" / "Coming soon".
+  - [ ] **Business:** The page does not promise source protection or anonymity for tips beyond what has been legally and technically confirmed.
   - [ ] **Technical/product behaviour:** Contact information and routes are maintained by an authorized role and can be updated without a software release where appropriate.
   - [ ] **Business:** The published information is reviewed against applicable Swedish and EU requirements before public launch.
-- **Dependencies:** US-1001, US-1002, US-1005, US-1010
+- **Dependencies:** US-0607, US-1001, US-1002, US-1005, US-1010
 
 **US-1008: Manage policy versions and notify users of material changes**
 
@@ -208,6 +211,28 @@
   - [ ] **Business:** The process is tested before public launch and reviewed after material incidents or changes to the service.
 - **Dependencies:** US-1006, US-1010
 
+**US-1012: Appoint and show the ansvarig utgivare (responsible publisher)**
+
+- As a **Torgny product owner**, in order to **give the magazine constitutional protection and make clear who is legally responsible for what it publishes**, I would like to **hold an utgivningsbevis (publishing certificate) for the site and show who the ansvarig utgivare is**.
+
+- **Epic:** EPIC-10
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Business:** The decision whether to apply for a voluntary utgivningsbevis is recorded with its reasoning and reviewed by legal counsel (US-1010).
+  - [ ] **Business:** The appointed publisher is a natural person who is an adult, is resident in Sweden, is not bankrupt or under a förvaltare, and has accepted the assignment in writing.
+  - [ ] **Business:** Before applying, it is confirmed with Mediemyndigheten that Torgny's hosting meets the requirement that transmissions originate from Sweden.
+  - [ ] **Business:** The application to Mediemyndigheten contains the site name including its domain, the operator, the place the information is provided from, the publisher, a technical description and the required proof.
+  - [ ] **Business:** The publisher can decide over everything published under the certificate; nothing is published against the publisher's will.
+  - [ ] **User experience:** Once the certificate is granted, the site name, the operator and the publisher are shown together, clearly and easy to find, on every page (for example in the footer), in Swedish and English.
+  - [ ] **Technical/product behaviour:** What was published at any given time is documented and kept for at least six months after it is removed from the site.
+  - [ ] **Technical/product behaviour:** Parts that others can change without prior moderation, such as comments, are clearly separated from the editorial content.
+  - [ ] **Business:** Changes to the registered details are reported to Mediemyndigheten without delay, and renewal is planned before the ten-year validity ends.
+  - [ ] The site does not claim to have an utgivningsbevis before it is granted, or after it has expired or been revoked. If the publisher leaves or is no longer eligible, a new one is appointed and reported.
+- **Dependencies:** US-0201, US-0301, US-0603, US-1007, US-1010
+- **Background:** [Ansvarig utgivare and utgivningsbevis](../legal/ansvarig-utgivare.md) (findings checked 2026-12-15; general information, not legal advice).
+
 ## Outstanding product and legal decisions
 
 - [ ] Which legal entity will operate Torgny and act as data controller?
@@ -219,6 +244,10 @@
 - [ ] What is the legal applicability of the Digital Services Act to Torgny's specific service model and size?
 - [ ] Which language version of each legal document will be authoritative if the Swedish and English versions differ?
 - [ ] Who is responsible for approving policy text and changes, and who will provide legal review?
+- [ ] US-1007: Which contact addresses will be used, and who answers them?
+- [ ] US-1012: Will Torgny apply for an utgivningsbevis, and who will be ansvarig utgivare?
+- [ ] US-1012: Which permanent domain will be registered?
+- [ ] US-1012: Does the current hosting (site on Netlify, database in Stockholm) meet the requirement that transmissions originate from Sweden?
 
 ## Scope boundaries
 

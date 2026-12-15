@@ -52,7 +52,7 @@ Do not treat an unanswered item as permission for an implementation agent to inv
 
 ## Trust, privacy and legal compliance
 
-EPIC-10 now contains draft stories for terms of use, privacy information, cookie information and consent, personal data rights, processing and retention records, legal contact information, policy versioning, community rules, legal applicability assessment and personal data incident handling. The following decisions remain open:
+EPIC-10 now contains draft stories for terms of use, privacy information, cookie information and consent, personal data rights, processing and retention records, legal contact information, policy versioning, community rules, legal applicability assessment, personal data incident handling and the ansvarig utgivare. The following decisions remain open:
 
 - [ ] Which legal entity will operate Torgny and act as data controller?
 - [ ] Which countries will be targeted at initial launch?
@@ -62,6 +62,8 @@ EPIC-10 now contains draft stories for terms of use, privacy information, cookie
 - [ ] Who approves legal document wording and material changes?
 - [ ] Which language version is authoritative if Swedish and English legal documents differ?
 - [ ] What is the legal applicability of the Digital Services Act to Torgny's actual service model and size?
+- [ ] Will Torgny apply for an utgivningsbevis, and who will be ansvarig utgivare (US-1012)?
+- [ ] If it does, how is direct publication by contributors (US-0201) reconciled with the publisher's right to decide over all content?
 
 ## Capabilities needing an epic owner and scope
 
