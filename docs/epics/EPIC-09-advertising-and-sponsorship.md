@@ -12,21 +12,20 @@
 
 ## User Stories
 
-**US-0901: Display clearly identified advertisements** 🚧 Partly live
+**US-0901: Display clearly identified advertisements** ✅ Done
 
 - As a **advertiser**, in order to **ensure that I can reach relevant readers**, I would like to **place display advertisements in agreed Torgny placements**.
 
 - **Epic:** EPIC-09
-- **Status:** Partly live: an ad entered as content, labelled ANNONS with its sponsor. Missing: managing ad placements.
+- **Status:** Done, not yet deployed: ads are labelled ANNONS with their sponsor, and show only in their placement and active period.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Available placements and commercial terms are defined.
-  - [ ] **User experience:** Advertisements are visibly identified as advertising.
-  - [ ] **Technical/product behaviour:** Ads are distinguishable from editorial and contributor content.
-  - [ ] **Business:** Advertising must comply with applicable law, platform policy and Torgny's own advertising standards.
-  - [ ] **Business:** Subscriber ad-free benefits, if offered, are enforced consistently.
-  - [ ] An advertisement cannot appear in an unapproved placement or outside its active campaign period. A user entitled to an ad-free experience is excluded from placements covered by that entitlement.
+  - [x] **Business:** Available placements are defined.
+  - [x] **User experience:** Advertisements are visibly identified as advertising.
+  - [x] **Technical/product behaviour:** Ads are distinguishable from editorial and contributor content.
+  - [x] An advertisement cannot appear in an unapproved placement or outside its active campaign period.
+- **Moved:** commercial terms to US-0905. Compliance with law, platform policy and Torgny's advertising standards to US-0908 and US-0910. Ad-free reading for subscribers to US-0806.
 - **Dependencies:** TBD
 
 **US-0902: Sponsor a newsletter** 📋 Planned
@@ -92,6 +91,7 @@
   - [ ] **Technical/product behaviour:** Commercial permissions are separate from editorial permissions.
   - [ ] **Business:** Campaign delivery and reporting follow the agreed commercial terms.
   - [ ] A campaign cannot be activated without the required approved creative, placement, schedule and commercial authorization. Paused, ended or rejected campaigns are not delivered.
+  - [ ] **Business:** Commercial terms for the available placements are defined. (Moved from US-0901.)
 - **Dependencies:** TBD
 
 **US-0906: Review campaign performance** 📋 Planned
@@ -140,6 +140,7 @@
   - [ ] Rejected creative has a recorded reason and can be replaced without losing the review history.
   - [ ] Creative changes made after approval require the review required by the advertising policy.
   - [ ] Advertisements retain their required sponsor and advertising disclosures in every supported placement.
+  - [ ] **Business:** Advertising must comply with applicable law, platform policy and Torgny's own advertising standards. (Moved from US-0901; political and sensitive advertising is covered by US-0910.)
 - **Dependencies:** US-0901, US-0905
 
 **US-0909: Manage advertiser and sponsor records** 📋 Planned
@@ -171,6 +172,7 @@
   - [ ] Rejected or restricted campaigns cannot be delivered through ordinary campaign scheduling.
   - [ ] Public disclosures meet the applicable policy and legal requirements.
   - [ ] The story does not assume that political advertising will be accepted; whether it is permitted remains an explicit product and policy decision.
+  - [ ] **Business:** Political and sensitive advertising must comply with applicable law, platform policy and Torgny's own advertising standards. (Moved from US-0901; other advertising is covered by US-0908.)
 - **Dependencies:** US-0901, US-0905, US-0907
 
 

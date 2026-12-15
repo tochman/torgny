@@ -12,20 +12,20 @@
 
 ## User Stories
 
-**US-0501: Browse by topic and coverage area** 🚧 Partly live
+**US-0501: Browse by topic and coverage area** ✅ Done
 
 - As a **reader**, in order to **ensure that I can find material relevant to my interests**, I would like to **browse Torgny by topic and political coverage area**.
 
 - **Epic:** EPIC-05
-- **Status:** Partly live: browsing by section and filtering by format. Missing: filtering by topic and coverage area.
+- **Status:** Done, not yet deployed: section pages, a Sverige page, and filters for format, coverage area, topic and language that combine.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Swedish and European coverage are both first-class areas.
-  - [ ] **User experience:** Readers can browse by topic, content type and coverage area.
-  - [ ] **Technical/product behaviour:** Content can have more than one relevant topic or classification.
-  - [ ] **Technical/product behaviour:** The same content catalogue supports both languages.
-  - [ ] A reader can combine relevant filters without receiving contradictory results. Empty categories and unavailable combinations are explained rather than presented as broken navigation.
+  - [x] **Business:** Swedish and European coverage are both first-class areas.
+  - [x] **User experience:** Readers can browse by topic, content type and coverage area.
+  - [x] **Technical/product behaviour:** Content can have more than one relevant topic or classification.
+  - [x] **Technical/product behaviour:** The same content catalogue supports both languages.
+  - [x] A reader can combine relevant filters without receiving contradictory results. Empty categories and unavailable combinations are explained rather than presented as broken navigation.
 - **Dependencies:** TBD
 
 **US-0502: Search across Torgny** 📋 Planned
@@ -38,7 +38,7 @@
 - **Complexity:** TBD
 - **Acceptance Criteria:**
   - [ ] **User experience:** Search results identify title, content type, author, language and publication date where available.
-  - [ ] **User experience:** Readers can filter results by language, topic, content type and coverage area.
+  - [ ] **User experience:** Readers can filter results by language, topic, content type and coverage area. (Includes language in search, moved from US-0102.)
   - [ ] **Technical/product behaviour:** Search respects publication and access permissions.
   - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article.
   - [ ] Search results exclude drafts and content the current visitor is not entitled to access. A query with no results produces a useful empty state and allows the reader to revise filters.

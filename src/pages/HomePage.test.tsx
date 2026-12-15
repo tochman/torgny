@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HomeSlots } from '../domain/article';
+import type { ContentOrigin, HomeSlots } from '../domain/article';
 import type { ResourceHook } from '../resources/useArticle';
 import { makeContributor, makeHomeSlots } from '../test/factories';
 import { renderWithProviders, stubReducedMotion } from '../test/render';
@@ -59,6 +59,36 @@ describe('HomePage (FR6)', () => {
     const ad = screen.getByRole('complementary', { name: 'Annons' });
     expect(ad).toHaveTextContent('Nordic Energy Group');
     expect(within(ad).getByRole('link')).toHaveAttribute('rel', 'sponsored noopener noreferrer');
+  });
+
+  it('shows the origin on every card that is not editorial (FR1.2)', () => {
+    const slots = makeHomeSlots();
+    const from = <T extends { origin: ContentOrigin } | null>(article: T, origin: ContentOrigin): T =>
+      article && { ...article, origin };
+    useHome.mockReturnValue({
+      state: 'ready',
+      data: {
+        ...slots,
+        lead: from(slots.lead, 'external_analysis'),
+        bigQuestion: from(slots.bigQuestion, 'sponsored'),
+        notice: from(slots.notice, 'contributor'),
+        euMonitor: from(slots.euMonitor, 'editorial'),
+        opposing: slots.opposing && {
+          first: from(slots.opposing.first, 'sponsored'),
+          second: from(slots.opposing.second, 'contributor'),
+        },
+      },
+      reload: vi.fn(),
+    });
+    renderWithProviders(<HomePage />);
+
+    const origin = (card: string) => within(screen.getByTestId(card)).queryByTestId('origin-label')?.textContent;
+    expect(origin('lead-story')).toBe('Extern analys');
+    expect(origin('big-question-card')).toBe('Sponsrat');
+    expect(origin('notice-card')).toBe('Skribent');
+    expect(origin('eu-monitor-card')).toBeUndefined();
+    expect(origin('opposing-first')).toBe('Sponsrat');
+    expect(screen.getByTestId('opposing-second')).toHaveTextContent('Av Sofia Nilsson · Skribent');
   });
 
   it('leaves out empty slots and still has one h1 (FR6.3)', () => {

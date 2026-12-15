@@ -1,30 +1,50 @@
-# Business Overview: torgny
+# Business Overview
 
-## Business Domain
+## Purpose
 
-Torgny is a two-language (Swedish/English) online political magazine with a social-liberal outlook, focused on Sweden and Europe. Product direction (`README.md`, `docs/epics/README.md`) covers four areas: Torgny editorial, external political analysis (Riksdagsmonitor / EU Parliament Monitor), contributor publishing, and community debate. Commercial plans include memberships, advertising and sponsorship. The epics and stories under `docs/` are working drafts, not approved scope.
+Torgny is an online magazine about politics, ideas and Europe, for readers in Swedish and English. The long-term product adds contributor publishing, debate, political analysis feeds, membership and advertising. What exists today is the public reading site.
 
-## Purpose of the Current Code
+## Who uses it today
 
-The code implements one delivered slice, US-0101 "Read editorial articles" (EPIC-01): readers can list published articles and read one at a stable URL `/articles/<slug>`, with an origin label, language-correct metadata and a not-found page. Drafts are never visible.
+| Person | What they can do |
+|---|---|
+| Reader | Read everything that is published, without an account |
+| Editorial team | Enter articles, contributors and ads directly in the database; there is no editor interface |
 
-## Key Functionality (as built)
+Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet.
 
-| Capability | Where | Requirement IDs cited in code |
-|---|---|---|
-| Home page listing published articles, newest first | `src/pages/HomePage.tsx`, `list` action | FR1.1 |
-| Article page with headline, standfirst, byline, date, topic, lead image, body | `src/pages/ArticlePage.tsx`, `src/components/ArticleView.tsx` | FR1.2, FR1.5 |
-| Visible content-origin label (Ledare/Editorial, ...) | `src/components/OriginLabel.tsx` | FR1.3 |
-| Per-article language (`lang`, title, canonical, Open Graph locale) | `src/hooks/useDocumentMeta.ts` | FR1.4 |
-| Not-found page (noindex) for unknown/unpublished slugs | `src/pages/NotFoundPage.tsx` | FR1.6 |
-| Published-only reads enforced by RLS and handler | `supabase/migrations/…_create_articles.sql`, `supabase/functions/_shared/articleHandler.ts` | FR2.1, FR2.3 |
-| Accessibility (skip link, landmarks, axe), no horizontal scroll at 360/1280 px | `src/app/Layout.tsx`, `cypress/e2e/article.cy.ts` | NFR3, NFR4 |
+## What works today
 
-## Business Concepts in the Data
+- A homepage filled automatically with the newest item of each kind: lead analysis, big question, two opposing views, notice, EU monitor, a contributor and an ad.
+- Five section pages (Politik, EU, Analys, Debatt, Idéer) that can be filtered by format, nine articles at a time.
+- Article pages with byline, date, reading time, language, images with credit, and a link to the other side of an opposing pair.
+- A list of contributors and a profile page for each.
+- An interface in Swedish or English, remembered on the device. Articles always stay in the language they were written in.
+- Torgny's own image look, applied automatically to ordinary photos.
 
-- **Article**: slug, language (`sv`|`en`), origin (`editorial`|`contributor`|`external_analysis`|`sponsored`), status (`draft`|`published`), headline, standfirst, body, author name (free text), topic (free text), lead image URL, published/updated timestamps.
-- Not yet modelled (relevant to the active intent): formats, sections/topics as entities, coverage area, contributors/profiles, opposing-view pairs, labelled advertisements, interface language preference.
+Search, subscribe, follow and "About Torgny" are visible but marked as coming soon.
 
-## Design Direction
+## Business terms
 
-Black/white editorial base with signal orange `#FF5A00`, bold sans headings, uppercase labels, monochrome imagery (`docs/design/`). `docs/design/typography.md` still states no typeface is approved; the active intent chooses Archivo + Source Serif 4 and Tailwind v4. Design references: `assets/design/homepage-mockup.png`, `content-formats.jpg`, avatar images, `torgny-wordmark.svg` (for dark backgrounds).
+| Term | Meaning |
+|---|---|
+| Format | The kind of piece: analysis, notice, EU monitor, big question, opposing view or editorial |
+| Section | A tag that places an article in the navigation. An article can have several. |
+| Coverage area | Europe, Sweden or the world |
+| Topic | One optional free-text subject |
+| Origin | Where the content comes from: editorial, contributor, external analysis or sponsored. Stored, but not shown to readers. |
+| Contributor | A writer or a desk. Editorial pieces belong to the desk "Torgnys redaktion". |
+| Opposing pair | Two opinion pieces that answer the same question differently |
+
+## Business rules in force
+
+- Only published articles and ads can be read by the public.
+- A published article needs a date and at least one section.
+- Only an opposing view can be paired, and never with itself.
+- Every article has one language and one contributor.
+- An ad always shows the advertising label and its sponsor, and links over https.
+- The site does not track readers.
+
+## Where the plans live
+
+`docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions. Seven stories are marked "Partly live": US-0101, US-0102, US-0105, US-0205, US-0403, US-0501 and US-0901. All others are planned.

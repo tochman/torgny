@@ -12,9 +12,8 @@ vi.mock('./supabaseClient', () => ({
   getSupabaseClient: () => ({ functions: { invoke } }),
 }));
 
-const { getArticleBySlug, getContributor, getHome, listArticles, listContributors } = await import(
-  './articleResource'
-);
+const { getArticleBySlug, getContributor, getFilterOptions, getHome, listArticles, listContributors } =
+  await import('./articleResource');
 
 function httpError(status: number) {
   return Object.assign(new Error(`Edge Function returned a non-2xx status code`), {
@@ -74,12 +73,26 @@ describe('articleResource', () => {
   it('lists articles with filters and paging', async () => {
     invoke.mockResolvedValue({ data: { articles: [makeSummaryRow()], total: 12 }, error: null });
 
-    const result = await listArticles({ section: 'eu', format: 'notice', limit: 9, offset: 9 });
+    const filters = { section: 'eu', coverage: 'europa', format: 'notice', topic: 'AI', language: 'sv' } as const;
+    const result = await listArticles({ ...filters, limit: 9, offset: 9 });
 
     expect(invoke).toHaveBeenCalledWith('articles', {
-      body: { action: 'list', section: 'eu', format: 'notice', limit: 9, offset: 9 },
+      body: { action: 'list', ...filters, limit: 9, offset: 9 },
     });
     expect(result.ok && result.data.total).toBe(12);
+  });
+
+  it('gets the filter options of a page (FR3.4)', async () => {
+    const filters = { formats: ['notice'], coverage_areas: ['sverige'], topics: ['Skola'], languages: ['sv'] };
+    invoke.mockResolvedValue({ data: { filters }, error: null });
+
+    const result = await getFilterOptions({ coverage: 'sverige' });
+
+    expect(invoke).toHaveBeenCalledWith('articles', { body: { action: 'filters', coverage: 'sverige' } });
+    expect(result).toEqual({
+      ok: true,
+      data: { formats: ['notice'], coverageAreas: ['sverige'], topics: ['Skola'], languages: ['sv'] },
+    });
   });
 
   it('gets a contributor and lists contributors', async () => {

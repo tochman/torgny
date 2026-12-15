@@ -4,6 +4,7 @@ import { type BodyBlock, parseArticleBody } from '../domain/articleBody';
 import { readingTimeMinutes } from '../domain/article';
 import { useLanguage } from '../i18n/language';
 import { articleCount } from '../lib/text';
+import { ArticleLabels } from './ArticleLabels';
 import { ContentLabel } from './ContentLabel';
 import { TreatedImage } from './TreatedImage';
 
@@ -55,7 +56,7 @@ function Hero({ article }: { article: Article }) {
     <section className="grid md:grid-cols-[minmax(0,46fr)_minmax(0,54fr)] lg:min-h-145">
       <div className="order-2 flex flex-col gap-4 bg-surface-muted px-4 py-6 md:order-1 md:gap-5 md:px-10 md:py-12 lg:pt-14 lg:pr-14 lg:pb-12 lg:pl-18">
         <div className="flex flex-wrap items-center gap-3.5" lang={language}>
-          <ContentLabel testId="article-format-label">{t(`format.${article.format}`)}</ContentLabel>
+          <ArticleLabels article={article} showEditorial formatTestId="article-format-label" />
           {kicker && (
             <span
               className="text-meta font-extrabold uppercase tracking-wide"

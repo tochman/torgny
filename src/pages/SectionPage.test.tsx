@@ -1,14 +1,18 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ArticleFeed, FeedFilters } from '../resources/useArticle';
-import { makeSummary } from '../test/factories';
+import type { FilterOptions } from '../domain/article';
+import type { PageScope } from '../resources/articleResource';
+import type { ArticleFeed, FeedFilters, ResourceHook } from '../resources/useArticle';
+import { makeFilterOptions, makeSummary } from '../test/factories';
 import { renderWithProviders, stubReducedMotion } from '../test/render';
 
 const useArticleFeed = vi.fn<(filters: FeedFilters) => ArticleFeed>();
+const useFilterOptions = vi.fn<(page: PageScope) => ResourceHook<FilterOptions>>();
 
 vi.mock('../resources/useArticle', () => ({
   useArticleFeed: (filters: FeedFilters) => useArticleFeed(filters),
+  useFilterOptions: (page: PageScope) => useFilterOptions(page),
 }));
 
 const { SectionPage } = await import('./SectionPage');
@@ -26,6 +30,94 @@ function feed(overrides: Partial<ArticleFeed> = {}): ArticleFeed {
     ...overrides,
   } as ArticleFeed;
 }
+
+function optionTexts(testId: string): (string | null)[] {
+  return within(screen.getByTestId(testId))
+    .getAllByRole('option')
+    .map((option) => option.textContent);
+}
+
+beforeEach(() => {
+  useFilterOptions.mockReset();
+  useFilterOptions.mockReturnValue({ state: 'ready', data: makeFilterOptions(), reload: vi.fn() });
+});
+
+describe('SectionPage filters (FR3)', () => {
+  beforeEach(() => {
+    useArticleFeed.mockReset();
+    useArticleFeed.mockReturnValue(feed({ articles: [makeSummary()], total: 1 }));
+    stubReducedMotion(false);
+  });
+
+  it('offers only what the page’s articles have, plus "Alla" (FR2.3, FR3.4)', () => {
+    renderWithProviders(<SectionPage section="eu" />, { path: '/eu' });
+    expect(useFilterOptions).toHaveBeenCalledWith({ section: 'eu' });
+    const chips = within(screen.getByTestId('format-filter')).getAllByRole('button');
+    expect(chips.map((chip) => chip.textContent)).toEqual(['Alla', 'Analys', 'Notis']);
+    expect(optionTexts('filter-coverage')).toEqual(['Alla', 'Europa', 'Sverige']);
+    expect(optionTexts('filter-topic')).toEqual(['Alla', 'Energi', 'Försvar']);
+    expect(optionTexts('filter-language')).toEqual(['Alla', 'Svenska', 'Engelska']);
+  });
+
+  it('combines the chosen filters, and removes one at a time (FR3.3)', async () => {
+    renderWithProviders(<SectionPage section="eu" />, { path: '/eu?format=notice' });
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Område' }), 'Sverige');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Ämne' }), 'Försvar');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Språk' }), 'Engelska');
+    const all = { section: 'eu', format: 'notice', coverage: 'sverige', topic: 'Försvar', language: 'en' };
+    expect(useArticleFeed).toHaveBeenLastCalledWith(all);
+    // What is offered does not depend on what is chosen.
+    expect(useFilterOptions).toHaveBeenLastCalledWith({ section: 'eu' });
+
+    await userEvent.selectOptions(screen.getByTestId('filter-topic'), 'Alla');
+    expect(useArticleFeed).toHaveBeenLastCalledWith({ ...all, topic: undefined });
+  });
+
+  it('ignores unknown values in the address and filters on no language by itself (FR3.7, FR3.8)', () => {
+    renderWithProviders(<SectionPage section="eu" />, { path: '/eu?format=podcast&coverage=mars&language=de&topic=' });
+    expect(useArticleFeed).toHaveBeenLastCalledWith({ section: 'eu' });
+    expect(screen.getByTestId('format-chip-all')).toHaveAttribute('aria-pressed', 'true');
+    for (const name of ['coverage', 'topic', 'language']) {
+      expect(screen.getByTestId(`filter-${name}`)).toHaveDisplayValue('Alla');
+    }
+  });
+
+  it('shows an unknown topic as the choice and clears every filter, with focus on the heading (FR3.6, FR3.7)', async () => {
+    useArticleFeed.mockReturnValue(feed());
+    renderWithProviders(<SectionPage section="eu" />, { path: '/eu?topic=Finns+inte&format=series' });
+    expect(useArticleFeed).toHaveBeenLastCalledWith({ section: 'eu', format: 'series', topic: 'Finns inte' });
+    expect(screen.getByTestId('filter-topic')).toHaveDisplayValue('Finns inte');
+    expect(screen.getByText('Finns inte')).toBeDisabled();
+    expect(screen.getByTestId('format-chip-series')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('empty-state')).toHaveTextContent('Inget inom EU matchar filtren');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Visa alla' }));
+    expect(useArticleFeed).toHaveBeenLastCalledWith({ section: 'eu' });
+    expect(screen.getByTestId('filter-topic')).toHaveDisplayValue('Alla');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveFocus();
+  });
+
+  it.each([
+    ['are loading', { state: 'loading', reload: vi.fn() }],
+    ['failed to load', { state: 'error', error: 'network', reload: vi.fn() }],
+  ] as [string, ResourceHook<FilterOptions>][])('keeps the list and the choice when the options %s', (_name, options) => {
+    useFilterOptions.mockReturnValue(options);
+    renderWithProviders(<SectionPage section="eu" />, { path: '/eu?format=notice&coverage=sverige' });
+    expect(screen.getByTestId('article-list')).toBeInTheDocument();
+    expect(screen.getByTestId('format-chip-notice')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('filter-coverage')).toHaveDisplayValue('Sverige');
+  });
+
+  it('lists coverage area Sweden on the Sverige page, without a coverage filter (FR3.1, FR3.2)', () => {
+    renderWithProviders(<SectionPage section="sverige" />, { path: '/sverige?coverage=europa&language=en' });
+    expect(useArticleFeed).toHaveBeenLastCalledWith({ coverage: 'sverige', language: 'en' });
+    expect(useFilterOptions).toHaveBeenCalledWith({ coverage: 'sverige' });
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Sverige');
+    expect(document.title).toBe('Sverige – Torgny');
+    expect(screen.queryByTestId('filter-coverage')).not.toBeInTheDocument();
+    expect(screen.getByTestId('filter-topic')).toBeInTheDocument();
+  });
+});
 
 describe('SectionPage (FR8)', () => {
   beforeEach(() => {

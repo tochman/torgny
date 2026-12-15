@@ -46,7 +46,7 @@ describe('ContributorPage (FR9.1, FR9.3)', () => {
 
   it('shows the profile and the contributor’s articles without repeating the byline', () => {
     useContributor.mockReturnValue({ state: 'ready', data: makeContributor(), reload: vi.fn() });
-    useArticleFeed.mockReturnValue(feed({ articles: [makeSummary({ headline: 'En analys' })], total: 1 }));
+    useArticleFeed.mockReturnValue(feed({ articles: [makeSummary({ headline: 'En analys', origin: 'editorial' })], total: 1 }));
     renderProfile();
 
     expect(useContributor).toHaveBeenCalledWith('bart-ketling');
@@ -59,6 +59,19 @@ describe('ContributorPage (FR9.1, FR9.3)', () => {
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('Publicerat av Bart Ketling');
     expect(screen.getByTestId('article-meta')).not.toHaveTextContent('Bart Ketling');
     expect(document.title).toBe('Bart Ketling – Torgny');
+  });
+
+  it('marks role, biography, topics and metadata with the profile’s language (FR4.2)', () => {
+    const contributor = makeContributor({ language: 'en', role: 'Policy analyst', bio: 'Writes on energy.', topics: ['Energy'] });
+    useContributor.mockReturnValue({ state: 'ready', data: contributor, reload: vi.fn() });
+    useArticleFeed.mockReturnValue(feed());
+    renderProfile();
+
+    for (const text of ['Policy analyst', 'Writes on energy.', 'Energy']) {
+      expect(screen.getByText(text)).toHaveAttribute('lang', 'en');
+    }
+    expect(document.documentElement).toHaveAttribute('lang', 'sv');
+    expect(document.head.querySelector('meta[property="og:locale"]')).toHaveAttribute('content', 'en_GB');
   });
 
   it('says so when the contributor has published nothing', () => {

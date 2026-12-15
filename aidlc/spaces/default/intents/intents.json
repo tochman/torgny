@@ -14,5 +14,13 @@
     "scope": "express",
     "status": "complete",
     "request": "f71951c1"
+  },
+  {
+    "uuid": "01a2788e-ba1a-726f-9f00-0ebdeda4443e",
+    "slug": "finish-partial-stories",
+    "dirName": "261215-finish-partial-stories",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "5f728f61"
   }
 ]

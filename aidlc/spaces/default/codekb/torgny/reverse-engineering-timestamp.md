@@ -2,36 +2,42 @@
 
 ## Run Record
 
-- Date: 2026-12-14
-- Commit: 652c59d18a6e48cefebc5e2d2664d23d0d09bdbf
-- Breadth: full scan (no prior store), depth Minimal, single repo `torgny` at the workspace root
-- Left out unopened: `node_modules/`, `dist/`, `coverage/`, `supabase/.temp/`, `.git/`, AI-DLC's install (`.claude/`, `aidlc/`, its `.gitignore` block) and `.thadeus/`
+- Date: 2026-12-15
+- Commit: b17376ebed56817744dbd9b339df5f76112c23fa
+
+Full rescan. It replaces the earlier store, which was built at commit 652c59d. Project files were read only; nothing was run.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: full
-intent: design-implementation
-fingerprint: 633a6b02170abbf3189b41d173c2bbc3fc393046
+intent: finish-partial-stories
+fingerprint: 5781cdc44ef9b911a588aa7c09f8d2974fc35e43
 analyzed:
   paths:
     - ./
   components:
-    - App Shell
+    - Application shell
     - Pages
-    - Presentational Components
-    - Document Meta Hook
-    - Article Domain
-    - Article Resource Layer
-    - Styles and Tokens
-    - Articles Edge Function
-    - Articles Database Schema
-    - Test Suites
-    - CI/CD and Monitoring
+    - Shared components
+    - Domain module
+    - Resource layer
+    - Interface language
+    - Image treatment and motion helpers
+    - Document metadata hook
+    - Articles edge function
+    - Article request handler
+    - Database schema
+    - Sample and seed content
+    - Test suites and stubs
+    - Continuous integration and deployment
+    - Uptime monitor
+    - Product and design documentation
 shallow:
   paths:
-    - docs/epics/
-    - docs/user-stories/
     - assets/design/
+    - public/images/
+    - package-lock.json
+    - supabase/config.jsonc
 ```

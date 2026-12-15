@@ -43,22 +43,24 @@
   - [ ] **Business:** Public and private information are clearly distinguished.
   - [ ] **Technical/product behaviour:** Private account details are not exposed through public profile pages or public APIs.
   - [ ] A profile preview reflects only fields marked public. Clearing an optional public field removes it from the public profile without deleting unrelated account information.
+  - [ ] **User experience:** The user can change language preference in account settings, and it is applied consistently after sign-in. (Moved from US-0403.)
 - **Dependencies:** TBD
 
-**US-0403: Use a preferred language** 🚧 Partly live
+**US-0403: Use a preferred language** ✅ Done
 
 - As a **user**, in order to **ensure that Torgny is comfortable to use**, I would like to **choose Swedish or English as my preferred interface language**.
 
 - **Epic:** EPIC-04
-- **Status:** Partly live: the Swedish/English switch changes the interface and is remembered on the device. Missing: the account setting (no accounts yet).
+- **Status:** Done, not yet deployed: the Swedish/English switch changes the interface and is remembered on the device.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** The user can change language preference in account settings and through the interface.
-  - [ ] **Technical/product behaviour:** The preference is applied consistently to navigation, interface labels and system messages.
-  - [ ] **Technical/product behaviour:** User-generated content retains its own language and is not altered by the interface preference.
-  - [ ] **Business:** Language preference does not prevent access to either language's content.
-  - [ ] The selected interface language is applied consistently after navigation and sign-in. Content language and interface language remain separate values.
+  - [x] **User experience:** The user can change language preference through the interface.
+  - [x] **Technical/product behaviour:** The preference is applied consistently to navigation, interface labels and system messages.
+  - [x] **Technical/product behaviour:** User-generated content retains its own language and is not altered by the interface preference.
+  - [x] **Business:** Language preference does not prevent access to either language's content.
+  - [x] The selected interface language is applied consistently after navigation. Content language and interface language remain separate values.
+- **Moved:** language preference in account settings, and applying it after sign-in, to US-0402.
 - **Dependencies:** TBD
 
 **US-0404: Use a public name or approved pseudonym** 📋 Planned

@@ -5,7 +5,7 @@ import { ContentLabel } from '../components/ContentLabel';
 import { StatusMessage } from '../components/StatusMessage';
 import { TreatedImage } from '../components/TreatedImage';
 import type { Contributor } from '../domain/article';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { OG_LOCALES, useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
 import { articleCount } from '../lib/text';
 import { useArticleFeed, useContributor } from '../resources/useArticle';
@@ -18,6 +18,7 @@ function Profile({ contributor }: { contributor: Contributor }) {
     title: `${contributor.name} – Torgny`,
     description: contributor.bio,
     canonicalUrl: `${window.location.origin}/skribenter/${contributor.slug}`,
+    ogLocale: OG_LOCALES[contributor.language],
   });
 
   return (
@@ -33,12 +34,17 @@ function Profile({ contributor }: { contributor: Contributor }) {
           <h1 className="m-0 text-6xl font-black tracking-display md:text-display-sm" data-testid="contributor-name">
             {contributor.name}
           </h1>
-          <span className="text-xl font-bold">{contributor.role}</span>
-          <p className="m-0 max-w-160 text-lg font-medium">{contributor.bio}</p>
+          {/* Written in the contributor's language, whatever the interface language is (FR4.2). */}
+          <span lang={contributor.language} className="text-xl font-bold">
+            {contributor.role}
+          </span>
+          <p lang={contributor.language} className="m-0 max-w-160 text-lg font-medium">
+            {contributor.bio}
+          </p>
           {contributor.topics.length > 0 && (
             <ul aria-label={t('contributor.topics')} className="m-0 flex list-none flex-wrap gap-2 p-0">
               {contributor.topics.map((topic) => (
-                <li key={topic} className="border-2 border-ink px-2.5 py-1 text-sm font-bold">
+                <li key={topic} lang={contributor.language} className="border-2 border-ink px-2.5 py-1 text-sm font-bold">
                   {topic}
                 </li>
               ))}

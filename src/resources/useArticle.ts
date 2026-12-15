@@ -7,13 +7,16 @@ import type {
   ArticlePage,
   ArticleSummary,
   Contributor,
+  FilterOptions,
   HomeSlots,
   Result,
 } from '../domain/article';
 import {
   type ArticleListFilters,
+  type PageScope,
   getArticleBySlug,
   getContributor,
+  getFilterOptions,
   getHome,
   listArticles,
   listContributors,
@@ -83,6 +86,14 @@ export function useContributors(): ResourceHook<Contributor[]> {
   return useResource(listContributors, 'contributors');
 }
 
+/** What the filters on a page can offer; depends on the page only, never on the chosen filters (FR3.4). */
+export function useFilterOptions(page: PageScope): ResourceHook<FilterOptions> {
+  return useResource(
+    () => getFilterOptions(page),
+    `filters:${page.section ?? ''}:${page.coverage ?? ''}`,
+  );
+}
+
 export const PAGE_SIZE = 9;
 
 export type FeedFilters = Omit<ArticleListFilters, 'limit' | 'offset'>;
@@ -147,7 +158,8 @@ function settle(
 
 /** A paged list of published articles, 9 at a time, newest first (FR8.1–FR8.3, FR9.1). */
 export function useArticleFeed(filters: FeedFilters, pageSize = PAGE_SIZE): ArticleFeed {
-  const key = JSON.stringify([filters.section, filters.format, filters.contributor, pageSize]);
+  const { section, coverage, format, topic, language, contributor } = filters;
+  const key = JSON.stringify([section, coverage, format, topic, language, contributor, pageSize]);
   const [data, setData] = useState<FeedData>(() => initialFeed(key));
   const [attempt, setAttempt] = useState(0);
 

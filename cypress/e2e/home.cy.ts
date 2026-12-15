@@ -1,6 +1,7 @@
 // Homepage (FR6) end to end against the stubbed `articles` function.
+import { SITE } from '../fixtures/site.ts';
 
-const EMPTY_SITE = { contributors: [], articles: [], ads: [] };
+const EMPTY_SITE= { contributors: [], articles: [], ads: [] };
 
 describe('Homepage', () => {
   it('fills every module with the newest item of its format (FR6.1, FR6.2)', () => {
@@ -29,6 +30,47 @@ describe('Homepage', () => {
       .should('have.css', 'background-color', 'rgb(255, 130, 0)')
       .and('have.css', 'color', 'rgb(17, 17, 17)');
   });
+
+  for (const origin of ['external_analysis', 'sponsored'] as const) {
+    it(`cuts off no text on cards that carry the ${origin} origin (FR1.2)`, () => {
+      const standfirst = 'Beslutet väntas påverka kommuner, företag och hushåll i hela landet under lång tid. '.repeat(3);
+      cy.stubArticlesApi({
+        site: { ...SITE, articles: SITE.articles.map((article) => ({ ...article, origin, standfirst })) },
+      });
+      for (const [width, height] of [
+        [390, 844],
+        [834, 1112],
+        [1280, 800],
+        [1440, 900],
+      ] as const) {
+        cy.viewport(width, height);
+        cy.visit('/');
+        for (const language of ['sv', 'en']) {
+          cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+          cy.get('html').should('have.attr', 'lang', language);
+          for (const card of ['lead-story', 'big-question-card', 'opposing-views-card', 'notice-card', 'eu-monitor-card']) {
+            cy.get(`[data-testid="${card}"]`).then(($card) => {
+              const cardBox = $card[0]!.getBoundingClientRect();
+              const images = $card.find('img').toArray().filter((image) => image.getClientRects().length > 0);
+              const tallest = Math.max(...images.map((image) => image.getBoundingClientRect().height));
+              expect(tallest, `${width}px ${card} image height`).to.be.at.least(80);
+              $card.find('[data-testid="origin-label"], h1, h2, h3, strong, p, span[lang], time').each((_, element) => {
+                if (element.getClientRects().length === 0) return;
+                const box = element.getBoundingClientRect();
+                const text = `${width}px ${language} ${card}: "${element.textContent?.slice(0, 30)}"`;
+                expect(box.bottom, `${text} bottom`).to.be.at.most(cardBox.bottom + 0.5);
+                expect(box.right, `${text} right`).to.be.at.most(cardBox.right + 0.5);
+                if (element.tagName !== 'P') return;
+                // A squeezed paragraph would be cut through the middle of a line.
+                const lines = box.height / parseFloat(getComputedStyle(element).lineHeight);
+                expect(Math.abs(lines - Math.round(lines)), `${text} whole lines (${lines})`).to.be.lessThan(0.05);
+              });
+            });
+          }
+        }
+      }
+    });
+  }
 
   it('shows a message when nothing is published', () => {
     cy.stubArticlesApi({ site: EMPTY_SITE });

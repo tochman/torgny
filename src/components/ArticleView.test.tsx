@@ -39,6 +39,23 @@ describe('ArticleView (FR7)', () => {
     expect(within(author).getByRole('link', { name: 'Alla 3 artiklar →' })).toHaveAttribute('href', '/skribenter/bart-ketling');
   });
 
+  it.each([
+    ['editorial', 'Redaktionellt'],
+    ['contributor', 'Skribent'],
+    ['external_analysis', 'Extern analys'],
+    ['sponsored', 'Sponsrat'],
+  ] as const)('names the %s origin beside the format (FR1.1, FR1.4)', (origin, text) => {
+    renderWithProviders(<ArticleView article={makeArticle({ origin })} />);
+    expect(screen.getByTestId('origin-label')).toHaveTextContent(text);
+    expect(screen.getByTestId('article-format-label')).toHaveTextContent('Analys');
+  });
+
+  it('shows an article in an unknown format without a format label (FR2.2)', () => {
+    renderWithProviders(<ArticleView article={makeArticle({ format: undefined })} />);
+    expect(screen.queryByTestId('article-format-label')).not.toBeInTheDocument();
+    expect(screen.getByTestId('article-body')).toHaveTextContent(/./);
+  });
+
   it('renders subheadings, pull quotes and figures from the body', () => {
     renderWithProviders(<ArticleView article={makeArticle({ body: RICH_BODY })} />);
     const body = screen.getByTestId('article-body');

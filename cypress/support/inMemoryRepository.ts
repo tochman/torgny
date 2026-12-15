@@ -9,6 +9,7 @@ import type {
   ContributorRefRow,
   ContributorRow,
   ListFilter,
+  PageScope,
 } from '../../supabase/functions/_shared/articleHandler.ts';
 import type { SiteData } from '../fixtures/site.ts';
 
@@ -19,6 +20,14 @@ function wordCount(body: string): number {
 
 function newestFirst(a: { published_at: string | null; id: string }, b: { published_at: string | null; id: string }) {
   return (b.published_at ?? '').localeCompare(a.published_at ?? '') || a.id.localeCompare(b.id);
+}
+
+function onPage(row: ArticleRow, { section, coverage }: PageScope): boolean {
+  return (!section || row.sections.includes(section)) && (!coverage || row.coverage_area === coverage);
+}
+
+function distinct(values: (string | null)[]): string[] {
+  return [...new Set(values.filter((value): value is string => !!value?.trim()))].sort();
 }
 
 export function createInMemoryRepository(site: SiteData): ArticleRepository {
@@ -35,6 +44,7 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
     id: row.id,
     slug: row.slug,
     language: row.language,
+    origin: row.origin,
     format: row.format,
     sections: row.sections,
     coverage_area: row.coverage_area,
@@ -50,8 +60,10 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
   });
 
   const matches = (row: ArticleRow, filter: ListFilter) =>
-    (!filter.section || row.sections.includes(filter.section)) &&
+    onPage(row, filter) &&
     (!filter.format || row.format === filter.format) &&
+    (filter.topic === undefined || row.topic === filter.topic) &&
+    (!filter.language || row.language === filter.language) &&
     (!filter.contributorId || row.contributor_id === filter.contributorId) &&
     (!filter.origin || row.origin === filter.origin);
 
@@ -71,8 +83,25 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
       const rows = published.filter((row) => matches(row, filter));
       return { rows: rows.slice(filter.offset, filter.offset + filter.limit).map(summary), total: rows.length };
     },
-    async newestPublishedAd(): Promise<AdRow | null> {
-      const ad = site.ads.filter((row) => row.status === 'published').sort(newestFirst)[0];
+    async filterOptions(scope) {
+      const rows = published.filter((row) => onPage(row, scope));
+      return {
+        formats: distinct(rows.map((row) => row.format)),
+        coverage_areas: distinct(rows.map((row) => row.coverage_area)),
+        topics: distinct(rows.map((row) => row.topic)),
+        languages: distinct(rows.map((row) => row.language)),
+      };
+    },
+    async newestActiveAd(placement, now): Promise<AdRow | null> {
+      const ad = site.ads
+        .filter(
+          (row) =>
+            row.status === 'published' &&
+            row.placement === placement &&
+            new Date(row.starts_at) <= now &&
+            (row.ends_at === null || now < new Date(row.ends_at)),
+        )
+        .sort(newestFirst)[0];
       if (!ad) return null;
       return {
         id: ad.id,

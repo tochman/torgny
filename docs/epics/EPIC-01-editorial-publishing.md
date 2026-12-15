@@ -12,38 +12,38 @@
 
 ## User Stories
 
-**US-0101: Read editorial articles** 🚧 Partly live
+**US-0101: Read editorial articles** ✅ Done
 
 - As a **reader**, in order to **ensure that I can understand issues shaping Sweden and Europe**, I would like to **read editorial articles in a clear, accessible format**.
 
 - **Epic:** EPIC-01
-- **Status:** Partly live: reading page, sharing, language and layout are done. Missing: the page does not show whether an article is editorial, contributor, external analysis or sponsored.
+- **Status:** Done, not yet deployed: reading page, sharing, language and layout, and every article shows whether it is editorial, contributor, external analysis or sponsored.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Editorial articles are distinguishable from contributor submissions, external political analyses and sponsored material.
-  - [ ] **User experience:** An article presents its headline, standfirst or summary, body, author/byline, publication date and relevant topic information.
-  - [ ] **User experience:** The article can be shared through a stable public URL.
-  - [ ] **Technical/product behaviour:** The article page exposes its publication language and relevant metadata.
-  - [ ] **Technical/product behaviour:** The reading experience works on common mobile and desktop screen sizes.
-  - [ ] The page remains understandable when optional metadata or a lead image is absent; unavailable fields are omitted rather than shown as empty placeholders. Keyboard navigation, text resizing and assistive-technology labels support the primary reading flow.
+  - [x] **Business:** Editorial articles are distinguishable from contributor submissions, external political analyses and sponsored material.
+  - [x] **User experience:** An article presents its headline, standfirst or summary, body, author/byline, publication date and relevant topic information.
+  - [x] **User experience:** The article can be shared through a stable public URL.
+  - [x] **Technical/product behaviour:** The article page exposes its publication language and relevant metadata.
+  - [x] **Technical/product behaviour:** The reading experience works on common mobile and desktop screen sizes.
+  - [x] The page remains understandable when optional metadata or a lead image is absent; unavailable fields are omitted rather than shown as empty placeholders. Keyboard navigation, text resizing and assistive-technology labels support the primary reading flow.
 - **Dependencies:** TBD
 
-**US-0102: Publish in Swedish or English** 🚧 Partly live
+**US-0102: Publish in Swedish or English** ✅ Done
 
 - As an **editor**, in order to **ensure that Torgny can serve both language communities as equal audiences**, I would like to **publish an article in Swedish or English**.
 
 - **Epic:** EPIC-01
-- **Status:** Partly live: every article has one explicit language, shown to readers. Missing: the editor's language choice (no editor tools yet).
+- **Status:** Done, not yet deployed: every article has one explicit language, shown to readers and available as a filter.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Swedish and English are supported publication languages from the outset.
-  - [ ] **User experience:** The editor can select the article's language.
-  - [ ] **Technical/product behaviour:** Every published article has one explicit primary language.
-  - [ ] **Technical/product behaviour:** Language selection is available to search, navigation, metadata and presentation.
-  - [ ] **Technical/product behaviour:** The system does not assume that every article must have a second-language version.
-  - [ ] The selected language is validated against the supported set; unsupported or missing language values are not silently inferred from the coverage area. The language is preserved when the article is edited or republished.
+  - [x] **Business:** Swedish and English are supported publication languages from the outset.
+  - [x] **Technical/product behaviour:** Every published article has one explicit primary language.
+  - [x] **Technical/product behaviour:** Language selection is available to navigation, metadata and presentation.
+  - [x] **Technical/product behaviour:** The system does not assume that every article must have a second-language version.
+  - [x] The selected language is validated against the supported set; unsupported or missing language values are not silently inferred from the coverage area.
+- **Moved:** the editor's choice of language, and keeping it on edit and republishing, to US-0603. Language in search to US-0502.
 - **Dependencies:** TBD
 
 **US-0103: Connect translated versions** 📋 Planned
@@ -81,20 +81,20 @@
   - [ ] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
 - **Dependencies:** TBD
 
-**US-0105: Present recurring editorial formats** 🚧 Partly live
+**US-0105: Present recurring editorial formats** ✅ Done
 
 - As a **reader**, in order to **ensure that I can quickly find the kinds of coverage I value**, I would like to **recognize recurring editorial formats**.
 
 - **Epic:** EPIC-01
-- **Status:** Partly live: formats are structured data, labelled on cards and articles, and can be filtered. Missing: configuring the set of formats.
+- **Status:** Done, not yet deployed: eleven formats as structured data, labelled on cards and articles, and filterable. An unknown format does not break a page.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Torgny can organize editorial content into recurring formats such as daily briefings, explainers, interviews, columns, thematic series and opposing views.
-  - [ ] **User experience:** A format is identifiable on article cards and article pages where relevant.
-  - [ ] **Technical/product behaviour:** Format is structured metadata and can be used in discovery.
-  - [ ] **Technical/product behaviour:** The initial set of formats can be configured without changing the underlying article-reading experience.
-  - [ ] A format can be assigned independently of topic, coverage area and content origin. Removing or renaming a format does not orphan published articles or make their content inaccessible.
+  - [x] **Business:** Torgny can organize editorial content into recurring formats such as daily briefings, explainers, interviews, columns, thematic series and opposing views.
+  - [x] **User experience:** A format is identifiable on article cards and article pages where relevant.
+  - [x] **Technical/product behaviour:** Format is structured metadata and can be used in discovery.
+  - [x] **Technical/product behaviour:** The initial set of formats can be configured without changing the underlying article-reading experience.
+  - [x] A format can be assigned independently of topic, coverage area and content origin. Removing or renaming a format does not orphan published articles or make their content inaccessible.
 - **Dependencies:** TBD
 
 **US-0106: Save an article** 📋 Planned

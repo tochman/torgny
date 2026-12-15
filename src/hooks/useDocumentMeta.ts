@@ -1,5 +1,9 @@
 // Sets document metadata for a page and restores the previous values on unmount (FR1.4).
 import { useEffect } from 'react';
+import type { Language } from '../domain/article';
+
+/** `og:locale` for a page whose content has its own language. */
+export const OG_LOCALES: Record<Language, string> = { sv: 'sv_SE', en: 'en_GB' };
 
 export interface DocumentMeta {
   title: string;

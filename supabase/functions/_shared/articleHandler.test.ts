@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  type AdPlacement,
   type AdRow,
   type ArticleRepository,
   type ArticleRow,
   type ArticleSummaryRow,
   type ContributorRow,
   type ListFilter,
+  type PageScope,
   handleArticlesRequest,
   parseArticlesRequest,
 } from './articleHandler.ts';
@@ -15,6 +17,7 @@ const redaktionen: ContributorRow = {
   slug: 'torgnys-redaktion',
   name: 'Torgnys redaktion',
   role: 'Redaktionen',
+  language: 'sv',
   bio: 'Redaktionen.',
   portrait_url: null,
   portrait_alt: null,
@@ -25,6 +28,7 @@ const bart: ContributorRow = {
   slug: 'bart-ketling',
   name: 'Bart Ketling',
   role: 'Politisk analytiker',
+  language: 'sv',
   bio: 'Skriver om energi.',
   portrait_url: '/images/sample/portrait-bart-ketling.webp',
   portrait_alt: 'Porträtt av Bart Ketling',
@@ -59,7 +63,13 @@ function makeRow(overrides: Partial<ArticleRow> = {}): ArticleRow {
   };
 }
 
-const ad: AdRow = {
+interface StoredAd extends AdRow {
+  placement: AdPlacement;
+  starts_at: string;
+  ends_at: string | null;
+}
+
+const ad: StoredAd = {
   id: 'ad-1',
   sponsor_name: 'Nordic Energy Group',
   headline: 'Hållbar innovation',
@@ -68,13 +78,20 @@ const ad: AdRow = {
   image_alt: null,
   link_url: 'https://example.org',
   published_at: '2026-12-01T06:00:00Z',
+  placement: 'homepage',
+  starts_at: '2026-12-01T06:00:00Z',
+  ends_at: null,
 };
+const NOW = new Date('2026-12-10T12:00:00Z');
+
+const onPage = (row: ArticleRow, { section, coverage }: PageScope) =>
+  (!section || row.sections.includes(section)) && (!coverage || row.coverage_area === coverage);
 
 /** In-memory fake with the same contract as the real repository: published rows only. */
 function fakeRepository(
   rows: ArticleRow[],
   contributors: ContributorRow[] = [redaktionen, bart, erik],
-  ads: AdRow[] = [ad],
+  ads: StoredAd[] = [ad],
 ): ArticleRepository {
   const published = () =>
     rows
@@ -86,6 +103,7 @@ function fakeRepository(
       id: row.id,
       slug: row.slug,
       language: row.language,
+      origin: row.origin,
       format: row.format,
       sections: row.sections,
       coverage_area: row.coverage_area,
@@ -123,8 +141,10 @@ function fakeRepository(
     listPublished: vi.fn(async (filter: ListFilter) => {
       const matching = published().filter(
         (r) =>
-          (!filter.section || r.sections.includes(filter.section)) &&
+          onPage(r, filter) &&
           (!filter.format || r.format === filter.format) &&
+          (filter.topic === undefined || r.topic === filter.topic) &&
+          (!filter.language || r.language === filter.language) &&
           (!filter.contributorId || r.contributor_id === filter.contributorId) &&
           (!filter.origin || r.origin === filter.origin),
       );
@@ -133,7 +153,28 @@ function fakeRepository(
         total: matching.length,
       };
     }),
-    newestPublishedAd: vi.fn(async () => ads[0] ?? null),
+    filterOptions: vi.fn(async (scope: PageScope) => {
+      const onThisPage = published().filter((r) => onPage(r, scope));
+      const distinct = (values: (string | null)[]) =>
+        [...new Set(values.filter((value) => value !== null))].sort();
+      return {
+        formats: distinct(onThisPage.map((r) => r.format)),
+        coverage_areas: distinct(onThisPage.map((r) => r.coverage_area)),
+        topics: distinct(onThisPage.map((r) => r.topic)),
+        languages: distinct(onThisPage.map((r) => r.language)),
+      };
+    }),
+    newestActiveAd: vi.fn(async (placement: AdPlacement, now: Date) => {
+      const active = ads.filter(
+        (a) =>
+          a.placement === placement &&
+          new Date(a.starts_at) <= now &&
+          (a.ends_at === null || now < new Date(a.ends_at)),
+      );
+      return (
+        active.sort((a, b) => (b.published_at ?? '').localeCompare(a.published_at ?? ''))[0] ?? null
+      );
+    }),
     findContributorById: vi.fn(async (id: string) => contributors.find((c) => c.id === id) ?? null),
     findContributorBySlug: vi.fn(
       async (slug: string) => contributors.find((c) => c.slug === slug) ?? null,
@@ -166,6 +207,9 @@ describe('parseArticlesRequest', () => {
         action: 'list',
         section: 'eu',
         format: 'notice',
+        coverage: 'europa',
+        topic: 'Energi & klimat',
+        language: 'en',
         contributor: 'bart-ketling',
         limit: 24,
         offset: 18,
@@ -176,6 +220,9 @@ describe('parseArticlesRequest', () => {
         action: 'list',
         section: 'eu',
         format: 'notice',
+        coverage: 'europa',
+        topic: 'Energi & klimat',
+        language: 'en',
         contributor: 'bart-ketling',
         limit: 24,
         offset: 18,
@@ -186,6 +233,11 @@ describe('parseArticlesRequest', () => {
   it.each([
     [{ action: 'list', section: 'sport' }, 'Unknown section.'],
     [{ action: 'list', format: 'podcast' }, 'Unknown format.'],
+    [{ action: 'list', coverage: 'mars' }, 'Unknown coverage area.'],
+    [{ action: 'list', language: 'de' }, 'Unknown language.'],
+    [{ action: 'list', topic: 42 }, 'Invalid topic.'],
+    [{ action: 'filters', section: 'sport' }, 'Unknown section.'],
+    [{ action: 'filters', coverage: 'mars' }, 'Unknown coverage area.'],
     [{ action: 'list', contributor: 'Bart Ketling' }, 'Invalid contributor.'],
     [{ action: 'list', limit: 0 }, 'limit must be an integer from 1 to 24.'],
     [{ action: 'list', limit: 25 }, 'limit must be an integer from 1 to 24.'],
@@ -220,6 +272,7 @@ describe('handleArticlesRequest: get', () => {
           bio: 'Skriver om energi.',
           portrait_url: '/images/sample/portrait-bart-ketling.webp',
           portrait_alt: 'Porträtt av Bart Ketling',
+          language: 'sv',
           topics: ['Energi'],
           article_count: 1,
         },
@@ -324,6 +377,52 @@ describe('handleArticlesRequest: list', () => {
     expect((byContributor.body as { total: number }).total).toBe(1);
   });
 
+  it('combines coverage area, topic, language and format, with the filtered total (FR3.3)', async () => {
+    const match = { coverage_area: 'sverige', topic: 'Skola', language: 'en', format: 'explainer' };
+    const repo = fakeRepository([
+      makeRow({ ...match, slug: 'traff', origin: 'external_analysis' }),
+      makeRow({ ...match, coverage_area: 'europa' }),
+      makeRow({ ...match, topic: 'skola' }),
+      makeRow({ ...match, language: 'sv' }),
+      makeRow({ ...match, format: 'notice' }),
+      makeRow({ ...match, status: 'draft' }),
+    ]);
+    const result = await handleArticlesRequest(
+      { action: 'list', coverage: 'sverige', topic: 'Skola', language: 'en', format: 'explainer' },
+      repo,
+      silentLogger,
+    );
+    // The summary carries the origin (FR1.2).
+    expect(result.body).toMatchObject({
+      articles: [{ slug: 'traff', origin: 'external_analysis' }],
+      total: 1,
+    });
+    expect((result.body as { articles: unknown[] }).articles).toHaveLength(1);
+  });
+
+  it.each([
+    ['too long', 'x'.repeat(201)],
+    ['with a NUL character', 'Ener\u0000gi'],
+    ['with a line break', 'Ener\ngi'],
+  ])(
+    'answers a topic %s with an empty page, without the database (FR3.7)',
+    async (_name, topic) => {
+      const repo = fakeRepository([makeRow()]);
+      const result = await handleArticlesRequest({ action: 'list', topic }, repo, silentLogger);
+      expect(result).toEqual({ status: 200, body: { articles: [], total: 0 } });
+      expect(repo.listPublished).not.toHaveBeenCalled();
+    },
+  );
+
+  it('answers an unknown topic with an empty page (FR3.7)', async () => {
+    const result = await handleArticlesRequest(
+      { action: 'list', topic: 'Finns inte' },
+      fakeRepository([makeRow()]),
+      silentLogger,
+    );
+    expect(result).toEqual({ status: 200, body: { articles: [], total: 0 } });
+  });
+
   it('returns an empty page for an unknown contributor', async () => {
     const result = await handleArticlesRequest(
       { action: 'list', contributor: 'finns-inte' },
@@ -340,6 +439,45 @@ describe('handleArticlesRequest: list', () => {
       silentLogger,
     );
     expect(result).toEqual({ status: 400, body: { error: 'Unknown section.' } });
+  });
+});
+
+describe('handleArticlesRequest: filters', () => {
+  const rows = () => [
+    makeRow({ sections: ['eu'], topic: 'Energi', format: 'notice' }),
+    makeRow({ sections: ['eu'], coverage_area: 'sverige', topic: 'Skola', language: 'en' }),
+    makeRow({ sections: ['debatt'], coverage_area: 'varlden', topic: 'Handel', format: 'column' }),
+    makeRow({ sections: ['eu'], topic: 'Hemligt', format: 'series', status: 'draft' }),
+  ];
+
+  it('returns the values that published articles in the section have (FR2.3, FR3.4)', async () => {
+    const result = await handleArticlesRequest(
+      { action: 'filters', section: 'eu' },
+      fakeRepository(rows()),
+      silentLogger,
+    );
+    expect(result).toEqual({
+      status: 200,
+      body: {
+        filters: {
+          formats: ['analysis', 'notice'],
+          coverage_areas: ['europa', 'sverige'],
+          topics: ['Energi', 'Skola'],
+          languages: ['en', 'sv'],
+        },
+      },
+    });
+  });
+
+  it('looks only at the page, never at the chosen filters (FR3.4)', async () => {
+    const repo = fakeRepository(rows());
+    const result = await handleArticlesRequest(
+      { action: 'filters', coverage: 'varlden', format: 'notice', language: 'en', topic: 'Energi' },
+      repo,
+      silentLogger,
+    );
+    expect(repo.filterOptions).toHaveBeenCalledWith({ section: undefined, coverage: 'varlden' });
+    expect(result.body).toMatchObject({ filters: { formats: ['column'], topics: ['Handel'] } });
   });
 });
 
@@ -387,6 +525,7 @@ describe('handleArticlesRequest: home', () => {
         monitor,
       ]),
       silentLogger,
+      NOW,
     );
 
     const { home } = result.body as Home;
@@ -415,6 +554,29 @@ describe('handleArticlesRequest: home', () => {
     expect(home.notice).toBeNull();
     expect(home.eu_monitor).toBeNull();
     expect(home.ad).toBeNull();
+  });
+
+  it('shows the newest ad that is active at the given time, or none (FR5.4)', async () => {
+    const future = {
+      ...ad,
+      id: 'ad-framtida',
+      published_at: '2026-12-09T06:00:00Z',
+      starts_at: '2026-12-10T12:00:01Z',
+    };
+    const ended = {
+      ...ad,
+      id: 'ad-avslutad',
+      published_at: '2026-12-08T06:00:00Z',
+      ends_at: NOW.toISOString(),
+    };
+    const homeAd = async (ads: StoredAd[]) => {
+      const repo = fakeRepository([], [redaktionen], ads);
+      const result = await handleArticlesRequest({ action: 'home' }, repo, silentLogger, NOW);
+      expect(repo.newestActiveAd).toHaveBeenCalledWith('homepage', NOW);
+      return (result.body as Home).home.ad;
+    };
+    expect((await homeAd([future, ended, ad]))?.id).toBe('ad-1');
+    expect(await homeAd([future, ended])).toBeNull();
   });
 
   it('shows the newest non-editorial contributor when the lead is editorial', async () => {
@@ -457,7 +619,9 @@ describe('handleArticlesRequest: contributors', () => {
       repo,
       silentLogger,
     );
-    expect(found.body).toMatchObject({ contributor: { slug: 'bart-ketling', article_count: 2 } });
+    expect(found.body).toMatchObject({
+      contributor: { slug: 'bart-ketling', article_count: 2, language: 'sv' },
+    });
     expect(found.body).not.toHaveProperty('contributor.id');
 
     const missing = await handleArticlesRequest(

@@ -1,43 +1,53 @@
-# Dependencies: torgny
+# Dependencies
 
-Package versions are recorded once in `technology-stack.md`.
+Versions are in `technology-stack.md`.
 
-## External Runtime Dependencies
+## Internal dependencies
 
-| Dependency | Used by | Purpose |
-|---|---|---|
-| `react`, `react-dom` | `src/**` | UI rendering |
-| `react-router-dom` | `src/app`, `src/pages` | routing and links |
-| `@supabase/supabase-js` | `src/resources/supabaseClient.ts` only; `supabase/functions/articles/index.ts` (Deno import map) | function invocation; table select in the function |
-
-## External Services
-
-| Service | Used for | Configuration |
-|---|---|---|
-| Supabase hosted project | Postgres, Edge Functions | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` (build-time, public); function gets `SUPABASE_URL`/`SUPABASE_ANON_KEY` from the runtime; deploy uses `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` secrets |
-| Netlify | static hosting (`https://torgny.netlify.app`) | `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` secrets |
-| GitHub Actions / Issues | CI/CD, monitor alerts | `ci.yml`, `monitor.yml` |
-| Wikimedia Commons | seed lead-image URL (hot-linked) | `supabase/seed.sql` |
-
-## Internal Module Dependencies
-
-```
-src/main.tsx            -> app/App, styles/global.css
-src/app/App.tsx         -> pages/{HomePage,ArticlePage,NotFoundPage}, app/Layout
-src/app/Layout.tsx      -> assets/design/torgny-wordmark.svg
-src/pages/HomePage      -> components/StatusMessage, hooks/useDocumentMeta, resources/useArticle
-src/pages/ArticlePage   -> components/{ArticleView,StatusMessage}, domain/article (types), hooks/useDocumentMeta, resources/useArticle, pages/NotFoundPage
-src/pages/NotFoundPage  -> hooks/useDocumentMeta
-src/components/ArticleView -> components/OriginLabel, domain/article (types)
-src/components/OriginLabel -> domain/article (types)
-src/resources/useArticle      -> resources/articleResource, domain/article (types)
-src/resources/articleResource -> resources/supabaseClient, domain/article
-src/resources/supabaseClient  -> @supabase/supabase-js
-supabase/functions/articles/index.ts -> _shared/articleHandler.ts, @supabase/supabase-js
+```mermaid
+flowchart TD
+  App[src/app] --> Pages[src/pages]
+  Pages --> Components[src/components]
+  Pages --> Resources[src/resources]
+  Pages --> Hooks[src/hooks]
+  App --> I18n[src/i18n]
+  App --> Components
+  Pages --> I18n
+  Components -->|type only| Resources
+  Components --> I18n
+  Components --> Domain[src/domain]
+  Components --> Lib[src/lib]
+  Resources --> Domain
+  Fn[supabase/functions/articles] --> Shared[supabase/functions/_shared]
+  Cypress[cypress] --> Shared
+  Scripts[scripts] --> Shared
+  Scripts --> Cypress
 ```
 
-No circular references. Boundary rule: nothing outside `src/resources/` imports `@supabase/*` or `supabaseClient` (ESLint + `src/architecture.test.ts`).
+Text fallback: the app uses pages, components and texts. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers, and one of them uses a type from resources. Resources use the domain. Type imports from the domain elsewhere are left out. On the backend side, the function, Cypress and the stub server all use the shared handler, and the stub server also uses the sample data in `cypress/`.
 
-## Cross-Boundary Contract Coupling
+Rules:
 
-The article row shape is repeated in four places that must change together: the migration columns, `ARTICLE_COLUMNS`/`SUMMARY_COLUMNS` in `functions/articles/index.ts`, `ArticleRow`/`ArticleSummaryRow` in `_shared/articleHandler.ts`, and the mappers in `src/domain/article.ts` (plus `src/test/factories.ts` and `cypress/fixtures/*.json`). The origin list is likewise duplicated in the SQL check constraint and `CONTENT_ORIGINS`.
+- Only `src/resources/` may import Supabase.
+- `src/` and `supabase/functions/` never import each other. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values.
+
+## External dependencies at run time
+
+| Dependency | Why | If it fails |
+|---|---|---|
+| Supabase edge function and database | All content | Pages show an error with a retry button |
+| Netlify | Delivers the site | The site is down; the monitor raises an issue |
+
+The site loads no third-party scripts, and its fonts and sample images come from its own domain. An article, contributor or ad may point to an image on another https address.
+
+## Package notes
+
+- All direct runtime packages are MIT licensed, apart from the two fonts under OFL-1.1. `axe-core` (development only) is MPL-2.0. TypeScript and Lighthouse CI are Apache-2.0.
+- `@supabase/supabase-js` is in `package.json`, but nothing in `src/` imports it. The edge function gets its own copy through `deno.json`.
+- That Deno import is pinned only to major version 2, without a lock file, so a deploy can pick up a newer release.
+- The Supabase CLI and Netlify CLI are installed in CI at pinned versions and are not in `package.json`.
+- No vulnerability audit was run; this scan only read files.
+
+## Content licences
+
+Sample photos are openly licensed (CC BY, CC BY-SA or public domain) and credited in `public/images/sample/CREDITS.md`. Sample portraits come from Torgny's own design references.

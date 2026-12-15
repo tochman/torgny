@@ -58,6 +58,7 @@
   - [ ] **Technical/product behaviour:** Permissions restrict editorial actions to authorized roles.
   - [ ] **Business:** Updates and corrections can be distinguished from original publication.
   - [ ] Scheduling uses a clearly identified time zone and does not publish an item before its scheduled time. Failed publication is visible to authorized editors and leaves the prior public state intact.
+  - [ ] **User experience:** The editor can select the article's language. The language is preserved when the article is edited or republished. (Moved from US-0102.)
 - **Dependencies:** TBD
 
 **US-0604: Moderate comments and debate** 📋 Planned

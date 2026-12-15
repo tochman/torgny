@@ -68,3 +68,4 @@
 
 <!-- Project-specific corrections from human feedback. -->
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
+- ALWAYS keep user stories current as the work happens: add a new story the person describes to the right epic file in `docs/epics/` right away; when work on a story starts, set it to 🚧 In progress in three places: its status marker, the epic's **Status (…)** line and its row in `docs/FEATURES.md`; when it is built and approved, set it to ✅ Done in the same three places and tick its met acceptance criteria; when it is deployed, set it to 🚀 Deployed in the same three places. NEVER leave a delivered story in progress. (story-lifecycle: continuous v1) (learned 2026-12-15) <!-- cid:261215-finish-partial-stories:code-generation:ccd7afb8aae3bc80952451220ca43c24bac18f5105075897c0d418c76e3d51a5 -->

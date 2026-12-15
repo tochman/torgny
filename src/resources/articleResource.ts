@@ -5,8 +5,11 @@ import {
   type ArticleError,
   type ArticlePage,
   type Contributor,
+  type CoverageArea,
+  type FilterOptions,
   type Format,
   type HomeSlots,
+  type Language,
   type Result,
   type Section,
   err,
@@ -14,16 +17,24 @@ import {
   toArticle,
   toArticlePage,
   toContributor,
+  toFilterOptions,
   toHomeSlots,
 } from '../domain/article';
 import { getSupabaseClient } from './supabaseClient';
 
 const FUNCTION_NAME = 'articles';
 
-/** Filters for `listArticles` (FR8.1–FR8.3, FR9.1). */
-export interface ArticleListFilters {
+/** The page a list or its filter options belong to: a section or a coverage area. */
+export interface PageScope {
   section?: Section;
+  coverage?: CoverageArea;
+}
+
+/** Filters for `listArticles`; an article must match all of them (FR3.3, FR8.1–FR8.3, FR9.1). */
+export interface ArticleListFilters extends PageScope {
   format?: Format;
+  topic?: string;
+  language?: Language;
   contributor?: string;
   limit?: number;
   offset?: number;
@@ -32,6 +43,7 @@ export interface ArticleListFilters {
 type InvokeBody =
   | { action: 'get'; slug: string }
   | ({ action: 'list' } & ArticleListFilters)
+  | ({ action: 'filters' } & PageScope)
   | { action: 'home' }
   | { action: 'contributor'; slug: string }
   | { action: 'contributors' };
@@ -98,6 +110,10 @@ export function getHome(): Promise<Result<HomeSlots, ArticleError>> {
 
 export function listArticles(filters: ArticleListFilters = {}): Promise<Result<ArticlePage, ArticleError>> {
   return request({ action: 'list', ...filters }, null, toArticlePage);
+}
+
+export function getFilterOptions(page: PageScope): Promise<Result<FilterOptions, ArticleError>> {
+  return request({ action: 'filters', ...page }, 'filters', toFilterOptions);
 }
 
 export function getContributor(slug: string): Promise<Result<Contributor, ArticleError>> {

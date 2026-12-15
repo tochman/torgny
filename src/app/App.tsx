@@ -1,5 +1,4 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { SECTIONS } from '../domain/article';
 import { LanguageProvider } from '../i18n/LanguageProvider';
 import { ArticlePage } from '../pages/ArticlePage';
 import { ContributorPage } from '../pages/ContributorPage';
@@ -8,6 +7,7 @@ import { HomePage } from '../pages/HomePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { SectionPage } from '../pages/SectionPage';
 import { Layout } from './Layout';
+import { SECTION_PAGES } from './navigation';
 
 export function AppRoutes() {
   return (
@@ -15,7 +15,7 @@ export function AppRoutes() {
       <Route element={<Layout />}>
         <Route index element={<HomePage />} />
         <Route path="articles/:slug" element={<ArticlePage />} />
-        {SECTIONS.map((section) => (
+        {SECTION_PAGES.map((section) => (
           <Route key={section} path={section} element={<SectionPage section={section} />} />
         ))}
         <Route path="skribenter" element={<ContributorsPage />} />

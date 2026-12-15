@@ -26,6 +26,46 @@ describe('Site shell', () => {
     cy.get('[data-testid="site-menu"]').should('not.be.visible');
   });
 
+  for (const [width, height] of [
+    // What a 320 px screen leaves when the scrollbar takes 15 px (Linux, Windows).
+    [305, 640],
+    [320, 640],
+    [834, 1112],
+    [1280, 800],
+    [1440, 900],
+    [1920, 1080],
+  ] as const) {
+    it(`fits every header item at ${width} px in both languages (NFR2)`, () => {
+      cy.viewport(width, height);
+      cy.visit('/');
+      // Already without the scrollbar's width, so it must not be taken off twice.
+      if (width === 305) cy.get('html').invoke('attr', 'style', 'scrollbar-width: none');
+      for (const language of ['sv', 'en']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.assertNoHorizontalScroll();
+        cy.document().then(async (doc) => {
+          await doc.fonts.ready;
+          const items = [
+            ...doc.querySelectorAll<HTMLElement>(
+              'header [data-testid="home-link"], header [data-testid="tagline"], header nav[aria-label] a:not([data-testid^="menu-"]), header [data-testid="header-coming-soon"], header [data-testid="header-language-switch"], header [data-testid="menu-button"]',
+            ),
+          ].filter((item) => item.getClientRects().length > 0);
+          expect(items.length, 'visible header items').to.be.at.least(3);
+          const logo = doc.querySelector('[data-testid="home-link"] img')!.getBoundingClientRect();
+          expect(logo.width / logo.height, 'logo proportions').to.be.closeTo(202 / 50, 0.05);
+          items.forEach((item, index) => {
+            const box = item.getBoundingClientRect();
+            const name = item.dataset.testid;
+            expect(box.right, `${name} inside the page`).to.be.at.most(doc.documentElement.clientWidth);
+            const next = items[index + 1]?.getBoundingClientRect();
+            if (next) expect(next.left, `item after ${name}`).to.be.at.least(box.right);
+          });
+        });
+      }
+    });
+  }
+
   it('shows disabled coming-soon controls (FR4.4)', () => {
     cy.viewport(1440, 900);
     cy.visit('/');

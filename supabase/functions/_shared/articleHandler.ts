@@ -4,7 +4,9 @@
 //
 // Actions (Implement the Torgny design, FR2, FR6–FR9):
 //   get          one published article with its contributor and opposing-view pair
-//   list         published summaries filtered by section/format/contributor, paged
+//   list         published summaries filtered by section, coverage area, format, topic,
+//                language and contributor (all combined), paged
+//   filters      the filter values that published articles in a section or coverage area have
 //   home         the homepage slots: newest published item of each format, ad, contributor
 //   contributor  one contributor profile with its published article count
 //   contributors every contributor with article counts
@@ -16,11 +18,25 @@ export const FORMATS = [
   'big_question',
   'opposing_view',
   'editorial',
+  'daily_briefing',
+  'explainer',
+  'interview',
+  'column',
+  'series',
 ] as const;
 export type Format = (typeof FORMATS)[number];
 
 export const SECTIONS = ['politik', 'eu', 'analys', 'debatt', 'ideer'] as const;
 export type Section = (typeof SECTIONS)[number];
+
+export const COVERAGE_AREAS = ['europa', 'sverige', 'varlden'] as const;
+export type CoverageArea = (typeof COVERAGE_AREAS)[number];
+
+export const LANGUAGES = ['sv', 'en'] as const;
+export type Language = (typeof LANGUAGES)[number];
+
+export const AD_PLACEMENTS = ['homepage'] as const;
+export type AdPlacement = (typeof AD_PLACEMENTS)[number];
 
 /** The editorial desk; editorial pieces link to it (FR2.4). */
 export const EDITORIAL_CONTRIBUTOR_SLUG = 'torgnys-redaktion';
@@ -37,6 +53,8 @@ export interface ContributorRefRow {
 /** A row of public.contributors. */
 export interface ContributorRow extends ContributorRefRow {
   id: string;
+  /** Language of role, bio and topics (FR4.1). */
+  language: string;
   bio: string;
   topics: string[];
 }
@@ -74,6 +92,7 @@ export interface ArticleSummaryRow {
   id: string;
   slug: string;
   language: string;
+  origin: string;
   format: string;
   sections: string[];
   coverage_area: string | null;
@@ -100,9 +119,25 @@ export interface AdRow {
   published_at: string | null;
 }
 
-export interface ListFilter {
+/** The page whose articles are asked for; neither value means every article. */
+export interface PageScope {
   section?: Section;
+  coverage?: CoverageArea;
+}
+
+/** The distinct values that the published articles on one page have (FR3.4). */
+export interface FilterOptionsRow {
+  formats: string[];
+  coverage_areas: string[];
+  topics: string[];
+  languages: string[];
+}
+
+export interface ListFilter extends PageScope {
   format?: Format;
+  /** Matched exactly as entered. */
+  topic?: string;
+  language?: Language;
   contributorId?: string;
   origin?: string;
   limit: number;
@@ -119,7 +154,9 @@ export interface ArticleRepository {
   /** The published opposing view whose paired_article_id points at `id`. */
   findPublishedPairingTo(id: string): Promise<ArticleSummaryRow | null>;
   listPublished(filter: ListFilter): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
-  newestPublishedAd(): Promise<AdRow | null>;
+  filterOptions(scope: PageScope): Promise<FilterOptionsRow>;
+  /** The newest published ad in `placement` whose period includes `now` (FR5.4). */
+  newestActiveAd(placement: AdPlacement, now: Date): Promise<AdRow | null>;
   findContributorById(id: string): Promise<ContributorRow | null>;
   findContributorBySlug(slug: string): Promise<ContributorRow | null>;
   listContributors(): Promise<ContributorRow[]>;
@@ -129,14 +166,16 @@ export interface ArticleRepository {
 
 export type ArticlesRequest =
   | { action: 'get'; slug: string }
-  | {
+  | (PageScope & {
       action: 'list';
-      section?: Section;
       format?: Format;
+      topic?: string;
+      language?: Language;
       contributor?: string;
       limit: number;
       offset: number;
-    }
+    })
+  | (PageScope & { action: 'filters' })
   | { action: 'home' }
   | { action: 'contributor'; slug: string }
   | { action: 'contributors' };
@@ -155,6 +194,7 @@ const MAX_SLUG_LENGTH = 200;
 export const DEFAULT_LIMIT = 9;
 export const MAX_LIMIT = 24;
 const MAX_OFFSET = 10_000;
+const MAX_TOPIC_LENGTH = 200;
 
 type ParseResult = { ok: true; request: ArticlesRequest } | { ok: false; message: string };
 type Body = Record<string, unknown>;
@@ -174,13 +214,37 @@ function intInRange(value: unknown, fallback: number, min: number, max: number):
   return value;
 }
 
-function parseList(body: Body): ParseResult {
-  const { section, format, contributor } = body;
+/** A topic that no article can have never reaches the database, which rejects some of them (FR3.7). */
+function isUsableTopic(topic: string): boolean {
+  return topic.length <= MAX_TOPIC_LENGTH && !/\p{Cc}/u.test(topic);
+}
+
+function parseScope(body: Body): { ok: true; scope: PageScope } | { ok: false; message: string } {
+  const { section, coverage } = body;
   if (section !== undefined && !isOneOf(SECTIONS, section)) {
     return { ok: false, message: 'Unknown section.' };
   }
+  if (coverage !== undefined && !isOneOf(COVERAGE_AREAS, coverage)) {
+    return { ok: false, message: 'Unknown coverage area.' };
+  }
+  const scope: PageScope = {};
+  if (section !== undefined) scope.section = section;
+  if (coverage !== undefined) scope.coverage = coverage;
+  return { ok: true, scope };
+}
+
+function parseList(body: Body): ParseResult {
+  const parsed = parseScope(body);
+  if (!parsed.ok) return parsed;
+  const { format, topic, language, contributor } = body;
   if (format !== undefined && !isOneOf(FORMATS, format)) {
     return { ok: false, message: 'Unknown format.' };
+  }
+  if (topic !== undefined && typeof topic !== 'string') {
+    return { ok: false, message: 'Invalid topic.' };
+  }
+  if (language !== undefined && !isOneOf(LANGUAGES, language)) {
+    return { ok: false, message: 'Unknown language.' };
   }
   if (contributor !== undefined && !isSlug(contributor)) {
     return { ok: false, message: 'Invalid contributor.' };
@@ -191,9 +255,10 @@ function parseList(body: Body): ParseResult {
   const offset = intInRange(body.offset, 0, 0, MAX_OFFSET);
   if (offset === null) return { ok: false, message: 'offset must be a non-negative integer.' };
 
-  const request: ArticlesRequest = { action: 'list', limit, offset };
-  if (section !== undefined) request.section = section;
+  const request: ArticlesRequest = { action: 'list', ...parsed.scope, limit, offset };
   if (format !== undefined) request.format = format;
+  if (topic !== undefined) request.topic = topic;
+  if (language !== undefined) request.language = language;
   if (contributor !== undefined) request.contributor = contributor;
   return { ok: true, request };
 }
@@ -207,6 +272,10 @@ export function parseArticlesRequest(input: unknown): ParseResult {
   switch (body.action) {
     case 'list':
       return parseList(body);
+    case 'filters': {
+      const parsed = parseScope(body);
+      return parsed.ok ? { ok: true, request: { action: 'filters', ...parsed.scope } } : parsed;
+    }
     case 'home':
       return { ok: true, request: { action: 'home' } };
     case 'contributors':
@@ -288,16 +357,21 @@ async function handleList(
   repo: ArticleRepository,
   request: Extract<ArticlesRequest, { action: 'list' }>,
 ): Promise<HandlerResponse> {
-  const filter: ListFilter = { limit: request.limit, offset: request.offset };
-  if (request.section) filter.section = request.section;
-  if (request.format) filter.format = request.format;
+  const { section, coverage, format, topic, language, limit, offset } = request;
+  const filter: ListFilter = { section, coverage, format, topic, language, limit, offset };
+  const emptyPage: HandlerResponse = { status: 200, body: { articles: [], total: 0 } };
+  if (topic !== undefined && !isUsableTopic(topic)) return emptyPage;
   if (request.contributor) {
     const contributor = await repo.findContributorBySlug(request.contributor);
-    if (contributor === null) return { status: 200, body: { articles: [], total: 0 } };
+    if (contributor === null) return emptyPage;
     filter.contributorId = contributor.id;
   }
   const { rows, total } = await repo.listPublished(filter);
   return { status: 200, body: { articles: rows, total } };
+}
+
+async function handleFilters(repo: ArticleRepository, scope: PageScope): Promise<HandlerResponse> {
+  return { status: 200, body: { filters: await repo.filterOptions(scope) } };
 }
 
 async function newestOf(repo: ArticleRepository, filter: Omit<ListFilter, 'limit' | 'offset'>) {
@@ -330,14 +404,14 @@ async function homeContributor(
   return contributorWithCount(repo, await repo.findContributorBySlug(slug));
 }
 
-async function handleHome(repo: ArticleRepository): Promise<HandlerResponse> {
+async function handleHome(repo: ArticleRepository, now: Date): Promise<HandlerResponse> {
   const [lead, bigQuestion, opposing, notice, euMonitor, ad] = await Promise.all([
     newestOf(repo, { format: 'analysis' }),
     newestOf(repo, { format: 'big_question' }),
     opposingPair(repo),
     newestOf(repo, { format: 'notice' }),
     newestOf(repo, { format: 'eu_monitor' }),
-    repo.newestPublishedAd(),
+    repo.newestActiveAd('homepage', now),
   ]);
   const contributor = await homeContributor(repo, lead);
   // A missing slot is null; the page leaves it out (FR6.3).
@@ -368,14 +442,20 @@ async function handleContributors(repo: ArticleRepository): Promise<HandlerRespo
   return { status: 200, body: { contributors: rows.map((row) => withCount(row, counts)) } };
 }
 
-function dispatch(request: ArticlesRequest, repo: ArticleRepository): Promise<HandlerResponse> {
+function dispatch(
+  request: ArticlesRequest,
+  repo: ArticleRepository,
+  now: Date,
+): Promise<HandlerResponse> {
   switch (request.action) {
     case 'get':
       return handleGet(repo, request.slug);
     case 'list':
       return handleList(repo, request);
+    case 'filters':
+      return handleFilters(repo, { section: request.section, coverage: request.coverage });
     case 'home':
-      return handleHome(repo);
+      return handleHome(repo, now);
     case 'contributor':
       return handleContributor(repo, request.slug);
     case 'contributors':
@@ -387,6 +467,7 @@ export async function handleArticlesRequest(
   input: unknown,
   repo: ArticleRepository,
   logger: Logger = console,
+  now: Date = new Date(),
 ): Promise<HandlerResponse> {
   const parsed = parseArticlesRequest(input);
   if (!parsed.ok) {
@@ -394,7 +475,7 @@ export async function handleArticlesRequest(
   }
 
   try {
-    return await dispatch(parsed.request, repo);
+    return await dispatch(parsed.request, repo, now);
   } catch (error) {
     // Log the details server-side, never leak them to the client.
     logger.error(`articles handler: repository error (${parsed.request.action})`, error);

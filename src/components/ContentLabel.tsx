@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type ContentLabelVariant = 'accent' | 'ad' | 'outline';
+export type ContentLabelVariant = 'accent' | 'ad' | 'outline' | 'sponsored';
 
 const VARIANTS: Record<ContentLabelVariant, string> = {
   // Black text on signal orange (6.0:1); orange is never text on light surfaces (FR1.3).
@@ -9,6 +9,8 @@ const VARIANTS: Record<ContentLabelVariant, string> = {
   ad: 'border-2 border-paper text-paper px-2 py-0.5 tracking-wide',
   // Neutral outlined tag, e.g. the language badge.
   outline: 'border-2 border-ink text-ink px-2 py-0.5',
+  // SPONSRAT: as large and as solid as the format label beside it.
+  sponsored: 'bg-ink text-paper px-2.5 py-1.5',
 };
 
 export interface ContentLabelProps {

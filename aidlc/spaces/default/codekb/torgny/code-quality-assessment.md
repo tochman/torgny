@@ -1,48 +1,63 @@
-# Code Quality Assessment: torgny
+# Code Quality Assessment
 
-## Test Coverage
+This assessment comes from reading the code. No test, build or linter was run.
 
-| Suite | Files | What it covers |
+## Summary
+
+The code is small, consistent and well tested for its size. The main weaknesses are repeated lists of allowed values, one bad row failing a whole page, and publication dates that nothing compares with the clock.
+
+## Tests
+
+| Kind | Where | Covers |
 |---|---|---|
-| Vitest unit/component (jsdom) | `src/app/App.test.tsx`, `src/components/ArticleView.test.tsx`, `src/domain/article.test.ts`, `src/hooks/useDocumentMeta.test.tsx`, `src/pages/ArticlePage.test.tsx`, `src/pages/HomePage.test.tsx`, `src/resources/{articleResource,supabaseClient,useArticle}.test.ts(x)` | routes/landmarks, rendering and optional-field omission, mappers, meta restore, loading/error/not-found states, error mapping, env fail-fast, hook lifecycle |
-| Architecture guard | `src/architecture.test.ts` | no Supabase import outside `src/resources/` (raw-source regex over `import.meta.glob`) |
-| Handler unit | `supabase/functions/_shared/articleHandler.test.ts` | 200/400/404/500 paths, draft hidden, no error leakage |
-| E2E (Cypress, stubbed function) | `cypress/e2e/article.cy.ts` | list → article navigation, fields, origin label uppercase, `lang`, title/canonical/og, not-found, no horizontal scroll at 360/1280 px, axe serious/critical, skip-link focus |
-| Database (pgTAP) | `supabase/tests/articles.test.sql` | anon sees only published, draft hidden, language check, unique slug (4 assertions) |
+| Unit and component | `src/**/*.test.ts(x)` | Mappers, resource layer, hooks, language, pages, components, image and motion helpers |
+| Handler | `supabase/functions/_shared/articleHandler.test.ts` | Every action, validation, hidden drafts, generic 500 |
+| Architecture | `src/architecture.test.ts` | Supabase imports stay in `src/resources/` |
+| Database | `supabase/tests/` | Read policies, no public writes, constraints, sample content |
+| Browser | `cypress/e2e/` | Homepage, article, section, contributors and shell; axe at 390 and 1440 px; no sideways scroll at 320, 834 and 1920 px |
+| Speed | `lighthouserc.json` | Largest paint within 2.5 s and layout shift within 0.1 on three pages |
 
-Coverage: v8, 80% line floor in `vitest.config.ts` (NFR1), enforced by CI; excludes `main.tsx`, `src/test/**`, tests. No coverage measured for the Deno adapter `functions/articles/index.ts` (outside `src/` include) or Cypress code. Factories in `src/test/factories.ts`.
+Gaps:
 
-## Linting and Formatting
+- The 80% line floor counts `src/` only, not the shared handler.
+- `supabase/functions/articles/index.ts`, with the real queries, has no automated test before the smoke test after a deploy.
+- Nothing tests text resizing.
 
-ESLint flat config (`eslint.config.js`): JS + typescript-eslint recommended, react-hooks recommended, react-refresh, unused-vars with `_` ignore, `no-restricted-imports` resource rule; Deno globals for functions; node globals for configs/Cypress. Prettier (`.prettierrc`). TypeScript strict across app, configs and Cypress (`npm run typecheck`).
+## Checks
 
-## CI/CD
-
-`.github/workflows/ci.yml` (PR + push to `main`): `checks` (lint, typecheck, coverage, build with placeholder env), `e2e` (build + `vite preview` + Cypress, screenshots on failure), `database` (`supabase start` + `supabase test db`), `deploy` (main only, needs all three; `production` environment; `supabase db push`, `functions deploy articles`, build with secrets, Netlify deploy, curl smoke test of `/`, SPA fallback and `list`). `.github/workflows/monitor.yml`: every 15 min, 3 retries per check, opens/updates/closes a `monitor-alert` issue; SLO 99.5% / 30 days, p95 < 1000 ms warning.
+- ESLint with React and TypeScript rules, and strict TypeScript. Both run in CI.
+- Prettier is available as a script, but CI does not check formatting.
+- Every deploy needs all four check jobs to pass.
 
 ## Documentation
 
-`README.md` covers purpose, design references, local setup, commands and CI secrets. Code comments cite requirement IDs (FR/NFR). Design and product docs under `docs/` are marked working drafts.
+The READMEs, API table and design guidelines are good, and comments explain why rather than what. Two places are out of date:
 
-## Quick Ratings
+- `supabase/README.md` says `author_name` is dropped. It is not.
+- `README.md` describes an older seed with two published articles.
 
-| Aspect | Rating | Note |
+## Technical debt
+
+| Issue | Where | Effect |
 |---|---|---|
-| Naming clarity | good | consistent, self-describing |
-| Function size | good | small single-purpose functions |
-| Error handling | good | typed Results, logged errors, generic server messages |
-| Test presence | good | every module has tests at several levels |
-| Duplication | fair | row contract repeated across SQL/function/handler/domain/fixtures |
-| Dead code | good | provisional origin labels are the only unused branches |
+| Future dates are ignored | Read policies; `articles/index.ts:53,100` | An article or ad with a future date is public at once |
+| Ads have no placement or period | `20261215090000_content_model.sql:107-123` | An ad runs until someone changes its status |
+| Formats and sections are repeated | Database check, `articleHandler.ts`, `src/domain/article.ts`, `dictionaries.ts` | Adding one means a migration and three code changes that must agree |
+| Unknown values make the mapper throw | `src/domain/article.ts:270,304`, `articleResource.ts:77-83` | One bad row fails a whole list or the homepage |
+| Removal of `author_name` is unfinished | `20261215090000_content_model.sql:90-94`, `articleHandler.ts:272-274` | An unused column and response field |
+| Counting reads one row per article | `articles/index.ts:133-146` | Counts can be too low above the 1000-row limit in `supabase/config.jsonc:20` |
+| `updated_at` changes on any row update | `20261214130000_create_articles.sql` trigger | Cannot be shown as a correction date |
+| `topic` is free text | `articles.topic` | Spelling variants would split a topic filter |
+| Contributor texts have no language | `contributors` table | English pages show Swedish biographies without marking them |
+| Metadata is set in the browser | `src/hooks/useDocumentMeta.ts` | Link previews without JavaScript show only defaults; there is no preview image |
+| Retry button is repeated | Five files | Changes must be made five times |
+| Unused code | `@supabase/supabase-js` in `package.json`, `arrowMotion`, text `home.adSponsor` | Small clutter. `Ad.body` is also fetched but never shown. |
 
-## Technical Debt (intent-relevant)
+The code has no TODO, FIXME or HACK comments. It has two `react-hooks/exhaustive-deps` suppressions, both in `src/resources/useArticle.ts`.
 
-1. Plain CSS in one `global.css`; Tailwind v4 migration will touch every component class and the tokens file.
-2. Font tokens are system stacks; `docs/design/typography.md` still says no typeface approved (intent picks Archivo + Source Serif 4).
-3. No i18n: interface copy is hard-coded Swedish in pages and layout; `index.html` is `lang="sv"`; per-article strings use local maps.
-4. Flat content model: free-text `author_name` and `topic`; no contributors, sections, formats, coverage area, opposing-view pairs or ads.
-5. Lead images have no stored alt text and are rendered decorative; no image treatment (e.g. monochrome) yet.
-6. `useResource` is typed to `ArticleError` and disables `exhaustive-deps`; generalise before adding resources.
-7. `list` has no pagination, limit or filter (only PostgREST `max_rows: 1000`).
-8. Tests depend on Swedish strings, `data-testid`s, the single `h1` and the `origin-label` CSS; a redesign must update them deliberately, not loosen them.
-9. `monitor.yml` links a runbook inside the `aidlc/` tooling folder.
+## Security
+
+- The browser holds only the public anon key. No secrets are in the repository.
+- Public roles can only read, and tests cover this.
+- Input is validated before any query. Image and link addresses are checked when mapped. Article text is rendered as plain text, never as HTML.
+- The function accepts calls from any origin and has no rate limit of its own.

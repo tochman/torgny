@@ -1,117 +1,137 @@
-# Architecture: torgny
+# Architecture
 
 ## Architecture Analysis
 
 ### System Overview
 
-A static React single-page app (Vite build, hosted on Netlify) reads content from a Supabase backend. The browser never queries tables directly: it invokes one Supabase Edge Function, `articles`, which reads `public.articles` with the anon key under row-level security. Components and inventories are listed once in `component-inventory.md`.
+Torgny is a single-page React application on Netlify that reads all its content through one Supabase edge function, `articles`. The function reads a Postgres database that enforces what the public may see. Nothing in the system can write content except direct database access and migrations.
 
 ### Architectural Style
 
-Serverless / Jamstack: static SPA + BaaS (Supabase Postgres + Deno edge function). Inside the SPA a layered structure is enforced: `app` → `pages` → `components`/`hooks` → `resources` → `domain`. Only `src/resources/` may import Supabase (ESLint `no-restricted-imports` in `eslint.config.js` and the `src/architecture.test.ts` text scan). The edge function separates a pure handler (`_shared/articleHandler.ts`, ports `ArticleRepository` and `Logger`) from its Deno adapter (`articles/index.ts`): a small ports-and-adapters split.
+Serverless client and API: static files, one function, one managed database (`netlify.toml`, `supabase/functions/articles/index.ts`). The browser code is layered: pages, then hooks, then the resource layer, then the function.
 
 ### Component Relationships
 
 ```mermaid
 flowchart LR
-  Browser[Browser] --> App[App Shell<br/>src/app]
-  App --> Pages[Pages<br/>src/pages]
-  Pages --> Comp[Presentational Components<br/>src/components]
-  Pages --> Meta[Document Meta Hook<br/>src/hooks]
-  Pages --> Hooks[Article Resource Layer<br/>src/resources]
-  Hooks --> Domain[Article Domain<br/>src/domain]
-  Comp --> Domain
-  Hooks -->|functions.invoke POST| EF[Articles Edge Function<br/>supabase/functions]
-  EF --> DB[(Articles Database Schema<br/>public.articles + RLS)]
-  Styles[Styles and Tokens<br/>src/styles] -.-> App
+  Reader[Reader's browser] --> Pages[Pages and components]
+  Pages --> Hooks[Resource hooks]
+  Hooks --> Resource[Article resource and mappers]
+  Resource --> Fn[Articles edge function]
+  Fn --> Handler[Article request handler]
+  Handler --> Repo[Supabase repository]
+  Repo --> Db[(Postgres with row level security)]
+  Stub[Cypress and Lighthouse stubs] --> Handler
 ```
 
-Text fallback: the browser loads the App Shell, which routes to Pages. Pages render Presentational Components, set metadata through the Document Meta Hook, and get data only from the Article Resource Layer, which maps payloads with the Article Domain and calls the Articles Edge Function; the function reads `public.articles` under RLS. Styles and Tokens are imported globally by `src/main.tsx`.
+Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads Postgres through a Supabase repository. The Cypress and Lighthouse stubs run the same handler over sample data.
 
 ### Data Flow
 
-1. Page calls `useArticle(slug)` / `useArticleList()` (state `loading` → `ready` | `error`).
-2. `articleResource` calls `supabase.functions.invoke('articles', { body: { action, slug? } })`.
-3. Edge function validates the body (`parseArticlesRequest`, slug regex, max 200 chars), queries with `.eq('status','published')`, returns snake_case rows.
-4. `toArticle` / `toArticleSummary` validate and map to camelCase domain objects, dropping null/blank optionals.
-5. Errors become typed `ArticleError` (`not_found` for HTTP 404, `network`, `invalid_data`) and are logged, never swallowed.
+1. A page calls a hook in `src/resources/useArticle.ts`.
+2. The hook calls `src/resources/articleResource.ts`, which sends a POST with an `action` to the function.
+3. `articleHandler.ts` validates the request and asks its repository for published rows.
+4. The answer is snake_case JSON. `src/domain/article.ts` validates every field and maps it to the domain types.
+5. The result is a typed success or one of three errors: `not_found`, `network` or `invalid_data`. Pages show content, a not-found page or a retry.
+
+Data only flows toward the reader. The one thing stored in the browser is the interface language.
 
 ### Key Design Decisions
 
-- Edge function as the only read path (not PostgREST from the browser): one contract, server-side validation, a second `published` guard on top of RLS. Cost: every new field or entity changes the function, the handler types, the domain mapper and Cypress fixtures.
-- RLS with select-only policy and no write policies: only the service role writes (no authoring UI exists).
-- Unknown and draft slugs both return 404 (no information leak).
-- SPA cannot return HTTP 404, so the not-found page sets `robots=noindex`; Netlify rewrites `/*` to `index.html`.
-- Design tokens as CSS custom properties; components reference semantic tokens only.
+| Decision | Consequence |
+|---|---|
+| Only `src/resources/` may import Supabase, enforced by ESLint and `src/architecture.test.ts` | The backend can change behind one folder |
+| The browser uses `functions-js`, not the full `supabase-js` | Less code to load. There is no sign-in code in the browser. |
+| The handler has no Deno or Supabase imports | It is unit tested in Node and reused by both stubs, so tests follow the real contract |
+| The function uses the public anon key, and row level security filters published rows; queries filter again | A mistake in a query does not expose drafts |
+| Mappers reject unknown values | Bad data is never shown, but one bad row fails the whole response |
+| Database changes are additive first and removed later | The old site keeps working during a deploy. The removal step for `author_name` is still to be done. |
+| Homepage slots are chosen by newest item per format | No manual curation exists |
+| Images are styled in the browser | Editors upload ordinary photos; every visit repeats the work |
 
 ### Improvement Opportunities
 
-- Introduce Tailwind v4 with the existing tokens mapped into its theme, and load the chosen fonts (intent).
-- Add an i18n layer for interface strings (all UI text is hard-coded Swedish) separate from per-article `lang`.
-- Normalise the content model (contributors, sections, formats, coverage area, pairs, ads) and generalise `useResource` beyond `ArticleError`.
-- Add pagination/filtering to `list` before section pages and a richer homepage.
-- Share the row contract between the function and the frontend to avoid triple maintenance.
+- Publication dates are not compared with the current time, so nothing can be scheduled.
+- Formats and sections are defined separately in the database, the function and the site.
+- Page metadata is set by JavaScript, so link previews that do not run it see only the defaults in `index.html`.
+- There is no write path, sign-in or role model. Every story that needs them waits for that foundation.
+
+Details and locations are in `code-quality-assessment.md`.
 
 ## Interaction Diagrams
 
-### Read one article
+### Reading an article
 
 ```mermaid
 sequenceDiagram
-  participant U as Reader
+  participant R as Reader
   participant P as ArticlePage
-  participant H as useArticle
-  participant R as articleResource
-  participant F as articles function
-  participant D as public.articles (RLS)
-  U->>P: open /articles/:slug
-  P->>H: useArticle(slug)
-  H-->>P: state loading
-  H->>R: getArticleBySlug(slug)
-  R->>F: POST {action:"get", slug}
-  F->>F: parseArticlesRequest (400 if invalid)
-  F->>D: select ... where slug and status='published'
-  D-->>F: row or null
-  alt found
-    F-->>R: 200 {article: row}
-    R->>R: toArticle (invalid_data on mismatch)
-    R-->>H: ok(Article)
-    H-->>P: state ready
-    P->>P: useDocumentMeta(title, lang, canonical, og)
-    P-->>U: ArticleView
-  else missing or draft
-    F-->>R: 404
-    R-->>H: err(not_found)
-    P-->>U: NotFoundPage (noindex)
-  else failure
-    F-->>R: 500 / network error
-    R-->>H: err(network)
-    P-->>U: alert with retry (reload)
+  participant S as Article resource
+  participant F as Articles function
+  participant D as Postgres
+  R->>P: Open /articles/slug
+  P->>S: getArticleBySlug(slug)
+  S->>F: POST action get
+  F->>D: Find published article by slug
+  alt Article is published
+    D-->>F: Article row
+    F->>D: Contributor, article count and opposing view
+    D-->>F: Rows
+    F-->>S: 200 with article
+    S-->>P: Validated article
+    P-->>R: Article page
+  else Unknown or draft
+    D-->>F: Nothing
+    F-->>S: 404
+    S-->>P: not_found
+    P-->>R: Not-found page
   end
 ```
 
-Text fallback: the article page asks the hook, which calls the resource, which POSTs `get` to the edge function; the function validates, reads the published row and answers 200, 404 or 500. The resource maps the row or turns the failure into `not_found`/`network`/`invalid_data`; the page shows the article (and sets metadata), the not-found page, or an error with retry.
+Text fallback: the reader opens an article address. The page asks the resource layer, which posts a `get` request. If the slug belongs to a published article, the function also fetches its contributor, the contributor's article count and any opposing view, and the page shows the validated article. If the slug is unknown or a draft, the function answers 404 and the reader sees the not-found page. The two cases cannot be told apart.
 
-### List articles on the home page
+### Browsing a section
 
 ```mermaid
 sequenceDiagram
-  participant U as Reader
-  participant P as HomePage
-  participant H as useArticleList
-  participant R as articleResource
-  participant F as articles function
-  participant D as public.articles (RLS)
-  U->>P: open /
-  P->>H: useArticleList()
-  H->>R: listArticles()
-  R->>F: POST {action:"list"}
-  F->>D: select summary columns where status='published' order by published_at desc
-  D-->>F: rows
-  F-->>R: 200 {articles: [...]}
-  R-->>H: ok(ArticleSummary[])
-  H-->>P: ready
-  P-->>U: list of links /articles/<slug> (or empty state / error)
+  participant R as Reader
+  participant P as SectionPage
+  participant H as useArticleFeed
+  participant F as Articles function
+  R->>P: Open /eu
+  P->>H: section eu
+  H->>F: POST action list, limit 9, offset 0
+  F-->>H: Nine articles and the total
+  H-->>P: First page
+  R->>P: Show more articles
+  P->>H: loadMore
+  H->>F: POST action list, limit 9, offset 9
+  F-->>H: Next articles
+  H-->>P: Longer list, focus on first new card
+  R->>P: Choose a format
+  P->>H: section eu and format
+  H->>F: POST action list from offset 0
+  F-->>H: Filtered articles
 ```
 
-Text fallback: the home page loads the summary list through the same chain with `action: "list"` and renders links, an empty-state message, or an error with retry.
+Text fallback: opening a section loads nine articles and the total. "Show more" loads the next nine, adds them and moves focus to the first new card. Choosing a format changes the address and starts the list again from the beginning.
+
+### Releasing a change
+
+```mermaid
+flowchart TD
+  Push[Push to main] --> Checks[Lint, types, unit tests and build]
+  Push --> E2E[Browser tests]
+  Push --> LH[Lighthouse]
+  Push --> DBT[Database tests]
+  Checks --> Mig[Apply migrations]
+  E2E --> Mig
+  LH --> Mig
+  DBT --> Mig
+  Mig --> Func[Deploy function]
+  Func --> Site[Build and deploy site]
+  Site --> Smoke[Smoke test]
+  Monitor[Monitor every 15 minutes] --> Live[Live site and function]
+```
+
+Text fallback: a push to main starts four checks in parallel. When all pass, the migrations are applied, then the function is deployed, then the site, and a smoke test follows. Separately, a monitor probes the live site and function every 15 minutes.

@@ -1,59 +1,51 @@
-# Code Structure: torgny
+# Code Structure
 
-Single npm package at the repo root; no workspaces. Component responsibilities are in `component-inventory.md`; versions in `technology-stack.md`.
+## Layout
 
-## Directory Layout
-
-```
-./
-├── index.html                 SPA entry (lang="sv", wordmark favicon)
-├── src/
-│   ├── main.tsx               createRoot, StrictMode, imports styles/global.css
-│   ├── app/                   App.tsx (routes), Layout.tsx (skip link, header, main)
-│   ├── pages/                 HomePage, ArticlePage, NotFoundPage
-│   ├── components/            ArticleView, OriginLabel, StatusMessage
-│   ├── hooks/                 useDocumentMeta
-│   ├── resources/             supabaseClient, articleResource, useArticle (only Supabase importers)
-│   ├── domain/                article.ts (types, Result, mappers)
-│   ├── styles/                tokens.css, global.css
-│   ├── test/                  factories.ts, setup.ts
-│   ├── architecture.test.ts   resource-pattern guard
-│   └── vite-env.d.ts          typed VITE_SUPABASE_* env
-├── supabase/
-│   ├── config.jsonc           local stack (Postgres 17, Deno 2)
-│   ├── migrations/            20261214130000_create_articles.sql
-│   ├── seed.sql               2 published + 1 draft article
-│   ├── tests/                 articles.test.sql (pgTAP)
-│   └── functions/
-│       ├── articles/          index.ts (Deno.serve adapter), deno.json
-│       └── _shared/           articleHandler.ts (+ .test.ts)
-├── cypress/                   e2e/article.cy.ts, support/ (stubArticlesApi, cypress-axe), fixtures/
-├── .github/workflows/         ci.yml, monitor.yml
-├── docs/                      design/, epics/, user-stories/ (drafts)
-└── assets/design/             wordmark SVG, mockups, avatars
-```
-
-## File Classification
-
-| Category | Files |
+| Folder | Holds |
 |---|---|
-| Model/Entity | `src/domain/article.ts`; `ArticleRow`/`ArticleSummaryRow` in `supabase/functions/_shared/articleHandler.ts` |
-| Controller/Handler | `supabase/functions/_shared/articleHandler.ts`, `supabase/functions/articles/index.ts`; routes in `src/app/App.tsx` |
-| Service/UseCase | `src/resources/useArticle.ts` (generic `useResource`) |
-| Repository/DAO | `src/resources/articleResource.ts`, `src/resources/supabaseClient.ts`; `createRepository()` in `functions/articles/index.ts` |
-| UI (views) | `src/pages/*.tsx`, `src/components/*.tsx`, `src/app/Layout.tsx` |
-| Utility/Helper | `src/hooks/useDocumentMeta.ts` |
-| Configuration | root configs, `supabase/config.jsonc`, `netlify.toml`, `deno.json` |
-| Test | `src/**/*.test.ts(x)`, `src/test/`, `supabase/functions/_shared/*.test.ts`, `cypress/`, `supabase/tests/` |
-| Migration | `supabase/migrations/`, `supabase/seed.sql` |
-| Static/Asset | `src/styles/*.css`, `assets/design/*` |
+| `src/app/` | Routes, header, menu, footer, navigation list, language switch |
+| `src/pages/` | One file per page: home, article, section, contributor, contributors, not found |
+| `src/components/` | Shared building blocks; `home/` has the homepage cards |
+| `src/domain/` | Types, allowed values, validating mappers, article body parser |
+| `src/resources/` | The only code that talks to Supabase, and the hooks pages use |
+| `src/hooks/` | `useDocumentMeta` for title and meta tags |
+| `src/i18n/` | Swedish and English texts, language provider, formatting |
+| `src/lib/` | Image detection and treatment, motion, text helpers |
+| `src/styles/` | Tailwind setup and design tokens |
+| `src/test/` | Test data, render helpers, test of the sample content migration |
+| `supabase/functions/articles/` | Edge function entry and database queries |
+| `supabase/functions/_shared/` | Request handler and its tests |
+| `supabase/migrations/`, `supabase/tests/` | Schema, sample content and pgTAP tests |
+| `cypress/` | Browser tests, sample site data, in-memory repository |
+| `scripts/` | Stand-in for the function, used by Lighthouse |
+| `docs/` | Epics, features, design guidelines, legal note |
+| `assets/design/` | Design references; not shipped |
+| `public/` | Wordmark and sample images with credits |
 
-## Code Patterns
+## Entry points
 
-- **Resource pattern**: pages use hooks returning `ResourceHook<T>` = `{state:'loading'} | {state:'ready',data} | {state:'error',error}` plus `reload()`; stale results are discarded by request `key`.
-- **Result type**: `Result<T,E>` with `ok()`/`err()` helpers; resources never throw to callers.
-- **Validating mappers**: `toArticle`/`toArticleSummary` throw `InvalidArticleDataError`, blank optionals are omitted (FR1.5).
-- **Pure handler + adapter** in the edge function, with injected repository and logger.
-- **Naming**: PascalCase components, camelCase hooks/functions, BEM CSS classes (`article__headline`, `site-header__wordmark`), `data-testid` hooks for tests, requirement IDs in comments.
-- **Strings**: UI copy inline in Swedish; per-language maps (`Record<Language,string>`) for article-language text.
-- **Tests co-located** with sources; modules under test imported after `vi.mock` via top-level `await import`.
+- Browser: `index.html`, `src/main.tsx`, `src/app/App.tsx`
+- Backend: `supabase/functions/articles/index.ts`
+- Local stand-in for the backend: `scripts/articles-stub-server.ts`
+
+## Patterns
+
+- **Layering**: see `architecture.md`.
+- **Results, not exceptions**: the resource layer returns a typed success or error and logs the cause.
+- **Optional means absent**: mappers drop empty values, so components only check whether a field exists.
+- **Texts**: every interface text is a key present in both dictionaries. A test keeps them in step.
+- **Two languages on one page**: an article carries its own `lang`; interface parts inside it carry the interface language.
+- **Filters in the address**: the format filter is `?format=`, so a view can be shared.
+- **Repository interface**: the handler sees only `ArticleRepository`, implemented for Supabase, for Cypress and in the handler tests.
+- **Comments cite requirements**: `FR` and `NFR` ids refer to the requirements of earlier AI-DLC work.
+
+## Naming
+
+Components are PascalCase files with one main export. Tests sit beside the code as `*.test.ts(x)`. Data is snake_case in the database and the API, camelCase in the browser. Addresses and section ids are Swedish; code and comments are English.
+
+## Where a new field or filter goes
+
+- **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`.
+- **List filter**: `ArticlesRequest`, `ListFilter`, `parseList` and `handleList` in `articleHandler.ts`, `listPublished` in `articles/index.ts` and in the in-memory repository, `ArticleListFilters` in `articleResource.ts`, the feed key in `useArticle.ts`, then the page.
+- **Format**: a migration for the check constraint, `FORMATS` in both `articleHandler.ts` and `src/domain/article.ts`, and the `format.*` and `formatPlural.*` texts.
