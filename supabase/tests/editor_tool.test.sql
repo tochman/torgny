@@ -144,7 +144,7 @@ select results_eq(
   'NFR1: a visitor cannot reach the schema, and nobody can add to it'
 );
 select results_eq(
-  $$ select p.proname::text from pg_proc p
+  $$ select p.proname::text collate "default" from pg_proc p
      where p.pronamespace = 'editorial'::regnamespace
        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) $$,
   $$ values ('is_editor') $$,
