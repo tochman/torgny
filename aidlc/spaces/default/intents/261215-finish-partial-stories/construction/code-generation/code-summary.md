@@ -1,6 +1,6 @@
 # Code summary: finish the partly live stories
 
-All 20 plan steps are built. Nothing is committed, pushed or deployed.
+All 21 plan steps are built. The code is in pull request 6. Nothing is merged or deployed.
 
 ## What was built
 
@@ -23,6 +23,8 @@ All 20 plan steps are built. Nothing is committed, pushed or deployed.
 - Format chips scroll sideways in one row below 1280 px, so the list does not jump when they load.
 - Names that were not in the requirements: the filters "Område / Ämne / Språk" ("Area / Topic / Language"), the plural "lägesrapporter", the Sverige page description and the "no matches" texts.
 
+- **Phone header (step 21, found by CI):** the gap between the language switch and the menu button is 4 px on phones instead of 10. The header then fits a 320 px screen where the scrollbar takes 15 px.
+
 ## Tests
 
 | Check | Result |
@@ -30,7 +32,7 @@ All 20 plan steps are built. Nothing is committed, pushed or deployed.
 | Lint and type check | Pass |
 | Unit tests | Pass: 218 tests, 97.97% line coverage (floor 80%) |
 | Production build | Pass |
-| Cypress | Pass: 56 of 56, including accessibility at 390 and 1440 px |
+| Cypress | Pass: 57 of 57 locally after step 21, including accessibility at 390 and 1440 px |
 | Lighthouse | Pass: largest contentful paint at most 2,133 ms (limit 2,500), layout shift at most 0.001 (limit 0.1) |
 
 `ArticleLabels.tsx` and `components.test.tsx` were reformatted after Cypress, Lighthouse and the build. Lint, type check and unit tests passed again afterwards.
@@ -39,7 +41,7 @@ The unit tests do not start on this machine's Node 22.14.0, because jsdom 31 nee
 
 ### Written but not executed as intended
 
-- **Database tests:** `npx supabase test db` needs Docker, which is not installed here. The three SQL files passed (36 checks) on a temporary Postgres 17 with stand-ins for pgTAP and the Supabase roles. The `database` job in `ci.yml` runs them for real.
+- **Database tests:** they need Docker, which is not used on this machine. They passed on Supabase in CI, 36 of 36.
 - **The function against a real Supabase API:** only its outgoing requests were checked.
 - **The check after deploy in `ci.yml`:** it runs only after a release.
 

@@ -1,6 +1,6 @@
 # Build and test summary
 
-The build succeeds and every check that can run on this machine passes. The database tests are still to be run in CI.
+The build succeeds and the database tests pass on Supabase. The browser tests fail in CI: the phone header is 4 px too wide on a 320 px screen with a visible scrollbar.
 
 ## Test types
 
@@ -11,18 +11,18 @@ Unit tests, browser tests with accessibility checks, Lighthouse and database tes
 | Target ID | Source | Expected | Actual | Evidence | Owning Stage | Verdict |
 |---|---|---|---|---|---|---|
 | NFR1 | requirements.md | No serious or critical axe violations at 390 and 1440 px; filters work by keyboard | None; keyboard test passes | Cypress, `section.cy.ts` | build-and-test | Met |
-| NFR2 | requirements.md | No horizontal scroll or overlap at 320, 834, 1280 and 1920 px | None, in both languages | Cypress, `shell.cy.ts` and `section.cy.ts` | build-and-test | Met |
+| NFR2 | requirements.md | No horizontal scroll or overlap at 320, 834, 1280 and 1920 px | 4 px of horizontal scroll at 320 px when the scrollbar takes up space | CI run 49500236892 | build-and-test | Not Met |
 | NFR3 | requirements.md | Database and function work with the site that is live before the release | The migration only adds or widens; the function still accepts every request the live site sends; the live site ignores new fields | Code review, not a rehearsal | build-and-test | Met |
-| NFR4 | requirements.md | Drafts and ads outside their period cannot be read; database tests cover both | Passed on a stand-in only | `finish_partial_stories.test.sql`, CI job pending | build-and-test | Unverified |
-| NFR5 tests | requirements.md | A test for each requirement in FR1 to FR5, and all tests pass | All but the database tests pass | `test-results.md` | build-and-test | Unverified |
+| NFR4 | requirements.md | Drafts and ads outside their period cannot be read; database tests cover both | 36 of 36 pass on Supabase | CI run 49500236892 | build-and-test | Met |
+| NFR5 tests | requirements.md | A test for each requirement in FR1 to FR5, and all tests pass | The 320 px browser tests fail in CI | CI run 49500236892 | build-and-test | Not Met |
 | NFR5 coverage | `vitest.config.ts` | At least 80% of lines | 97.97% | `npm run test:coverage` | build-and-test | Met |
 | NFR6 | `lighthouserc.json` | Largest contentful paint at most 2,500 ms, layout shift at most 0.1 | At most 2,404 ms and 0.001 | `npm run lighthouse` | build-and-test | Met |
 
 ## Readiness
 
 - **Build:** ready.
-- **Tests:** ready, except for the database tests.
-- **Release:** not ready until the `Database tests (pgTAP)` job passes. CI does not deploy unless it does.
+- **Tests:** not ready. The header needs the fix in `test-results.md`.
+- **Release:** not ready. CI does not deploy while the browser tests fail.
 
 ## Known points
 

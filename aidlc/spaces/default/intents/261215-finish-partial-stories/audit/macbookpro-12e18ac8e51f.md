@@ -1309,3 +1309,130 @@
 **Message Ids**: 5b2fbb4b,17d85aac
 
 ---
+
+## Decision Recorded
+**Timestamp**: 2026-12-15T08:46:21Z
+**Event**: DECISION_RECORDED
+**Stage**: build-and-test
+**Decision**: Build and Test failed: the phone header is 4 px too wide at 320 px when the scrollbar takes up space. Candidate fix: a smaller gap beside the menu button on phones, plus a 305 px test. How would you like to proceed?
+**Options**: Retry with fix,Accept failure,Abort
+**Question Id**: fd36303f
+**Question Type**: stage-question
+**Question Chat**: 6f483664-91d2-4fc6-9829-d709be03f118
+**Question Shows**: sha256:3231df52f1bab7fa58c7324b972982de15dfe32622eed20deab9565ffe9347a9
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-15T08:47:11Z
+**Event**: HUMAN_TURN
+**Session**: 6f483664-91d2-4fc6-9829-d709be03f118
+**Origin**: person
+**Source**: picker
+**Picked**: ["Retry with fix"]
+**Message Id**: d5e67cc4
+**Open Questions**: a3fa8b1a, fd36303f
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-15T08:47:11Z
+**Event**: QUESTION_REPLIED
+**Session**: 6f483664-91d2-4fc6-9829-d709be03f118
+**Question**: CI's browser tests found a real layout bug: on a 320 px screen with a visible scrollbar, the phone header is 4 px too wide, so the page scrolls sideways. The database tests and the other CI jobs passed. Candidate fix: a smaller gap beside the menu button on phones (10 to 4 px), plus a test at 305 px so it also shows on a Mac. Loop-backs used: 0/3. How would you like to proceed?
+**Reply**: Retry with fix
+**Options**: ["Retry with fix","Accept failure","Abort"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-15T08:47:15Z
+**Event**: QUESTION_ANSWERED
+**Stage**: build-and-test
+**Details**: Retry with fix
+**Person Reply**: Retry with fix
+**Message Id**: d5e67cc4
+
+---
+
+## Stage Jump
+**Timestamp**: 2026-12-15T08:47:24Z
+**Event**: STAGE_JUMPED
+**Direction**: BACKWARD
+**Source**: build-and-test
+**Target**: code-generation
+**Scope**: express
+**Details**: BACKWARD jump from build-and-test to code-generation (3.5). Scope: express.
+**Changed Upstream Artifacts**: ["aidlc/spaces/default/intents/261215-finish-partial-stories/construction/code-generation/code-generation-plan.md","aidlc/spaces/default/intents/261215-finish-partial-stories/construction/code-generation/code-summary.md","aidlc/spaces/default/intents/261215-finish-partial-stories/construction/code-generation/traceability.json","aidlc/spaces/default/intents/261215-finish-partial-stories/construction/code-generation/unit-test-instructions.md"]
+**Invalidated Downstream Artifacts**: ["aidlc/spaces/default/intents/261215-finish-partial-stories/construction/build-and-test/build-and-test-summary.md","aidlc/spaces/default/intents/261215-finish-partial-stories/construction/build-and-test/build-instructions.md","aidlc/spaces/default/intents/261215-finish-partial-stories/construction/build-and-test/cross-unit-traceability.md","aidlc/spaces/default/intents/261215-finish-partial-stories/construction/build-and-test/test-results.md"]
+**Invalidated Downstream Reviews**: []
+**Source Baseline**: sha256:9c9db634c52e800e5d3710186a26f972ed474dd278e88f8ed08c41d870e9ed6e
+**Git Name**: tochman
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-15T08:47:24Z
+**Event**: STAGE_STARTED
+**Stage**: code-generation
+**Agent**: aidlc-developer-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+**Source Baseline**: sha256:9c9db634c52e800e5d3710186a26f972ed474dd278e88f8ed08c41d870e9ed6e
+
+---
+
+## Plan Approval Skipped
+**Timestamp**: 2026-12-15T08:47:27Z
+**Event**: PLAN_APPROVAL_SKIPPED
+**Stage**: code-generation
+**Details**: Plan approval off
+**Checkpoint**: plan-approval
+**Plan Target**: stage:code-generation
+**Intent**: 01a2788e-ba1a-726f-9f00-0ebdeda4443e
+**Directive Epoch**: sha256:7dd4b2fcc75bcf5f5048e82cb10ad481749a8d543fd09672f5ddd1477316cfd1
+**Run floor**: STAGE_STARTED:2026-12-15T08:47:24Z#2
+**Approval Fingerprint**: sha256:v3:7e37516536594af39ba738f5c277ce7721fde80025fb6fef743fbd11dabdf8e9
+**Questions File**: aidlc/spaces/default/intents/261215-finish-partial-stories/construction/code-generation/code-generation-questions.md
+**Questions SHA-256**: 44aa0ef6b92ff7713330715c466288d7d60ef8ec2fb4040d3fc1a98a16cf6a85
+**Prompt SHA-256**: e2c312555b1dd2dcfdcbc8ec058d0efddfd246993ef75076f19580c92b5dfe67
+**Source**: scope express
+
+---
+
+## Change Accepted
+**Timestamp**: 2026-12-15T08:50:04Z
+**Event**: CHANGE_ACCEPTED
+**Stage**: code-generation
+**Checkpoint**: plan-approval
+**Changed**: .thadeus/journal/claude-35a5141a-0da9-490c-b5e2-33a0fa8a7cd9.jsonl, .thadeus/tokens/261215-finish-partial-stories.json, .thadeus/usage/macbookpro-12e18ac8e51f.json, cypress/e2e/shell.cy.ts, cypress/screenshots/shell.cy.ts/Site shell -- fits every header item at 305 px in both languages (NFR2) (failed).png
+**Recorded**: c6d2b8ed71a386843da94539f18ba3683df79323f1bf6a572d069f13b9dbdc63
+**Current**: 13ed87aa6c23788c12c63541273441ca42217b3bed7b176400b93fa41ad4b21a
+**Details**: 5 files changed since this plan was approved: .thadeus/journal/claude-35a5141a-0da9-490c-b5e2-33a0fa8a7cd9.jsonl, .thadeus/tokens/261215-finish-partial-stories.json, .thadeus/usage/macbookpro-12e18ac8e51f.json, cypress/e2e/shell.cy.ts, cypress/screenshots/shell.cy.ts/Site shell -- fits every header item at 305 px in both languages (NFR2) (failed).png. Building the code now.
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T08:50:04Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/s|<div className="ml-auto flex items-center gap-2.5 lg:ml-0">|<div className="ml-auto flex items-center gap-1 md:gap-2.5 lg:ml-0">|
+
+---
+
+## Guard Stood Aside
+**Timestamp**: 2026-12-15T08:52:05Z
+**Event**: GUARD_STOOD_ASIDE
+**Guard**: plan-approval
+**Authority**: instruction
+**Grant**: none
+**Actor**: main
+**Stage**: code-generation
+**Tool**: Bash
+**Details**: <project-dir>/EOF
+
+---

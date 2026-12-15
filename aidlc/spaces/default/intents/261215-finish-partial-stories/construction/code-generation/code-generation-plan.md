@@ -19,8 +19,8 @@
 
 ### Database
 
-- [x] **Step 1: Check the test runner.** Run the command in `unit-test-instructions.md` on the unchanged code and confirm that it passes.
-- [x] **Step 2: Add the migration** `supabase/migrations/20261215120000_finish_partial_stories.sql`. It only adds or widens, so the live site and function keep working (NFR3).
+- [ ] **Step 1: Check the test runner.** Run the command in `unit-test-instructions.md` on the unchanged code and confirm that it passes.
+- [ ] **Step 2: Add the migration** `supabase/migrations/20261215120000_finish_partial_stories.sql`. It only adds or widens, so the live site and function keep working (NFR3).
   - `articles.format`: replace `articles_format_check` with one that also allows `daily_briefing`, `explainer`, `interview`, `column` and `series` (FR2.1, US-0105).
   - `contributors.language`: text, not null, default `'sv'`, check `sv` or `en` (FR4.1, US-0205). The default sets existing contributors to Swedish.
   - `ads.placement`: text, not null, default `'homepage'`, check that allows only `'homepage'` (FR5.1, US-0901).
@@ -28,7 +28,7 @@
   - `ads.ends_at`: timestamptz, optional, check that it is later than `starts_at` (FR5.2).
   - Policy `ads_public_read`: published, `starts_at <= now()`, and `ends_at` empty or `now() < ends_at` (FR5.3, NFR4).
   - SQL function `public.article_filter_options(p_section text, p_coverage text)`: returns `formats`, `coverage_areas`, `topics` and `languages` as distinct values of published articles (FR3.4). It is `stable`, `security invoker` (row security still applies) and has an empty `search_path`. Execute is revoked from `public` and granted to `anon` and `authenticated`.
-- [x] **Step 3: Write the database tests** in `supabase/tests/finish_partial_stories.test.sql`.
+- [ ] **Step 3: Write the database tests** in `supabase/tests/finish_partial_stories.test.sql`.
   - Each new format is accepted and an unknown one is rejected.
   - The contributor language defaults to `sv` and rejects other values.
   - As `anon`: an ad starting exactly now is visible. A future ad, an ad ending exactly now and a draft are not.
@@ -38,52 +38,53 @@
 
 ### The `articles` function
 
-- [x] **Step 4: Extend the request handler** `supabase/functions/_shared/articleHandler.ts`.
+- [ ] **Step 4: Extend the request handler** `supabase/functions/_shared/articleHandler.ts`.
   - Add the five formats, plus the lists of coverage areas, languages and ad placements.
   - Add `origin` to `ArticleSummaryRow` (FR1.2) and `language` to `ContributorRow` (FR4.1).
   - `list` accepts `coverage`, `topic` and `language`, combined with the existing filters (FR3.3). Unknown coverage areas and languages get a 400, like unknown formats today.
   - A topic longer than 200 characters, or with control characters, returns an empty page without asking the database, so no address can cause an error (FR3.7).
   - New action `filters` with an optional `section` and `coverage`. It returns `{ filters: { formats, coverage_areas, topics, languages } }` (FR3.4).
   - Replace `newestPublishedAd()` with `newestActiveAd(placement, now)` and use it for the homepage slot (FR5.4).
-- [x] **Step 5: Extend the database access** in `supabase/functions/articles/index.ts`: the new columns, the new list filters, the call to `article_filter_options`, and an ad query that checks status, placement and period again beside the policy (NFR4).
-- [x] **Step 6: Update the stand-in data** for tests: `cypress/support/inMemoryRepository.ts` and `cypress/fixtures/site.ts`. Add one external analysis and one sponsored article about Sweden in new formats, and the new ad and contributor fields.
-- [x] **Step 7: Write and run the handler tests** in `articleHandler.test.ts`: combined filters with the right total, the `filters` action, invalid values, an unusable topic, `origin` in summaries, contributor language, and which ad the homepage gets.
+- [ ] **Step 5: Extend the database access** in `supabase/functions/articles/index.ts`: the new columns, the new list filters, the call to `article_filter_options`, and an ad query that checks status, placement and period again beside the policy (NFR4).
+- [ ] **Step 6: Update the stand-in data** for tests: `cypress/support/inMemoryRepository.ts` and `cypress/fixtures/site.ts`. Add one external analysis and one sponsored article about Sweden in new formats, and the new ad and contributor fields.
+- [ ] **Step 7: Write and run the handler tests** in `articleHandler.test.ts`: combined filters with the right total, the `filters` action, invalid values, an unusable topic, `origin` in summaries, contributor language, and which ad the homepage gets.
 
 ### Domain and data loading
 
-- [x] **Step 8: Extend the domain model** `src/domain/article.ts`.
+- [ ] **Step 8: Extend the domain model** `src/domain/article.ts`.
   - Add the five formats (FR2.1).
   - `format` becomes optional on `Article` and `ArticleSummary`. An unknown format maps to "no format" instead of failing the page (FR2.2).
   - Add `origin` to `ArticleSummary`, `language` to `Contributor`, a `FilterOptions` type with its mapper, and `isCoverageArea`. The mapper drops option values the site does not know, except topics.
-- [x] **Step 9: Extend the data loading** in `src/resources/articleResource.ts` and `useArticle.ts`: the new list filters (also in the feed's key), `getFilterOptions` and `useFilterOptions`.
-- [x] **Step 10: Write and run their tests.** Update `src/test/factories.ts`. Replace the test that expects an unknown format to fail, and check that one unknown format leaves the other articles in the list. Check that the format lists in the site, the function and the migration are the same.
+- [ ] **Step 9: Extend the data loading** in `src/resources/articleResource.ts` and `useArticle.ts`: the new list filters (also in the feed's key), `getFilterOptions` and `useFilterOptions`.
+- [ ] **Step 10: Write and run their tests.** Update `src/test/factories.ts`. Replace the test that expects an unknown format to fail, and check that one unknown format leaves the other articles in the list. Check that the format lists in the site, the function and the migration are the same.
 
 ### Pages and components
 
-- [x] **Step 11: Add the interface texts** in both languages to `src/i18n/dictionaries.ts`: format names (singular and plural), origin names, the Sverige page, filter names, and the empty result. Names are the ones in the approved requirements.
-- [x] **Step 12: Show the origin** (FR1, US-0101).
+- [ ] **Step 11: Add the interface texts** in both languages to `src/i18n/dictionaries.ts`: format names (singular and plural), origin names, the Sverige page, filter names, and the empty result. Names are the ones in the approved requirements.
+- [ ] **Step 12: Show the origin** (FR1, US-0101).
   - New `src/components/ArticleLabels.tsx`: the format label, if the format is known, followed by the origin label. It is marked with the interface language.
   - `ContentLabel` gets a `sponsored` variant, white on black and the same size as the format label (FR1.3). Contributor and external analysis use the existing outline variant.
   - Use it in `ArticleCard`, `LeadStory`, `BigQuestionCard`, `NewsCard` and `ArticleView`. Only the article page shows "Redaktionellt".
   - In `OpposingViewsCard`, each side shows its own origin: in the byline, or as the label when sponsored. Fixed card heights become minimum heights where the extra text would be cut off.
-- [x] **Step 13: Build the filters and the Sverige page** (FR3, US-0501, US-0102).
+- [ ] **Step 13: Build the filters and the Sverige page** (FR3, US-0501, US-0102).
   - `SectionPage` reads and writes all four filters in the address, adds a history entry for each choice and keeps existing `?format=` links working.
   - `FormatFilter` shows the available formats as chips, as today. New `src/components/SelectFilter.tsx` is a labelled native select for coverage area, topic and language.
   - The Sverige page has no coverage area filter and ignores `?coverage=`.
   - With only a format chosen, the empty result keeps today's text. With other filters, it says that nothing matches. Both have one button that clears all filters and then moves focus to the page heading (FR3.6).
   - Space is reserved while the options load, so the list does not jump (NFR6). If the options cannot be loaded, the list still works and the error is logged.
-- [x] **Step 14: Add Sverige to the menu and routes**: `src/app/navigation.ts` (directly after EU) and `src/app/App.tsx`. Make seven items fit in `SiteHeader.tsx` at 1280 px in both languages: first a smaller gap and no tagline below 1440 px, and only if that is not enough, the menu button up to 1440 px (NFR2).
-- [x] **Step 15: Mark the profile's language** (FR4.2, US-0205): `lang` on role, biography and topics in `ContributorPage.tsx`, and `og:locale` in the page's metadata. The locale table moves from `ArticlePage.tsx` to `useDocumentMeta.ts`, so both pages share it.
-- [x] **Step 16: Write and run the component and page tests**: labels per origin and for an unknown format, combined filters in the address, ignored unknown values, an unknown topic, clearing filters, the Sverige page, menu order, and the profile's language.
-- [x] **Step 17: Extend the Cypress tests**: the Sverige page, combined filters with reload and back button, filters by keyboard, axe at 390 and 1440 px, and no horizontal scroll or overlapping header items at 320, 834, 1280 and 1920 px in both languages.
+- [ ] **Step 14: Add Sverige to the menu and routes**: `src/app/navigation.ts` (directly after EU) and `src/app/App.tsx`. Make seven items fit in `SiteHeader.tsx` at 1280 px in both languages: first a smaller gap and no tagline below 1440 px, and only if that is not enough, the menu button up to 1440 px (NFR2).
+- [ ] **Step 15: Mark the profile's language** (FR4.2, US-0205): `lang` on role, biography and topics in `ContributorPage.tsx`, and `og:locale` in the page's metadata. The locale table moves from `ArticlePage.tsx` to `useDocumentMeta.ts`, so both pages share it.
+- [ ] **Step 16: Write and run the component and page tests**: labels per origin and for an unknown format, combined filters in the address, ignored unknown values, an unknown topic, clearing filters, the Sverige page, menu order, and the profile's language.
+- [ ] **Step 17: Extend the Cypress tests**: the Sverige page, combined filters with reload and back button, filters by keyboard, axe at 390 and 1440 px, and no horizontal scroll or overlapping header items at 320, 834, 1280 and 1920 px in both languages.
 
 ### Release setup and documents
 
-- [x] **Step 18: Extend the check after deploy** in `.github/workflows/ci.yml` with `/sverige`, the `filters` action and a filtered list.
-- [x] **Step 19: Run the full checks**: lint, type check, unit tests with coverage, build, Cypress, Lighthouse and the database tests. Record any that cannot run on this machine.
-- [x] **Step 20: Update the documents.**
+- [ ] **Step 18: Extend the check after deploy** in `.github/workflows/ci.yml` with `/sverige`, the `filters` action and a filtered list.
+- [ ] **Step 19: Run the full checks**: lint, type check, unit tests with coverage, build, Cypress, Lighthouse and the database tests. Record any that cannot run on this machine.
+- [ ] **Step 20: Update the documents.**
   - `supabase/README.md`: new columns, formats, filters and the `filters` action. Also the release rule that no article gets a new format until the new site is live, and that a rollback starts with the site and then the function (NFR3).
   - `docs/epics/`: move the criteria listed in FR6.1, with a reference in both stories.
+- [x] **Step 21: Make the phone header fit beside a visible scrollbar (NFR2).** Found by CI. Smaller gap between the language switch and the menu button in `src/app/SiteHeader.tsx`, and a 305 px case in the header test in `cypress/e2e/shell.cy.ts`.
 
 ## Not in this stage
 

@@ -63,7 +63,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="ml-auto flex items-center gap-2.5 lg:ml-0">
+        <div className="ml-auto flex items-center gap-1 md:gap-2.5 lg:ml-0">
           <div
             className="hidden flex-col items-center gap-1 md:flex"
             data-testid="header-coming-soon"

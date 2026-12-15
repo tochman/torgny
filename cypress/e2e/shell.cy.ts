@@ -27,6 +27,8 @@ describe('Site shell', () => {
   });
 
   for (const [width, height] of [
+    // What a 320 px screen leaves when the scrollbar takes 15 px (Linux, Windows).
+    [305, 640],
     [320, 640],
     [834, 1112],
     [1280, 800],
