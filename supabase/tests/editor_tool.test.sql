@@ -314,7 +314,7 @@ select is(
 );
 select throws_ok(
   $$ select public.editorial_save(pg_temp.id(5), null, pg_temp.article('{"slug": "x-y", "language": "de"}')) $$,
-  '23514', null, 'FR3.2: an unknown language is refused'
+  '22023', null, 'FR3.2: an unknown language is refused'
 );
 
 -- What can be published (FR5.3, FR7.1, FR7.2) ---------------------------------------------------------------
