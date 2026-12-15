@@ -1,6 +1,6 @@
 # Build and test summary
 
-The build succeeds and all unit, browser and database tests pass, also in CI. The page speed limits are met after a fix to the article page. One target can only be measured after the release: the search time on the live site.
+The build succeeds and all unit, browser and database tests pass, also in CI. The page speed limits are met after a fix to the article page. The search time on the live site was measured after the release: the target is met, except for the first requests after a deploy or an idle period.
 
 ## Test types
 
@@ -13,7 +13,7 @@ Unit tests, browser tests with accessibility checks, Lighthouse and database tes
 | NFR1 | requirements.md | No serious or critical axe violations at 390 and 1440 px; search works by keyboard; the number of hits is announced | None; the keyboard test passes; the number is in a status region | Cypress in a browser: `search.cy.ts`, `about.cy.ts` | build-and-test | Met |
 | NFR2 | requirements.md | No horizontal scroll or overlap at 320, 834, 1280 and 1920 px, in both languages | None | Cypress in a browser, CI run 49526122345 | build-and-test | Met |
 | NFR3 page speed | `lighthouserc.json` | Largest contentful paint at most 2,500 ms, layout shift at most 0.1 | At most 2,328 ms (median, an article page) and 0.001 | CI run 49526122345 | build-and-test | Met |
-| NFR3 live search | requirements.md | The live search answers within 1,000 ms | Not measured: it needs the release | The release check prints it | deployment-execution | Unverified |
+| NFR3 live search | requirements.md | The live search answers within 1,000 ms | Warm: median 148 ms, at most 264 ms in 40 requests. Cold, after a deploy or an idle period: up to 1,636 ms | `operation/deployment-execution/health-check-report.md` | deployment-execution | Partly Met |
 | NFR4 | requirements.md | Drafts cannot be read through search or related content, through the function or with the public key; database tests cover both | 70 of 70 database tests pass on Supabase, and the handler tests pass | CI run 49526122345, `articleHandler.test.ts` | build-and-test | Met |
 | NFR5 | requirements.md | Search texts are not stored, logged or sent to a third party | No such code; the tests check that they are not logged | `useArticle.test.tsx`, code review | build-and-test | Met |
 | NFR6 | requirements.md | Database and function work with the site that is live before the release | The migration only adds; the function still accepts every request the live site sends | Code review, not a rehearsal | build-and-test | Met |

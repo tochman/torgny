@@ -164,12 +164,12 @@
   - [ ] If processing fails or times out, the article can still be saved; the editor is told which image was not processed and can retry. Unsupported file types and oversized files are rejected with a clear message. An article is never published with an image stuck in processing without the editor being told.
 - **Dependencies:** US-0101, US-0102
 
-**US-0110: Understand what Torgny is** ✅ Done
+**US-0110: Understand what Torgny is** 🚀 Deployed
 
 - As a **first-time reader**, in order to **judge what kind of publication I am reading and who stands behind it**, I would like to **read a clear presentation of Torgny**.
 
 - **Epic:** EPIC-01
-- **Status:** Done: built and approved 2026-12-15, in the reader-discovery work. Not yet deployed.
+- **Status:** Deployed: built, approved and released 2026-12-15, in the reader-discovery work.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

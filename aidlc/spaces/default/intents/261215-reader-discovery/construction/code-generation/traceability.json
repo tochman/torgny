@@ -199,8 +199,8 @@
     },
     {
       "id": "FR6.4",
-      "status": "Deferred",
-      "target": "Follows approval of the build (Done) and the release (Deployed), by the story lifecycle rule in project.md."
+      "status": "OK",
+      "target": "docs/FEATURES.md"
     },
     {
       "id": "NFR1",
