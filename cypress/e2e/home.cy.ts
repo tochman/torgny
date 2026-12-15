@@ -17,7 +17,6 @@ describe('Homepage', () => {
     cy.get('[data-testid="eu-monitor-card"]').should('contain', 'Nya regler för AI');
     cy.get('[data-testid="contributor-card"]').should('contain', 'Bart Ketling').and('contain', '11 artiklar');
     cy.get('[data-testid="ad-card"]').should('contain', 'Annons').and('contain', 'Nordic Energy Group');
-    cy.get('[data-testid="follow-coming-soon"]').should('be.disabled');
 
     cy.get('[data-testid="lead-story"]').click();
     cy.location('pathname').should('eq', '/articles/europas-energipolitik-kraver-nya-prioriteringar');

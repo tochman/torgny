@@ -6,7 +6,8 @@ export interface EmptyStateProps {
   kicker?: string;
   title: string;
   text: string;
-  action: EmptyStateAction;
+  /** Left out when the way on is already on the page, such as the search field. */
+  action?: EmptyStateAction;
 }
 
 const ACTION_CLASS =
@@ -19,11 +20,12 @@ export function EmptyState({ kicker, title, text, action }: EmptyStateProps) {
       {kicker && <span className="text-sm font-extrabold uppercase tracking-wide text-status-note">{kicker}</span>}
       <h2 className="m-0 text-3xl font-black">{title}</h2>
       <p className="m-0 text-md font-medium">{text}</p>
-      {'to' in action ? (
+      {action && 'to' in action && (
         <Link to={action.to} className={ACTION_CLASS} data-testid="empty-state-action">
           {action.label}
         </Link>
-      ) : (
+      )}
+      {action && 'onClick' in action && (
         <button type="button" onClick={action.onClick} className={ACTION_CLASS} data-testid="empty-state-action">
           {action.label}
         </button>

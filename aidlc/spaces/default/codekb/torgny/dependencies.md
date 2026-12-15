@@ -29,13 +29,13 @@ Text fallback: the app uses pages, components and texts. Pages use components, r
 Rules:
 
 - Only `src/resources/` may import Supabase.
-- `src/` and `supabase/functions/` never import each other. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values.
+- `src/` and `supabase/functions/` never import each other in shipped code. One test, `src/domain/article.test.ts`, reads the handler and a migration to check that allowed values agree. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values.
 
 ## External dependencies at run time
 
 | Dependency | Why | If it fails |
 |---|---|---|
-| Supabase edge function and database | All content | Pages show an error with a retry button |
+| Supabase edge function and database | All content | Pages show an error with a retry button. The header, menu and footer do not depend on it. |
 | Netlify | Delivers the site | The site is down; the monitor raises an issue |
 
 The site loads no third-party scripts, and its fonts and sample images come from its own domain. An article, contributor or ad may point to an image on another https address.

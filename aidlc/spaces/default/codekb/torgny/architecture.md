@@ -44,15 +44,18 @@ Data only flows toward the reader. The one thing stored in the browser is the in
 | The browser uses `functions-js`, not the full `supabase-js` | Less code to load. There is no sign-in code in the browser. |
 | The handler has no Deno or Supabase imports | It is unit tested in Node and reused by both stubs, so tests follow the real contract |
 | The function uses the public anon key, and row level security filters published rows; queries filter again | A mistake in a query does not expose drafts |
-| Mappers reject unknown values | Bad data is never shown, but one bad row fails the whole response |
+| Mappers reject unknown values, except an unknown format, which is left out | Bad data is never shown, but one bad row can still fail the whole response |
+| Filter options are computed by a database function that runs with the caller's rights | Read policies also apply there |
 | Database changes are additive first and removed later | The old site keeps working during a deploy. The removal step for `author_name` is still to be done. |
-| Homepage slots are chosen by newest item per format | No manual curation exists |
+| Homepage slots are chosen by newest item per format; the ad is the newest one that is active | No manual curation exists |
 | Images are styled in the browser | Editors upload ordinary photos; every visit repeats the work |
 
 ### Improvement Opportunities
 
-- Publication dates are not compared with the current time, so nothing can be scheduled.
-- Formats and sections are defined separately in the database, the function and the site.
+- Article publication dates are not compared with the current time, so articles cannot be scheduled. Ads have a start and end time.
+- Formats and sections are defined separately in the database, the function and the site. A test checks that they agree.
+- There is no text search at any layer, and no link between related articles other than opposing pairs.
+- Language versions of an article are not linked, and addresses do not carry the interface language.
 - Page metadata is set by JavaScript, so link previews that do not run it see only the defaults in `index.html`.
 - There is no write path, sign-in or role model. Every story that needs them waits for that foundation.
 
@@ -99,6 +102,8 @@ sequenceDiagram
   participant H as useArticleFeed
   participant F as Articles function
   R->>P: Open /eu
+  P->>F: POST action filters, section eu
+  F-->>P: Values that the filters can offer
   P->>H: section eu
   H->>F: POST action list, limit 9, offset 0
   F-->>H: Nine articles and the total
@@ -108,13 +113,13 @@ sequenceDiagram
   H->>F: POST action list, limit 9, offset 9
   F-->>H: Next articles
   H-->>P: Longer list, focus on first new card
-  R->>P: Choose a format
-  P->>H: section eu and format
+  R->>P: Choose a filter
+  P->>H: section eu and the chosen filters
   H->>F: POST action list from offset 0
   F-->>H: Filtered articles
 ```
 
-Text fallback: opening a section loads nine articles and the total. "Show more" loads the next nine, adds them and moves focus to the first new card. Choosing a format changes the address and starts the list again from the beginning.
+Text fallback: opening a section loads the values its filters can offer, and the first nine articles with the total. The page gets the values through its own hook, `useFilterOptions`. "Show more" loads the next nine, adds them and moves focus to the first new card. Choosing a format, coverage area, topic or language changes the address and starts the list again from the beginning.
 
 ### Releasing a change
 

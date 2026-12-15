@@ -30,6 +30,16 @@ function distinct(values: (string | null)[]): string[] {
   return [...new Set(values.filter((value): value is string => !!value?.trim()))].sort();
 }
 
+/** Words are runs of letters and digits, as in the database's search_words. */
+function words(text: string | null): string[] {
+  return (text ?? '').toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+}
+
+/** Whether a word in the text starts with `word`. The database also knows inflected forms. */
+function holds(text: string | null, word: string): boolean {
+  return words(text).some((candidate) => candidate.startsWith(word));
+}
+
 export function createInMemoryRepository(site: SiteData): ArticleRepository {
   const published = site.articles.filter((row) => row.status === 'published').sort(newestFirst);
 
@@ -83,6 +93,32 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
       const rows = published.filter((row) => matches(row, filter));
       return { rows: rows.slice(filter.offset, filter.offset + filter.limit).map(summary), total: rows.length };
     },
+    async searchPublished(query, filter) {
+      const searched = words(query);
+      // Same fields, scores and order as the database function search_articles.
+      const hits = published
+        .filter((row) => matches(row, filter))
+        .map((row) => {
+          const fields: [number, string | null][] = [
+            [16, row.headline],
+            [8, row.standfirst],
+            [4, row.topic],
+            [2, contributorRef(row.contributor_id)?.name ?? null],
+            [1, row.body],
+          ];
+          const everyWord = searched.every((word) => fields.some(([, text]) => holds(text, word)));
+          const score = fields
+            .filter(([, text]) => searched.some((word) => holds(text, word)))
+            .reduce((sum, [points]) => sum + points, 0);
+          return { row, everyWord, score };
+        })
+        .filter((hit) => searched.length > 0 && hit.everyWord)
+        .sort((a, b) => b.score - a.score || newestFirst(a.row, b.row));
+      return {
+        rows: hits.slice(filter.offset, filter.offset + filter.limit).map((hit) => summary(hit.row)),
+        total: hits.length,
+      };
+    },
     async filterOptions(scope) {
       const rows = published.filter((row) => onPage(row, scope));
       return {
@@ -122,6 +158,17 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
     },
     async listContributors() {
       return [...site.contributors].sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+    },
+    async searchContributors(query, limit) {
+      const searched = words(query);
+      const inName = (row: ContributorRow) => searched.some((word) => holds(row.name, word));
+      return site.contributors
+        .filter((row) => {
+          const text = [row.name, row.role, ...row.topics].join(' ');
+          return searched.length > 0 && searched.every((word) => holds(text, word));
+        })
+        .sort((a, b) => Number(inName(b)) - Number(inName(a)) || a.name.localeCompare(b.name, 'sv'))
+        .slice(0, limit);
     },
     async countPublishedByContributor(ids) {
       const counts: Record<string, number> = {};

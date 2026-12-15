@@ -1,9 +1,14 @@
 import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
-import { ComingSoonCaption, ComingSoonControl } from '../components/ComingSoonControl';
 import { useT } from '../i18n/language';
 import { LanguageSwitch } from './LanguageSwitch';
-import { NAV_ITEMS, WORDMARK_URL } from './navigation';
+import { ABOUT_PATH, NAV_ITEMS, type NavItem, SEARCH_PATH, WORDMARK_URL } from './navigation';
+
+/** Below the sections: pages that the header or footer link to on a wide screen (FR2.1, FR3.3). */
+const MORE_ITEMS: NavItem[] = [
+  { to: SEARCH_PATH, labelKey: 'control.search', testId: 'search' },
+  { to: ABOUT_PATH, labelKey: 'footer.about', testId: 'about' },
+];
 
 export interface SiteMenuProps {
   open: boolean;
@@ -108,6 +113,21 @@ export function SiteMenu({ open, onClose, returnFocusTo }: SiteMenuProps) {
             )}
           </NavLink>
         ))}
+        {MORE_ITEMS.map((item) => (
+          <NavLink
+            key={item.to}
+            to={item.to}
+            onClick={onClose}
+            className={({ isActive }) =>
+              `flex min-h-13 items-center border-b border-dark-divider text-xl font-bold text-paper decoration-accent decoration-3 underline-offset-8 hover:underline ${
+                isActive ? 'underline' : 'no-underline'
+              }`
+            }
+            data-testid={`menu-${item.testId}`}
+          >
+            {t(item.labelKey)}
+          </NavLink>
+        ))}
       </nav>
       <div className="flex flex-col gap-4.5 px-4 py-6">
         <div className="flex items-center gap-3.5">
@@ -116,15 +136,6 @@ export function SiteMenu({ open, onClose, returnFocusTo }: SiteMenuProps) {
           </span>
           <LanguageSwitch variant="long" testId="menu-language-switch" />
         </div>
-        <div className="flex flex-wrap gap-2.5">
-          <ComingSoonControl label={t('control.subscribe')} variant="filled" caption="shared" />
-          <ComingSoonControl label={t('control.search')} variant="outline" caption="shared" />
-          <ComingSoonControl label={t('control.account')} variant="outline" caption="shared" />
-        </div>
-        <ComingSoonCaption />
-        <span className="text-md font-bold">
-          {t('footer.about')} <span className="text-sm font-semibold text-on-dark-muted">· {t('comingSoon')}</span>
-        </span>
       </div>
     </dialog>
   );

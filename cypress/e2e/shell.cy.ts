@@ -48,7 +48,7 @@ describe('Site shell', () => {
           await doc.fonts.ready;
           const items = [
             ...doc.querySelectorAll<HTMLElement>(
-              'header [data-testid="home-link"], header [data-testid="tagline"], header nav[aria-label] a:not([data-testid^="menu-"]), header [data-testid="header-coming-soon"], header [data-testid="header-language-switch"], header [data-testid="menu-button"]',
+              'header [data-testid="home-link"], header [data-testid="tagline"], header nav[aria-label] a:not([data-testid^="menu-"]), header [data-testid="header-search"],header [data-testid="header-language-switch"], header [data-testid="menu-button"]',
             ),
           ].filter((item) => item.getClientRects().length > 0);
           expect(items.length, 'visible header items').to.be.at.least(3);
@@ -66,13 +66,39 @@ describe('Site shell', () => {
     });
   }
 
-  it('shows disabled coming-soon controls (FR4.4)', () => {
-    cy.viewport(1440, 900);
+  it('shows search in the header from 768 px, and always in the menu (FR2.1)', () => {
+    cy.viewport(767, 900);
     cy.visit('/');
-    cy.get('[data-testid="header-coming-soon"]').should('contain', 'Kommer snart');
-    cy.get('[data-testid="header-coming-soon"] button').each(($button) => {
-      cy.wrap($button).should('be.disabled');
-    });
+    cy.get('[data-testid="header-search"]').should('not.be.visible');
+    cy.viewport(768, 900);
+    cy.get('[data-testid="header-search"]').should('be.visible');
+    cy.get('[data-testid="menu-button"]').click();
+    cy.get('[data-testid="menu-search"]').click();
+    cy.location('pathname').should('eq', '/sok');
+    cy.get('[data-testid="site-menu"]').should('not.be.visible');
+  });
+
+  it('has no "Kommer snart" and no disabled buttons on any page (FR5)', () => {
+    for (const path of [
+      '/',
+      '/eu',
+      '/skribenter',
+      '/skribenter/bart-ketling',
+      '/articles/europas-energipolitik-kraver-nya-prioriteringar',
+      '/sok',
+      '/sok?q=energi',
+      '/om-torgny',
+      '/finns-inte',
+    ]) {
+      cy.visit(path);
+      cy.get('h1').should('exist');
+      cy.get('body').should('not.contain', 'Laddar');
+      // Also what is hidden, such as the menu.
+      cy.get('body')
+        .invoke('text')
+        .should('not.match', /kommer snart|prenumerera|\+ följ/i);
+      cy.get('button:disabled').should('not.exist');
+    }
   });
 
   it('switches the interface language and keeps it across a reload (FR5.1, FR5.3)', () => {

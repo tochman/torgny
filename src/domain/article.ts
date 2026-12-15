@@ -127,6 +127,12 @@ export interface ArticlePage {
   total: number;
 }
 
+/** Where a reader can go on from an article (FR1.1, FR1.4). */
+export interface RelatedContent {
+  articles: ArticleSummary[];
+  contributors: ContributorSummary[];
+}
+
 /** The values that the published articles on one page have (FR3.4). */
 export interface FilterOptions {
   formats: Format[];
@@ -159,6 +165,21 @@ export const isContentOrigin = (value: unknown): value is ContentOrigin => isOne
 export const isFormat = (value: unknown): value is Format => isOneOf(FORMATS, value);
 export const isSection = (value: unknown): value is Section => isOneOf(SECTIONS, value);
 export const isCoverageArea = (value: unknown): value is CoverageArea => isOneOf(COVERAGE_AREAS, value);
+
+/** Length of a search text in characters (FR2.10), the same as in the `articles` function. */
+export const MIN_SEARCH_LENGTH = 2;
+export const MAX_SEARCH_LENGTH = 100;
+
+/** A search text as the `articles` function reads it: control characters and broken Unicode become spaces. */
+export function cleanSearchText(value: string): string {
+  return value.replace(/[\p{Cc}\p{Cs}]/gu, ' ').normalize('NFC').trim();
+}
+
+/** Whether a cleaned search text can be searched for (FR2.10). */
+export function isSearchable(text: string): boolean {
+  const { length } = [...text];
+  return length >= MIN_SEARCH_LENGTH && length <= MAX_SEARCH_LENGTH;
+}
 
 const WORDS_PER_MINUTE = 200;
 
@@ -397,6 +418,18 @@ export function toArticlePage(input: unknown): ArticlePage {
     throw new InvalidArticleDataError('Article list payload must contain an "articles" array.');
   }
   return { articles: row.articles.map(toArticleSummary), total: nonNegativeInt(row, 'total') };
+}
+
+/** Maps a `related` payload (FR1.1, FR1.4). */
+export function toRelatedContent(input: unknown): RelatedContent {
+  const row = asRow(input, 'Related content');
+  if (!Array.isArray(row.articles) || !Array.isArray(row.contributors)) {
+    throw new InvalidArticleDataError('Related content must contain "articles" and "contributors" arrays.');
+  }
+  return {
+    articles: row.articles.map(toArticleSummary),
+    contributors: row.contributors.map(toContributorSummary),
+  };
 }
 
 /** The known values that occur in the row's list, in the site's own order. */

@@ -7,7 +7,15 @@ import { handleArticlesRequest } from '../../supabase/functions/_shared/articleH
 import { SITE, type SiteData } from '../fixtures/site.ts';
 import { createInMemoryRepository } from './inMemoryRepository.ts';
 
-type Action = 'get' | 'list' | 'filters' | 'home' | 'contributor' | 'contributors';
+type Action =
+  | 'get'
+  | 'list'
+  | 'filters'
+  | 'home'
+  | 'contributor'
+  | 'contributors'
+  | 'search_contributors'
+  | 'related';
 
 export interface StubOptions {
   /** Replace the site data, e.g. with no articles for the empty states. */

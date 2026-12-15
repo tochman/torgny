@@ -10,6 +10,7 @@ import {
   type ContributorRow,
   type FilterOptionsRow,
   type ListFilter,
+  type SearchFilter,
   handleArticlesRequest,
 } from '../_shared/articleHandler.ts';
 
@@ -54,6 +55,12 @@ function publishedSummaries(supabase: SupabaseClient, count = false) {
     .eq('status', 'published');
 }
 
+/** Rows fetched by id come in any order: puts them back in the order of `ids`. */
+function inOrder<T extends { id: string }>(rows: T[], ids: string[]): T[] {
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids.flatMap((id) => byId.get(id) ?? []);
+}
+
 function createRepository(supabase: SupabaseClient): ArticleRepository {
   return {
     async findPublishedBySlug(slug) {
@@ -96,6 +103,27 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
       if (error) throw error;
       // The select string is built from constants, so supabase-js cannot infer the row type.
       return { rows: (data as unknown as ArticleSummaryRow[] | null) ?? [], total: count ?? 0 };
+    },
+    async searchPublished(query: string, filter: SearchFilter) {
+      const { data: found, error } = await supabase
+        .rpc('search_articles', {
+          p_query: query,
+          p_language: filter.language ?? null,
+          p_topic: filter.topic ?? null,
+          p_format: filter.format ?? null,
+          p_coverage: filter.coverage ?? null,
+          p_section: filter.section ?? null,
+          p_limit: filter.limit,
+          p_offset: filter.offset,
+        })
+        .single();
+      if (error) throw error;
+      const { ids, total } = found as { ids: string[]; total: number };
+      if (ids.length === 0) return { rows: [], total };
+
+      const { data, error: rowsError } = await publishedSummaries(supabase).in('id', ids);
+      if (rowsError) throw rowsError;
+      return { rows: inOrder((data as unknown as ArticleSummaryRow[] | null) ?? [], ids), total };
     },
     async filterOptions({ section, coverage }) {
       const { data, error } = await supabase
@@ -147,6 +175,22 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
         .order('name', { ascending: true });
       if (error) throw error;
       return (data as ContributorRow[] | null) ?? [];
+    },
+    async searchContributors(query, limit) {
+      const { data: found, error } = await supabase.rpc('search_contributors', {
+        p_query: query,
+        p_limit: limit,
+      });
+      if (error) throw error;
+      const ids = (found as string[] | null) ?? [];
+      if (ids.length === 0) return [];
+
+      const { data, error: rowsError } = await supabase
+        .from('contributors')
+        .select(CONTRIBUTOR_COLUMNS)
+        .in('id', ids);
+      if (rowsError) throw rowsError;
+      return inOrder((data as ContributorRow[] | null) ?? [], ids);
     },
     async countPublishedByContributor(contributorIds) {
       if (contributorIds.length === 0) return {};

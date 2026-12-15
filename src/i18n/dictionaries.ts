@@ -65,13 +65,7 @@ export const sv = {
   'language.group': 'Språk',
   'language.switched': 'Gränssnittet är på svenska',
 
-  comingSoon: 'Kommer snart',
-  comingSoonSuffix: 'kommer snart',
   'control.search': 'Sök',
-  'control.subscribe': 'Prenumerera',
-  'control.account': 'Konto',
-  'control.follow': '+ Följ',
-  'control.followSoon': 'Följ: kommer snart',
   'footer.tagline': 'Politik, idéer och Europa – på svenska och engelska.',
   'footer.nav': 'Sidfot',
   'footer.about': 'Om Torgny',
@@ -79,6 +73,7 @@ export const sv = {
 
   'action.retry': 'Försök igen',
   'action.showAll': 'Visa alla',
+  'action.clearFilters': 'Rensa filtren',
   loading: 'Laddar…',
 
   'home.title': 'Torgny – politik, idéer och debatt',
@@ -86,7 +81,6 @@ export const sv = {
   'home.heading': 'Torgny: politik, idéer och Europa',
   'home.error': 'Startsidan kunde inte hämtas.',
   'home.empty': 'Inga publicerade artiklar ännu.',
-  'home.adSponsor': 'Annons från {sponsor}',
 
   'article.by': 'Av {name}',
   'article.readingTime': '{minutes} min läsning',
@@ -99,6 +93,10 @@ export const sv = {
   'article.allArticles': 'Alla {count} artiklar →',
   'article.otherSide': 'Den andra sidan',
   'article.pairBy': 'av {name}',
+
+  // Neutral on purpose: the articles are chosen by topic and contributor, not recommended (FR1.5).
+  'related.title': 'Läs vidare',
+  'related.contributors': 'Fler som skriver om {topic}',
 
   'list.loadMore': 'Visa fler artiklar',
   'list.loadingMore': 'Hämtar…',
@@ -129,6 +127,36 @@ export const sv = {
   'contributors.error': 'Skribenterna kunde inte hämtas.',
   'contributors.empty': 'Inga skribenter ännu.',
   'contributor.error': 'Skribenten kunde inte visas.',
+
+  'search.title': 'Sök',
+  'search.description': 'Sök bland Torgnys artiklar och skribenter.',
+  'search.label': 'Sök artiklar och skribenter',
+  'search.tooShort': 'Skriv minst {min} tecken.',
+  'search.tooLong': 'Skriv högst {max} tecken.',
+  'search.articles': 'Artiklar',
+  'search.count.one': '{count} artikel matchar ”{text}”',
+  'search.count.other': '{count} artiklar matchar ”{text}”',
+  'search.emptyTitle': 'Inga träffar på ”{text}”',
+  'search.emptyArticlesTitle': 'Inga artiklar matchar ”{text}”',
+  'search.emptyText': 'Kontrollera stavningen eller prova ett annat ord.',
+  'search.emptyFilteredText': 'Ändra sökningen, eller rensa filtren för att söka bland alla artiklar.',
+
+  // Approved wording: change it only with the product owner's approval (FR3.2).
+  'about.title': 'Om Torgny',
+  'about.description': 'Torgny är ett socialliberalt nätmagasin om politik, idéer och Europa.',
+  'about.outlook':
+    'Torgny är ett socialliberalt nätmagasin om politik, idéer och Europa. Vi tror på individens frihet, en stark demokrati och ett öppet Europa. Våra ledare har en hållning, och vi ger plats åt dem som tycker annorlunda.',
+  'about.languages': 'Vi publicerar på svenska och engelska. Varje artikel visar vilket språk den är skriven på.',
+  'about.labelsTitle': 'Så märker vi innehållet',
+  // Each of these four goes on from its label ("Redaktionellt", "Skribent" ...), which the page sets in bold.
+  'about.origin.editorial': 'är skrivet eller beställt av Torgnys redaktion.',
+  'about.origin.contributor': 'är texter av fristående skribenter. Åsikterna är deras egna.',
+  'about.origin.external_analysis': 'är politisk analys som tagits fram med AI utanför redaktionen.',
+  'about.origin.sponsored': 'är innehåll som någon har betalat för. Annonser märks med ordet Annons.',
+  'about.contributors': 'Möt skribenterna',
+  'about.contactTitle': 'Kontakt',
+  // Promises no source protection or anonymity (FR4.2).
+  'about.contactText': 'Har du en fråga, ett tips eller en rättelse? Skriv till oss.',
 
   'notFound.title': 'Sidan hittades inte',
   'notFound.text': 'Sidan du letar efter finns inte eller är inte publicerad.',
@@ -202,13 +230,7 @@ export const en: Dictionary = {
   'language.group': 'Language',
   'language.switched': 'Interface in English',
 
-  comingSoon: 'Coming soon',
-  comingSoonSuffix: 'coming soon',
   'control.search': 'Search',
-  'control.subscribe': 'Subscribe',
-  'control.account': 'Sign in',
-  'control.follow': '+ Follow',
-  'control.followSoon': 'Follow: coming soon',
   'footer.tagline': 'Politics, ideas and Europe – in Swedish and English.',
   'footer.nav': 'Footer',
   'footer.about': 'About Torgny',
@@ -216,6 +238,7 @@ export const en: Dictionary = {
 
   'action.retry': 'Try again',
   'action.showAll': 'Show all',
+  'action.clearFilters': 'Clear the filters',
   loading: 'Loading…',
 
   'home.title': 'Torgny – politics, ideas and debate',
@@ -223,7 +246,6 @@ export const en: Dictionary = {
   'home.heading': 'Torgny: politics, ideas and Europe',
   'home.error': 'The front page could not be loaded.',
   'home.empty': 'No published articles yet.',
-  'home.adSponsor': 'Advertisement from {sponsor}',
 
   'article.by': 'By {name}',
   'article.readingTime': '{minutes} min read',
@@ -236,6 +258,9 @@ export const en: Dictionary = {
   'article.allArticles': 'All {count} articles →',
   'article.otherSide': 'The other side',
   'article.pairBy': 'by {name}',
+
+  'related.title': 'Read on',
+  'related.contributors': 'More writers on {topic}',
 
   'list.loadMore': 'Show more articles',
   'list.loadingMore': 'Loading…',
@@ -266,6 +291,33 @@ export const en: Dictionary = {
   'contributors.error': 'The contributors could not be loaded.',
   'contributors.empty': 'No contributors yet.',
   'contributor.error': 'The contributor could not be shown.',
+
+  'search.title': 'Search',
+  'search.description': 'Search Torgny’s articles and contributors.',
+  'search.label': 'Search articles and contributors',
+  'search.tooShort': 'Enter at least {min} characters.',
+  'search.tooLong': 'Enter at most {max} characters.',
+  'search.articles': 'Articles',
+  'search.count.one': '{count} article matches “{text}”',
+  'search.count.other': '{count} articles match “{text}”',
+  'search.emptyTitle': 'No results for “{text}”',
+  'search.emptyArticlesTitle': 'No articles match “{text}”',
+  'search.emptyText': 'Check the spelling or try another word.',
+  'search.emptyFilteredText': 'Change your search, or clear the filters to search all articles.',
+
+  'about.title': 'About Torgny',
+  'about.description': 'Torgny is a social-liberal online magazine about politics, ideas and Europe.',
+  'about.outlook':
+    'Torgny is a social-liberal online magazine about politics, ideas and Europe. We believe in individual freedom, a strong democracy and an open Europe. Our editorials take a stand, and we make room for those who disagree.',
+  'about.languages': 'We publish in Swedish and English. Every article shows which language it is written in.',
+  'about.labelsTitle': 'How we label our content',
+  'about.origin.editorial': "pieces are written or commissioned by Torgny's editors.",
+  'about.origin.contributor': 'pieces are by independent writers. The opinions are their own.',
+  'about.origin.external_analysis': 'is political analysis produced with AI outside our editorial team.',
+  'about.origin.sponsored': 'content has been paid for. Advertisements are marked with the word Advertisement.',
+  'about.contributors': 'Meet the contributors',
+  'about.contactTitle': 'Contact',
+  'about.contactText': 'Do you have a question, a tip or a correction? Write to us.',
 
   'notFound.title': 'Page not found',
   'notFound.text': 'The page you are looking for does not exist or is not published.',

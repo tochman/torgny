@@ -10,6 +10,7 @@ import {
   type Format,
   type HomeSlots,
   type Language,
+  type RelatedContent,
   type Result,
   type Section,
   err,
@@ -19,6 +20,7 @@ import {
   toContributor,
   toFilterOptions,
   toHomeSlots,
+  toRelatedContent,
 } from '../domain/article';
 import { getSupabaseClient } from './supabaseClient';
 
@@ -32,6 +34,8 @@ export interface PageScope {
 
 /** Filters for `listArticles`; an article must match all of them (FR3.3, FR8.1–FR8.3, FR9.1). */
 export interface ArticleListFilters extends PageScope {
+  /** A search text: only articles that match it, best match first (FR2.2). Never log it (NFR5). */
+  q?: string;
   format?: Format;
   topic?: string;
   language?: Language;
@@ -46,7 +50,9 @@ type InvokeBody =
   | ({ action: 'filters' } & PageScope)
   | { action: 'home' }
   | { action: 'contributor'; slug: string }
-  | { action: 'contributors' };
+  | { action: 'contributors' }
+  | { action: 'search_contributors'; q: string }
+  | { action: 'related'; slug: string };
 
 /** Reads the HTTP status from a supabase-js FunctionsHttpError (error.context is the Response). */
 function httpStatusOf(error: unknown): number | undefined {
@@ -122,4 +128,14 @@ export function getContributor(slug: string): Promise<Result<Contributor, Articl
 
 export function listContributors(): Promise<Result<Contributor[], ArticleError>> {
   return request({ action: 'contributors' }, 'contributors', toContributorList);
+}
+
+/** The contributors that match a search text, at most three (FR2.3). */
+export function searchContributors(q: string): Promise<Result<Contributor[], ArticleError>> {
+  return request({ action: 'search_contributors', q }, 'contributors', toContributorList);
+}
+
+/** Articles and contributors to go on to from an article (FR1). */
+export function getRelated(slug: string): Promise<Result<RelatedContent, ArticleError>> {
+  return request({ action: 'related', slug }, 'related', toRelatedContent);
 }

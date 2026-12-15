@@ -124,6 +124,14 @@ jobs:
       CYPRESS_INSTALL_BINARY: '0'
     steps:
       - uses: actions/checkout@v4
+      # Before anything changes in production: readers must not be given an address that
+      # nobody reads. Set the real one in src/app/contact.ts.
+      - name: Check that the contact address is real
+        run: |
+          if grep -q 'example\.com' src/app/contact.ts; then
+            echo "::error file=src/app/contact.ts::The contact address is still the placeholder. Nothing was deployed."
+            exit 1
+          fi
       - uses: supabase/setup-cli@v1
         with:
           version: 3.6.0
@@ -161,11 +169,12 @@ jobs:
           set -euo pipefail
           echo "Checking $SITE_URL"
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/" | grep -q 'id="root"'
-          for path in /articles/smoke-check-route /eu /sverige /skribenter/bart-ketling; do
+          for path in /articles/smoke-check-route /eu /sverige /skribenter/bart-ketling /sok /om-torgny; do
             curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL$path" | grep -q 'id="root"'
           done
+          # Saves the answer in answer.json and prints the status and the time in seconds.
           call() {
-            curl --silent --output /dev/null --write-out '%{http_code}' \
+            curl --silent --output answer.json --write-out '%{http_code} %{time_total}' \
               --retry 5 --retry-delay 5 --retry-all-errors \
               -X POST "$VITE_SUPABASE_URL/functions/v1/articles" \
               -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
@@ -173,11 +182,22 @@ jobs:
               -H 'Content-Type: application/json' \
               --data "$1"
           }
-          for body in '{"action":"list"}' '{"action":"home"}' '{"action":"list","section":"eu"}' '{"action":"filters","section":"eu"}' '{"action":"list","coverage":"sverige","format":"notice","topic":"Energi","language":"sv"}' '{"action":"contributor","slug":"bart-ketling"}'; do
-            status=$(call "$body")
-            echo "articles function $body returned HTTP $status"
-            test "$status" = "200"
+          check() {
+            result=$(call "$1")
+            echo "articles function $1 returned HTTP ${result%% *} in ${result##* } s"
+            test "${result%% *}" = "200"
+          }
+          for body in '{"action":"home"}' '{"action":"list","section":"eu"}' '{"action":"filters","section":"eu"}' '{"action":"list","coverage":"sverige","format":"notice","topic":"Energi","language":"sv"}' '{"action":"contributor","slug":"bart-ketling"}' '{"action":"search_contributors","q":"energi"}'; do
+            check "$body"
           done
+          # Three times: the target for a search is 1,000 ms, and one answer says little.
+          for _ in 1 2 3; do check '{"action":"list","q":"energi"}'; done
+          # Related content of the newest article, whichever that is.
+          check '{"action":"list"}'
+          slug=$(jq -r '.articles[0].slug // empty' answer.json)
+          if [ -n "$slug" ]; then
+            check "{\"action\":\"related\",\"slug\":\"$slug\"}"
+          fi
         env:
           SITE_URL: ${{ steps.netlify.outputs.url }}
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}

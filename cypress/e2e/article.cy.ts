@@ -3,6 +3,11 @@
 const LEAD = 'europas-energipolitik-kraver-nya-prioriteringar';
 const EN_SLUG = 'liberal-democracy-needs-better-arguments';
 
+/** Related content is loaded when the reader nears the end of the article (NFR3). */
+function readToTheEnd() {
+  cy.get('[data-testid="author-box"]').scrollIntoView();
+}
+
 describe('Article page', () => {
   beforeEach(() => {
     cy.stubArticlesApi();
@@ -35,6 +40,49 @@ describe('Article page', () => {
     cy.get('[data-testid="article-pair-link"]').should('contain', 'Nej, försvaret bör vara nationellt').click();
     cy.location('pathname').should('eq', '/articles/nej-forsvaret-bor-vara-nationellt');
     cy.get('[data-testid="article-pair-link"]').should('contain', 'Ja, EU måste ta större ansvar');
+  });
+
+  it('leads on to related articles and contributors, starting at the top (FR1)', () => {
+    cy.visit(`/articles/${LEAD}`);
+    readToTheEnd();
+    cy.get('[data-testid="related-content"]').within(() => {
+      cy.contains('h2', 'Läs vidare');
+      // Same topic first, newest first; the third is by the same contributor.
+      cy.get('[data-card]').should('have.length', 3);
+      cy.get('[data-card]').eq(0).should('contain', 'elnät').and('contain', 'Sponsrat');
+      cy.get('[data-card]').eq(1).should('contain', 'Kärnkraften är en europeisk fråga');
+      cy.contains('h2', 'Fler som skriver om Energi');
+      cy.get('[data-testid="related-contributor"]').should('have.length', 2);
+    });
+    cy.contains('[data-testid="related-content"] [data-card]', 'Kärnkraften').scrollIntoView().click();
+    cy.get('h1').should('have.text', 'Kärnkraften är en europeisk fråga');
+    cy.window().its('scrollY').should('eq', 0);
+
+    readToTheEnd();
+    cy.contains('[data-testid="related-contributor"]', 'Bart Ketling').click();
+    cy.location('pathname').should('eq', '/skribenter/bart-ketling');
+    cy.window().its('scrollY').should('eq', 0);
+  });
+
+  it('shows the article also when related content fails, and no empty heading (FR1.6)', () => {
+    cy.stubArticlesApi({ failing: ['related'] });
+    cy.visit(`/articles/${LEAD}`);
+    readToTheEnd();
+    cy.wait(['@articlesApi', '@articlesApi']);
+    cy.get('[data-testid="author-box"]').should('be.visible');
+    cy.get('[data-testid="related-content"]').should('not.exist');
+    cy.get('[role="alert"]').should('not.exist');
+  });
+
+  it('does not load related content while a phone reader is at the top (NFR3)', () => {
+    cy.viewport(412, 823);
+    cy.visit(`/articles/${LEAD}`);
+    cy.get('[data-testid="article-lead-image"] img').should('be.visible');
+    cy.window().its('document.readyState').should('eq', 'complete');
+    cy.get('@articlesApi.all').should('have.length', 1);
+    readToTheEnd();
+    cy.get('[data-testid="related-content"]').should('exist');
+    cy.get('@articlesApi.all').should('have.length', 2);
   });
 
   it('leaves out missing optional parts and keeps the article language (FR7.5, FR5.2)', () => {
@@ -71,6 +119,8 @@ describe('Article page', () => {
       cy.viewport(width, height);
       cy.visit(`/articles/${LEAD}`);
       cy.get('[data-testid="article-headline"]').should('be.visible');
+      readToTheEnd();
+      cy.get('[data-testid="related-content"]').should('exist');
       cy.checkSeriousA11y();
       cy.press(Cypress.Keyboard.Keys.TAB);
       cy.focused().should('have.attr', 'data-testid', 'skip-link').click();
@@ -81,12 +131,15 @@ describe('Article page', () => {
   for (const [width, height] of [
     [320, 640],
     [834, 1112],
+    [1280, 800],
     [1920, 1080],
   ] as const) {
     it(`has no horizontal scroll at ${width} px (NFR2)`, () => {
       cy.viewport(width, height);
       cy.visit(`/articles/${LEAD}`);
       cy.get('[data-testid="article-headline"]').should('be.visible');
+      readToTheEnd();
+      cy.get('[data-testid="related-content"]').should('exist');
       cy.assertNoHorizontalScroll();
     });
   }

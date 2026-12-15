@@ -22,5 +22,13 @@
     "scope": "express",
     "status": "complete",
     "request": "5f728f61"
+  },
+  {
+    "uuid": "01a27912-418c-7caa-b61a-62f00ad38063",
+    "slug": "reader-discovery",
+    "dirName": "261215-reader-discovery",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "c4302602"
   }
 ]

@@ -59,7 +59,7 @@ jobs:
             return 1
           }
 
-          for path in / /articles/monitor-check /eu /sverige /skribenter/bart-ketling; do
+          for path in / /articles/monitor-check /eu /sverige /skribenter/bart-ketling /sok /om-torgny; do
             check_page "$path" || { ok=false; detail="$detail page $path failed;"; }
           done
 
@@ -83,7 +83,7 @@ jobs:
           call_fn () {
             local name="$1" body="$2"
             for attempt in 1 2 3; do
-              out=$(curl --silent --output /dev/null --max-time 15 \
+              out=$(curl --silent --output answer.json --max-time 15 \
                 --write-out '%{http_code} %{time_total}' \
                 -X POST "$VITE_SUPABASE_URL/functions/v1/articles" \
                 -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
@@ -102,7 +102,17 @@ jobs:
             return 1
           }
           call_fn home '{"action":"home"}' || { ok=false; detail="$detail function home failed;"; }
-          call_fn list '{"action":"list"}' || { ok=false; detail="$detail function list failed;"; }
+          if call_fn list '{"action":"list"}'; then
+            # Related content of the newest article, whichever that is.
+            slug=$(jq -r '.articles[0].slug // empty' answer.json) || slug=""
+            if [ -n "$slug" ]; then
+              call_fn related "{\"action\":\"related\",\"slug\":\"$slug\"}" || { ok=false; detail="$detail function related failed;"; }
+            fi
+          else
+            ok=false; detail="$detail function list failed;"
+          fi
+          call_fn search '{"action":"list","q":"energi"}' || { ok=false; detail="$detail function search failed;"; }
+          call_fn search_contributors '{"action":"search_contributors","q":"energi"}' || { ok=false; detail="$detail function contributor search failed;"; }
           call_fn section '{"action":"list","section":"eu"}' || { ok=false; detail="$detail function section list failed;"; }
           call_fn filters '{"action":"filters","section":"eu"}' || { ok=false; detail="$detail function filters failed;"; }
           call_fn contributor '{"action":"contributor","slug":"bart-ketling"}' || { ok=false; detail="$detail function contributor failed;"; }

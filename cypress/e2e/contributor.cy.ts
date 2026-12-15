@@ -9,7 +9,6 @@ describe('Contributors', () => {
     cy.visit('/skribenter/bart-ketling');
     cy.get('h1').should('have.length', 1).and('have.text', 'Bart Ketling');
     cy.get('[data-testid="contributor-article-count"]').should('contain', '11 artiklar');
-    cy.get('[data-testid="follow-coming-soon"]').should('be.disabled');
     cy.get('[data-testid="article-list"] [data-card]').should('have.length', 9);
     cy.get('[data-testid="load-more"]').click();
     cy.get('[data-testid="article-list"] [data-card]').should('have.length', 11);

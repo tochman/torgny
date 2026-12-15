@@ -3,7 +3,7 @@
 ## Application shell
 
 - **Location**: `src/main.tsx`, `src/app/`
-- **Does**: routes, skip link, header with sections, menu with focus handling, footer, language switch
+- **Does**: routes, skip link, header with sections, menu with focus handling, footer, language switch. Header and menu hold the coming-soon controls for search, subscribe and account; the footer and menu show About as text, and the footer also Contact.
 - **Uses**: Pages, Interface language, Shared components
 
 ## Pages
@@ -16,8 +16,8 @@
 
 - **Location**: `src/components/`, `src/components/home/`
 - **Does**:
-  - Reading: `ArticleView`, `ArticleMeta`
-  - Lists: `ArticleCard`, `ArticleFeedList`, `FormatFilter`, `LoadMore`
+  - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`
+  - Lists: `ArticleCard`, `ArticleFeedList`, `FormatFilter`, `SelectFilter`, `LoadMore`
   - Homepage: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
   - Feedback: `Skeleton`, `StatusMessage`, `EmptyState`
   - Basics: `ContentLabel`, `ComingSoonControl`, `TreatedImage`
@@ -32,7 +32,7 @@
 ## Resource layer
 
 - **Location**: `src/resources/`
-- **Does**: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useContributor`, `useContributors`, and `useArticleFeed` with pages of nine.
+- **Does**: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useContributor`, `useContributors`, `useFilterOptions`, and `useArticleFeed` with pages of nine.
 - **Uses**: Domain module, Articles edge function over HTTP
 
 ## Interface language
@@ -62,13 +62,13 @@
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including homepage slots and opposing pairs
+- **Does**: validates requests and builds every answer, including filter options, homepage slots and opposing pairs
 - **Uses**: nothing; storage is passed in
 
 ## Database schema
 
 - **Location**: `supabase/migrations/`
-- **Does**: tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers
+- **Does**: tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and the function `article_filter_options`. Articles are indexed by date, section, format, contributor and pair; there is no text-search index.
 - **Uses**: nothing
 
 ## Sample and seed content
@@ -92,7 +92,7 @@
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: probes the live pages and every function action every 15 minutes, and opens or closes a GitHub issue
+- **Does**: probes five live pages and the function actions `home`, `list`, `filters` and `contributor` every 15 minutes, checks that the homepage renders a heading, and opens or closes a GitHub issue
 - **Uses**: the live site and function
 
 ## Product and design documentation

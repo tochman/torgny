@@ -1,6 +1,5 @@
 import { useParams } from 'react-router-dom';
 import { ArticleFeedList } from '../components/ArticleFeedList';
-import { ComingSoonControl } from '../components/ComingSoonControl';
 import { ContentLabel } from '../components/ContentLabel';
 import { StatusMessage } from '../components/StatusMessage';
 import { TreatedImage } from '../components/TreatedImage';
@@ -50,13 +49,9 @@ function Profile({ contributor }: { contributor: Contributor }) {
               ))}
             </ul>
           )}
-          <div className="mt-1.5 flex flex-wrap items-center gap-4">
-            <ComingSoonControl label={t('control.follow')} tone="light" testId="follow-coming-soon" />
-            <span aria-hidden="true" className="h-7 w-0.5 bg-border" />
-            <span className="text-md font-extrabold" data-testid="contributor-article-count">
-              {articleCount(t, contributor.articleCount)}
-            </span>
-          </div>
+          <span className="mt-1.5 text-md font-extrabold" data-testid="contributor-article-count">
+            {articleCount(t, contributor.articleCount)}
+          </span>
         </div>
       </section>
       <section className="flex flex-col gap-7 px-4 pt-12 pb-16 md:px-6 lg:px-18">

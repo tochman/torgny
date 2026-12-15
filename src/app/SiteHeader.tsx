@@ -1,15 +1,13 @@
 import { useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ComingSoonCaption, ComingSoonControl } from '../components/ComingSoonControl';
 import { useT } from '../i18n/language';
 import { LanguageSwitch } from './LanguageSwitch';
-import { NAV_ITEMS, WORDMARK_URL } from './navigation';
+import { NAV_ITEMS, SEARCH_PATH, WORDMARK_URL } from './navigation';
 import { SiteMenu } from './SiteMenu';
 
 /**
  * Site header (FR4.1, FR4.2, FR4.4): wordmark, tagline, sections with the current one
- * marked, the coming-soon controls and the language switch. Below 1280 px the
- * sections move into the menu.
+ * marked, search and the language switch. Below 1280 px the sections move into the menu.
  */
 export function SiteHeader() {
   const t = useT();
@@ -64,21 +62,30 @@ export function SiteHeader() {
         </nav>
 
         <div className="ml-auto flex items-center gap-1 md:gap-2.5 lg:ml-0">
-          <div
-            className="hidden flex-col items-center gap-1 md:flex"
-            data-testid="header-coming-soon"
+          {/* From 768 px (FR2.1); on a narrower screen, search is in the menu. */}
+          <NavLink
+            to={SEARCH_PATH}
+            aria-label={t('control.search')}
+            className={({ isActive }) =>
+              `hidden h-11 w-11 items-center justify-center text-paper hover:shadow-[inset_0_-4px_0_var(--color-accent)] min-[48rem]:flex ${
+                isActive ? 'shadow-[inset_0_-4px_0_var(--color-accent)]' : ''
+              }`
+            }
+            data-testid="header-search"
           >
-            <div className="flex items-center gap-2.5">
-              <span className="hidden lg:inline-flex">
-                <ComingSoonControl label={t('control.search')} icon="search" caption="shared" />
-              </span>
-              <ComingSoonControl label={t('control.subscribe')} variant="filled" caption="shared" />
-              <span className="hidden lg:inline-flex">
-                <ComingSoonControl label={t('control.account')} icon="account" caption="shared" />
-              </span>
-            </div>
-            <ComingSoonCaption />
-          </div>
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              aria-hidden="true"
+            >
+              <circle cx="10.5" cy="10.5" r="6.5" />
+              <path d="M15.5 15.5 21 21" />
+            </svg>
+          </NavLink>
           <LanguageSwitch variant="short" testId="header-language-switch" />
           <button
             ref={menuButtonRef}

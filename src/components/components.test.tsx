@@ -6,7 +6,6 @@ import { FORMATS } from '../domain/article';
 import { makeSummary } from '../test/factories';
 import { renderWithProviders, stubReducedMotion } from '../test/render';
 import { ArticleCard } from './ArticleCard';
-import { ComingSoonControl } from './ComingSoonControl';
 import { ContentLabel } from './ContentLabel';
 import { EmptyState } from './EmptyState';
 import { FormatFilter } from './FormatFilter';
@@ -135,25 +134,6 @@ describe('TreatedImage (FR3.1–FR3.3)', () => {
     expect(container.querySelector('[data-motif="none"]')).not.toBeNull();
     expect(container.querySelectorAll('.bg-accent')).toHaveLength(0);
     expect(MOTIFS.none.clipPath).toBeNull();
-  });
-});
-
-describe('ComingSoonControl (FR4.4)', () => {
-  it('is disabled, names "kommer snart" and shows the caption', async () => {
-    renderWithProviders(<ComingSoonControl label="Prenumerera" />);
-    const button = screen.getByRole('button', { name: 'Prenumerera, kommer snart' });
-    expect(button).toBeDisabled();
-    expect(screen.getByText('Kommer snart')).toBeVisible();
-    const onClick = vi.fn();
-    button.addEventListener('click', onClick);
-    await userEvent.click(button);
-    expect(onClick).not.toHaveBeenCalled();
-  });
-
-  it('labels icon-only controls and can share a caption', () => {
-    renderWithProviders(<ComingSoonControl label="Sök" icon="search" caption="shared" />);
-    expect(screen.getByRole('button', { name: 'Sök, kommer snart' })).toBeDisabled();
-    expect(screen.queryByText('Kommer snart')).not.toBeInTheDocument();
   });
 });
 

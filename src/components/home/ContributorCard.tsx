@@ -3,13 +3,12 @@ import type { Contributor } from '../../domain/article';
 import { useLanguage } from '../../i18n/language';
 import { CARD_HEADLINE_HOVER } from '../../lib/motion';
 import { articleCount } from '../../lib/text';
-import { ComingSoonControl } from '../ComingSoonControl';
 import { ContentLabel } from '../ContentLabel';
 import { TreatedImage } from '../TreatedImage';
 
 /**
  * The contributor card (FR6.1, FR6.2): the lead story's author with their article count.
- * The card links to the profile; the disabled "+ Följ" sits beside the link, not inside it.
+ * The whole card links to the profile.
  */
 export function ContributorCard({ contributor }: { contributor: Contributor }) {
   const { t } = useLanguage();
@@ -43,14 +42,6 @@ export function ContributorCard({ contributor }: { contributor: Contributor }) {
             {contributor.role} · {articleCount(t, contributor.articleCount)}
           </span>
         </Link>
-        <span className="relative z-10 self-start bg-paper/90 pr-2.5">
-          <ComingSoonControl
-            label={t('control.follow')}
-            tone="light"
-            caption="own"
-            testId="follow-coming-soon"
-          />
-        </span>
       </div>
     </div>
   );

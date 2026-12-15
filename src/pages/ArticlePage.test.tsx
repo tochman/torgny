@@ -2,14 +2,16 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResourceHook } from '../resources/useArticle';
-import type { Article } from '../domain/article';
-import { makeArticle } from '../test/factories';
+import type { Article, RelatedContent } from '../domain/article';
+import { makeArticle, makeSummary } from '../test/factories';
 import { renderWithProviders } from '../test/render';
 
 const useArticle = vi.fn<(slug: string) => ResourceHook<Article>>();
+const useRelated = vi.fn<(slug: string) => ResourceHook<RelatedContent>>();
 
 vi.mock('../resources/useArticle', () => ({
   useArticle: (slug: string) => useArticle(slug),
+  useRelated: (slug: string) => useRelated(slug),
 }));
 
 const { ArticlePage } = await import('./ArticlePage');
@@ -21,7 +23,37 @@ function renderAt(path: string) {
 describe('ArticlePage', () => {
   beforeEach(() => {
     useArticle.mockReset();
+    useRelated.mockReset();
+    useRelated.mockReturnValue({ state: 'loading', reload: vi.fn() });
     document.title = 'Torgny';
+  });
+
+  it('shows related content after the article, outside its language (FR1.1, NFR1)', () => {
+    const article = makeArticle({ slug: 'europa', language: 'en' });
+    useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
+    useRelated.mockReturnValue({
+      state: 'ready',
+      data: { articles: [makeSummary()], contributors: [] },
+      reload: vi.fn(),
+    });
+    renderAt('/articles/europa');
+    expect(useRelated).toHaveBeenCalledWith('europa');
+    const heading = screen.getByRole('heading', { level: 2, name: 'Läs vidare' });
+    const element = screen.getByTestId('article');
+    expect(element).not.toContainElement(heading);
+    expect(element.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it.each([
+    { state: 'loading', reload: vi.fn() },
+    { state: 'error', error: 'network', reload: vi.fn() },
+  ] as ResourceHook<RelatedContent>[])('shows the article when related content is $state (FR1.6)', (related) => {
+    useArticle.mockReturnValue({ state: 'ready', data: makeArticle(), reload: vi.fn() });
+    useRelated.mockReturnValue(related);
+    renderAt('/articles/europa');
+    expect(screen.getByTestId('article')).toBeInTheDocument();
+    expect(screen.queryByTestId('related-content')).not.toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
   it('shows a loading status first', () => {
