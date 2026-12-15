@@ -147,15 +147,22 @@ set search_path = ''
 as $$
 declare
   v_user uuid;
+  v_confirmed timestamptz;
+  v_created timestamptz;
 begin
-  select id into v_user from auth.users
+  select id, email_confirmed_at, created_at into v_user, v_confirmed, v_created from auth.users
   where lower(email) = lower(btrim(p_email)) and deleted_at is null;
   if v_user is null then
     raise exception 'There is no account with that e-mail address. Create it first under Authentication.';
   end if;
+  -- Somebody else may have signed up with this address, and then knows the password.
+  if v_confirmed is null then
+    raise exception 'That account is not confirmed. If you did not create it yourself, delete it and create a new one.';
+  end if;
   insert into editorial.editors (user_id, name) values (v_user, btrim(p_name))
   on conflict (user_id) do update set name = excluded.name, removed_at = null;
-  return btrim(p_name) || ' is an editor.';
+  return format('%s is an editor. The account was created %s. If that was not you, remove it at once.',
+    btrim(p_name), to_char(v_created at time zone 'Europe/Stockholm', 'YYYY-MM-DD HH24:MI'));
 end;
 $$;
 
@@ -746,38 +753,43 @@ begin
       jsonb_build_object('field', 'paired_article_id', 'reason', 'invalid', 'detail', null)));
   end if;
 
-  if w.id is null then
-    insert into editorial.articles (
-      id, slug, language, headline, standfirst, body, format, sections, coverage_area, topic, contributor_id,
-      origin, paired_article_id, lead_image_url, lead_image_alt, lead_image_credit, created_by, saved_by
-    )
-    values (
-      n.id, n.slug, n.language, n.headline, n.standfirst, n.body, n.format, n.sections, n.coverage_area, n.topic,
-      n.contributor_id, n.origin, n.paired_article_id, n.lead_image_url, n.lead_image_alt, n.lead_image_credit,
-      v_editor, v_editor
-    );
-  else
-    update editorial.articles set
-      slug = n.slug,
-      language = n.language,
-      headline = n.headline,
-      standfirst = n.standfirst,
-      body = n.body,
-      format = n.format,
-      sections = n.sections,
-      coverage_area = n.coverage_area,
-      topic = n.topic,
-      contributor_id = n.contributor_id,
-      origin = n.origin,
-      paired_article_id = n.paired_article_id,
-      lead_image_url = n.lead_image_url,
-      lead_image_alt = n.lead_image_alt,
-      lead_image_credit = n.lead_image_credit,
-      revision = revision + 1,
-      saved_by = v_editor,
-      saved_at = now()
-    where id = p_id;
-  end if;
+  begin
+    if w.id is null then
+      insert into editorial.articles (
+        id, slug, language, headline, standfirst, body, format, sections, coverage_area, topic, contributor_id,
+        origin, paired_article_id, lead_image_url, lead_image_alt, lead_image_credit, created_by, saved_by
+      )
+      values (
+        n.id, n.slug, n.language, n.headline, n.standfirst, n.body, n.format, n.sections, n.coverage_area, n.topic,
+        n.contributor_id, n.origin, n.paired_article_id, n.lead_image_url, n.lead_image_alt, n.lead_image_credit,
+        v_editor, v_editor
+      );
+    else
+      update editorial.articles set
+        slug = n.slug,
+        language = n.language,
+        headline = n.headline,
+        standfirst = n.standfirst,
+        body = n.body,
+        format = n.format,
+        sections = n.sections,
+        coverage_area = n.coverage_area,
+        topic = n.topic,
+        contributor_id = n.contributor_id,
+        origin = n.origin,
+        paired_article_id = n.paired_article_id,
+        lead_image_url = n.lead_image_url,
+        lead_image_alt = n.lead_image_alt,
+        lead_image_credit = n.lead_image_credit,
+        revision = revision + 1,
+        saved_by = v_editor,
+        saved_at = now()
+      where id = p_id;
+    end if;
+  exception when check_violation then
+    -- The database's own message holds the whole text of the draft, and would end up in its log.
+    raise exception 'A field has a value that is not allowed.' using errcode = '22023';
+  end;
   return jsonb_build_object('outcome', 'saved', 'article', editorial.article_json(p_id));
 end;
 $$;

@@ -121,3 +121,17 @@ it('gives the words without marks and images, for search engines', () => {
     'Om EU En länk. ett två',
   );
 });
+
+// A reader's browser must not stop answering because of a text somebody has published. Before the
+// fix these took minutes.
+it.each([
+  ['stars that nothing closes', '*a '],
+  ['mixed stars', '*a **b ***c '],
+  ['spaces', ' '],
+  ['brackets', '[a]('],
+])('reads the longest allowed text of %s quickly', (_, part) => {
+  const body = `x${part.repeat(Math.ceil(200_000 / part.length))}x`;
+  const start = performance.now();
+  plainText(body);
+  expect(performance.now() - start).toBeLessThan(2_000);
+});

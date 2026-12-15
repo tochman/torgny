@@ -31,7 +31,22 @@
 - **Missing spacing in the tool:** `editorial.css` refers to `app.css`, and so also followed the line there that leaves out the tool's folder. Classes used only in the tool were missing from the build. That line is now in `public.css`. A browser test covers it.
 - **Squeezed author box:** an author without a portrait got a box 96 px wide. This fault was already on the live site, in three articles by Torgnys redaktion. It is fixed with a browser test, and reaches readers with this release.
 
+## Changed after approval
+
+From the security review, during Build and Test on 2026-12-15:
+
+- `editorial.add_editor` refuses an account that is not confirmed, and says when the account was created.
+- A save with a value that the database refuses no longer puts the text of the draft in the database log.
+- A text full of stars or spaces can no longer freeze the reader's browser.
+- No page on the site can be shown inside another site. Before, this covered only `/redaktion` in exactly that spelling.
+- `supabase/README.md`: how to avoid giving access to an account that a stranger registered, and how to see who has access.
+
+Also: one database test compared texts in a way that only failed on a real Supabase, and was corrected.
+
 ## Tests
+
+These are the results when the build was approved. Later results are in `../build-and-test/test-results.md`.
+
 
 | Check | Result |
 |---|---|

@@ -22,7 +22,7 @@ export type Inline =
   | { kind: 'link'; href: string; children: Inline[] };
 
 const FIGURE = /^!\[([^\]]*)\]\((\/[^\s)]+|https:\/\/[^\s)]+)\)\s*(.*)$/s;
-const LIST_ITEM = /^(?:-|(\d{1,3})\.) +(.*)$/;
+const LIST_ITEM = /^(?:-|(\d{1,3})\.) +(.*)$/s;
 
 function toFigure(block: string): BodyBlock | null {
   const match = FIGURE.exec(block);
@@ -60,7 +60,14 @@ function toBlock(block: string): BodyBlock {
     return { kind: 'quote', text };
   }
   return (
-    toFigure(block) ?? toList(block) ?? { kind: 'paragraph', text: block.replace(/\s*\n\s*/g, ' ') }
+    toFigure(block) ??
+    toList(block) ?? {
+      kind: 'paragraph',
+      text: block
+        .split('\n')
+        .map((line) => line.trim())
+        .join(' '),
+    }
   );
 }
 
@@ -134,6 +141,10 @@ export function parseInline(text: string, insideLink = false): Inline[] {
     else if (part) result.push(part);
   };
 
+  // Numbers of stars that nothing further on closes. Without this, a long text full of stars is
+  // searched to its end once for every star, and the reader's browser stops answering.
+  const neverClosed = new Set<number>();
+
   let position = 0;
   while (position < text.length) {
     const link = linkAt(text, position);
@@ -154,6 +165,7 @@ export function parseInline(text: string, insideLink = false): Inline[] {
       const marks = end - position;
       const opens =
         marks <= 3 &&
+        !neverClosed.has(marks) &&
         /\S/.test(text[end] ?? ' ') &&
         (marks !== 1 || !isWordCharacter(text[position - 1]));
       const close = opens ? closingStars(text, end, marks) : -1;
@@ -164,6 +176,7 @@ export function parseInline(text: string, insideLink = false): Inline[] {
         else result.push({ kind: 'strong', children: [{ kind: 'em', children }] });
         position = close + marks;
       } else {
+        if (opens) neverClosed.add(marks);
         addText(text.slice(position, end));
         position = end;
       }

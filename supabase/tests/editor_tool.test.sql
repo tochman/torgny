@@ -8,17 +8,18 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(102);
+select plan(104);
 
 -- People -----------------------------------------------------------------------------------
 
-insert into auth.users (id, email) values
-  ('e0000000-0000-4000-8000-000000000001', 'test-editor@example.org'),
-  ('e0000000-0000-4000-8000-000000000002', 'test-second@example.org'),
-  ('e0000000-0000-4000-8000-000000000003', 'test-nobody@example.org'),
-  ('e0000000-0000-4000-8000-000000000004', 'test-removed@example.org'),
-  ('e0000000-0000-4000-8000-000000000005', 'test-deleted@example.org'),
-  ('e0000000-0000-4000-8000-000000000006', 'test-blocked@example.org');
+insert into auth.users (id, email, email_confirmed_at, created_at) values
+  ('e0000000-0000-4000-8000-000000000001', 'test-editor@example.org', now(), now()),
+  ('e0000000-0000-4000-8000-000000000002', 'test-second@example.org', now(), now()),
+  ('e0000000-0000-4000-8000-000000000003', 'test-nobody@example.org', now(), now()),
+  ('e0000000-0000-4000-8000-000000000004', 'test-removed@example.org', now(), now()),
+  ('e0000000-0000-4000-8000-000000000005', 'test-deleted@example.org', now(), now()),
+  ('e0000000-0000-4000-8000-000000000006', 'test-blocked@example.org', now(), now()),
+  ('e0000000-0000-4000-8000-000000000007', 'unconfirmed@example.org', null, now());
 
 select lives_ok(
   $$ select editorial.add_editor(email, 'Test ' || email) from auth.users
@@ -29,6 +30,11 @@ select lives_ok($$ select editorial.remove_editor(' TEST-removed@example.org ') 
 select throws_ok(
   $$ select editorial.add_editor('test-unknown@example.org', 'X') $$, 'P0001', null,
   'FR1.5: only somebody with an account can become an editor'
+);
+select throws_ok(
+  $$ select editorial.add_editor('unconfirmed@example.org', 'X') $$, 'P0001',
+  'That account is not confirmed. If you did not create it yourself, delete it and create a new one.',
+  'FR1.5: nor an account that somebody signed up for without confirming it'
 );
 delete from auth.users where email = 'test-deleted@example.org';
 update auth.users set banned_until = now() + interval '1 day' where email = 'test-blocked@example.org';
@@ -258,6 +264,11 @@ select results_eq(
      from public.editorial_save(pg_temp.id(2), null, '{"headline": " ", "slug": "x"}') as answer $$,
   $$ values ('problems', 'headline') $$,
   'FR3.3: but it needs that'
+);
+select throws_ok(
+  $$ select public.editorial_save(pg_temp.id(2), null, '{"headline": "Hemligt", "slug": "x", "language": "de"}') $$,
+  '22023', 'A field has a value that is not allowed.',
+  'NFR8: a value that the table refuses gives an error without the text of the draft'
 );
 select is(
   public.editorial_save(pg_temp.id(1), null, '{"headline": "Bara en rubrik", "slug": "bara-en-rubrik"}') #>> '{article,revision}',

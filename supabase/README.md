@@ -34,7 +34,7 @@ Texts that readers must not see are in their own schema, `editorial`, which the 
 | `editorial.articles` | The working version of every article, with the same `id` as in `public.articles`. `revision` goes up with every change, so that nobody overwrites somebody else. `first_published_at` locks the address. |
 | `editorial.article_events` | Who published, scheduled or took down an article and when, with a copy of every published version in `content`. Rows are only added. |
 
-`public.articles` gets a text only when it is published or scheduled. A scheduled article becomes visible at its time by itself, because the public read rule also requires that `published_at` has passed.
+`public.articles` gets a text only when it is published or scheduled. If an opposing article is taken down or scheduled, its id can still be read from the published one, but nothing else about it. A scheduled article becomes visible at its time by itself, because the public read rule also requires that `published_at` has passed.
 
 Images are in the storage bucket `images`: JPEG or WebP of at most 5 MB, with public addresses that are hard to guess. Editors can add images, and nobody can list, replace or delete them through the API.
 
@@ -53,12 +53,24 @@ The tool calls these with the editor's own sign-in. Each one first checks that t
 
 ### Add or remove an editor
 
-Only someone with administrator access to Supabase can do this.
+Only someone with administrator access to Supabase can do this. Public sign-up must be closed first, see below.
 
-1. Create the account under **Authentication → Users → Add user**, with a password of at least 12 characters, and confirm the e-mail address there.
-2. In the SQL editor, run `select editorial.add_editor('namn@example.org', 'Förnamn Efternamn');`. The name is shown to other editors, never to readers.
+1. Look for the address under **Authentication → Users**. If it is already there and you did not create it, somebody else may know its password: delete that account. Never confirm it or use it.
+2. Create the account with **Add user**, with a password of at least 12 characters, and confirm the e-mail address there.
+3. In the SQL editor, run `select editorial.add_editor('namn@example.org', 'Förnamn Efternamn');`. The name is shown to other editors, never to readers. The answer says when the account was created: check that it was you.
 
 To take the access away, run `select editorial.remove_editor('namn@example.org');`. It works at the editor's next request. Do this before you delete the account.
+
+If it answers that there is no such editor, the editor may have changed their address. This shows everybody who has access, with the address they have now:
+
+```sql
+select e.user_id, e.name, u.email, e.added_at
+from editorial.editors e
+left join auth.users u on u.id = e.user_id
+where e.removed_at is null;
+```
+
+Run `remove_editor` with that address, or `update editorial.editors set removed_at = now() where user_id = '...';`.
 
 A forgotten password is also reset under **Authentication → Users**. Public sign-up must be closed in the live project (**Authentication → Sign In / Providers → Allow new users to sign up**); `config.jsonc` only sets it locally. An account that is not an editor can do nothing in the tool, also if sign-up is open.
 
