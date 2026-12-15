@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0701: Make Swedish political analyses available** ✅ Done
+**US-0701: Make Swedish political analyses available** 🚀 Deployed
 
 - As an **editor**, in order to **support sustained coverage of the Swedish parliament and government**, I would like to **review analyses made available by Riksdagsmonitor**.
 
 - **Epic:** EPIC-07
-- **Status:** Done 2026-12-15, not deployed yet.
+- **Status:** Deployed 2026-12-15. The list is empty until Riksdagsmonitor's feed is live.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -156,12 +156,12 @@
 - **Dependencies:** US-0703, US-0704, US-0607, US-0108
 
 
-**US-0710: Receive analyses from Riksdagsmonitor** ✅ Done
+**US-0710: Receive analyses from Riksdagsmonitor** 🚀 Deployed
 
 - As an **editor**, in order to **have new and corrected analyses available as soon as they are published**, I would like to **receive them from Riksdagsmonitor automatically, with their evidence**.
 
 - **Epic:** EPIC-07
-- **Status:** Done 2026-12-15, not deployed yet. Not met: cited votes are not stored, because Riksdagsmonitor's feed does not list them. They can be found through the cited committee reports.
+- **Status:** Deployed 2026-12-15. Analyses arrive when Riksdagsmonitor's own feed is live. Not met: cited votes are not stored, because Riksdagsmonitor's feed does not list them. They can be found through the cited committee reports.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
