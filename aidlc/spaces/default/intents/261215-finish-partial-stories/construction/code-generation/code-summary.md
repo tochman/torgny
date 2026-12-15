@@ -32,7 +32,7 @@ All 21 plan steps are built. The code is in pull request 6. Nothing is merged or
 | Lint and type check | Pass |
 | Unit tests | Pass: 218 tests, 97.97% line coverage (floor 80%) |
 | Production build | Pass |
-| Cypress | Pass: 57 of 57 locally after step 21, including accessibility at 390 and 1440 px |
+| Cypress | Pass: 57 of 57, locally and in CI after step 21, including accessibility at 390 and 1440 px |
 | Lighthouse | Pass: largest contentful paint at most 2,133 ms (limit 2,500), layout shift at most 0.001 (limit 0.1) |
 
 `ArticleLabels.tsx` and `components.test.tsx` were reformatted after Cypress, Lighthouse and the build. Lint, type check and unit tests passed again afterwards.

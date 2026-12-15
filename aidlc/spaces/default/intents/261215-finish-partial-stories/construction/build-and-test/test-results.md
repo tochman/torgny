@@ -1,10 +1,10 @@
 # Test results
 
-Run on 2026-12-15 on the uncommitted code, with Node 22.24.0.
+Final run on 2026-12-15: CI run 49502316018 on pull request 6, commit 661410c, with the latest Node 22. The code has not changed since. Nothing was deployed.
 
 ## Build
 
-Success. `npm run build` transformed 73 modules. The JavaScript is 333.58 kB (102.50 kB gzipped).
+Success, in CI and locally.
 
 ## Tests
 
@@ -12,15 +12,15 @@ Success. `npm run build` transformed 73 modules. The JavaScript is 333.58 kB (10
 |---|---|---|---|---|---|
 | Lint, type check | Node | - | Pass | - | - |
 | Unit tests | jsdom | 218 in 18 files | 218 | 0 | 0 |
-| Cypress | a real browser engine | 56 in 5 files | 56 | 0 | 0 |
-| Lighthouse | Chrome, mobile | 9 runs on 3 pages | Pass | 0 | 0 |
+| Cypress | a real browser engine | 57 in 5 files | 57 | 0 | 0 |
 | Database tests (pgTAP) | Supabase in CI | 36 in 3 files | 36 | 0 | 0 |
+| Lighthouse | Chrome, mobile | 9 runs on 3 pages | Pass | 0 | 0 |
 
 The unit test run covers every file named in `unit-test-instructions.md`, so that command was not run separately.
 
 ## Coverage
 
-`npm run test:coverage`, exit code 0, floor 80% lines.
+`npm run test:coverage`, exit code 0, floor 80% lines. The figures are from the local run after the header fix.
 
 | Lines | Statements | Branches | Functions |
 |---|---|---|---|
@@ -28,26 +28,23 @@ The unit test run covers every file named in `unit-test-instructions.md`, so tha
 
 ## Page speed
 
-Median run per page. Limits: largest contentful paint 2,500 ms, layout shift 0.1.
+Median run per page in CI. Limits: largest contentful paint 2,500 ms, layout shift 0.1.
 
 | Page | Largest contentful paint | Layout shift |
 |---|---|---|
-| `/` | 1,703 ms | 0.000 |
-| An article | 2,404 ms | 0.000 |
-| `/eu` | 754 ms | 0.001 |
+| `/` | 1,731 ms | 0.000 |
+| An article | 2,328 ms | 0.000 |
+| `/eu` | 753 ms | 0.001 |
 
-The article page is only 96 ms under its limit.
+The article page is the closest to its limit. A local run measured it at 2,404 ms.
 
-## CI run on pull request 6
+## Target verification
 
-Run 49500236892, commit defd497. Nothing was deployed.
+The matrix is in `build-and-test-summary.md`.
 
-| Job | Result |
-|---|---|
-| Lint, type check, unit tests, build | Pass |
-| Database tests (pgTAP) | Pass: 36 of 36, on Supabase |
-| Core Web Vitals (Lighthouse) | Pass |
-| End-to-end tests (Cypress) | **Fail** |
+## Earlier failures, now fixed
+
+Run 49500236892 on commit defd497 failed in the Cypress job. The other jobs passed.
 
 ### Failure: the page scrolls sideways on a 320 px screen with a visible scrollbar
 
@@ -61,11 +58,9 @@ Run 49500236892, commit defd497. Nothing was deployed.
 
 - **Assertion:** the list still had `opacity: 0` after 4 seconds. The screenshot of the failure shows the page displayed correctly.
 - **Likely cause:** a consequence of the first failure. After the failed 320 px test, every page that fades in took about 3 seconds in the rest of that spec, against 0.1 to 0.2 seconds in earlier runs on `main`. The article page has no fade-in and stayed fast.
-- **Not confirmed.** The next CI run shows it: with the first failure fixed, this one should be gone.
+- **Confirmed:** it disappeared when the first failure was fixed.
 
-## Target verification
-
-The matrix is in `build-and-test-summary.md`.
+**Outcome:** both failures are gone in the final run. Run 49501675037 in between failed only on the new 305 px test, which measured 290 px on Linux. The test now hides the scrollbar in that case.
 
 ## Loop-Back Log
 
@@ -75,3 +70,4 @@ The matrix is in `build-and-test-summary.md`.
 - **Root-cause stage:** code-generation
 - **Planned fix:** in `src/app/SiteHeader.tsx`, a 4 px gap instead of 10 between the language switch and the menu button on phones. In `cypress/e2e/shell.cy.ts`, a 305 px case in the header test.
 - **Estimated impact:** two small edits and one CI run; no cost; low risk, only the phone header changes.
+- **Result:** fixed. All jobs pass in run 49502316018.
