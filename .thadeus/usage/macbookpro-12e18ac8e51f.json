@@ -1,0 +1,81 @@
+{
+  "schemaVersion": 1,
+  "host": "macbookpro",
+  "cloneId": "12e18ac8e51f",
+  "intents": {
+    "01a27549-2862-7019-8315-a2fc906bc198": {
+      "totals": {
+        "usd": 1.1068452,
+        "tokens": {
+          "input": 24,
+          "output": 4559,
+          "cacheCreate5m": 0,
+          "cacheCreate1h": 87542,
+          "cacheRead": 1576166
+        }
+      },
+      "byStage": {
+        "observability-setup": {
+          "totals": {
+            "usd": 1.1068452,
+            "tokens": {
+              "input": 24,
+              "output": 4559,
+              "cacheCreate5m": 0,
+              "cacheCreate1h": 87542,
+              "cacheRead": 1576166
+            }
+          },
+          "byModel": {
+            "opus-5-5": {
+              "usd": 1.1068452,
+              "tokens": {
+                "input": 24,
+                "output": 4559,
+                "cacheCreate5m": 0,
+                "cacheCreate1h": 87542,
+                "cacheRead": 1576166
+              }
+            }
+          },
+          "byAgent": {
+            "main": {
+              "usd": 1.1068452,
+              "tokens": {
+                "input": 24,
+                "output": 4559,
+                "cacheCreate5m": 0,
+                "cacheCreate1h": 87542,
+                "cacheRead": 1576166
+              }
+            }
+          }
+        }
+      },
+      "byModel": {
+        "opus-5-5": {
+          "usd": 1.1068452,
+          "tokens": {
+            "input": 24,
+            "output": 4559,
+            "cacheCreate5m": 0,
+            "cacheCreate1h": 87542,
+            "cacheRead": 1576166
+          }
+        }
+      },
+      "byAgent": {
+        "main": {
+          "usd": 1.1068452,
+          "tokens": {
+            "input": 24,
+            "output": 4559,
+            "cacheCreate5m": 0,
+            "cacheCreate1h": 87542,
+            "cacheRead": 1576166
+          }
+        }
+      }
+    }
+  }
+}
