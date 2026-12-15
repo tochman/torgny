@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RelatedContent as Related } from '../domain/article';
 import type { ResourceHook } from '../resources/useArticle';
 import { makeContributor, makeSummary } from '../test/factories';
@@ -58,5 +58,37 @@ describe('RelatedContent (FR1)', () => {
     renderWithProviders(<RelatedContent article={article} />);
     expect(screen.queryByTestId('related-content')).not.toBeInTheDocument();
     expect(screen.queryByRole('heading')).not.toBeInTheDocument();
+  });
+
+  describe('in a browser that reports what is near the screen', () => {
+    let report: (isIntersecting: boolean) => void;
+    const disconnect = vi.fn();
+
+    beforeEach(() => {
+      disconnect.mockReset();
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(callback: (entries: { isIntersecting: boolean }[]) => void) {
+            report = (isIntersecting) => act(() => callback([{ isIntersecting }]));
+          }
+          observe = vi.fn();
+          disconnect = disconnect;
+        },
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('asks for nothing until the reader nears the end of the article, and then keeps it (NFR3)', () => {
+      ready({ articles: [makeSummary()] });
+      renderWithProviders(<RelatedContent article={article} />);
+      report(false);
+      expect(useRelated).not.toHaveBeenCalled();
+
+      report(true);
+      expect(useRelated).toHaveBeenCalledWith('europa');
+      expect(screen.getByRole('region', { name: 'Läs vidare' })).toBeInTheDocument();
+      expect(disconnect).toHaveBeenCalled();
+    });
   });
 });

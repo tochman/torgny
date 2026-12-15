@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import type { Article } from '../domain/article';
+import { useNearScreen } from '../hooks/useNearScreen';
 import { useT } from '../i18n/language';
 import { useRelated } from '../resources/useArticle';
 import { ArticleCard } from './ArticleCard';
@@ -6,12 +8,26 @@ import { ContributorLink } from './ContributorLink';
 
 const HEADING = 'm-0 text-5xl font-black tracking-tight';
 
+interface RelatedContentProps {
+  article: Pick<Article, 'slug' | 'topic'>;
+}
+
 /**
  * Where to go on from an article (FR1): up to three articles and up to three contributors.
- * It has its own request and takes no space until there is something to show, so the
- * article never waits for it and never fails because of it (FR1.6, NFR3).
+ * It is loaded when the reader nears the end of the article, so it never competes with the
+ * article's own image (NFR3).
  */
-export function RelatedContent({ article }: { article: Pick<Article, 'slug' | 'topic'> }) {
+export function RelatedContent({ article }: RelatedContentProps) {
+  const endOfArticle = useRef<HTMLDivElement>(null);
+  const isNear = useNearScreen(endOfArticle);
+  return <div ref={endOfArticle}>{isNear && <LoadedContent article={article} />}</div>;
+}
+
+/**
+ * It has its own request and takes no space until there is something to show, so the
+ * article never waits for it and never fails because of it (FR1.6).
+ */
+function LoadedContent({ article }: RelatedContentProps) {
   const t = useT();
   const related = useRelated(article.slug);
   // Loading, or failed (the resource has logged it): the article stands on its own.

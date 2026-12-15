@@ -27,8 +27,8 @@ function ArticleWithMeta({ article }: { article: Article }) {
   return (
     <>
       <ArticleView article={article} />
-      {/* Outside the article element, which has the article's language. */}
-      <RelatedContent article={article} />
+      {/* Outside the article element, which has the article's language. A new article starts afresh. */}
+      <RelatedContent key={article.slug} article={article} />
     </>
   );
 }

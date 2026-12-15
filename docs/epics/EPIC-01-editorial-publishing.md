@@ -169,7 +169,7 @@
 - As a **first-time reader**, in order to **judge what kind of publication I am reading and who stands behind it**, I would like to **read a clear presentation of Torgny**.
 
 - **Epic:** EPIC-01
-- **Status:** Done: built and approved 2026-12-15, in the reader-discovery work. Not yet deployed: the contact address is still a placeholder, and the release waits for the real one.
+- **Status:** Done: built and approved 2026-12-15, in the reader-discovery work. Not yet deployed.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -178,7 +178,7 @@
   - [x] **Business:** The page explains the difference between editorial articles, contributor articles, externally generated (AI) political analysis and sponsored material.
   - [x] **User experience:** The page is available in Swedish and English and follows the selected interface language.
   - [x] **User experience:** The "Om Torgny" / "About Torgny" entries in the footer and the menu open the page and no longer say "Kommer snart" / "Coming soon".
-  - [ ] **User experience:** The page links to the contact information (US-1007) and the contributors.
+  - [x] **User experience:** The page links to the contact information (US-1007) and the contributors.
   - [x] **Technical/product behaviour:** The page has a stable, shareable URL with its own title and description in each language.
   - [x] The page does not describe features that are not available as if they were, and does not claim an ansvarig utgivare or utgivningsbevis before one is in place.
 - **Moved:** the link from the About page to the publisher information to US-1012.

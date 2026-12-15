@@ -1,6 +1,6 @@
 # Code summary: related content, search and the About page
 
-All 23 plan steps are built. Nothing is committed, merged or deployed. The release waits for the real contact address.
+All 23 plan steps are built. The code is in draft pull request 8. Nothing is merged or deployed.
 
 ## What was built
 
@@ -24,7 +24,16 @@ All 23 plan steps are built. Nothing is committed, merged or deployed. The relea
 - There is no search index yet. With 500 long articles, a one-word search took 81 ms in a local test. The migration says when and how to add one.
 - The search text is not written to the function log or the browser console.
 
+## Changed after approval
+
+Both changes were asked for by the product owner on 2026-12-15, before the release.
+
+- **Related content loads later:** it is loaded when the reader comes within 600 px of the end of the article, through the new hook `src/hooks/useNearScreen.ts`. Before, it competed with the article's main image and the page missed its speed limit in CI.
+- **Contact address:** `torgny-magasin@auctum.se` replaces the placeholder.
+
 ## Tests
+
+These are the results when the build was approved. Later results are in `../build-and-test/test-results.md`.
 
 | Check | Result |
 |---|---|
@@ -53,11 +62,10 @@ The existing pages were measured before the last edit, which only changed the si
 
 ## Left to do
 
-- **Contact address (FR4.3):** replace the placeholder in `src/app/contact.ts`. With the placeholder on `main`, the deploy job stops before it changes anything, and so does every later deploy.
 - **Story status (FR6.4):** ✅ Done when this build is approved, 🚀 Deployed after the release.
 
 ## Known points
 
 - The search text is part of the page address, so the web host's access logs may contain it.
-- The article page has about 100 ms left to its speed limit. Without this work it was 2,372 ms.
+- The article page has about 130 ms left to its speed limit, the same as without this work.
 - Screen readers are not told the language of a related contributor's role.
