@@ -119,6 +119,12 @@ export const sv = {
   'sources.builtOnSponsored':
     'Artikeln bygger på analys som är skriven med AI utanför redaktionen:',
   'sources.builtOnSource': '{source}, version {version}',
+  // A "Ledare" that the job has written from an analysis (US-0711).
+  'sources.opinion': 'Torgnys åsikt',
+  'sources.withAi': 'Skriven med hjälp av AI',
+  'sources.readLine': 'Läs Torgnys redaktionella linje',
+  'sources.builtOnWithAi':
+    'Ledaren är skriven med hjälp av AI, utifrån analys från andra källor. Åsikterna är Torgnys och inte källornas:',
   'analysis.table': 'Tabell {number}, kan rullas i sidled',
 
   // Neutral on purpose: the articles are chosen by topic and contributor, not recommended (FR1.5).
@@ -181,6 +187,7 @@ export const sv = {
   'about.origin.external_analysis': 'är politisk analys som tagits fram med AI utanför redaktionen.',
   'about.origin.sponsored': 'är innehåll som någon har betalat för. Annonser märks med ordet Annons.',
   'about.contributors': 'Möt skribenterna',
+  'about.editorialLine': 'Läs Torgnys redaktionella linje',
   'about.contactTitle': 'Kontakt',
   // Promises no source protection or anonymity (FR4.2).
   'about.contactText': 'Har du en fråga, ett tips eller en rättelse? Skriv till oss.',
@@ -310,6 +317,11 @@ export const en: Dictionary = {
   'sources.builtOnSponsored':
     'The article builds on analysis written with AI outside the newsroom:',
   'sources.builtOnSource': '{source}, version {version}',
+  'sources.opinion': 'Torgny’s opinion',
+  'sources.withAi': 'Written with the help of AI',
+  'sources.readLine': 'Read Torgny’s editorial line',
+  'sources.builtOnWithAi':
+    'This editorial is written with the help of AI, from analysis by other sources. The opinions are Torgny’s and not the sources’:',
   'analysis.table': 'Table {number}, can be scrolled sideways',
 
   'related.title': 'Read on',
@@ -369,6 +381,7 @@ export const en: Dictionary = {
   'about.origin.external_analysis': 'is political analysis produced with AI outside our editorial team.',
   'about.origin.sponsored': 'content has been paid for. Advertisements are marked with the word Advertisement.',
   'about.contributors': 'Meet the contributors',
+  'about.editorialLine': 'Read Torgny’s editorial line',
   'about.contactTitle': 'Contact',
   'about.contactText': 'Do you have a question, a tip or a correction? Write to us.',
 

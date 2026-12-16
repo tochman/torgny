@@ -13,7 +13,7 @@ All tables have row level security. The public (`anon`) role can only read. Only
 | Table | What it holds | Public can read |
 |---|---|---|
 | `contributors` | Writers and desks: `slug`, `name`, `role`, `bio`, `portrait_url`, `portrait_alt`, `topics`, and `language` (`sv` or `en`), the language that role, biography and topics are written in. The editorial desk is `torgnys-redaktion`. | Every row |
-| `articles` | Every piece of content. `format` is one of `editorial`, `analysis`, `big_question`, `opposing_view`, `notice`, `eu_monitor`, `daily_briefing`, `explainer`, `interview`, `column`, `series`. `origin` is `editorial`, `contributor`, `external_analysis` or `sponsored`, and readers see it as a label. `topic` is free text and is matched exactly as entered, so "Energi" and "Energy" are two topics. `sections` is a list of `politik`, `eu`, `analys`, `debatt`, `ideer` (sections are tags; a published article needs at least one). `coverage_area` is `europa`, `sverige` or `varlden`. `contributor_id` is required, except when `origin` is `external_analysis`: a published analysis has its source as author. `provenance` holds the sources that readers see, copied when the article is published: `analysis` for an external analysis, `built_on` for an article that builds on analyses, empty for the rest. An `opposing_view` may name the other side in `paired_article_id`. `lead_image_alt` and `lead_image_credit` go with `lead_image_url`. `body_word_count` is generated from `body` and gives reading time. `search_vector` is generated from headline, standfirst, topic and body, and is what search looks in. Both follow every edit by themselves. A scheduled article is a published row whose `published_at` is in the future. | Published rows only, from `published_at` |
+| `articles` | Every piece of content. `format` is one of `editorial`, `analysis`, `big_question`, `opposing_view`, `notice`, `eu_monitor`, `daily_briefing`, `explainer`, `interview`, `column`, `series`. `origin` is `editorial`, `contributor`, `external_analysis` or `sponsored`, and readers see it as a label. `topic` is free text and is matched exactly as entered, so "Energi" and "Energy" are two topics. `sections` is a list of `politik`, `eu`, `analys`, `debatt`, `ideer` (sections are tags; a published article needs at least one). `coverage_area` is `europa`, `sverige` or `varlden`. `contributor_id` is required, except when `origin` is `external_analysis`: a published analysis has its source as author. `provenance` holds the sources that readers see, copied when the article is published: `analysis` for an external analysis, `built_on` for an article that builds on analyses, and `ai` for one that is written with the help of AI. It is empty for the rest. An `opposing_view` may name the other side in `paired_article_id`. `lead_image_alt` and `lead_image_credit` go with `lead_image_url`. `body_word_count` is generated from `body` and gives reading time. `search_vector` is generated from headline, standfirst, topic and body, and is what search looks in. Both follow every edit by themselves. A scheduled article is a published row whose `published_at` is in the future. | Published rows only, from `published_at` |
 | `ads` | Sponsored content: `sponsor_name`, `headline`, `body`, `image_url`, `image_alt`, `link_url` (https only), `status`, `placement` (one today: `homepage`), `starts_at` (default: when the row is added) and `ends_at` (optional, must be later than `starts_at`; empty means until it is unpublished). Shown with the label "Annons". No tracking. | Published rows only, from `starts_at` up to, but not including, `ends_at` |
 
 Body text conventions, one block per paragraph separated by a blank line: `## ` starts a subheading, `> ` a pull quote, and `![alt text](/images/x.webp) Caption | Foto: Name / licence` a figure. A block where every line starts with `- ` is a bulleted list, and with `1. ` a numbered one. Within a block, `**bold**`, `*italics*` and `[text](address)` work. An address is `https://…`, `http://…`, a page on Torgny (`/eu`) or an e-mail address (`mailto:…`). HTML is shown as text. The editor tool's buttons write these marks.
@@ -55,6 +55,8 @@ The tool calls these with the editor's own sign-in. Each one first checks that t
 | `editorial_mark_reference` | Marks an address in an analysis as unavailable, or removes the mark |
 | `editorial_prepare_analysis` | Makes the article that publishes a selected analysis unchanged, one per language, or moves it to a newer version. Publishes nothing |
 | `editorial_article_analyses`, `editorial_link_analysis`, `editorial_handle_withdrawal` | Which analyses an article builds on, and whether a withdrawal has been handled |
+| `editorial_drafts` | The latest drafts from an analysis, one per language, with their state, and this month's cost and budget |
+| `editorial_review_draft` | Marks an article that Claude has written as reviewed against the newest version of its analysis |
 
 ### Analyses from other sites
 
@@ -73,6 +75,50 @@ Receiving an analysis never publishes it. These tables are also in the schema `e
 A published analysis is an article with the origin `external_analysis`. `editorial.articles.analysis_id` and `analysis_version` say which version it publishes, at most one article per language. Its text comes from `analysis_versions` and cannot be changed in the tool. `editorial_publish` refuses it if the version is not selected, if a newer one has arrived, or if the source has withdrawn the analysis. It cannot be scheduled.
 
 Readers see a copy of the sources in `public.articles.provenance`. It is made when the article is published, so a changed link or mark reaches readers only when the article is published again. It never holds a note or the name of an editor.
+
+### Drafts written with AI
+
+An editor can ask Claude to write a "Ledare" from a selected analysis. The tool calls the function `write-draft`, which answers at once and writes in the background. The result is an ordinary article with the status draft, linked to the analysis. Nothing else starts a draft, and only an editor can publish one.
+
+| Table | What it holds |
+|---|---|
+| `editorial.draft_runs` | One row for each attempt: who asked, from which analysis and version, in which language, with which version of the editorial line, how it went, the model, the tokens, the cost in US dollars, the claims with what they point to, and which version an editor has reviewed |
+| `editorial.draft_budget` | One row: the most that drafts may cost in a calendar month, Swedish time |
+
+These functions can only be called by `write-draft`, with the service key. The first two also check that the person who asks is an editor right now.
+
+| Function | Does |
+|---|---|
+| `draft_material` | Gives the analysis, or says why no draft can be written from it |
+| `draft_start` | Checks again, also that no other draft is being written from the same analysis in that language and that the budget is enough, and then records the attempt with its highest possible cost |
+| `draft_writing` | Says that the writing has begun |
+| `draft_finish` | Makes the article and links it to the analysis, all or nothing |
+| `draft_fail` | Records why there was no article, and what it cost |
+
+An attempt that is not finished within 8 minutes counts as failed. When the analysis gets a new version or is withdrawn, the article is flagged until an editor has marked it as reviewed. It cannot be published for the first time after a withdrawal, and not be scheduled before it has been published once.
+
+**Before the first draft,** two things must be in place. Until then the tool says which one is missing, and everything else works as before.
+
+1. The product owner has approved the editorial line in `functions/_shared/editorialLine.ts`. Fill in the date as `approvedOn` and release. The same text is then shown to readers at `/redaktionell-linje` and read by the writer. A changed text needs a new `version` and a new approval.
+2. The key to Anthropic is set. Create an account and a key at Anthropic, and add the key as `ANTHROPIC_API_KEY` in the Supabase dashboard under **Edge Functions → Secrets**. It takes effect without a release. Never write it in a file in the project. To stop all drafts, remove the key there.
+
+**Change the budget** in the SQL editor. It applies from the next draft:
+
+```sql
+update editorial.draft_budget set usd_per_month = 20;
+```
+
+This shows the latest attempts and what they cost. `cost_usd` is empty when the true cost is not known. `max_cost_usd`, the most it can have cost, is then counted instead:
+
+```sql
+select r.requested_at, e.name, r.status, r.failure, r.failure_detail, r.input_tokens, r.output_tokens, r.cost_usd, r.max_cost_usd
+from editorial.draft_runs r
+join editorial.editors e on e.user_id = r.requested_by
+order by r.requested_at desc
+limit 20;
+```
+
+The prices stand beside the model's name in `functions/_shared/claudeWriter.ts`. Check them there if Anthropic changes its prices: the cost is worked out from them.
 
 ### Add or remove an editor
 
@@ -120,6 +166,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 - `20261216090000_editor_tool.sql`: the editor tool. It adds the schema `editorial`, the `editorial_*` functions and the storage bucket `images`, makes a working version and a first copy of every article, and changes the public read rule for articles so that an article with a future `published_at` is hidden. No row in `public.articles` is changed, so the site and function that are live before the release keep working.
 - `20261217090000_source_analyses.sql`: receives analyses from other sites. It adds the tables for analyses, the `feed_*` functions that the function `feed` uses, and the links between articles and analyses. Its own comments say which secrets it needs.
 - `20261218090000_analysis_review.sql`: decisions on analyses, marks on addresses that no longer work, and publishing an analysis unchanged. It adds the column `articles.provenance` and makes `contributor_id` optional for `external_analysis` only. Every answer keeps its fields and gets new ones, and no published row is changed, so the site and functions that are live before the release keep working.
+- `20261219090000_perspective_drafts.sql`: drafts written with AI. It adds the tables `editorial.draft_runs` and `editorial.draft_budget` and the functions for the writer and the tool. Every answer keeps its fields and gets new ones, and no published row is changed, so the site and functions that are live before the release keep working.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -150,10 +197,11 @@ A release applies the migrations, then deploys the function, then the site, so e
 - **Roll back the site first, then the function.** The new site needs the new function, also for search and related content. If an article already has a new format, change its format before rolling back the site. The migration can stay: the older function and site work with it.
 - **If the site before the editor tool is rolled back to,** it shows the marks for bold, italics, links and lists as plain symbols. Nothing is lost, and they look right again with the newer site. There is no tool in the older site, so nothing can be edited until then.
 - **Take down published external analyses before rolling back to the site before `20261218090000_analysis_review.sql`.** That site cannot show an article without a contributor. Leave the migration in place: decisions, marks and received analyses stay.
+- **Take down published articles written with the help of AI before rolling back to the site before `20261219090000_perspective_drafts.sql`.** That site would show them without saying how they are written. Leave the migration in place: drafts, costs and the link to the analysis stay.
 - **Leave the editor tool's migration in place.** The read rule it changed is what hides scheduled articles: putting the old rule back would show them at once. Drafts and old versions are only in the schema `editorial`, so never drop it without a backup.
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. No test calls the AI service. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.

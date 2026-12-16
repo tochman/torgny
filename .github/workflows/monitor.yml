@@ -143,6 +143,20 @@ jobs:
           done
           $refused || { ok=false; detail="$detail function feed did not refuse an unsigned notification;"; }
 
+          # The writer must be there and itself refuse a call without a sign-in (US-0711 NFR1). Nothing
+          # is started and nothing costs. How drafts go is shown in the editor tool.
+          refused=false
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output writer.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/write-draft" \
+              -H 'Content-Type: application/json' --data '{}') || code="000"
+            if [ "$code" = "401" ] && [ "$(jq -r '.error? // empty' writer.json)" = "refused" ]; then
+              echo "function write-draft: refused as it should (attempt $attempt)"; refused=true; break
+            fi
+            echo "function write-draft: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          $refused || { ok=false; detail="$detail function write-draft did not refuse a call without a sign-in;"; }
+
           echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
           echo "latency_ms=$latency_ms" >> "$GITHUB_OUTPUT"
           echo "detail=${detail:-all checks passed}" >> "$GITHUB_OUTPUT"

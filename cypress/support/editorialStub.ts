@@ -22,9 +22,14 @@ export interface EditorialStub {
   endSession: () => void;
   /** Makes it look as if somebody else has saved the article. */
   saveAsSomebodyElse: (id: string) => void;
+  /** The next draft that is asked for fails for this reason. */
+  failNextDraft: (reason: string) => void;
+  /** The source publishes a new version of the first analysis. */
+  changeAnalysis: () => void;
 }
 
 const VERSION = '0123456789abcdef';
+const NEWER_VERSION = 'fedcba9876543210';
 const NOW = '2026-12-15T12:00:00+00:00';
 
 const FIRST_ARTICLE: Row = {
@@ -156,6 +161,93 @@ Cypress.Commands.add('stubEditorial', () => {
       if (row)
         articles.set(id, { ...row, revision: Number(row.revision) + 1, saved_by: 'Erik Lund' });
     },
+    failNextDraft: (reason) => {
+      nextFailure = reason;
+    },
+    changeAnalysis: () => {
+      version = NEWER_VERSION;
+      for (const [id, row] of articles) {
+        const draft = row.draft as Row | undefined;
+        if (draft)
+          articles.set(id, { ...row, draft: { ...draft, newest_version: version, flagged: true } });
+      }
+    },
+  };
+  let version = VERSION;
+  let nextFailure: string | null = null;
+  /** The latest attempt for each language. `asked`: how often the tool has looked at it. */
+  const attempts = new Map<unknown, { row: Row; asked: number; failure: string | null }>();
+
+  /** The article that a finished draft becomes. */
+  const writeDraft = (language: unknown): string => {
+    const id = `d0000000-0000-4000-8000-00000000000${language === 'sv' ? 1 : 2}`;
+    articles.set(id, {
+      ...FIRST_ARTICLE,
+      id,
+      state: 'draft',
+      published_at: null,
+      slug: 'elpriset-ar-en-fraga-om-frihet',
+      slug_locked: false,
+      released_at: null,
+      released_by: null,
+      created_by: EDITOR.name,
+      language,
+      headline: 'Elpriset är en fråga om frihet',
+      standfirst: 'Riksdagen frågar om värmen.',
+      format: 'editorial',
+      sections: [],
+      coverage_area: null,
+      topic: null,
+      contributor_id: contributors[0]?.id,
+      origin: 'editorial',
+      lead_image_url: null,
+      lead_image_alt: null,
+      draft: {
+        analysis: { id: ANALYSIS.id, source_name: 'Riksdagsmonitor', withdrawn: false },
+        written_from: VERSION,
+        newest_version: VERSION,
+        flagged: false,
+        claims: [
+          {
+            claim: 'En ledamot frågar om värmen.',
+            supported: true,
+            pointers: [
+              {
+                kind: 'document',
+                id: 'HD1',
+                title: 'Värmen i norr',
+                url: 'https://data.riksdagen.se/dokument/HD1',
+              },
+              {
+                kind: 'finding',
+                statement: 'The sale is not decided.',
+                sources: [{ name: 'HD1', url: 'https://data.riksdagen.se/dokument/HD1' }],
+              },
+            ],
+          },
+          { claim: 'Priset har fördubblats.', supported: false, pointers: [] },
+        ],
+        marked_claims: 1,
+        model: 'claude-opus-5-5',
+        line_version: 1,
+      },
+      provenance: {
+        ai: { line_version: 1 },
+        built_on: [
+          {
+            source: 'Riksdagsmonitor',
+            id: ANALYSIS.id,
+            title: ANALYSIS.title_sv,
+            language: 'sv',
+            page_url: 'https://riksdagsmonitor.example.org/analys.html',
+            version: VERSION,
+          },
+        ],
+      },
+      sources_changed: false,
+    });
+    links.unshift({ article: id, analysis: ANALYSIS.id as string, handled: false });
+    return id;
   };
 
   const change = (args: Row, part: (row: Row) => Row) => {
@@ -189,7 +281,7 @@ Cypress.Commands.add('stubEditorial', () => {
     const isWithdrawn = row === WITHDRAWN_ANALYSIS;
     return {
       ...summary(row),
-      version: VERSION,
+      version,
       content: ANALYSIS_CONTENT,
       changes: [
         {
@@ -221,7 +313,8 @@ Cypress.Commands.add('stubEditorial', () => {
   /** The links of every article, the newest first. */
   const links: { article: string; analysis: string; handled: boolean }[] = [];
   const isFlagged = (link: (typeof links)[number]) =>
-    link.analysis === WITHDRAWN_ANALYSIS.id && !link.handled;
+    (link.analysis === WITHDRAWN_ANALYSIS.id && !link.handled) ||
+    (articles.get(link.article)?.draft as Row | undefined)?.flagged === true;
   const linked = (article: unknown) =>
     links
       .filter((link) => link.article === article)
@@ -321,6 +414,30 @@ Cypress.Commands.add('stubEditorial', () => {
       links.unshift({ article: id, analysis: args.p_analysis as string, handled: false });
       return { outcome: 'done', id };
     },
+    editorial_drafts: (args) => {
+      const drafts = args.p_analysis === ANALYSIS.id ? [...attempts.values()] : [];
+      for (const attempt of drafts) {
+        // Waiting when it is asked for, then written, and done the third time the tool asks.
+        attempt.asked += 1;
+        if (attempt.asked === 2) attempt.row.state = 'writing';
+        if (attempt.asked !== 3) continue;
+        if (attempt.failure) {
+          Object.assign(attempt.row, { state: 'failed', failure: attempt.failure });
+        } else {
+          const id = writeDraft(attempt.row.language);
+          Object.assign(attempt.row, { state: 'finished', article_id: id });
+        }
+      }
+      return { drafts: drafts.map(({ row }) => row), month_cost_usd: 0.42, budget_usd: 10 };
+    },
+    editorial_review_draft: (args) => {
+      const row = articles.get(args.p_article as string);
+      if (!row?.draft) return { outcome: 'not_found' };
+      if (args.p_version !== version) return { outcome: 'new_version' };
+      const article = { ...row, draft: { ...(row.draft as Row), flagged: false } };
+      articles.set(row.id as string, article);
+      return { outcome: 'done', article };
+    },
     editorial_article_analyses: (args) => linked(args.p_article),
     editorial_link_analysis: (args) => {
       const place = links.findIndex(
@@ -347,6 +464,7 @@ Cypress.Commands.add('stubEditorial', () => {
       [...articles.values()].reverse().map((row) => ({
         ...row,
         flagged: links.some((link) => link.article === row.id && isFlagged(link)),
+        written_with_ai: row.draft !== undefined,
         contributor_name:
           contributors.find(({ id }) => id === row.contributor_id)?.name ??
           (row.analysis as Row | null)?.source_name ??
@@ -442,6 +560,30 @@ Cypress.Commands.add('stubEditorial', () => {
         body: { code: 'PGRST202', message: `No stand-in for ${name}` },
       });
   }).as('editorial');
+
+  // The writer. The real one answers at once too, and writes in the background (US-0711).
+  cy.intercept('POST', '**/functions/v1/write-draft', (req) => {
+    const args = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as Row;
+    stub.calls.push({ name: 'write-draft', args });
+    if (signedOut) {
+      req.reply({ statusCode: 401, body: { error: 'refused' } });
+      return;
+    }
+    attempts.set(args.language, {
+      asked: 0,
+      failure: nextFailure,
+      row: {
+        language: args.language,
+        state: 'waiting',
+        failure: null,
+        requested_at: NOW,
+        requested_by: EDITOR.name,
+        article_id: null,
+      },
+    });
+    nextFailure = null;
+    req.reply({ statusCode: 200, body: { outcome: 'started' } });
+  }).as('writeDraft');
 
   cy.intercept('POST', '**/storage/v1/object/images/*', (req) => {
     const body = req.body as string | ArrayBuffer;

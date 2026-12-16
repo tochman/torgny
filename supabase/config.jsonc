@@ -472,6 +472,12 @@
     // it does anything else (functions/_shared/feedHandler.ts).
     "feed": {
       "verify_jwt": false
+    },
+    // The editor tool calls this one with the editor's sign-in. The platform's own check does not
+    // handle the newer kind of sign-in keys reliably, so the function asks Supabase Auth who the
+    // caller is before it does anything else (functions/_shared/draftHandler.ts).
+    "write-draft": {
+      "verify_jwt": false
     }
   },
 

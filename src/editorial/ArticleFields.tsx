@@ -88,6 +88,25 @@ export interface ArticleFieldsProps {
   articles: ArticleListItem[];
   /** The article publishes this analysis unchanged. Missing for all others. */
   analysis?: EditorialArticle['analysis'];
+  /** The job wrote it, and readers are told that it is Torgny's opinion: format and label are locked. */
+  isWrittenDraft: boolean;
+}
+
+/** What an editor can see but not change. A problem with the field leads here. */
+function LockedField({ label, name, value }: { label: string; name: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-base font-extrabold">{label}</span>
+      <p
+        id={fieldId(name)}
+        tabIndex={-1}
+        className="m-0 text-base"
+        data-testid={`edit-${name}-protected`}
+      >
+        {value}
+      </p>
+    </div>
+  );
 }
 
 /** The text of an analysis, to read: it is published as it was received (review FR4.3). */
@@ -179,13 +198,14 @@ export function DetailFields({
   onContributorSaved,
   articles,
   analysis,
+  isWrittenDraft,
 }: ArticleFieldsProps) {
   const t = useT();
   const { text } = useTexts();
   const errorsOf = useFieldErrors(problems);
   const [addingContributor, setAddingContributor] = useState(false);
   const sectionErrors = errorsOf('sections');
-  const isProtected = !EDITOR_ORIGINS.includes(content.origin);
+  const isProtected = isWrittenDraft || !EDITOR_ORIGINS.includes(content.origin);
   // Language, author and format come with the analysis (review FR4.3, FR4.5).
   const isOwn = analysis === undefined;
 
@@ -257,7 +277,14 @@ export function DetailFields({
         <FieldErrors id="sections-error" errors={sectionErrors} />
         <span className="text-meta font-medium text-text-muted">{text('edit.sectionsHint')}</span>
       </fieldset>
-      {isOwn && (
+      {isWrittenDraft && (
+        <LockedField
+          label={text('edit.format')}
+          name="format"
+          value={text('edit.formatProtected', { format: t(`format.${content.format}`) })}
+        />
+      )}
+      {isOwn && !isWrittenDraft && (
         <ChoiceField
           label={text('edit.format')}
           name="format"
@@ -308,17 +335,11 @@ export function DetailFields({
         )}
       </Field>
       {isProtected ? (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-base font-extrabold">{text('edit.origin')}</span>
-          <p
-            id={fieldId('origin')}
-            tabIndex={-1}
-            className="m-0 text-base"
-            data-testid="edit-origin-protected"
-          >
-            {text('edit.originProtected', { origin: t(`origin.${content.origin}`) })}
-          </p>
-        </div>
+        <LockedField
+          label={text('edit.origin')}
+          name="origin"
+          value={text('edit.originProtected', { origin: t(`origin.${content.origin}`) })}
+        />
       ) : (
         <ChoiceField
           label={text('edit.origin')}

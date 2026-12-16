@@ -135,6 +135,82 @@ describe('Analyses in the editor tool', () => {
     get('analysis-row').should('have.length', 1);
   });
 
+  /** Selects the first analysis and asks for a draft in Swedish. */
+  const askForDraft = () => {
+    open('/redaktion/analyser/b0000000-0000-4000-8000-000000000001');
+    get('draft-not-possible').should('contain.text', 'måste först väljas ut');
+    get('decide-selected').check();
+    get('decide').click();
+    get('draft-ask').should('have.text', 'Skriv ett utkast').click();
+  };
+  // The page asks how it goes every 5 seconds.
+  const draftState = (text: string) =>
+    cy.get('[data-testid="draft-state"]', { timeout: 12_000 }).should('contain.text', text);
+
+  it('has a draft written, reaches it, and publishes it after the source has changed (US-0711 FR2 to FR6)', () => {
+    askForDraft();
+    draftState('Utkastet väntar');
+    // The button stays on the page, so the keyboard keeps its place, but it asks for nothing more.
+    cy.focused().should('have.attr', 'data-testid', 'draft-ask').click();
+    draftState('Utkastet skrivs.');
+    draftState('Utkastet är klart.');
+    cy.then(() => {
+      const asked = stub.calls.filter(({ name }) => name === 'write-draft');
+      expect(asked.map(({ args }) => args)).to.deep.equal([
+        {
+          analysisId: 'b0000000-0000-4000-8000-000000000001',
+          version: '0123456789abcdef',
+          language: 'sv',
+        },
+      ]);
+    });
+    get('draft-cost').should('contain.text', '0,42 av 10,00');
+
+    get('draft-article').click();
+    get('claim').first().should('contain.text', 'Saknar stöd i analysen');
+    get('claims-marked').should('contain.text', '1');
+    get('edit-format-protected').should('contain.text', 'Ledare');
+    get('edit-origin-protected').should('contain.text', 'Redaktionellt');
+    get('publish-choose-time').should('not.exist');
+    get('link-fixed').should('be.visible');
+    get('remove-link').should('not.exist');
+    get('preview').click();
+    get('opinion-statement').should('contain.text', 'Skriven med hjälp av AI');
+    get('built-on-sources').should('contain.text', 'Riksdagsmonitor');
+    get('preview-back').click();
+
+    // The source changes the analysis while the editor is elsewhere.
+    get('nav-articles').click();
+    get('article-row-ai').should('have.length', 1);
+    get('article-row-flag').should('not.exist');
+    cy.then(() => stub.changeAnalysis());
+    get('nav-analyses').click();
+    get('nav-articles').click();
+    get('article-row-flag').should('have.text', 'Analys ändrad eller återkallad');
+    get('article-row-link').first().click();
+    get('draft-versions').should('contain.text', '0123456789abcdef').and('contain.text', 'fedcba');
+    get('edit-section-politik').check();
+    get('draft-review').click();
+    get('draft-flag').should('not.exist');
+    cy.focused().should('have.text', 'Skriven från en analys');
+    // What was changed on the page is still there.
+    get('edit-section-politik').should('be.checked');
+    get('publish-now').click();
+    get('publish-message').should('have.text', 'Artikeln är publicerad.');
+  });
+
+  it('says in words why a draft failed, and lets the editor try again with the keyboard (US-0711 FR2.5)', () => {
+    cy.then(() => stub.failNextDraft('ai_timeout'));
+    askForDraft();
+    draftState('Utkastet kunde inte skrivas. Det tog för lång tid.');
+    get('draft-article').should('not.exist');
+    get('draft-language').focus();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.text', 'Försök igen');
+    cy.press(Cypress.Keyboard.Keys.SPACE);
+    draftState('Utkastet väntar');
+  });
+
   for (const [width, height] of [
     [320, 640],
     [834, 1112],
@@ -188,6 +264,32 @@ describe('Analyses in the editor tool', () => {
       check();
       get('nav-articles').click();
       get('article-row-flag').should('be.visible');
+      check();
+    });
+
+    it(`shows a draft at ${width} px, accessible in both languages (US-0711 NFR5)`, () => {
+      const check = () => {
+        for (const language of ['en', 'sv']) {
+          get(`language-switch-${language}`).click();
+          cy.get('html').should('have.attr', 'lang', language);
+          cy.assertNoHorizontalScroll();
+          cy.checkSeriousA11y();
+        }
+      };
+      cy.viewport(width, height);
+      askForDraft();
+      draftState('Utkastet är klart.');
+      check();
+      cy.then(() => stub.changeAnalysis());
+      get('draft-article').click();
+      get('draft-flag').should('be.visible');
+      check();
+      get('preview').click();
+      get('opinion-statement').should('be.visible');
+      check();
+      get('preview-back').click();
+      get('nav-articles').click();
+      get('article-row-ai').should('be.visible');
       check();
     });
   }

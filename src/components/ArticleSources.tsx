@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
+import { EDITORIAL_LINE_PATH } from '../app/navigation';
 import type {
   AnalysisProvenance,
   Article,
@@ -6,12 +8,15 @@ import type {
   ContentOrigin,
   Reference,
 } from '../domain/article';
+import { EDITORIAL_LINE } from '../domain/editorialLine';
 import { useLanguage } from '../i18n/language';
 import { OutsideLink } from './AnalysisText';
 
 const BOX_CLASS = 'flex min-w-0 flex-col gap-4 bg-surface-muted p-5 font-sans text-base md:p-7';
 const HEADING_CLASS = 'm-0 text-2xl font-black';
 const LIST_CLASS = 'm-0 flex list-none flex-col gap-2 p-0 font-medium';
+const STATEMENT_CLASS =
+  'flex flex-col gap-2 border-l-6 border-accent bg-surface-muted p-5 font-sans text-base font-medium';
 
 /** Says, before the text, who wrote an external analysis and who chose it (review FR5.1). */
 export function AnalysisStatement({ analysis }: { analysis: AnalysisProvenance }) {
@@ -21,7 +26,7 @@ export function AnalysisStatement({ analysis }: { analysis: AnalysisProvenance }
     <aside
       lang={language}
       aria-label={t('sources.statementLabel')}
-      className="flex flex-col gap-2 border-l-6 border-accent bg-surface-muted p-5 font-sans text-base font-medium"
+      className={STATEMENT_CLASS}
       data-testid="analysis-statement"
     >
       <p className="m-0">{t('sources.statement', { source })}</p>
@@ -30,6 +35,34 @@ export function AnalysisStatement({ analysis }: { analysis: AnalysisProvenance }
           <OutsideLink href={pageUrl} testId="analysis-statement-link">
             {t('sources.readAt', { source })}
           </OutsideLink>
+        </p>
+      )}
+    </aside>
+  );
+}
+
+/** Says, before the text, what a piece is that the job has written from an analysis (drafts FR5.1). */
+export function OpinionStatement() {
+  const { t, language } = useLanguage();
+  return (
+    <aside
+      lang={language}
+      aria-label={t('sources.statementLabel')}
+      className={STATEMENT_CLASS}
+      data-testid="opinion-statement"
+    >
+      <p className="m-0 text-lg font-extrabold">{t('sources.opinion')}</p>
+      <p className="m-0">{t('sources.withAi')}</p>
+      {/* The page does not exist while a changed line waits to be approved. */}
+      {EDITORIAL_LINE.approvedOn && (
+        <p className="m-0 font-bold">
+          <Link
+            to={EDITORIAL_LINE_PATH}
+            className="underline decoration-accent decoration-2 underline-offset-3"
+            data-testid="editorial-line-link"
+          >
+            {t('sources.readLine')}
+          </Link>
         </p>
       )}
     </aside>
@@ -153,15 +186,21 @@ export function AnalysisSources({ analysis, language }: AnalysisSourcesProps) {
   );
 }
 
-/** The analyses that an article of Torgny's own builds on (review FR6.1). */
+/** The analyses that an article of Torgny's own builds on (review FR6.1, drafts FR5.2). */
 export function BuiltOnSources({
   analyses,
   origin,
+  writtenWithAi = false,
 }: {
   analyses: BuiltOnAnalysis[];
   origin: ContentOrigin;
+  writtenWithAi?: boolean;
 }) {
   const { t, language } = useLanguage();
+  let text = t('sources.builtOnText');
+  if (writtenWithAi) text = t('sources.builtOnWithAi');
+  // A sponsored article is not Torgny's own, and is never said to be.
+  else if (origin === 'sponsored') text = t('sources.builtOnSponsored');
   return (
     <section
       lang={language}
@@ -172,10 +211,7 @@ export function BuiltOnSources({
       <h2 id="sources-title" className={HEADING_CLASS}>
         {t('sources.builtOnTitle')}
       </h2>
-      <p className="m-0 font-medium">
-        {/* A sponsored article is not Torgny's own, and is never said to be. */}
-        {t(origin === 'sponsored' ? 'sources.builtOnSponsored' : 'sources.builtOnText')}
-      </p>
+      <p className="m-0 font-medium">{text}</p>
       <ul className={LIST_CLASS}>
         {analyses.map(({ id, title, language: titleLanguage, source, version, pageUrl }) => (
           <li key={id} className="break-words" data-testid="built-on-analysis">

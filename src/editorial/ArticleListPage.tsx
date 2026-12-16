@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useT } from '../i18n/language';
 import { listEditorialArticles } from '../resources/editorialResource';
-import { FlagLabel } from './AnalysisParts';
+import { AiLabel, FlagLabel } from './AnalysisParts';
 import type { ArticleListItem } from './model';
 import { NEW_ARTICLE, articlePath } from './paths';
 import { useTexts } from './texts';
@@ -50,7 +50,8 @@ function ArticleRow({ item }: { item: ArticleListItem }) {
             ? text(scheduledText, { time: moment(item.publishedAt ?? '') })
             : text(`state.${filter}`)}
         </span>
-        {item.flagged && <FlagLabel testId="article-row-flag" />}
+        {item.writtenWithAi && <AiLabel testId="article-row-ai" />}
+        {item.flagged && <FlagLabel testId="article-row-flag" mayBeChanged={item.writtenWithAi} />}
         <span>{item.contributorName ?? text('list.noAuthor')}</span>
         <span>{item.language ? t(`language.${item.language}`) : text('list.noLanguage')}</span>
         <span>{text('list.changed', { time: moment(item.changedAt) })}</span>

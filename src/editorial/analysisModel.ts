@@ -10,6 +10,7 @@ import {
   asRow,
   check,
   isBoolean,
+  isNumber,
   isState,
   isString,
   optional,
@@ -170,6 +171,44 @@ export type PrepareOutcome =
   | { outcome: 'done'; id: string }
   | { outcome: 'not_found' | 'new_version' | 'withdrawn' | 'not_selected' | 'no_text' };
 
+export const DRAFT_STATES = ['waiting', 'writing', 'finished', 'failed'] as const;
+export type DraftState = (typeof DRAFT_STATES)[number];
+
+/** The latest time somebody asked for an article from an analysis in one language (drafts FR2.5). */
+export interface DraftAttempt {
+  language: Language;
+  state: DraftState;
+  /** Only of a failed one: why, as a name. */
+  failure?: string;
+  requestedAt: string;
+  requestedBy: string;
+  /** Only of a finished one. */
+  articleId?: string;
+}
+
+export interface DraftsOverview {
+  drafts: DraftAttempt[];
+  /** Includes the highest possible cost of what is being written right now (drafts FR7.3). */
+  monthCostUsd: number;
+  budgetUsd: number;
+}
+
+/** Why no draft was started, or that one was (drafts FR2.1, FR2.6, FR3.2, FR7.3). */
+export const DRAFT_ANSWERS = [
+  'started',
+  'running',
+  'not_found',
+  'new_version',
+  'withdrawn',
+  'not_selected',
+  'no_evidence',
+  'not_set_up',
+  'line_not_approved',
+  'too_large',
+  'budget',
+] as const;
+export type DraftAnswer = { outcome: (typeof DRAFT_ANSWERS)[number] };
+
 /** What an address from a source can be used for, the same as editorial.reference_state (review FR3.3). */
 export function referenceState(address: string | null, marks: ReferenceMark[]): ReferenceState {
   if (!address || address.trim() === '') return 'missing';
@@ -206,6 +245,7 @@ const isOneOf =
 const isStatus = isOneOf(ANALYSIS_STATUSES);
 const isConfidence = isOneOf(CONFIDENCES);
 const isDecision = isOneOf(DECISIONS);
+const isDraftState = isOneOf(DRAFT_STATES);
 const isKind = isOneOf(['corrected', 'withdrawn'] as const);
 
 const orNull = (row: Row, name: string): string | null => optional(row, name) ?? null;
@@ -374,6 +414,25 @@ export function toMarkOutcome(value: unknown): MarkOutcome {
   if (row.outcome === 'done') return { outcome: 'done', analysis: toAnalysis(row.analysis) };
   return plainOutcome(row, ['not_found']);
 }
+
+export function toDraftsOverview(value: unknown): DraftsOverview {
+  const row = asRow(value, 'drafts');
+  return {
+    drafts: rows(row.drafts, 'drafts', (draft) => ({
+      language: check(draft, 'language', isLanguage),
+      state: check(draft, 'state', isDraftState),
+      failure: optional(draft, 'failure'),
+      requestedAt: check(draft, 'requested_at', isString),
+      requestedBy: check(draft, 'requested_by', isString),
+      articleId: optional(draft, 'article_id'),
+    })),
+    monthCostUsd: check(row, 'month_cost_usd', isNumber),
+    budgetUsd: check(row, 'budget_usd', isNumber),
+  };
+}
+
+export const toDraftAnswer = (value: unknown): DraftAnswer =>
+  plainOutcome(asRow(value, 'answer'), DRAFT_ANSWERS);
 
 export function toPrepareOutcome(value: unknown): PrepareOutcome {
   const row = asRow(value, 'answer');

@@ -1,4 +1,6 @@
 // Article page (FR7) end to end against the stubbed `articles` function.
+import { EDITORIAL_LINE } from '../../supabase/functions/_shared/editorialLine.ts';
+import { AI_PIECE, SITE_WITH_AI_PIECE } from '../fixtures/site.ts';
 
 const LEAD = 'europas-energipolitik-kraver-nya-prioriteringar';
 const EXTERNAL = 'ledamoter-fragar-om-varmen';
@@ -120,6 +122,22 @@ describe('Article page', () => {
     cy.checkSeriousA11y();
   });
 
+  it('says that a piece is Torgny’s opinion and written with the help of AI (US-0711 FR5)', () => {
+    cy.stubArticlesApi({ site: SITE_WITH_AI_PIECE });
+    cy.visit(`/articles/${AI_PIECE.slug}`);
+    cy.get('[data-testid="opinion-statement"]')
+      .should('contain', 'Torgnys åsikt')
+      .and('contain', 'Skriven med hjälp av AI');
+    cy.get('[data-testid="built-on-sources"]').should('contain', 'Ledaren är skriven med hjälp av AI').and('contain', '0123456789abcdef');
+    // Holds both before and after the product owner has approved the line.
+    if (EDITORIAL_LINE.approvedOn) {
+      cy.get('[data-testid="editorial-line-link"]').click();
+      cy.get('h1').should('have.text', EDITORIAL_LINE.texts.sv.title);
+    } else {
+      cy.get('[data-testid="editorial-line-link"]').should('not.exist');
+    }
+  });
+
   it('shows the not-found page for unknown and draft slugs (FR7.6)', () => {
     for (const slug of ['finns-inte', 'utkast-som-inte-far-synas']) {
       cy.visit(`/articles/${slug}`);
@@ -166,6 +184,19 @@ describe('Article page', () => {
       readToTheEnd();
       cy.get('[data-testid="related-content"]').should('exist');
       cy.assertNoHorizontalScroll();
+    });
+
+    it(`shows a piece written with the help of AI at ${width} px, accessible in both languages (US-0711 NFR5)`, () => {
+      cy.viewport(width, height);
+      cy.stubArticlesApi({ site: SITE_WITH_AI_PIECE });
+      cy.visit(`/articles/${AI_PIECE.slug}`);
+      for (const language of ['en', 'sv']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.get('[data-testid="opinion-statement"]').should('be.visible');
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
+      }
     });
 
     it(`shows an external analysis at ${width} px, accessible in both languages (US-0704 NFR3)`, () => {

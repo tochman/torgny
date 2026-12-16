@@ -165,6 +165,12 @@ describe('the sources that readers see (review FR3.3, FR4.5, FR5.2, FR6.1)', () 
     });
   });
 
+  it('says that an article is written with the help of AI only when the answer does (drafts FR5.1)', () => {
+    const own = (provenance: unknown) => toArticle(makeArticleRow({ provenance })).provenance;
+    expect(own({ ai: { line_version: 1 } })).toEqual({ writtenWithAi: true });
+    expect(own({ built_on: [] })).not.toHaveProperty('writtenWithAi');
+  });
+
   it('works as before when the answer says nothing about sources (review NFR5)', () => {
     expect(toArticle(makeArticleRow())).not.toHaveProperty('provenance');
     expect(toArticle(makeArticleRow({ provenance: null }))).not.toHaveProperty('provenance');

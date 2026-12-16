@@ -1,10 +1,17 @@
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { BuiltOnAnalysis } from '../domain/article';
 import { makeAnalysisProvenance, makeArticle } from '../test/factories';
 import { renderWithProviders } from '../test/render';
 import { AnalysisSources, AnalysisStatement, BuiltOnSources } from './ArticleSources';
 import { ArticleView } from './ArticleView';
+
+// Approved or not as each test says, whatever the line in use is right now.
+const line = vi.hoisted((): { approvedOn: string | null } => ({ approvedOn: null }));
+vi.mock('../domain/editorialLine', () => ({ EDITORIAL_LINE: line }));
+beforeEach(() => {
+  line.approvedOn = '2026-12-16';
+});
 
 describe('the sources of an external analysis (review FR5)', () => {
   it('says that it is written with AI, by whom, and that an editor chose it (review FR5.1)', () => {
@@ -60,16 +67,53 @@ describe('the sources of an external analysis (review FR5)', () => {
   });
 });
 
-describe('the analyses that an own article builds on (review FR6.1)', () => {
-  const built: BuiltOnAnalysis = {
-    id: 'a-1',
-    title: 'Elpriset i riksdagen',
-    language: 'sv',
-    source: 'Riksdagsmonitor',
-    version: 'a1b2c3d4e5f60718',
-    pageUrl: 'https://example.org/analys',
-  };
+const built: BuiltOnAnalysis = {
+  id: 'a-1',
+  title: 'Elpriset i riksdagen',
+  language: 'sv',
+  source: 'Riksdagsmonitor',
+  version: 'a1b2c3d4e5f60718',
+  pageUrl: 'https://example.org/analys',
+};
 
+describe('a piece that is written with the help of AI (drafts FR5)', () => {
+  const piece = makeArticle({
+    format: 'editorial',
+    provenance: { writtenWithAi: true, builtOn: [built] },
+  });
+
+  it('says before the text whose opinion it is, how it is written and what Torgny stands for (drafts FR5.1)', () => {
+    renderWithProviders(<ArticleView article={piece} />);
+    const statement = screen.getByRole('complementary', { name: 'Om texten' });
+    expect(statement).toHaveTextContent('Torgnys åsikt');
+    expect(statement).toHaveTextContent('Skriven med hjälp av AI');
+    expect(
+      within(statement).getByRole('link', { name: 'Läs Torgnys redaktionella linje' }),
+    ).toHaveAttribute('href', '/redaktionell-linje');
+    expect(statement.compareDocumentPosition(screen.getByTestId('article-body'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('shows the analysis, and does not say that only the analysis is written with AI (drafts FR5.2)', () => {
+    renderWithProviders(<ArticleView article={piece} />);
+    const sources = screen.getByTestId('built-on-sources');
+    expect(sources).toHaveTextContent(
+      'Ledaren är skriven med hjälp av AI, utifrån analys från andra källor. Åsikterna är Torgnys och inte källornas:',
+    );
+    expect(sources).toHaveTextContent('Riksdagsmonitor, version a1b2c3d4e5f60718');
+    expect(sources).not.toHaveTextContent('utanför redaktionen');
+  });
+
+  it('links to no page that does not exist (drafts FR1.1)', () => {
+    line.approvedOn = null;
+    renderWithProviders(<ArticleView article={piece} />);
+    expect(screen.getByTestId('opinion-statement')).toHaveTextContent('Skriven med hjälp av AI');
+    expect(screen.queryByTestId('editorial-line-link')).not.toBeInTheDocument();
+  });
+});
+
+describe('the analyses that an own article builds on (review FR6.1)', () => {
   it('shows title, source, version and link, and says that the article is Torgny’s own', () => {
     renderWithProviders(
       <ArticleView article={makeArticle({ provenance: { builtOn: [built] } })} />,
@@ -82,6 +126,7 @@ describe('the analyses that an own article builds on (review FR6.1)', () => {
       'https://example.org/analys',
     );
     expect(screen.queryByTestId('analysis-statement')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('opinion-statement')).not.toBeInTheDocument();
   });
 
   it('never calls a sponsored article Torgny’s own', () => {

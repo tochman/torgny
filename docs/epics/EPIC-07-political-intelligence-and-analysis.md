@@ -186,28 +186,36 @@
   - A correct notification that is repeated within five minutes is accepted and changes nothing. After that it is refused as too old.
 - **Dependencies:** US-0701, US-0703, US-0707; Riksdagsmonitor US-0210 (article feed and notifications)
 
-**US-0711: Write a social-liberal analysis from a source analysis** 📋 Planned
+**US-0711: Write a social-liberal analysis from a source analysis** ✅ Done
 
 - As an **editor**, in order to **offer readers Torgny's social-liberal reading of what happens in the Riksdag**, I would like to **have a draft written from a Riksdagsmonitor analysis and its evidence**.
 
 - **Epic:** EPIC-07
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-16. Not released yet. Not met: the product owner has not approved the editorial line yet, so readers cannot read it and no draft can be started. The criteria on fair presentation and on the party matrix are written into the instructions, but no real draft has been written to judge them by.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Technical/product behaviour:** A background job, separate from the ingest function, writes the draft from the source record's findings and evidence. It does not rewrite the source's neutral text with a slant.
-  - [ ] **Business:** The perspective is the one set out in Torgny's written editorial line. The writer reads that document itself, never a summary of it.
-  - [ ] **Technical/product behaviour:** Every factual claim in the draft cites a `dok_id` or vote from the source record. The draft adds no facts that the source record does not support.
+  - [x] **Technical/product behaviour:** A background job, separate from the ingest function, writes the draft from the source record's findings and evidence. It does not rewrite the source's neutral text with a slant.
+  - [x] **Business:** The perspective is the one set out in Torgny's written editorial line. The writer reads that document itself, never a summary of it.
+  - [x] **Technical/product behaviour:** Every factual claim in the draft points to a document or a finding in the received analysis, by the id and address that the source gave. A claim without one is marked for the editor. Votes are added when Riksdagsmonitor sends them. The draft adds no facts that the source record does not support.
   - [ ] **Business:** The strongest argument of each opposing party or position is presented fairly before it is answered. No opponent is made to look foolish.
-  - [ ] **Business:** Opinion is written as Torgny's view and is never presented as a finding of Riksdagsmonitor.
+  - [x] **Business:** Opinion is written as Torgny's view and is never presented as a finding of Riksdagsmonitor.
   - [ ] **Business:** A matrix with Torgny's attitude to each Swedish political party guides the opinion in the draft: tone, emphasis and judgement. It never changes facts, and the criteria above on evidence and fair presentation apply to every party, whatever its attitude in the matrix.
   - [ ] **User experience:** The attitudes to the parties are part of the written editorial line, which readers can read. A perspective piece is marked as Torgny's opinion and links to the editorial line.
-  - [ ] **Technical/product behaviour:** The draft is saved with origin editorial and status draft, with provenance naming the Riksdagsmonitor analysis, its version and a link. It is distinguishable from the source analysis itself (US-0703).
-  - [ ] **Business:** A draft is never published without an editorial decision (US-0704).
-  - [ ] **Technical/product behaviour:** The tokens and cost of each draft are recorded, and a draft that would exceed the configured budget is not started.
-  - [ ] When the source analysis gets a new version, every draft and published article built on it is flagged for review (US-0707) and is not rewritten automatically.
+  - [x] **Technical/product behaviour:** The draft is saved with origin editorial and status draft, with provenance naming the Riksdagsmonitor analysis, its version and a link. It is distinguishable from the source analysis itself (US-0703).
+  - [x] **Business:** A draft is never published without an editorial decision (US-0704).
+  - [x] **Technical/product behaviour:** The tokens and cost of each draft are recorded, and a draft that would exceed the configured budget is not started.
+  - [x] When the source analysis gets a new version, every draft and published article built on it is flagged for review (US-0707) and is not rewritten automatically.
 - **Notes:** Decided by the product owner on 2026-12-14: perspective pieces are written in Torgny, never in Riksdagsmonitor, which publishes only its neutral analysis. A perspective piece is Torgny's editorial content built on an external source, not an external analysis.
   Decided by the product owner on 2026-12-15: an AI agent writes the piece, guided by the party matrix above. The example given was SD very negative, C negative, S neutral leaning negative, L negative, V neutral and MP neutral. M and KD are not set. The final matrix is settled when the editorial line is written. The story follows US-0703 and US-0704.
+  Decided by the product owner on 2026-12-16:
+  - An editor asks for a draft with a button on the analysis, and only when the analysis is selected. Nothing else starts one.
+  - Until the independent review (US-0712) is built, an editor may publish a draft after reading it.
+  - Claude proposes the editorial line from the About page and the party matrix. The product owner changes and approves it before it is used or published.
+  - M and KD are neutral leaning negative. The rest of the matrix is the example of 2026-12-15.
+  - A published piece says that it is written with the help of AI.
+  - A factual claim points to a document or a finding in the received analysis. The criterion on evidence above is reworded: it asked for a `dok_id` or a vote, but Riksdagsmonitor's feed has no votes and its document ids are not guaranteed to be dok_ids.
+  - Anthropic's Claude Opus 5.5 writes the drafts, for at most 10 US dollars per calendar month.
 - **Dependencies:** US-0703, US-0704, US-0710
 
 **US-0712: Review a perspective draft before an editor decides** 📋 Planned
@@ -235,6 +243,6 @@
   - [x] Which analysis types require mandatory human review, and who is qualified to perform it? **Decided 2026-12-15:** every analysis needs a recorded decision by an editor before it can be published. Any editor can decide, and the same editor may publish (US-0704).
   - [ ] How should an analysis be treated when its source system republishes or retracts it? **Partly decided 2026-12-15:** a decision applies to the version that the editor read. A new version needs a new decision before it can be published, and what is already published stays as it is (US-0704). Still open: how editors compare versions (US-0707), and what readers are told after a correction or a withdrawal (US-0709).
   - [x] Should Torgny display an explicit AI-generated label and, if so, what wording and placement should be used? **Decided 2026-12-15:** yes, on every published external analysis. It says before the text that the analysis is written with AI by Riksdagsmonitor and that an editor at Torgny has chosen to publish it (US-0704). Perspective pieces are a question of their own, below.
-  - [ ] Who writes and owns the editorial line document that describes Torgny's social-liberal outlook for US-0711?
-  - [ ] Is a perspective piece labelled as AI-generated, or does named editorial responsibility cover it? From 2 August 2026, Article 50(4) of the AI Act requires a disclosure for AI-generated text that informs the public on matters of public interest, unless it has been under human review and someone holds editorial responsibility; the Commission's guidelines read that exception narrowly.
-  - [ ] Which Riksdagsmonitor analysis types get a perspective piece, and how many per day or week?
+  - [x] Who writes and owns the editorial line document that describes Torgny's social-liberal outlook for US-0711? **Decided 2026-12-16:** Claude proposes the text, and the product owner changes and approves it. It is neither used nor published before that.
+  - [x] Is a perspective piece labelled as AI-generated, or does named editorial responsibility cover it? **Decided 2026-12-16:** it is labelled. Before the text it says that it is Torgny's opinion and written with the help of AI ("Skriven med hjälp av AI"). Background: From 2 August 2026, Article 50(4) of the AI Act requires a disclosure for AI-generated text that informs the public on matters of public interest, unless it has been under human review and someone holds editorial responsibility; the Commission's guidelines read that exception narrowly.
+  - [x] Which Riksdagsmonitor analysis types get a perspective piece, and how many per day or week? **Decided 2026-12-16:** any type, when an editor has selected the analysis and asks for a draft. There is no set number: the budget of 10 US dollars per month is the limit.

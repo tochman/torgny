@@ -6,7 +6,12 @@ import { useLanguage } from '../i18n/language';
 import { articleCount } from '../lib/text';
 import { AnalysisText } from './AnalysisText';
 import { ArticleLabels } from './ArticleLabels';
-import { AnalysisSources, AnalysisStatement, BuiltOnSources } from './ArticleSources';
+import {
+  AnalysisSources,
+  AnalysisStatement,
+  BuiltOnSources,
+  OpinionStatement,
+} from './ArticleSources';
 import { ContentLabel } from './ContentLabel';
 import { TreatedImage } from './TreatedImage';
 
@@ -299,7 +304,7 @@ export interface ArticleViewProps {
 
 /** One article (FR7.1–FR7.5). Optional parts render only when present. */
 export function ArticleView({ article }: ArticleViewProps) {
-  const { analysis, builtOn } = article.provenance ?? {};
+  const { analysis, builtOn, writtenWithAi } = article.provenance ?? {};
   return (
     <article lang={article.language} data-testid="article">
       <Hero article={article} />
@@ -307,6 +312,7 @@ export function ArticleView({ article }: ArticleViewProps) {
         <Byline article={article} />
         <PairLink article={article} />
         {analysis && <AnalysisStatement analysis={analysis} />}
+        {writtenWithAi && <OpinionStatement />}
         {analysis ? (
           // Written for another site, with its own marks (review FR4.4).
           <div data-testid="article-body">
@@ -321,7 +327,11 @@ export function ArticleView({ article }: ArticleViewProps) {
         )}
         {analysis && <AnalysisSources analysis={analysis} language={article.language} />}
         {builtOn && builtOn.length > 0 && (
-          <BuiltOnSources analyses={builtOn} origin={article.origin} />
+          <BuiltOnSources
+            analyses={builtOn}
+            origin={article.origin}
+            writtenWithAi={writtenWithAi}
+          />
         )}
         {article.contributor && <AuthorBox contributor={article.contributor} />}
       </div>

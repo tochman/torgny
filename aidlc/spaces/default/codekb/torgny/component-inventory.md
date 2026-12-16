@@ -17,6 +17,7 @@
 - **Location**: `src/components/`, `src/components/home/`
 - **Does**:
   - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`
+  - Sources: `ArticleSources` with the statement before an external analysis, its sources, and the analyses that an own article builds on; `AnalysisText`, which shows the text of an analysis and links to other sites
   - Lists: `ArticleCard`, `ArticleFeedList`, `ArticleFilters`, `FormatFilter`, `SelectFilter`, `LoadMore`, `ContributorLink`
   - Search: `SearchForm`, the only public form with a text field
   - Homepage: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
@@ -24,7 +25,7 @@
   - Basics: `ContentLabel`, `TreatedImage`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
 
-`ArticleLabels` shows the origin of an article and is the only place where readers see that something is an external analysis. No component shows a source or a reference.
+`ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards.
 
 ## Editor tool
 
@@ -37,18 +38,18 @@
   - Contributors: `ContributorsPage`, `ContributorDialog`
   - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`
   - Types and checks of every answer: `model.ts`
-- **Uses**: Resource layer, Shared components (`ArticleView`), Domain module, Interface language, Document metadata hook, Source analysis pages
+- **Uses**: Resource layer, Shared components (`ArticleView`, `AnalysisText`), Domain module, Interface language, Document metadata hook, Source analysis pages
 
 ## Source analysis pages
 
-- **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisParts.tsx`, `AnalysisLinks.tsx`, `AnalysisText.tsx`, `analysisText.ts`, `analysisModel.ts`
-- **Does**: the part of the editor tool that shows received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, and links analyses to an article. An editor can mark a withdrawal as handled, but cannot record any decision about an analysis.
-- **Uses**: Resource layer, the Editor tool's shared parts, Interface language
+- **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisDecision.tsx`, `AnalysisPublishing.tsx`, `AnalysisReferences.tsx`, `AnalysisParts.tsx`, `AnalysisLinks.tsx`, `analysisModel.ts`
+- **Does**: the part of the editor tool for received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, records decisions, marks addresses that no longer work, prepares an article from a selected analysis, and links analyses to an article. An editor can mark a withdrawal as handled.
+- **Uses**: Resource layer, the Editor tool's shared parts, Shared components (`AnalysisText`), Domain module, Interface language
 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, article body parser. The body supports subheadings, pull quotes, lists, figures, bold, italics and links.
+- **Does**: content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links.
 - **Uses**: nothing
 
 ## Resource layer
@@ -92,7 +93,7 @@
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots and opposing pairs
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots and opposing pairs. Passes provenance on without reading it.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -115,14 +116,18 @@
 
 ## Editorial schema and functions
 
-- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`
+- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in `20261218090000_analysis_review.sql`
 - **Does**: the private schema `editorial` with editors, working versions and a record of publications; nine `public.editorial_*` functions that check the caller, save with revisions, check and publish; and the storage bucket `images`
 - **Uses**: Database schema, Supabase Auth and Storage
 
 ## Source analysis schema and functions
 
-- **Location**: `supabase/migrations/20261217090000_source_analyses.sql`
-- **Does**: sources, analyses with all their versions, failed fetches, and links between articles and analyses, in the schema `editorial`. Six `feed_*` functions for the Feed edge function, five `editorial_*` functions for the tool, and the hourly job. Replaces `editorial_list` to add the flag for withdrawn analyses.
+- **Location**: `supabase/migrations/20261217090000_source_analyses.sql`, `supabase/migrations/20261218090000_analysis_review.sql`
+- **Does**:
+  - Receiving: sources, analyses with all their versions, failed fetches, six `feed_*` functions for the Feed edge function, and the hourly job
+  - Review: decisions on versions, marks on addresses, and preparing an article from a selected analysis
+  - Use: links between articles and analyses, the flag for withdrawn ones, and the sources that readers see
+  - Eight `editorial_*` functions for the tool
 - **Uses**: Editorial schema and functions, `pg_cron`, `pg_net` and Vault
 
 ## Sample and seed content
@@ -152,5 +157,5 @@
 ## Product and design documentation
 
 - **Location**: `docs/`, `assets/design/`
-- **Does**: epics and stories, open questions, design guidelines, legal findings about the responsible publisher
+- **Does**: epics and stories, open questions, design guidelines, legal findings about the responsible publisher. No editorial line.
 - **Uses**: nothing

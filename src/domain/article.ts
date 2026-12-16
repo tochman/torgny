@@ -86,6 +86,8 @@ export interface BuiltOnAnalysis {
 export interface Provenance {
   analysis?: AnalysisProvenance;
   builtOn?: BuiltOnAnalysis[];
+  /** Only on an article that the job has written from an analysis (drafts FR5.1). */
+  writtenWithAi?: true;
 }
 
 export interface ArticleSummary {
@@ -467,6 +469,7 @@ export function toProvenance(value: unknown): Provenance | undefined {
     {
       analysis: row.analysis ? toAnalysisProvenance(row.analysis) : undefined,
       builtOn: row.built_on ? list(row, 'built_on', toBuiltOn) : undefined,
+      writtenWithAi: row.ai ? true : undefined,
     },
   );
 }

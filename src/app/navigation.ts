@@ -27,5 +27,7 @@ export const SEARCH_PATH = '/sok';
 export const ABOUT_PATH = '/om-torgny';
 /** The contact section of the About page (FR4.1). */
 export const CONTACT_PATH = `${ABOUT_PATH}#kontakt`;
+/** The page exists only when the editorial line has been approved (drafts FR1.1). */
+export const EDITORIAL_LINE_PATH = '/redaktionell-linje';
 
 export const WORDMARK_URL = '/torgny-wordmark.svg';

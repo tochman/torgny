@@ -7,6 +7,8 @@ import {
   type Analysis,
   type DecideOutcome,
   type Decision,
+  type DraftAnswer,
+  type DraftsOverview,
   type LinkOutcome,
   type LinkedAnalysis,
   type MarkOutcome,
@@ -14,6 +16,8 @@ import {
   toAnalysesOverview,
   toAnalysis,
   toDecideOutcome,
+  toDraftAnswer,
+  toDraftsOverview,
   toLinkOutcome,
   toLinkedAnalyses,
   toMarkOutcome,
@@ -29,6 +33,7 @@ import {
   InvalidAnswerError,
   type PublishAction,
   type PublishOutcome,
+  type ReviewOutcome,
   type SaveOutcome,
   toArticleList,
   toArticleRow,
@@ -37,6 +42,7 @@ import {
   toContributors,
   toEditorialArticle,
   toPublishOutcome,
+  toReviewOutcome,
   toSaveOutcome,
 } from '../editorial/model';
 import { getEditorialClient } from './editorialClient';
@@ -66,17 +72,25 @@ function errorFor(status: number): EditorialError {
   return status >= 400 && status < 500 ? 'invalid' : 'network';
 }
 
-/** Runs one of the tool's database functions and checks the form of its answer. */
-async function call<T>(
+/** What came back from a request: the error as its code only. */
+interface Reply {
+  data: unknown;
+  failed: boolean;
+  status: number;
+  code?: string;
+}
+
+/** Sends a request and checks the form of its answer. */
+async function read<T>(
   name: string,
-  args: Record<string, unknown>,
+  send: () => Promise<Reply>,
   map: (value: unknown) => T,
 ): Answer<T> {
   let answer: unknown;
   try {
-    const { data, error, status } = await getEditorialClient().rpc(name, args);
-    if (error) {
-      logFailure(name, status, error.code);
+    const { data, failed, status, code } = await send();
+    if (failed) {
+      logFailure(name, status, code);
       return err(errorFor(status));
     }
     answer = data;
@@ -91,6 +105,19 @@ async function call<T>(
     console.error(`[editorialResource] ${name} gave an unexpected answer. ${reason}`);
     return err('invalid_data');
   }
+}
+
+/** Runs one of the tool's database functions. */
+function call<T>(
+  name: string,
+  args: Record<string, unknown>,
+  map: (value: unknown) => T,
+): Answer<T> {
+  const send = async () => {
+    const { data, error, status } = await getEditorialClient().rpc(name, args);
+    return { data: data as unknown, failed: error !== null, status, code: error?.code };
+  };
+  return read(name, send, map);
 }
 
 // Sign-in (FR1) --------------------------------------------------------------------
@@ -284,6 +311,39 @@ export function prepareAnalysis(request: PrepareRequest): Answer<PrepareOutcome>
     p_slug: request.slug,
   };
   return call('editorial_prepare_analysis', args, toPrepareOutcome);
+}
+
+/** The latest drafts from an analysis, and what drafts have cost this month (drafts FR2.5, FR7.4). */
+export function getDrafts(analysisId: string): Answer<DraftsOverview> {
+  return call('editorial_drafts', { p_analysis: analysisId }, toDraftsOverview);
+}
+
+/**
+ * Asks for a draft from the version that the editor sees. It is written in the background: the
+ * answer says only whether it has been started (drafts FR2.1, FR2.4).
+ */
+export function requestDraft(
+  { id, version }: Pick<Analysis, 'id' | 'version'>,
+  language: Language,
+): Answer<DraftAnswer> {
+  const send = async () => {
+    const { data, error, response } = await getEditorialClient().functions.invoke<unknown>(
+      'write-draft',
+      { body: { analysisId: id, version, language } },
+    );
+    // Without a response there was no answer at all, which is a lost connection.
+    return { data, failed: error !== null, status: response?.status ?? 0 };
+  };
+  return read('write-draft', send, toDraftAnswer);
+}
+
+/** Says that an editor has reviewed an article against the newest version (drafts FR6.2). */
+export function reviewDraft(articleId: string, version: string): Answer<ReviewOutcome> {
+  return call(
+    'editorial_review_draft',
+    { p_article: articleId, p_version: version },
+    toReviewOutcome,
+  );
 }
 
 /** The analyses that an article builds on. */

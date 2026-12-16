@@ -56,6 +56,29 @@ export const EMPTY_CONTENT: ArticleContent = {
 export const ARTICLE_STATES = ['draft', 'scheduled', 'published'] as const;
 export type ArticleState = (typeof ARTICLE_STATES)[number];
 
+/** What a claim in a draft rests on, as the source gave it (drafts FR3.3). */
+export type ClaimPointer =
+  | { kind: 'document'; id: string | null; title: string | null; url: string | null }
+  | { kind: 'finding'; statement: string; sources: { name: string; url: string | null }[] };
+
+export interface Claim {
+  claim: string;
+  /** False: it points to nothing that is in the analysis (drafts FR3.4). */
+  supported: boolean;
+  pointers: ClaimPointer[];
+}
+
+/** How an article came about that the job has written from an analysis (US-0711). */
+export interface WrittenDraft {
+  analysis: { id: string; sourceName: string; withdrawn: boolean };
+  writtenFrom: string;
+  newestVersion: string;
+  /** The analysis has changed or been withdrawn, and nobody has reviewed that (drafts FR6.1). */
+  flagged: boolean;
+  claims: Claim[];
+  markedClaims: number;
+}
+
 export interface EditorialArticle {
   id: string;
   /** Goes up with every change, so that nobody overwrites what somebody else did (FR3.8). */
@@ -75,6 +98,8 @@ export interface EditorialArticle {
   releasedBy?: string;
   /** Publishes this version of an analysis unchanged (review FR4.3). Missing for all other articles. */
   analysis?: { id: string; version: string; sourceName: string };
+  /** Written by the job from an analysis (drafts FR4.3). Missing for all other articles. */
+  draft?: WrittenDraft;
   /** The sources as readers would see them if the article were published now (review FR5.4, FR6.1). */
   provenance?: Provenance;
   /** They are not the ones that readers see, or will see, as it is now (review FR6.2). */
@@ -93,8 +118,12 @@ export interface ArticleListItem {
   hasChanges: boolean;
   publishedAt?: string;
   changedAt: string;
-  /** Builds on an analysis that has been withdrawn, and nobody has handled it (US-0710 FR6.3). */
+  /**
+   * Builds on an analysis that has been withdrawn, or changed when the job wrote the article, and
+   * nobody has handled it (US-0710 FR6.3, drafts FR6.1).
+   */
   flagged: boolean;
+  writtenWithAi: boolean;
 }
 
 /** The fields of a contributor that an editor writes (FR8.1). */
@@ -172,7 +201,7 @@ export function check<T>(row: Row, field: string, guard: (value: unknown) => val
 }
 
 export const isString = (value: unknown): value is string => typeof value === 'string';
-const isNumber = (value: unknown): value is number => typeof value === 'number';
+export const isNumber = (value: unknown): value is number => typeof value === 'number';
 export const isBoolean = (value: unknown): value is boolean => typeof value === 'boolean';
 export const isState = (value: unknown): value is ArticleState =>
   (ARTICLE_STATES as readonly unknown[]).includes(value);
@@ -200,6 +229,58 @@ function toPublishedAnalysis(value: unknown): EditorialArticle['analysis'] {
     id: check(row, 'id', isString),
     version: check(row, 'version', isString),
     sourceName: check(row, 'source_name', isString),
+  };
+}
+
+function toPointer(value: unknown): ClaimPointer {
+  const row = asRow(value, 'pointers');
+  const orNull = (item: Row, name: string) => optional(item, name) ?? null;
+  if (row.kind === 'document') {
+    return {
+      kind: 'document',
+      id: orNull(row, 'id'),
+      title: orNull(row, 'title'),
+      url: orNull(row, 'url'),
+    };
+  }
+  if (row.kind !== 'finding' || !Array.isArray(row.sources)) {
+    throw new InvalidAnswerError('pointers');
+  }
+  return {
+    kind: 'finding',
+    statement: check(row, 'statement', isString),
+    sources: row.sources.map((item) => {
+      const source = asRow(item, 'sources');
+      return { name: check(source, 'name', isString), url: orNull(source, 'url') };
+    }),
+  };
+}
+
+function toWrittenDraft(value: unknown): WrittenDraft | undefined {
+  // Not there until the database has been updated. The page must work without it.
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'draft');
+  const analysis = asRow(row.analysis, 'draft');
+  if (!Array.isArray(row.claims)) throw new InvalidAnswerError('claims');
+  return {
+    analysis: {
+      id: check(analysis, 'id', isString),
+      sourceName: check(analysis, 'source_name', isString),
+      withdrawn: check(analysis, 'withdrawn', isBoolean),
+    },
+    writtenFrom: check(row, 'written_from', isString),
+    newestVersion: check(row, 'newest_version', isString),
+    flagged: check(row, 'flagged', isBoolean),
+    claims: row.claims.map((item) => {
+      const claim = asRow(item, 'claims');
+      if (!Array.isArray(claim.pointers)) throw new InvalidAnswerError('pointers');
+      return {
+        claim: check(claim, 'claim', isString),
+        supported: check(claim, 'supported', isBoolean),
+        pointers: claim.pointers.map(toPointer),
+      };
+    }),
+    markedClaims: check(row, 'marked_claims', isNumber),
   };
 }
 
@@ -236,6 +317,7 @@ export function toEditorialArticle(value: unknown): EditorialArticle {
     releasedAt: optional(row, 'released_at'),
     releasedBy: optional(row, 'released_by'),
     analysis: toPublishedAnalysis(row.analysis),
+    draft: toWrittenDraft(row.draft),
     provenance: toProvenance(row.provenance),
     sourcesChanged: row.sources_changed === true,
   };
@@ -278,8 +360,9 @@ export function toArticleList(value: unknown): ArticleListItem[] {
       hasChanges: check(row, 'has_changes', isBoolean),
       publishedAt: optional(row, 'published_at'),
       changedAt: check(row, 'changed_at', isString),
-      // Not there until the database has been updated. The list must work without it.
+      // Not there until the database has been updated. The list must work without them.
       flagged: row.flagged === true,
+      writtenWithAi: row.written_with_ai === true,
     };
   });
 }
@@ -355,6 +438,17 @@ function readOutcome<Success, Plain extends string>(
   const known = plain.find((name) => name === outcome);
   if (!known) throw new InvalidAnswerError('outcome');
   return { outcome: known };
+}
+
+/** `article`: only how it came about and its sources are new, never what is written. */
+export type ReviewOutcome =
+  { outcome: 'done'; article: EditorialArticle } | { outcome: 'not_found' | 'new_version' };
+
+export function toReviewOutcome(value: unknown): ReviewOutcome {
+  const row = asRow(value, 'answer');
+  if (row.outcome === 'done') return { outcome: 'done', article: toEditorialArticle(row.article) };
+  if (row.outcome === 'not_found' || row.outcome === 'new_version') return { outcome: row.outcome };
+  throw new InvalidAnswerError('outcome');
 }
 
 export function toSaveOutcome(value: unknown): SaveOutcome {
