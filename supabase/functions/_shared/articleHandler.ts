@@ -517,9 +517,10 @@ async function homeContributor(
 }
 
 async function handleHome(repo: ArticleRepository, now: Date): Promise<HandlerResponse> {
-  const [lead, bigQuestion, opposing, notice, euMonitor, ad] = await Promise.all([
+  const [lead, editorial, bigQuestion, opposing, notice, euMonitor, ad] = await Promise.all([
     // An external analysis is never the lead story by itself (review FR5.6).
     newestOf(repo, { format: 'analysis', excludeOrigin: 'external_analysis' }),
+    newestOf(repo, { format: 'editorial' }),
     newestOf(repo, { format: 'big_question' }),
     opposingPair(repo),
     newestOf(repo, { format: 'notice' }),
@@ -533,6 +534,7 @@ async function handleHome(repo: ArticleRepository, now: Date): Promise<HandlerRe
     body: {
       home: {
         lead,
+        editorial,
         big_question: bigQuestion,
         opposing,
         notice,

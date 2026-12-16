@@ -60,6 +60,7 @@ describe('articleResource', () => {
       data: {
         home: {
           lead: makeSummaryRow(),
+          editorial: makeSummaryRow({ slug: 'ledare', format: 'editorial' }),
           big_question: null,
           opposing: null,
           notice: null,
@@ -75,6 +76,7 @@ describe('articleResource', () => {
 
     expect(invoke).toHaveBeenCalledWith('articles', { body: { action: 'home' } });
     expect(result.ok && result.data.lead?.headline).toBe('Europas energipolitik kräver nya prioriteringar');
+    expect(result.ok && result.data.editorial?.slug).toBe('ledare');
     expect(result.ok && result.data.bigQuestion).toBeNull();
   });
 

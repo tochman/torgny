@@ -132,6 +132,20 @@ const EU_ARCHIVE: ArticleRow[] = Array.from({ length: 10 }, (_, index) =>
 
 export const ARTICLES: ArticleRow[] = [
   article({
+    id: 'a-ledare',
+    slug: 'europas-frihet-kraver-gemensamt-ansvar',
+    origin: 'editorial',
+    format: 'editorial',
+    sections: ['eu'],
+    contributor_id: 'c-redaktion',
+    headline: 'Europas frihet kräver gemensamt ansvar',
+    standfirst: 'Demokratin behöver både principer och människor som försvarar dem.',
+    body: 'Frihet är inte självklar.\n\nDen måste försvaras gemensamt.',
+    lead_image_url: `${IMG}/european-parliament.webp`,
+    lead_image_alt: 'Europaparlamentet i Strasbourg',
+    published_at: '2026-12-05T07:00:00Z',
+  }),
+  article({
     id: 'a-lead',
     slug: 'europas-energipolitik-kraver-nya-prioriteringar',
     headline: 'Europas energipolitik kräver nya prioriteringar',

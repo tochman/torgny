@@ -10,6 +10,9 @@ describe('Homepage', () => {
 
     cy.get('h1').should('have.length', 1).and('contain', 'Europas energipolitik kräver nya prioriteringar');
     cy.get('[data-testid="lead-story"]').should('have.attr', 'href', '/articles/europas-energipolitik-kraver-nya-prioriteringar');
+    cy.get('[data-testid="editorial-card"]')
+      .should('contain', 'Europas frihet kräver gemensamt ansvar')
+      .and('have.attr', 'href', '/articles/europas-frihet-kraver-gemensamt-ansvar');
     cy.get('[data-testid="big-question-card"]').should('contain', 'Bör EU få ett större ansvar');
     cy.get('[data-testid="opposing-first"]').should('contain', 'Ja, EU måste ta större ansvar');
     cy.get('[data-testid="opposing-second"]').should('contain', 'Nej, försvaret bör vara nationellt');

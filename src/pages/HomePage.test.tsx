@@ -16,6 +16,7 @@ const { HomePage } = await import('./HomePage');
 
 const EMPTY: HomeSlots = {
   lead: null,
+  editorial: null,
   bigQuestion: null,
   opposing: null,
   notice: null,
@@ -39,6 +40,9 @@ describe('HomePage (FR6)', () => {
     expect(screen.getByTestId('lead-story')).toHaveAttribute('href', '/articles/lead');
     expect(screen.getByTestId('lead-story')).toHaveTextContent('8 min läsning');
     expect(screen.getByTestId('big-question-card')).toHaveAttribute('href', '/articles/big-question');
+    expect(screen.getByTestId('editorial-card')).toHaveAttribute('href', '/articles/ledare');
+    expect(screen.getByTestId('editorial-card')).toHaveTextContent('Europas frihet kräver gemensamt ansvar');
+    expect(screen.getByTestId('editorial-card')).toHaveTextContent('Ledare');
 
     const opposing = screen.getByTestId('opposing-views-card');
     expect(within(opposing).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
@@ -102,6 +106,7 @@ describe('HomePage (FR6)', () => {
     expect(screen.queryByTestId('lead-story')).not.toBeInTheDocument();
     expect(screen.queryByTestId('big-question-card')).not.toBeInTheDocument();
     expect(screen.queryByTestId('opposing-views-card')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('editorial-card')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ad-card')).not.toBeInTheDocument();
     expect(screen.getByTestId('notice-card')).toBeInTheDocument();
     expect(screen.getByTestId('contributor-card')).toHaveTextContent('1 artikel');

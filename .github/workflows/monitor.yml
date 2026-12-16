@@ -1,15 +1,17 @@
 name: Monitor
 
 # Synthetic monitoring for production (Observability Setup).
-# Every 15 minutes: check the site's pages, that the app actually renders in a
+# Twice a day: check the site's pages, that the app actually renders in a
 # real (headless) browser, and every action of the `articles` edge function.
 # A sustained failure opens (or updates) a GitHub issue labelled `monitor-alert`,
 # assigned to the repository owner; recovery comments on and closes it.
 # SLO: 99.5% of checks succeed over a 30-day rolling window; function p95 < 1000 ms.
+# With about 60 checks in 30 days, a single failed one misses the 99.5%.
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # UTC: 06:17 and 18:17 in Sweden in winter, an hour later in summer.
+    - cron: '17 5,17 * * *'
   workflow_dispatch:
 
 permissions:
@@ -62,6 +64,21 @@ jobs:
           for path in / /articles/monitor-check /eu /sverige /skribenter/bart-ketling /sok /om-torgny; do
             check_page "$path" || { ok=false; detail="$detail page $path failed;"; }
           done
+
+          # What a shared link shows is written by the edge function in front of the pages (US-0111).
+          # Without it the pages still open, so no other check would notice.
+          check_preview () {
+            local path="$1" want="$2" title
+            for attempt in 1 2 3; do
+              title=$(curl --silent --max-time 15 "$SITE_URL$path" | grep -F 'property="og:title"') || title=""
+              if [ -n "$title" ] && grep -qF -- "$want" <<< "$title"; then
+                echo "preview $path: ok (attempt $attempt)"; return 0
+              fi
+              echo "preview $path: missing (attempt $attempt)"; sleep 10
+            done
+            return 1
+          }
+          check_preview / 'Torgny' || { ok=false; detail="$detail shared links have no preview;"; }
 
           # The app must render, not just serve its shell: a build without the backend
           # address returns 200 with an empty page (incident 2026-12-14). Headless Chrome
@@ -117,7 +134,10 @@ jobs:
           if call_fn list '{"action":"list"}'; then
             # Related content of the newest article, whichever that is.
             slug=$(jq -r '.articles[0].slug // empty' answer.json) || slug=""
+            # As it is written in HTML.
+            headline=$(jq -r '.articles[0].headline // empty | @html' answer.json) || headline=""
             if [ -n "$slug" ]; then
+              check_preview "/articles/$slug" "$headline" || { ok=false; detail="$detail a shared article link has no preview of its own;"; }
               call_fn related "{\"action\":\"related\",\"slug\":\"$slug\"}" || { ok=false; detail="$detail function related failed;"; }
             fi
           else
