@@ -4,8 +4,9 @@ on:
   pull_request:
   push:
     branches: [main]
-    # A push with nothing but usage statistics is neither tested nor deployed.
-    paths-ignore: ['.thadeus/**']
+    # A push with nothing but usage statistics, documents or work records is neither tested nor
+    # deployed. No test or build step reads these folders.
+    paths-ignore: ['.thadeus/**', 'docs/**', 'aidlc/**']
 
 concurrency:
   group: ci-${{ github.ref }}
