@@ -1872,3 +1872,352 @@
 **Recommended**: ["Push and open draft"]
 
 ---
+
+## Subagent Completed
+**Timestamp**: 2026-12-16T11:08:36Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ab06cca01997509a9
+**Message**: merge PR 24 when CI is green
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-16T11:11:39Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: aaa8bf61ca8bd1f37
+**Message**: We're closing the small gaps in US-0705 and US-0706, and the code is built, approved and up as draft pull request 24. CI is running its tests now; next I go through the results and finish Build and Te
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-16T11:13:01Z
+**Event**: HOST_TURN
+**Session**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:16:32Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/build-instructions.md
+**Context**: construction > build-and-test > build-instructions.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:16:40Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/test-results.md
+**Context**: construction > build-and-test > test-results.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:16:48Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/build-and-test-summary.md
+**Context**: construction > build-and-test > build-and-test-summary.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:16:54Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/cross-unit-traceability.md
+**Context**: construction > build-and-test > cross-unit-traceability.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T11:16:56Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: build-and-test
+**Next Stage**: deployment-pipeline
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/build-instructions.md=not-run; required-sections@aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/build-and-test-summary.md=not-run; required-sections@aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/cross-unit-traceability.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261216-language-coverage-gaps/construction/build-and-test/build-instructions.md=not-run
+**Open Decisions**: 0
+**Question Id**: e87e800d
+**Question Type**: gate
+**Question Chat**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Question Shows**: sha256:b78ae58b91cb22834c0a2c60c579b0e10c298d204a4acc190a3ece2a2cab18de
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T11:21:18Z
+**Event**: HUMAN_TURN
+**Session**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: e1946bf3
+**Open Questions**: e87e800d
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T11:21:19Z
+**Event**: QUESTION_REPLIED
+**Session**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Question**: Build and Test is finished: all tests pass in CI, and the page speed check passed on its second attempt. Do you approve the results?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T11:21:22Z
+**Event**: GATE_APPROVED
+**Stage**: build-and-test
+**User Input**: Approve
+**Person Reply**: Push and open draft (Recommended)\nApprove
+**Message Id**: e1946bf3
+**Message Ids**: b48c2b36,e1946bf3
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T11:21:22Z
+**Event**: STAGE_COMPLETED
+**Stage**: build-and-test
+**Validation Basis**: {"graphContract":"sha256:1aed809bd5f1f235d6ab1b1495c41997dd8cc201478d4991c474c4f1638a2b55","inputs":[{"artifact":"code-generation-plan","contentHash":"sha256:974b1aaf7c02c281ac7fea4f8729dacb20366376f3d06b933b327e5085c52539","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:d5c31232e8984962dc327989c5ec025458cf37039915b77a442e52c822823506"},{"artifact":"code-summary","contentHash":"sha256:f81c0e2d5dc613915b0a1a25e81580dad0e113b51e98c72caf4c6b2767fa4ec9","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:dadb7027692c1288afeaa13afda0db7fd6d88443aa557988882c76a8a39d904b"},{"artifact":"unit-test-instructions","contentHash":"sha256:a127cc29d826a15fa4a5a346ee1322b04468432ca045ec9cd2034b7eee0e4f30","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:67c42ff8e05a7c1e291bfd046f05353f56d359c6baad6372fcbdf549953552cb"}],"outputs":[{"artifact":"build-and-test-summary","contentHash":"sha256:e3b8e91e6b968079b548952cd2546c1702f8af53c801b72ef2a6e11cfed53993","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:db91ccfc1fd8a6d092dd949386a7e0f6f5b801d18f09009e6126be0ac6d28023"},{"artifact":"build-instructions","contentHash":"sha256:ec9d87f370a899ea9f195d286c94c1184abba675e397374df74b8c2a7dbc322a","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:1dc1f82b9518185130448c961236d9454fa4456071838eb1a9d7bff72576e1dc"},{"artifact":"build-test-results","contentHash":"sha256:86487cedc6b268159be9807783b1c6ffa77f91b34009855da47da93918b62152","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:9aa96c2e0011cc59113f2e95eb737f8a91f020d53dbbfdb4f3f8daa67cbbe4c7"},{"artifact":"cross-unit-traceability","contentHash":"sha256:17b04061c4b87badcd96b925bf644d42dc9e65755fe358fe394596f0395f1813","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:c9d41d6dd2081cbbf7a6934004c425ee70da2db5f2dc5cd23951f372dd23f795"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Build and Test approved by gate
+**Tokens In**: 40
+**Tokens Out**: 13275
+**Cache Read**: 5364700
+**Cache Write**: 64760
+**Cost USD**: 1.86
+**By Model**: opus-5-5=1.86
+**By Agent**: main=1.86
+**Tokens By Model**: opus-5-5=40/13.3k/5.4M/64.8k
+**Tokens By Agent**: main=40/13.3k/5.4M/64.8k
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-16T11:21:22Z
+**Event**: PHASE_COMPLETED
+**From phase**: construction
+**To phase**: operation
+**Stages completed**: 7
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-16T11:21:22Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: construction → operation
+
+---
+
+## Phase Start
+**Timestamp**: 2026-12-16T11:21:22Z
+**Event**: PHASE_STARTED
+**Phase**: operation
+**Scope**: express
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-16T11:21:22Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-pipeline
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Session Compacted
+**Timestamp**: 2026-12-16T11:21:30Z
+**Event**: SESSION_COMPACTED
+**Current Stage**: deployment-pipeline
+**State Validity**: valid
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:21:52Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/deployment-pipeline-questions.md
+**Context**: operation > deployment-pipeline > deployment-pipeline-questions.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:21:57Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/cd-config.md
+**Context**: operation > deployment-pipeline > cd-config.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:22:02Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/deployment-strategy.md
+**Context**: operation > deployment-pipeline > deployment-strategy.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-16T11:22:02Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: ac6c4c6fa95d1e53f
+**Message**: <summary>\n1. **Primary Request and Intent**\n   - First request: an overview of the Riksdagsmonitor analysis stories, done and not done. Delivered.\n   - Main request: "okay. US-0705 and US-0706: check 
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:22:08Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/rollback-runbook.md
+**Context**: operation > deployment-pipeline > rollback-runbook.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T11:22:09Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: deployment-pipeline
+**Next Stage**: deployment-execution
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/cd-config.md=not-run; required-sections@aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/deployment-strategy.md=not-run; required-sections@aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/rollback-runbook.md=not-run; required-sections@aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/deployment-pipeline-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-pipeline/cd-config.md=not-run
+**Open Decisions**: 0
+**Question Id**: 5cf92bcb
+**Question Type**: gate
+**Question Chat**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Question Shows**: sha256:51119a9af1e160d21a2308f6ec3884ac769c6201659524a0f1cf46f25ffea065
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T11:22:18Z
+**Event**: HUMAN_TURN
+**Session**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: 306c1f1e
+**Open Questions**: 5cf92bcb
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T11:22:18Z
+**Event**: QUESTION_REPLIED
+**Session**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Question**: The release plan is finished: merging pull request 24 deploys the database change, the articles function and the site. Do you approve the plan?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T11:22:21Z
+**Event**: GATE_APPROVED
+**Stage**: deployment-pipeline
+**User Input**: Approve
+**Person Reply**: Approve
+**Message Id**: 306c1f1e
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T11:22:21Z
+**Event**: STAGE_COMPLETED
+**Stage**: deployment-pipeline
+**Validation Basis**: {"graphContract":"sha256:df6962deab365ec2f79f186c672b0f382b3fff1ebf396ae0771425695c8f11eb","inputs":[{"artifact":"ci-config","contentHash":"sha256:337529bbeccff465baff113cf28d1154f7454fdc49f5b8e86df800cd7f5ac831","instanceCount":1,"presentCount":0,"producer":"ci-pipeline","required":true,"structureHash":"sha256:9420f40d9e7d676af94272fb79779c492ccf20bf432e693097152a976af8e3bd"},{"artifact":"cicd-pipeline","contentHash":"sha256:e0d4de574895895f03580f9f117eff33de5640c6d923780fd719b1326b426638","instanceCount":1,"presentCount":0,"producer":"infrastructure-design","required":true,"structureHash":"sha256:56ce1c420b10a1e7e3e98aa688d27d280eed54f1e66007386d09260134905e7c"},{"artifact":"infrastructure-specification","contentHash":"sha256:8df0617ff072a1b9da6ec9c26295cb92a655bc251d4d3d5cdd90e2d19dfc4e11","instanceCount":1,"presentCount":0,"producer":"infrastructure-design","required":true,"structureHash":"sha256:fede6d5656e4c9714b75473a1b01b164112bfbfd85cb85a445997a563af1f067"},{"artifact":"quality-gates","contentHash":"sha256:ef7e37776304abb94f05ebf5af5cc74f43905cccf1367a5ec108258b7d64b122","instanceCount":1,"presentCount":0,"producer":"ci-pipeline","required":true,"structureHash":"sha256:3c93b5d7127cd149edbde929569bd8dc34e9e556481e0cb01e3a79197c4a9a9c"}],"outputs":[{"artifact":"cd-config","contentHash":"sha256:cc365295df2baa7ecc1649bed8188454bb4cefb54a0db78ce6fd3fd881cecc69","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:09d9af2fb3cdfd3d95ab00cdb26435bcb87860afdd69c992d213f50d8f4dcf81"},{"artifact":"deployment-pipeline-questions","contentHash":"sha256:2f36a418b182c966946ad47f932441b2abc366a4699d63147e27544bdeba08db","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:8b44250d1756ceb6a857679d2ea0d5af71be9d72e88128b334540d7fbc13e06b"},{"artifact":"deployment-strategy","contentHash":"sha256:cd9d7d100a4be2f55696a9e6b7cc493ad4304dd7c025ec297be4a027b873c526","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:3c321fbd1d074c508a4c89ae5bb5ffea09a962921fe421c4adee7b1fa32457f7"},{"artifact":"rollback-runbook","contentHash":"sha256:75de30602162ecfa6c77c8ed758e502b0488d204581e9bf8857bf098612c07ba","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:66953b522b72425d2c87f043db8d65e2750e6aabe8cb2e65920e5139a8b55833"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Deployment Pipeline approved by gate
+**Tokens In**: 14
+**Tokens Out**: 4774
+**Cache Read**: 1946340
+**Cache Write**: 31009
+**Cost USD**: 0.73
+**By Model**: opus-5-5=0.73
+**By Agent**: main=0.73
+**Tokens By Model**: opus-5-5=14/4.8k/1.9M/31k
+**Tokens By Agent**: main=14/4.8k/1.9M/31k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-16T11:22:21Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-execution
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T11:22:36Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-execution/deployment-execution-questions.md
+**Context**: operation > deployment-execution > deployment-execution-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-16T11:22:38Z
+**Event**: DECISION_RECORDED
+**Stage**: deployment-execution
+**Decision**: Merging pull request 24 deploys to production. Release it now?
+**Options**: Release it,Not now
+**Question Id**: a1281568
+**Question Type**: stage-question
+**Question Chat**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Question Shows**: sha256:71ab59df988c7c63a90587c503eb3837a41255a25a60c57cca950d72091f6eea
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T11:34:09Z
+**Event**: HUMAN_TURN
+**Session**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Origin**: person
+**Source**: picker
+**Picked**: ["Release it"]
+**Message Id**: cc685e44
+**Open Questions**: a1281568
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261216-language-coverage-gaps/operation/deployment-execution/deployment-execution-questions.md","entries":{"Q1":"1265c510f6294c5e"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T11:34:09Z
+**Event**: QUESTION_REPLIED
+**Session**: d26522e4-ff49-4df3-ad43-a72ccb52b8da
+**Question**: Merging pull request 24 (language link and Sweden coverage area for Riksdagsmonitor analyses) deploys to production. Release it now?
+**Reply**: Release it
+**Options**: ["Release it","Not now"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-16T11:34:20Z
+**Event**: QUESTION_ANSWERED
+**Stage**: deployment-execution
+**Details**: Release it
+**Person Reply**: Release it
+**Message Id**: cc685e44
+
+---
