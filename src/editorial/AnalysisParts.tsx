@@ -57,15 +57,37 @@ export function AnalysisFacts({ analysis }: { analysis: AnalysisSummary }) {
   );
 }
 
-/** On an article that builds on a withdrawn analysis (FR6.3). */
-export function FlagLabel({ testId }: { testId: string }) {
+/**
+ * On an article that builds on a withdrawn analysis (FR6.3). `mayBeChanged`: the job wrote it, so it
+ * may also be that the source has changed the analysis (drafts FR6.1).
+ */
+export function FlagLabel({
+  testId,
+  mayBeChanged = false,
+}: {
+  testId: string;
+  mayBeChanged?: boolean;
+}) {
   const { text } = useTexts();
   return (
     <span
       className="border-2 border-accent bg-accent px-2 py-0.5 text-meta font-extrabold text-ink"
       data-testid={testId}
     >
-      {text('flag.label')}
+      {text(mayBeChanged ? 'flag.labelChanged' : 'flag.label')}
+    </span>
+  );
+}
+
+/** On an article that the job has written from an analysis, also after it is edited (drafts FR4.3). */
+export function AiLabel({ testId }: { testId: string }) {
+  const { text } = useTexts();
+  return (
+    <span
+      className="border-2 border-ink bg-paper px-2 py-0.5 text-meta font-extrabold text-ink"
+      data-testid={testId}
+    >
+      {text('draft.withAi')}
     </span>
   );
 }

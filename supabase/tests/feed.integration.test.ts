@@ -13,6 +13,7 @@ import { EMPTY_CONTENT } from '../../src/editorial/model';
 import {
   decideOnAnalysis,
   getAnalysis,
+  getDrafts,
   getEditorialArticle,
   handleWithdrawal,
   linkAnalysis,
@@ -20,10 +21,14 @@ import {
   listEditorialArticles,
   prepareAnalysis,
   publishArticle,
+  requestDraft,
   saveArticle,
   signIn,
   signOut,
 } from '../../src/resources/editorialResource';
+import { type DraftSurroundings, handleDraftRequest } from '../functions/_shared/draftHandler';
+import { createDraftRepository } from '../functions/_shared/draftRepository';
+import { TEST_LINE, testAnalysis, testAnswer } from '../functions/_shared/draftTestData';
 import { type FeedSurroundings, handleFeedRequest } from '../functions/_shared/feedHandler';
 import { createFeedRepository } from '../functions/_shared/feedRepository';
 
@@ -84,14 +89,15 @@ const file = (version: string, changes: Record<string, unknown> = {}) => ({
     en: null,
   },
   documents: [],
-  evidence: { status: 'not-available' },
+  evidence: testAnalysis().evidence,
   changes: [],
   ...changes,
 });
 
 describe('from a notification to what an editor sees, with a real Supabase', () => {
   let around: FeedSurroundings;
-  let functionAddress: string;
+  let functionsAddress: string;
+  let draftsAround: DraftSurroundings;
   let askAsReader: (request: Record<string, unknown>) => Promise<Record<string, unknown>>;
 
   /** Sends a signed notification, as a source does, and waits until it has been dealt with. */
@@ -120,7 +126,7 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
 
   beforeAll(async () => {
     const local = localSupabase();
-    functionAddress = `${local.url}/functions/v1/feed`;
+    functionsAddress = `${local.url}/functions/v1`;
     vi.stubEnv('VITE_SUPABASE_URL', local.url);
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', local.publicKey);
     askAsReader = async (request) => {
@@ -133,7 +139,10 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
       return (await response.json()) as Record<string, unknown>;
     };
     const admin = createClient(local.url, local.adminKey, noSession);
-    const { error } = await admin.auth.admin.createUser({ ...editor, email_confirm: true });
+    const { data: made, error } = await admin.auth.admin.createUser({
+      ...editor,
+      email_confirm: true,
+    });
     if (error) throw error;
     const statement =
       `select editorial.add_editor('${editor.email}', 'Test Editor'); ` +
@@ -149,6 +158,23 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
           ? Response.json(published)
           : new Response(null, { status: 404 }),
       now: () => Date.now(),
+      log: { info: () => undefined, error: (message) => console.error(message) },
+    };
+    draftsAround = {
+      repository: createDraftRepository(admin),
+      signedIn: async () => made.user.id,
+      key: () => 'not-a-key',
+      // Stands in for the AI service, which no test calls (drafts NFR8).
+      writer: () => ({
+        model: 'test-model',
+        highestCost: () => 0.5,
+        write: async () => ({
+          ok: true,
+          content: testAnswer({ claims: [{ claim: 'Värmen blev dyrare.', labels: ['F1'] }] }),
+          usage: { model: 'test-model', inputTokens: 1_000, outputTokens: 500, costUsd: 0.014 },
+        }),
+      }),
+      line: TEST_LINE,
       log: { info: () => undefined, error: (message) => console.error(message) },
     };
     data(await signIn(editor.email, editor.password));
@@ -203,6 +229,51 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
     expect((home as { lead: { slug: string } | null }).lead?.slug).not.toBe(slug);
   });
 
+  it('gives a draft that an editor publishes, marked as written with AI (drafts FR2, FR4, FR5)', async () => {
+    const analysis = data(await getAnalysis((await listed())?.id ?? ''));
+    if (!analysis) throw new Error('The analysis was not stored.');
+    // The real function knows the editor and finds the analysis, but has no key here.
+    expect(data(await requestDraft(analysis, 'sv'))).toEqual({ outcome: 'not_set_up' });
+
+    const { response, work } = await handleDraftRequest(
+      new Request('https://torgny.example.org/write-draft', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer checked-above' },
+        body: JSON.stringify({ analysisId: analysis.id, version: V1, language: 'sv' }),
+      }),
+      draftsAround,
+    );
+    expect(await response.json()).toEqual({ outcome: 'started' });
+    await work?.();
+    const { drafts, monthCostUsd } = data(await getDrafts(analysis.id));
+    expect(drafts).toHaveLength(1);
+    expect(monthCostUsd).toBeCloseTo(0.014);
+    const id = drafts[0]?.articleId ?? '';
+
+    const draft = data(await getEditorialArticle(id));
+    if (!draft) throw new Error(`No article was made: ${drafts[0]?.failure}`);
+    const { slug } = draft.content;
+    const reader = { action: 'list', q: 'Värmen är för dyr' };
+    expect((await askAsReader(reader)).articles).toEqual([]);
+
+    const content = { ...draft.content, sections: ['politik' as const] };
+    const saved = data(
+      await saveArticle({ id, revision: draft.revision, content, slugProposed: false }),
+    );
+    if (saved.outcome !== 'saved') throw new Error(`Not saved: ${saved.outcome}`);
+    expect(data(await publishArticle(id, saved.article.revision, 'publish'))).toMatchObject({
+      outcome: 'done',
+    });
+    expect((await askAsReader({ action: 'get', slug })).article).toMatchObject({
+      format: 'editorial',
+      origin: 'editorial',
+      provenance: {
+        ai: { line_version: TEST_LINE.version },
+        built_on: [{ source: 'Testkälla', version: V1 }],
+      },
+    });
+  });
+
   it('flags a linked article when the source withdraws, until it is handled (FR3.4, FR6)', async () => {
     const analysis = await listed();
     if (!analysis) throw new Error('The analysis was not stored.');
@@ -232,17 +303,20 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
     await signOut();
   });
 
-  it('is refused by the function itself without a signature, in its own words (NFR4, NFR9)', async () => {
-    const times: number[] = [];
-    // The first call starts the function, and a local Supabase may have to fetch its packages then.
-    for (const call of ['first', 'second']) {
-      const start = performance.now();
-      const response = await fetch(functionAddress, { method: 'POST', body: '{}' });
-      expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({ error: 'refused' });
-      times.push(performance.now() - start);
-      console.info(`feed, ${call} call: ${Math.round(times.at(-1) ?? 0)} ms`);
-    }
-    expect(times[1]).toBeLessThan(5_000);
-  });
+  it.each(['feed', 'write-draft'])(
+    'is refused by the function %s itself, in its own words (NFR4, NFR9, drafts NFR1)',
+    async (name) => {
+      const times: number[] = [];
+      // The first call starts the function, and a local Supabase may have to fetch its packages then.
+      for (const call of ['first', 'second']) {
+        const start = performance.now();
+        const response = await fetch(`${functionsAddress}/${name}`, { method: 'POST', body: '{}' });
+        expect(response.status).toBe(401);
+        expect(await response.json()).toEqual({ error: 'refused' });
+        times.push(performance.now() - start);
+        console.info(`${name}, ${call} call: ${Math.round(times.at(-1) ?? 0)} ms`);
+      }
+      expect(times[1]).toBeLessThan(5_000);
+    },
+  );
 });

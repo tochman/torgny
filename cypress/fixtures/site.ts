@@ -344,6 +344,38 @@ export const ARTICLES: ArticleRow[] = [
   ...EU_ARCHIVE,
 ];
 
+/**
+ * A "Ledare" that the job has written from an analysis (US-0711). Not in ARTICLES, so that the other
+ * tests' numbers stand: a test that needs it uses SITE_WITH_AI_PIECE.
+ */
+export const AI_PIECE: ArticleRow = article({
+  id: 'a-ledare-ai',
+  slug: 'elpriset-ar-en-fraga-om-frihet',
+  origin: 'editorial',
+  format: 'editorial',
+  sections: ['politik'],
+  coverage_area: 'sverige',
+  topic: 'Energi',
+  contributor_id: 'c-redaktion',
+  headline: 'Elpriset är en fråga om frihet',
+  standfirst: 'Riksdagen frågar om värmen. Svaret bör vara mer marknad och mer Europa.',
+  body: 'Första stycket.\n\n## En mellanrubrik\n\nAndra stycket.',
+  published_at: '2026-12-15T07:00:00Z',
+  provenance: {
+    ai: { line_version: 1 },
+    built_on: [
+      {
+        source: 'Riksdagsmonitor',
+        id: 'n-1',
+        title: 'Ledamöter frågar om värmen',
+        language: 'sv',
+        page_url: 'https://riksdagsmonitor.example.org/analys.html',
+        version: '0123456789abcdef',
+      },
+    ],
+  },
+});
+
 export const ADS: StoredAd[] = [
   {
     id: 'ad-1',
@@ -377,3 +409,4 @@ export const ADS: StoredAd[] = [
 ];
 
 export const SITE: SiteData = { contributors: CONTRIBUTORS, articles: ARTICLES, ads: ADS };
+export const SITE_WITH_AI_PIECE: SiteData = { ...SITE, articles: [...ARTICLES, AI_PIECE] };

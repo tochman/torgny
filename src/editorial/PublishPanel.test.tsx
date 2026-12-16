@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeEditorialArticle } from '../test/editorialFactories';
+import { makeEditorialArticle, makeWrittenDraft } from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
 import type { PublishPanelProps } from './PublishPanel';
 
@@ -304,6 +304,25 @@ describe('publishing (FR7)', () => {
     expect(screen.queryByRole('button', { name: 'Välj tid' })).not.toBeInTheDocument();
     await press('Publicera nu');
     await waitFor(() => expect(onProblems).toHaveBeenLastCalledWith([problem]));
+  });
+
+  it('reminds of claims without support, but publishes (drafts FR4.5)', async () => {
+    resource.publishArticle.mockImplementation(() => done());
+    show({ article: { ...draft, draft: makeWrittenDraft({ markedClaims: 2 }) } });
+    expect(screen.getByTestId('claims-marked')).toHaveTextContent(
+      'Påståenden utan stöd i analysen: 2. Det hindrar inte publiceringen',
+    );
+    await press('Publicera nu');
+    expect(resource.publishArticle).toHaveBeenCalledOnce();
+  });
+
+  it('gives what the job wrote no time before it has been published once (drafts FR4.6)', () => {
+    const written = { ...draft, draft: makeWrittenDraft({ markedClaims: 0 }) };
+    show({ article: written });
+    expect(screen.queryByTestId('claims-marked')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Välj tid' })).not.toBeInTheDocument();
+    show({ article: { ...written, slugLocked: true } });
+    expect(screen.getByRole('button', { name: 'Välj tid' })).toBeInTheDocument();
   });
 
   it.each([

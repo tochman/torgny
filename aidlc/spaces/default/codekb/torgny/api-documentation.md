@@ -12,7 +12,7 @@ The function does not look at who is calling. A signed-in person's token would g
 
 | Body | Answer | Notes |
 |---|---|---|
-| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`) and `pair` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
+| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis) and `pair` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
 | `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first. With `q`: best match first, then newest. All filters must match. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
 | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters" }` | Distinct `formats`, `coverage_areas`, `topics` and `languages` among the published articles in that scope. Without a scope: all published articles. |
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty |
@@ -23,7 +23,7 @@ The function does not look at who is calling. A signed-in person's token would g
 
 Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 200 characters. The editor tool keeps that limit, but the table does not: a longer slug that is entered directly can never be opened.
 
-`q` is 2 to 100 characters after cleaning, and cannot be combined with `contributor`.
+`q` is 2 to 100 characters after cleaning, and cannot be combined with `contributor`. It also finds an external analysis by the name of its source.
 
 ### Allowed values
 
@@ -53,6 +53,17 @@ Only `get` returns `body`, `lead_image_credit`, `provenance` and `updated_at`. I
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
+### Provenance
+
+`null`, or one of two forms. It is made by `editorial.provenance` and passed on as it is.
+
+| Key | For | Holds |
+|---|---|---|
+| `analysis` | An external analysis | `source`, `page_url`, `published_on`, `changed_on`, `covers`, `version`, `documents` (`id`, `title`, `url`, `state`) and `finding_sources` (`name`, `url`, `state`) |
+| `built_on` | An own article that is linked to analyses | A list of `id`, `title`, `language`, `source`, `version` and `page_url` |
+
+The `state` of a reference is `available`, `missing` (no address), `unusable` (not a whole https address) or `unavailable` (marked by an editor). Only an available one has a `url`. Which version is named is in `architecture.md`.
+
 ### Homepage slots
 
 | Slot | Filled with |
@@ -70,39 +81,40 @@ A full contributor, in `get`, `contributor`, `contributors`, `search_contributor
 
 ## Editor tool functions
 
-Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now.
+Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are seventeen. They were made in `20261216090000_editor_tool.sql` and `20261217090000_source_analyses.sql`; those marked * are new or replaced in `20261218090000_analysis_review.sql`.
 
-There are seventeen. Those about articles and contributors come from `supabase/migrations/20261216090000_editor_tool.sql`. `20261218090000_analysis_review.sql` replaces `editorial_list`, `editorial_save`, `editorial_publish` and `editorial_discard`:
+About articles and contributors:
 
 | Function | Arguments | Answer |
 |---|---|---|
 | `editorial_me` | none | The editor's name, or `null` |
-| `editorial_list` | none | Every article with `state`, `has_changes`, `flagged` and dates, the most recently changed first. `flagged`: a linked analysis is withdrawn and nobody has handled it. |
-| `editorial_get` | `p_id` | One working version, or `null`. Includes the `analysis` it publishes, the `provenance` that readers would see now, and `sources_changed`. |
-| `editorial_save` | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected` or `not_found` |
-| `editorial_publish` | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update` |
-| `editorial_unpublish`, `editorial_discard` | `p_id`, `p_revision` | As `editorial_publish` |
+| `editorial_list` * | none | Every article with `state`, `has_changes`, `flagged` and dates, the most recently changed first. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn and nobody has handled it. |
+| `editorial_get` | `p_id` | One working version, or `null`. Also `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. |
+| `editorial_save` * | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected` or `not_found` |
+| `editorial_publish` * | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update` |
+| `editorial_unpublish`, `editorial_discard` * | `p_id`, `p_revision` | As `editorial_publish` |
 | `editorial_contributors` | none | Every contributor |
 | `editorial_save_contributor` | `p_id`, `p_updated_at`, `p_contributor` | `saved`, `conflict`, `problems` or `not_found` |
 
-About received analyses, in `20261217090000_source_analyses.sql` and `20261218090000_analysis_review.sql`:
+About analyses:
 
 | Function | Arguments | Answer |
 |---|---|---|
-| `editorial_analyses` | none | `sources` with the last read and its failure, `analyses` with the newest first, and `failures` |
-| `editorial_analysis` | `p_id` | One analysis, or `null`: the fields of the list, plus `version` and `content` of the latest version with text, `changes` of the current version, the linked `articles`, `decisions` and `marks`. An article that publishes the analysis has its `language` and `version`. |
-| `editorial_decide` | `p_analysis`, `p_version`, `p_decision`, `p_note` | `done` with the analysis, `problems`, `new_version`, `withdrawn` or `not_found`. Decisions: `selected`, `held`, `needs_review`, `rejected`. A rejection needs a note. |
-| `editorial_mark_reference` | `p_analysis`, `p_address`, `p_unavailable` | `done` with the analysis, or `not_found` |
-| `editorial_prepare_analysis` | `p_analysis`, `p_version`, `p_language`, `p_id`, `p_slug` | `done` with the article's `id`, `new_version`, `withdrawn`, `not_selected`, `no_text` or `not_found`. Makes the article in that language or moves the existing one to the version. Sets no section and no coverage area. |
+| `editorial_analyses` | none | `sources` with the last read and its failure, `analyses` with the newest first, each with `decision` and `published`, and `failures` |
+| `editorial_analysis` * | `p_id` | One analysis, or `null`: the fields of the list, plus `version` and `content` of the latest version with text, `changes` of the current version, all `decisions`, the `marks` on references, and the `articles` that publish it or build on it |
+| `editorial_decide` * | `p_analysis`, `p_version`, `p_decision`, `p_note` | `done` with the analysis, `new_version`, `withdrawn`, `problems` or `not_found`. Decisions: `held`, `selected`, `rejected`, `needs_review`. A note is at most 2,000 characters. |
+| `editorial_mark_reference` * | `p_analysis`, `p_address`, `p_unavailable` | `done` with the analysis, or `not_found`. Only an https address that is in the analysis can be marked. |
+| `editorial_prepare_analysis` * | `p_analysis`, `p_version`, `p_language`, `p_id`, `p_slug` | `done` with the article's id, `not_selected`, `new_version`, `withdrawn`, `no_text` or `not_found`. Publishes nothing. |
 | `editorial_article_analyses` | `p_article` | The analyses that an article is linked to, with who linked and who handled |
-| `editorial_link_analysis` | `p_article`, `p_analysis`, `p_linked` | `done` with the links, `not_found`, or `origin_protected` for an article that publishes an analysis. Works for any analysis, also a withdrawn one. |
+| `editorial_link_analysis` * | `p_article`, `p_analysis`, `p_linked` | `done` with the links, `origin_protected` for an external analysis, or `not_found`. Works for any analysis, also a withdrawn one. |
 | `editorial_handle_withdrawal` | `p_article`, `p_analysis` | `done` with the links, or `not_found` |
 
-- The status of an analysis is `new`, `corrected` (more than one published version) or `withdrawn`. It is computed from what the source did. Torgny's `decision` and `published` are separate fields.
+- The status of an analysis is `new`, `corrected` (more than one published version) or `withdrawn`. It is computed from what the source did, and stands apart from the decision.
+- Publishing an external analysis is refused with a problem in the field `analysis`: `not_selected`, `new_version`, `withdrawn` or `no_schedule`.
 - The results of a change are in a field `outcome`, with status 200. Problems name the `field` and the `reason`.
 - Lists are one JSON value and not rows, because the API cuts off long lists of rows (`max_rows` is 1000).
 - `state` is `draft`, `scheduled` or `published`.
-- Longest allowed texts: headline 300, standfirst 2,000, body 200,000 and topic 200 characters.
+- Longest allowed texts: headline 300, standfirst 2,000, body 200,000 and topic 200 characters. An external analysis is kept as it is, also when it is longer.
 
 How `src/resources/editorialResource.ts` reads a failure:
 
@@ -153,14 +165,14 @@ The job `feed-read` calls the function at 17 minutes past every hour with a key 
 | `covers` | A period with `start` and `end`, or null | Yes |
 | `aiGenerated` | Must be true | No |
 | `languages.sv`, `languages.en` | Null, or `title`, `pageUrl`, `summary` and `body`. The first two are required. | Yes |
-| `documents` | List of `id`, with `title` and `url` or null. A faulty item is kept as it was given. | Yes |
-| `evidence` | `not-available`, or `available` with specialists: role, summary, confidence, findings with their sources, open questions | Yes |
+| `documents` | List of `id`, `title` and `url`, each kept as given. A missing id becomes empty text, the others null. | Yes |
+| `evidence` | `not-available`, or `available` with specialists: role, summary, confidence, findings with their sources (`source`, `excerpt`, `url`), open questions | Yes |
 | `changes` | List of `on`, `kind` (`corrected` or `withdrawn`) and `reason` | Yes |
 | anything else | Ignored | No |
 
-A page address may be http or https, but only a whole https address becomes a link for readers. Blank optional text becomes null. One wrong field refuses the whole analysis, except inside a document or a finding's reference.
+There is no field for votes. Whether a document's `id` is a `dok_id` is up to the source; nothing checks it.
 
-The format has no field for original language, for what a text was translated from, or for translation status.
+Page addresses may be http or https. Blank optional text becomes null. One wrong field refuses the whole analysis, except in documents and the sources behind findings.
 
 Reasons for a failure: `unreachable` (also no answer within 10 seconds), `status` (redirects too), `too_large` (over 2 MB), `format` with the name of the field, `wrong_id`, `no_text` and `not_stored`. A failure is shown to editors until the analysis is received or the source no longer offers it.
 
@@ -210,7 +222,7 @@ Only `service_role` can run the functions that the feed function uses:
 |---|---|
 | `feed_sources` | Sources and their addresses |
 | `feed_known` | The current version of each analysis, and which fetches failed |
-| `feed_store` | Adds a version: `stored`, `unchanged` or `ignored` (a withdrawal of something never received) |
+| `feed_store` | Adds a version: `stored`, `unchanged` or `ignored` (a withdrawal of something never received). Tells nobody about the articles that build on the analysis. |
 | `feed_fail` | Records a failed fetch |
 | `feed_read_done` | Records how a read of the index went, and removes failures that no longer matter |
 | `feed_check_key` | Checks the key of the hourly read |
@@ -222,15 +234,15 @@ Only `service_role` can run the functions that the feed function uses:
 | Table | Holds |
 |---|---|
 | `editors` | Who is an editor |
-| `articles` | Working versions. `analysis_id` and `analysis_version` say what an external analysis publishes; at most one article for each analysis and language. |
-| `article_events` | What happened to an article, with a copy of each published version. Always belongs to an article; the actions are a fixed list. |
+| `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. |
+| `article_events` | What happened to an article, with a copy of each published version. Always belongs to an article; the actions are a fixed list, and all are about publication. |
 | `sources` | Name and address of each source, and how the last read went |
 | `analyses` | One row for each analysis: source, the source's id, date, current version, latest version with text, withdrawal, time of receipt |
 | `analysis_versions` | The checked content of every version, with status and time of receipt. Rows are only added. |
-| `analysis_decisions` | Every decision with version, note, editor and time. Rows are only added; the latest for a version applies. |
-| `unavailable_references` | Addresses that an editor has marked. A removed mark is kept. |
+| `analysis_decisions` | Every decision: analysis, version, note, who and when. Rows are only added. |
+| `unavailable_references` | Addresses that an editor has marked as no longer working. A removed mark is kept. |
 | `feed_failures` | Fetches that failed and are not resolved |
-| `article_analyses` | Links between articles and analyses: who linked, handled and removed, and when. A removed link is kept. No version is recorded. |
+| `article_analyses` | Links between articles and analyses: who linked (required), handled and removed, and when. A removed link is kept. No version is recorded. |
 
 An administrator runs `editorial.add_editor`, `editorial.remove_editor` and `editorial.import_articles` in the SQL editor. The last one gives articles that were entered directly in the database a working version. The deploy runs `editorial.set_feed_address`.
 
@@ -249,7 +261,7 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 | `slug` | Required, unique, the pattern above |
 | `language` | Required: `sv` or `en` |
 | `headline`, `body` | Required, but may be empty text. The site rejects empty ones. |
-| `contributor_id` | Required, except for an external analysis |
+| `contributor_id` | Required, except when the origin is `external_analysis` |
 | `format`, `origin`, `status` | Allowed values; default `editorial`, `editorial` and `draft` |
 | `sections` | Allowed values; at least one when published |
 | `published_at` | Required when published; a future date hides the article until then |

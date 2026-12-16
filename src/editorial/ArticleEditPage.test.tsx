@@ -7,6 +7,7 @@ import {
   makeEditorialContributor,
   makeLinkedAnalysis,
   makeListItem,
+  makeWrittenDraft,
 } from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
 import type { ArticleContent, EditorialArticle } from './model';
@@ -25,6 +26,7 @@ const resource = vi.hoisted(() => ({
   listArticleAnalyses: vi.fn(),
   linkAnalysis: vi.fn(),
   handleWithdrawal: vi.fn(),
+  reviewDraft: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const { ArticleEditPage } = await import('./ArticleEditPage');
@@ -383,6 +385,28 @@ describe('writing an article (FR3)', () => {
     await save();
     expect(sent().content.sections).toContain('debatt');
     expect(state()).not.toHaveTextContent('Ej sparade');
+  });
+
+  it('shows what the job wrote as such, with format and label locked, and a review keeps what is written (drafts FR4.3, FR5.3, FR6.2)', async () => {
+    const written = makeEditorialArticle({
+      draft: makeWrittenDraft({ flagged: true, newestVersion: 'v2' }),
+    });
+    await openStored(written);
+    expect(screen.getByTestId('article-record')).toHaveTextContent(
+      /av Anna Skriven med hjälp av AI/,
+    );
+    expect(screen.queryByLabelText('Format')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Ursprung')).not.toBeInTheDocument();
+    expect(screen.getByTestId('edit-format-protected')).toHaveTextContent('Ledare.');
+    expect(screen.getByTestId('edit-origin-protected')).toHaveTextContent('Redaktionellt.');
+
+    await userEvent.type(screen.getByLabelText('Rubrik'), ' osparad');
+    resource.reviewDraft.mockImplementation(() =>
+      answered({ outcome: 'done', article: { ...written, draft: makeWrittenDraft() } }),
+    );
+    await userEvent.click(screen.getByTestId('draft-review'));
+    await waitFor(() => expect(screen.queryByTestId('draft-flag')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik osparad');
   });
 
   it('learns that the sources have changed without touching what is written (review FR6.2)', async () => {

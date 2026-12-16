@@ -176,6 +176,8 @@ jobs:
           supabase functions deploy articles --yes --remote="$SUPABASE_PROJECT_REF"
           # Its own checks are its only guard: supabase/config.jsonc turns the platform's key check off.
           supabase functions deploy feed --yes --remote="$SUPABASE_PROJECT_REF"
+          # As for feed: it checks the editor's sign-in itself (US-0711 NFR1).
+          supabase functions deploy write-draft --yes --remote="$SUPABASE_PROJECT_REF"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -330,6 +332,18 @@ jobs:
           echo "feed without a signature: HTTP $code"
           if [ "$code" != "401" ] || [ "$(jq -r '.error? // empty' feed.json)" != "refused" ]; then
             echo "::error::the feed function did not refuse an unsigned notification itself (HTTP $code)"
+            exit 1
+          fi
+
+          # The writer must itself refuse a call without an editor's sign-in (US-0711 NFR1). This starts
+          # no draft and costs nothing.
+          code=$(curl --silent --output writer.json --write-out '%{http_code}' --max-time 15 \
+            --retry 5 --retry-delay 5 \
+            -X POST "$VITE_SUPABASE_URL/functions/v1/write-draft" \
+            -H 'Content-Type: application/json' --data '{}')
+          echo "write-draft without a sign-in: HTTP $code"
+          if [ "$code" != "401" ] || [ "$(jq -r '.error? // empty' writer.json)" != "refused" ]; then
+            echo "::error::the write-draft function did not refuse a call without a sign-in itself (HTTP $code)"
             exit 1
           fi
 

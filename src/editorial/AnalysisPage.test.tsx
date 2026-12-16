@@ -5,11 +5,13 @@ import { makeAnalysis } from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
 import type { Analysis } from './analysisModel';
 
-const { getAnalysis, decideOnAnalysis } = vi.hoisted(() => ({
+const { getAnalysis, getDrafts, decideOnAnalysis } = vi.hoisted(() => ({
   getAnalysis: vi.fn(),
+  getDrafts: vi.fn(),
   decideOnAnalysis: vi.fn(),
 }));
-vi.mock('../resources/editorialResource', () => ({ getAnalysis, decideOnAnalysis }));
+vi.mock('../resources/editorialResource', () => ({ getAnalysis, getDrafts, decideOnAnalysis }));
+getDrafts.mockImplementation(() => answered({ drafts: [], monthCostUsd: 0, budgetUsd: 10 }));
 const { AnalysisPage } = await import('./AnalysisPage');
 
 const show = async (overrides: Partial<Analysis> = {}) => {
@@ -209,6 +211,8 @@ describe('reading an analysis (FR5)', () => {
       '/redaktion/artiklar/a-1',
     );
     expect(within(articles).getAllByTestId('analysis-article-flag')).toHaveLength(1);
+    // The analysis is not withdrawn, so this one is written from an earlier version (drafts FR6.1).
+    expect(articles).toHaveTextContent('Analys ändrad eller återkallad');
     expect(articles).not.toHaveTextContent('Själv');
   });
 

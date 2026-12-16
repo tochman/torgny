@@ -87,6 +87,17 @@ describe('the article list (FR2)', () => {
     expect(rows[1]).toHaveTextContent('Analys återkallad');
   });
 
+  it('marks an article that is written with the help of AI, and flags a changed analysis (drafts FR4.3, FR6.1)', async () => {
+    listEditorialArticles.mockImplementation(() =>
+      answered([makeListItem(), makeListItem({ id: 'w', writtenWithAi: true, flagged: true })]),
+    );
+    renderAsEditor(<ArticleListPage />);
+    const rows = await screen.findAllByTestId('article-row');
+    expect(rows[0]).not.toHaveTextContent('med hjälp av AI');
+    expect(rows[1]).toHaveTextContent('Skriven med hjälp av AI');
+    expect(rows[1]).toHaveTextContent('Analys ändrad eller återkallad');
+  });
+
   it('shows 50 at a time', async () => {
     const many = Array.from({ length: 60 }, (_, n) =>
       makeListItem({ id: `x${n}`, headline: `Rubrik ${n}` }),

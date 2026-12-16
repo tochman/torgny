@@ -49,6 +49,8 @@ analyzed:
     - src/editorial/model.ts
     - src/editorial/ArticleFields.tsx
     - src/editorial/ArticleEditPage.tsx
+    - src/editorial/ArticleFields.tsx
+    - src/editorial/ArticleListPage.tsx
     - src/editorial/ArticlePreview.tsx
     - src/editorial/publishCheck.ts
     - docs/epics/EPIC-01-editorial-publishing.md
@@ -64,10 +66,16 @@ shallow:
   paths:
     - ./
     - supabase/
+    - supabase/functions/_shared/feedFormat.test.ts
+    - supabase/migrations/20261214130000_create_articles.sql
+    - supabase/migrations/20261215090000_content_model.sql
+    - supabase/migrations/20261215120000_finish_partial_stories.sql
     - src/app/
     - src/pages/
+    - src/pages/ArticlePage.tsx
     - src/components/
     - src/editorial/
+    - src/editorial/AnalysisPage.test.tsx
     - src/domain/
     - src/resources/
     - src/i18n/
@@ -77,8 +85,9 @@ shallow:
     - src/test/
     - src/styles/app.css
     - src/main.tsx
-    - src/architecture.test.ts
     - cypress/
+    - cypress/e2e/analyses.cy.ts
+    - cypress/support/editorialStub.ts
     - scripts/
     - assets/design/
     - public/images/

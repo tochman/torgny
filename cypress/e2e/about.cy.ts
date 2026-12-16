@@ -1,4 +1,7 @@
-// About page and contact (US-0110, FR3 and FR4) end to end.
+// About page and contact (US-0110, FR3 and FR4), and the editorial line (US-0711 FR1), end to end.
+import { EDITORIAL_LINE } from '../../supabase/functions/_shared/editorialLine.ts';
+
+const LINE = '/redaktionell-linje';
 
 describe('About page', () => {
   beforeEach(() => {
@@ -39,6 +42,23 @@ describe('About page', () => {
     });
   });
 
+  // Each holds both before and after the product owner has approved the line.
+  it('leads to the editorial line only when that is approved (US-0711 FR1.1, FR1.4)', () => {
+    cy.visit('/om-torgny');
+    cy.get('h1').should('contain', 'Om Torgny');
+    if (EDITORIAL_LINE.approvedOn) {
+      cy.get('[data-testid="about-editorial-line-link"]').click();
+      cy.location('pathname').should('eq', LINE);
+      cy.get('h1').should('have.text', EDITORIAL_LINE.texts.sv.title);
+      cy.get('[data-testid="header-language-switch-en"]').click();
+      cy.get('h1').should('have.text', EDITORIAL_LINE.texts.en.title);
+    } else {
+      cy.get('[data-testid="about-editorial-line-link"]').should('not.exist');
+      cy.visit(LINE);
+      cy.get('[data-testid="not-found"]').should('be.visible');
+    }
+  });
+
   for (const [width, height] of [
     [390, 844],
     [1440, 900],
@@ -64,6 +84,18 @@ describe('About page', () => {
         cy.get(`[data-testid="header-language-switch-${language}"]`).click();
         cy.get('html').should('have.attr', 'lang', language);
         cy.assertNoHorizontalScroll();
+      }
+    });
+
+    it(`shows ${LINE} at ${width} px, accessible in both languages (US-0711 NFR5)`, () => {
+      cy.viewport(width, height);
+      cy.visit(LINE);
+      for (const language of ['en', 'sv']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.get('h1').should('be.visible');
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
       }
     });
   }

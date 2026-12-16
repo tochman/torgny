@@ -63,6 +63,14 @@ describe('architecture: the editor tool is loaded on demand', () => {
     expect(sources['./app/App.tsx']).toContain("import('../editorial/EditorialApp')");
   });
 
+  it('nothing in the site imports the AI library, which belongs to a function (drafts NFR3, NFR6)', () => {
+    const users = Object.entries(sources)
+      .filter(([path]) => path !== './architecture.test.ts')
+      .filter(([, source]) => /@anthropic-ai|claudeWriter|draftHandler/.test(source))
+      .map(([path]) => path);
+    expect(users).toEqual([]);
+  });
+
   it('only the tool imports the full Supabase client', () => {
     const users = Object.entries(sources)
       .filter(([path]) => !isTest(path))

@@ -5,6 +5,7 @@ import { useLanguage } from '../i18n/language';
 import { getAnalysis } from '../resources/editorialResource';
 import { AnalysisText, OutsideLink } from '../components/AnalysisText';
 import { AnalysisDecision } from './AnalysisDecision';
+import { AnalysisDraft } from './AnalysisDraft';
 import { AnalysisFacts, FlagLabel } from './AnalysisParts';
 import { AnalysisPublishing } from './AnalysisPublishing';
 import { Reference, ReferenceCount } from './AnalysisReferences';
@@ -299,7 +300,12 @@ function AnalysisView({ analysis, onChanged, onReload }: AnalysisViewProps) {
                   {article.headline}
                 </Link>
                 <span className="text-meta">{text(`state.${article.state}`)}</span>
-                {article.flagged && <FlagLabel testId="analysis-article-flag" />}
+                {article.flagged && (
+                  <FlagLabel
+                    testId="analysis-article-flag"
+                    mayBeChanged={analysis.status !== 'withdrawn'}
+                  />
+                )}
               </li>
             ))}
           </ul>
@@ -348,6 +354,10 @@ function AnalysisView({ analysis, onChanged, onReload }: AnalysisViewProps) {
 
       <Section title={text('decision.title')} testId="analysis-decide" titleId={DECISION_ID}>
         <AnalysisDecision analysis={analysis} onChanged={onChanged} onReload={onReload} />
+      </Section>
+
+      <Section title={text('draft.title')} testId="analysis-draft">
+        <AnalysisDraft analysis={analysis} onReload={onReload} />
       </Section>
 
       <Section title={text('publishing.title')} testId="analysis-publishing">

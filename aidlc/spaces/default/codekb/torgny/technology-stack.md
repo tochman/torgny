@@ -35,12 +35,12 @@ No library for forms, text editing or Markdown is in use. The editor's text fiel
 | Supabase Auth | | Sign-in for editors, with e-mail and password |
 | Supabase Storage | | The bucket `images` for uploaded article images |
 | `@supabase/supabase-js` | major version 2, from each function's `deno.json` | Database queries in the functions |
-| `pg_cron` | from Supabase | The job `feed-read`, at 17 minutes past every hour |
+| `pg_cron` | from Supabase | The job `feed-read`, at 17 minutes past every hour. The only scheduled job. |
 | `pg_net` | from Supabase | The database's call to the function `feed` |
 | Supabase Vault | from Supabase | The key and address of that call |
 | Web Crypto | in Deno | Checking HMAC-SHA256 signatures |
 
-Not in use: queues, and database triggers on anything but `updated_at`.
+Not in use: queues, database triggers on anything but `updated_at`, and any AI model, AI service or library for one. Nothing records tokens or costs. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
 
 ## Quality tools
 
@@ -74,7 +74,7 @@ Values are never in the repository.
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, sign-up check, smoke test, monitor |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function `articles` by Supabase |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the function `feed` by Supabase |
-| `FEED_SECRET_<SOURCE ID>`, such as `FEED_SECRET_RIKSDAGSMONITOR` | The secret shared with a source, at least 32 characters. Set by hand in Supabase. |
+| `FEED_SECRET_<SOURCE ID>`, such as `FEED_SECRET_RIKSDAGSMONITOR` | The secret shared with a source, at least 32 characters. Set by hand in Supabase, under Edge Functions, Secrets. |
 | `feed_read_key`, `feed_address` | In Vault. A migration makes the key, and the deploy sets the address. |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | Deploy |
 | `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` | Deploy |

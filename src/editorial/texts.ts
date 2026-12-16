@@ -93,6 +93,7 @@ const sv = {
   'edit.topic': 'Ämne',
   'edit.origin': 'Ursprung',
   'edit.originProtected': '{origin}. Den märkningen kan inte ändras här.',
+  'edit.formatProtected': '{format}. Formatet kan inte ändras här.',
   'edit.pair': 'Den andra sidan',
   'edit.pairHint': 'En publicerad eller schemalagd artikel. Länken visas på båda.',
   'edit.slug': 'Adress',
@@ -200,6 +201,8 @@ const sv = {
   'publish.unknown':
     'Anslutningen bröts, så det är osäkert om ändringen gick fram. Ladda om sidan och se efter.',
   'publish.stateChanged': 'Artikelns läge hade ändrats. Nu visas det rätta läget.',
+  'publish.claimsMarked':
+    'Påståenden utan stöd i analysen: {count}. Det hindrar inte publiceringen, men kontrollera dem först.',
   'publish.creditMissing': 'Bilder utan fotobyline: {count}. Det hindrar inte publiceringen.',
   'publish.unpublishTitle': 'Avpublicera artikeln?',
   'publish.unpublishText':
@@ -246,8 +249,8 @@ const sv = {
     'Den här versionen av analysen är inte utvald. Besluta om den på analysens sida först.',
   'problem.analysis.new_version':
     'En nyare version av analysen har kommit. Läs den, besluta om den och byt version på analysens sida.',
-  'problem.analysis.withdrawn': 'Källan har återkallat analysen, så den kan inte publiceras.',
-  'problem.analysis.no_schedule': 'En extern analys kan inte schemaläggas. Publicera den direkt.',
+  'problem.analysis.withdrawn': 'Källan har återkallat analysen, så artikeln kan inte publiceras.',
+  'problem.analysis.no_schedule': 'Artikeln kan inte schemaläggas. Publicera den direkt.',
   'problem.too_long': 'Texten i fältet är för lång.',
   'problem.other': 'Något i fältet stämmer inte.',
 
@@ -322,6 +325,72 @@ const sv = {
   'decision.by': 'av {name} {time}.',
   'decision.thisVersion': 'Gäller versionen som visas här.',
   'decision.otherVersion': 'Gäller version {version}.',
+
+  'draft.title': 'Skriv ett utkast med AI',
+  'draft.text':
+    'Claude skriver en ledare för Torgny utifrån analysen och Torgnys redaktionella linje. Det tar några minuter, och du kan lämna sidan under tiden. Utkastet blir en artikel som bara redaktionen ser tills någon publicerar den.',
+  'draft.language': 'Utkastets språk',
+  'draft.ask': 'Skriv ett utkast',
+  'draft.askAgain': 'Skriv ett utkast till',
+  'draft.tryAgain': 'Försök igen',
+  'draft.asking': 'Begär utkastet…',
+  'draft.loadFailed': 'Utkasten kunde inte hämtas.',
+  'draft.notSelected': 'Analysen måste först väljas ut.',
+  'draft.withdrawn': 'Källan har återkallat analysen, så den kan inte bli ett utkast.',
+  'draft.noEvidence':
+    'Källan har inte lämnat något underlag till analysen. Därför kan inget utkast skrivas från den.',
+  'draft.newVersion': 'En nyare version har kommit. Den visas nu och behöver ett eget beslut.',
+  'draft.notFound': 'Analysen finns inte.',
+  'draft.notSetUp':
+    'Skrivaren är inte inställd än. Den som sköter Torgnys drift behöver lägga in nyckeln till Anthropic.',
+  'draft.lineNotApproved':
+    'Torgnys redaktionella linje är inte godkänd än, så inga utkast kan skrivas.',
+  'draft.tooLarge': 'Analysen är för stor för att bli ett utkast.',
+  'draft.budget':
+    'Månadens budget räcker inte till ett utkast till. Vänta till nästa månad, eller be den som sköter Torgnys drift att ändra budgeten.',
+  'draft.unsure': 'Det är osäkert om utkastet påbörjades. Här visas hur det är nu.',
+  'draft.state.waiting': 'Utkastet väntar på att skrivas.',
+  'draft.state.writing': 'Utkastet skrivs.',
+  'draft.state.finished': 'Utkastet är klart.',
+  'draft.state.failed': 'Utkastet kunde inte skrivas.',
+  'draft.failed.ai_unavailable': 'AI-tjänsten gick inte att nå. Försök igen om en stund.',
+  'draft.failed.ai_key':
+    'AI-tjänsten godtog inte Torgnys nyckel eller konto. Den som sköter Torgnys drift behöver se över det.',
+  'draft.failed.ai_refused': 'AI-tjänsten avböjde att skriva texten.',
+  'draft.failed.ai_incomplete': 'Texten blev inte färdig.',
+  'draft.failed.ai_timeout': 'Det tog för lång tid.',
+  'draft.failed.invalid_answer':
+    'Texten följde inte reglerna för en artikel, så den sparades inte.',
+  'draft.failed.not_stored': 'Texten skrevs men kunde inte sparas.',
+  'draft.failed.stopped': 'Det tog för lång tid, och försöket avbröts.',
+  'draft.failed.other': 'Okänt fel.',
+  'draft.requested': 'Begärt {time} av {name}.',
+  'draft.open': 'Öppna utkastet',
+  'draft.cost': 'Kostnad för utkast den här månaden: {cost} av {budget} US-dollar.',
+  'draft.costHint': 'Medan ett utkast skrivs räknas det högsta det kan kosta.',
+  'draft.withAi': 'Skriven med hjälp av AI',
+  'draft.panelTitle': 'Skriven från en analys',
+  'draft.panelText':
+    'Claude har skrivit texten utifrån en analys från {source}. Läsarna ser att den är skriven med hjälp av AI. Det gäller också när du har ändrat i den.',
+  'draft.toAnalysis': 'Till analysen',
+  'draft.changed': '{source} har en nyare version av analysen än den som texten skrevs från.',
+  'draft.isWithdrawn':
+    '{source} har återkallat analysen. En text som aldrig har varit publicerad kan inte publiceras nu.',
+  'draft.versions': 'Skriven från version {from}. Den nyaste är {newest}.',
+  'draft.checkText': 'Se efter om texten behöver ändras. Inget ändras av sig självt.',
+  'draft.review': 'Markera som granskad',
+  'draft.reviewed': 'Artikeln är markerad som granskad.',
+  'draft.reviewNewer':
+    'Det har kommit ännu en version av analysen. Den visas nu. Läs den innan du markerar.',
+  'draft.reviewFailed': 'Det är osäkert om det sparades. Här visas hur det är nu.',
+  'draft.claims': 'Påståenden i texten',
+  'draft.claimsText':
+    'Så här underbyggde Claude texten när den skrevs. Bara redaktionen ser listan, och den ändras inte när texten ändras.',
+  'draft.noClaims': 'Claude har inte angett några påståenden.',
+  'draft.claimMarked': 'Saknar stöd i analysen',
+  'draft.document': 'Dokument:',
+  'draft.finding': 'Iakttagelse:',
+  'draft.unnamed': 'utan namn',
 
   'publishing.title': 'Publicera på Torgny',
   'publishing.text':
@@ -440,9 +509,11 @@ const sv = {
   'links.removeNamed': 'Ta bort länken till {title}',
   'links.doneAdded': 'Analysen är länkad.',
   'links.doneRemoved': 'Länken är borttagen.',
+  'links.origin': 'Artikeln är skriven från den här analysen, så länken kan inte tas bort.',
   'links.failed': 'Det är osäkert om ändringen gick fram. Här visas hur det är nu.',
 
   'flag.label': 'Analys återkallad',
+  'flag.labelChanged': 'Analys ändrad eller återkallad',
   'flag.text':
     '{source} har återkallat analysen. Torgny fick veta det {time}. Se efter om artikeln behöver ändras.',
   'flag.handle': 'Markera som hanterad',
@@ -542,6 +613,7 @@ const en: Record<TextKey, string> = {
   'edit.topic': 'Topic',
   'edit.origin': 'Origin',
   'edit.originProtected': '{origin}. This label cannot be changed here.',
+  'edit.formatProtected': '{format}. The format cannot be changed here.',
   'edit.pair': 'The other side',
   'edit.pairHint': 'A published or scheduled article. The link is shown on both.',
   'edit.slug': 'Address',
@@ -648,6 +720,8 @@ const en: Record<TextKey, string> = {
   'publish.unknown':
     'The connection was lost, so it is uncertain whether the change arrived. Reload the page to see.',
   'publish.stateChanged': 'The state of the article had changed. The right state is shown now.',
+  'publish.claimsMarked':
+    'Claims without support in the analysis: {count}. This does not stop the publication, but check them first.',
   'publish.creditMissing':
     'Images without a photo credit: {count}. This does not stop the publication.',
   'publish.unpublishTitle': 'Unpublish the article?',
@@ -694,8 +768,9 @@ const en: Record<TextKey, string> = {
     "This version of the analysis is not selected. Decide on it on the analysis's page first.",
   'problem.analysis.new_version':
     "A newer version of the analysis has arrived. Read it, decide on it and change version on the analysis's page.",
-  'problem.analysis.withdrawn': 'The source has withdrawn the analysis, so it cannot be published.',
-  'problem.analysis.no_schedule': 'An external analysis cannot be scheduled. Publish it directly.',
+  'problem.analysis.withdrawn':
+    'The source has withdrawn the analysis, so the article cannot be published.',
+  'problem.analysis.no_schedule': 'The article cannot be scheduled. Publish it directly.',
   'problem.too_long': 'The text in the field is too long.',
   'problem.other': 'Something in the field is not right.',
 
@@ -771,6 +846,72 @@ const en: Record<TextKey, string> = {
   'decision.by': 'by {name} {time}.',
   'decision.thisVersion': 'About the version shown here.',
   'decision.otherVersion': 'About version {version}.',
+
+  'draft.title': 'Write a draft with AI',
+  'draft.text':
+    'Claude writes an editorial for Torgny from the analysis and Torgny’s editorial line. It takes a few minutes, and you can leave the page meanwhile. The draft becomes an article that only editors see until somebody publishes it.',
+  'draft.language': 'The draft’s language',
+  'draft.ask': 'Write a draft',
+  'draft.askAgain': 'Write another draft',
+  'draft.tryAgain': 'Try again',
+  'draft.asking': 'Asking for the draft…',
+  'draft.loadFailed': 'The drafts could not be loaded.',
+  'draft.notSelected': 'The analysis must be selected first.',
+  'draft.withdrawn': 'The source has withdrawn the analysis, so it cannot become a draft.',
+  'draft.noEvidence':
+    'The source has given no evidence for the analysis, so no draft can be written from it.',
+  'draft.newVersion': 'A newer version has arrived. It is shown now and needs its own decision.',
+  'draft.notFound': 'The analysis does not exist.',
+  'draft.notSetUp':
+    'The writer is not set up yet. Whoever runs Torgny needs to add the key to Anthropic.',
+  'draft.lineNotApproved':
+    'Torgny’s editorial line is not approved yet, so no drafts can be written.',
+  'draft.tooLarge': 'The analysis is too large to become a draft.',
+  'draft.budget':
+    'This month’s budget is not enough for another draft. Wait until next month, or ask whoever runs Torgny to change the budget.',
+  'draft.unsure': 'It is uncertain whether the draft was started. This is how things stand now.',
+  'draft.state.waiting': 'The draft is waiting to be written.',
+  'draft.state.writing': 'The draft is being written.',
+  'draft.state.finished': 'The draft is finished.',
+  'draft.state.failed': 'The draft could not be written.',
+  'draft.failed.ai_unavailable': 'The AI service could not be reached. Try again in a while.',
+  'draft.failed.ai_key':
+    'The AI service did not accept Torgny’s key or account. Whoever runs Torgny needs to look into it.',
+  'draft.failed.ai_refused': 'The AI service declined to write the text.',
+  'draft.failed.ai_incomplete': 'The text was not completed.',
+  'draft.failed.ai_timeout': 'It took too long.',
+  'draft.failed.invalid_answer':
+    'The text did not follow the rules for an article, so it was not saved.',
+  'draft.failed.not_stored': 'The text was written but could not be saved.',
+  'draft.failed.stopped': 'It took too long, and the attempt was stopped.',
+  'draft.failed.other': 'Unknown error.',
+  'draft.requested': 'Asked for {time} by {name}.',
+  'draft.open': 'Open the draft',
+  'draft.cost': 'Cost of drafts this month: {cost} of {budget} US dollars.',
+  'draft.costHint': 'While a draft is being written, the most that it can cost is counted.',
+  'draft.withAi': 'Written with the help of AI',
+  'draft.panelTitle': 'Written from an analysis',
+  'draft.panelText':
+    'Claude has written the text from an analysis by {source}. Readers see that it is written with the help of AI, also when you have changed it.',
+  'draft.toAnalysis': 'To the analysis',
+  'draft.changed': '{source} has a newer version of the analysis than the text was written from.',
+  'draft.isWithdrawn':
+    '{source} has withdrawn the analysis. A text that has never been published cannot be published now.',
+  'draft.versions': 'Written from version {from}. The newest is {newest}.',
+  'draft.checkText': 'Check whether the text needs to be changed. Nothing changes by itself.',
+  'draft.review': 'Mark as reviewed',
+  'draft.reviewed': 'The article is marked as reviewed.',
+  'draft.reviewNewer':
+    'Yet another version of the analysis has arrived. It is shown now. Read it before you mark it.',
+  'draft.reviewFailed': 'It is uncertain whether it was saved. This is how things stand now.',
+  'draft.claims': 'Claims in the text',
+  'draft.claimsText':
+    'This is what Claude based the text on when it was written. Only editors see the list, and it does not change when the text does.',
+  'draft.noClaims': 'Claude has not given any claims.',
+  'draft.claimMarked': 'No support in the analysis',
+  'draft.document': 'Document:',
+  'draft.finding': 'Finding:',
+  'draft.unnamed': 'without a name',
 
   'publishing.title': 'Publish on Torgny',
   'publishing.text':
@@ -890,9 +1031,11 @@ const en: Record<TextKey, string> = {
   'links.removeNamed': 'Remove the link to {title}',
   'links.doneAdded': 'The analysis is linked.',
   'links.doneRemoved': 'The link is removed.',
+  'links.origin': 'The article is written from this analysis, so the link cannot be removed.',
   'links.failed': 'It is uncertain whether the change arrived. This is how it is now.',
 
   'flag.label': 'Analysis withdrawn',
+  'flag.labelChanged': 'Analysis changed or withdrawn',
   'flag.text':
     '{source} has withdrawn the analysis. Torgny learned of it {time}. See whether the article needs to change.',
   'flag.handle': 'Mark as handled',
