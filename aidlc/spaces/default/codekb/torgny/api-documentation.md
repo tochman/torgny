@@ -12,7 +12,7 @@ The function does not look at who is calling. A signed-in person's token would g
 
 | Body | Answer | Notes |
 |---|---|---|
-| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis) and `pair` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
+| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, and `language_version` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
 | `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first. With `q`: best match first, then newest. All filters must match. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
 | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters" }` | Distinct `formats`, `coverage_areas`, `topics` and `languages` among the published articles in that scope. Without a scope: all published articles. |
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty |
@@ -38,9 +38,18 @@ Origin cannot be requested as a filter; the handler uses it internally for the h
 
 ### Summary and full article
 
-Lists and the homepage return summaries: `id`, `slug`, `language`, `origin`, `format`, `sections`, `coverage_area`, `topic`, `paired_article_id`, `headline`, `standfirst`, `body_word_count`, `lead_image_url`, `lead_image_alt`, `published_at`, a short `contributor` and `source_name`. The last one names the source of an external analysis and is `null` for the rest.
+Lists and the homepage return summaries: `id`, `slug`, `language`, `origin`, `format`, `sections`, `coverage_area`, `topic`, `paired_article_id`, `headline`, `standfirst`, `body_word_count`, `lead_image_url`, `lead_image_alt`, `published_at`, `source_name` and a short `contributor`. For an external analysis `contributor` is null and `source_name` names its source.
 
-Only `get` returns `body`, `lead_image_credit`, `updated_at` and `provenance`. It also returns the deprecated `author_name`. The site does not show `updated_at`.
+Only `get` returns `body`, `lead_image_credit`, `provenance` and `updated_at`. It also returns the deprecated `author_name`. The site does not show `updated_at`.
+
+`provenance` is null or has one of two parts:
+
+| Part | For | Holds |
+|---|---|---|
+| `analysis` | An external analysis | `id`, `source`, `page_url` in the article's language, `published_on`, `changed_on`, `covers`, `version`, `documents` and `finding_sources`. Each reference has a `state`: `available`, `missing`, `unusable` or `unavailable`, and an address only when it is available. |
+| `built_on` | Torgny's own article | A list with `id`, `title`, `language`, `source`, `version` and `page_url` of each linked analysis |
+
+`language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis`. `pair` is for opposing views only.
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
@@ -50,7 +59,7 @@ A full contributor, in `get`, `contributor`, `contributors`, `search_contributor
 
 | Key | For | Holds |
 |---|---|---|
-| `analysis` | An external analysis | `source`, `page_url`, `published_on`, `changed_on`, `covers`, `version`, `documents` (`id`, `title`, `url`, `state`) and `finding_sources` (`name`, `url`, `state`) |
+| `analysis` | An external analysis | `id`, `source`, `page_url`, `published_on`, `changed_on`, `covers`, `version`, `documents` (`id`, `title`, `url`, `state`) and `finding_sources` (`name`, `url`, `state`) |
 | `built_on` | An own article that is linked to analyses | A list of `id`, `title`, `language`, `source`, `version` and `page_url` |
 
 The `state` of a reference is `available`, `missing` (no address), `unusable` (not a whole https address) or `unavailable` (marked by an editor). Only an available one has a `url`. Which version is named is in `architecture.md`.
@@ -59,7 +68,8 @@ The `state` of a reference is `available`, `missing` (no address), `unusable` (n
 
 | Slot | Filled with |
 |---|---|
-| `lead` | Newest article with format `analysis` that is not an external analysis |
+| `lead` | Newest article with the format analysis, external analyses left out |
+| `editorial` | Newest article with the format editorial |
 | `big_question`, `notice`, `eu_monitor` | Newest of that format |
 | `opposing` | Newest opposing view and its other side, as `first` and `second`; `null` without a complete pair |
 | `contributor` | The lead's contributor. If the lead is by the editorial desk, the writer of the newest article with origin `contributor`. |
@@ -173,7 +183,7 @@ Reasons for a failure: `unreachable` (also no answer within 10 seconds), `status
 | `/` | Homepage |
 | `/articles/:slug` | Article |
 | `/politik`, `/eu`, `/analys`, `/debatt`, `/ideer` | Section; accepts `?format=`, `?coverage=`, `?topic=` and `?language=` |
-| `/sverige` | Articles with coverage area Sweden; accepts the same filters except coverage |
+| `/sverige` | Articles with coverage area Sweden; accepts the same filters except coverage. No other coverage area has a page. |
 | `/sok` | Search; accepts `?q=` and the section filters |
 | `/skribenter` | All contributors |
 | `/skribenter/:slug` | Contributor profile |
@@ -187,7 +197,7 @@ Reasons for a failure: `unreachable` (also no answer within 10 seconds), `status
 
 Addresses are the same in both interface languages. The editor tool is marked `noindex` and is not linked from the site.
 
-Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level.
+Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level. On public pages an edge function adds the page's title, text and image to that file for link previews.
 
 ## Internal interface
 
@@ -202,7 +212,7 @@ The public roles can select published `articles` whose date has come, published 
 | Function | Does |
 |---|---|
 | `article_filter_options` | Distinct filter values in a section or coverage area |
-| `search_articles` | Ranked article search with filters and paging. Answers with ids and the total. |
+| `search_articles` | Ranked article search with filters and paging. Also finds an external analysis by its source's name. |
 | `search_contributors` | Contributor search |
 | `search_words` | Prepares search text. The generated column `articles.search_vector` depends on it, so a role that saves articles must be allowed to run it. Today `anon`, `authenticated` and `service_role` are. |
 
@@ -258,6 +268,6 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 | `paired_article_id` | Only for an opposing view, and not itself |
 | Standfirst, topic, coverage area, lead image, alt text, credit, provenance | Optional |
 
-These are the rules of `public.articles`. A working version needs only a headline and an address. The tool's functions check the rest when an article is published, and are stricter than the table. For an own article, linked analyses are not checked.
+These are the rules of `public.articles`. A working version needs only a headline and an address. The tool's functions check the rest when an article is published, and are stricter than the table. For an external analysis they check the decision, the version and any withdrawal instead of the text and the contributor. Analyses that an article only builds on are not checked, and neither is a missing coverage area.
 
 `body_word_count` and `search_vector` are generated. `updated_at` is set by a trigger on every update. A contributor with articles cannot be deleted.

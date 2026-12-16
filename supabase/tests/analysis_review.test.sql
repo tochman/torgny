@@ -284,7 +284,7 @@ select is(
   pg_temp.read('a1000000-0000-4000-8000-000000000001') ->> 'body', pg_temp.body('a'), 'FR4.3: readers get the text exactly as it was received');
 select is(
   pg_temp.read('a1000000-0000-4000-8000-000000000001') -> 'provenance',
-  '{"analysis": {
+  jsonb_set('{"analysis": {
     "source": "Granskningskällan", "page_url": "https://example.org/sv", "published_on": "2026-12-14", "changed_on": "2026-12-15",
     "covers": {"start": "2026-12-01", "end": "2026-12-14"}, "version": "aaaaaaaaaaaaaaaa",
     "documents": [
@@ -294,6 +294,7 @@ select is(
     "finding_sources": [
       {"name": "Riksdagen", "url": "https://example.org/r", "state": "available"},
       {"name": "SCB", "url": null, "state": "unusable"}]}}',
+    '{analysis,id}', to_jsonb(pg_temp.id_of('review-a'))),
   'FR3.3, FR3.5, FR5.2, FR5.3: and the sources, each in one of four states, with nothing filled in');
 select ok(
   pg_temp.read('a1000000-0000-4000-8000-000000000001')::text !~ 'Redaktör|Anteckning', 'NFR1: without notes or editors'' names');

@@ -50,8 +50,9 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
       : null;
   };
 
-  const sourceName = (row: ArticleRow): string | null =>
-    (row.provenance as { analysis?: { source: string } } | null)?.analysis?.source ?? null;
+  const analysisOf = (row: ArticleRow) =>
+    (row.provenance as { analysis?: { id: string; source: string } } | null)?.analysis;
+  const sourceName = (row: ArticleRow): string | null => analysisOf(row)?.source ?? null;
 
   const summary = (row: ArticleRow): ArticleSummaryRow => ({
     id: row.id,
@@ -93,6 +94,10 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
     async findPublishedPairingTo(id) {
       const row = published.find((candidate) => candidate.paired_article_id === id && candidate.format === 'opposing_view');
       return row ? summary(row) : null;
+    },
+    async findPublishedLanguageVersion(analysisId, language) {
+      const row = published.find((candidate) => candidate.language !== language && analysisOf(candidate)?.id === analysisId);
+      return row ? { slug: row.slug, headline: row.headline, language: row.language } : null;
     },
     async listPublished(filter) {
       const rows = published.filter((row) => matches(row, filter));

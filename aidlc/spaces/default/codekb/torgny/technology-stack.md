@@ -60,9 +60,9 @@ Not in use: queues, database triggers on anything but `updated_at`, and any AI m
 
 | Service | Used for |
 |---|---|
-| Netlify | Static site, through `netlify-cli` 26.2.0 pinned in CI |
+| Netlify | Static site, one edge function for link previews and the image service for their pictures. Through `netlify-cli` 26.2.0 pinned in CI (version from an earlier scan). |
 | Supabase | Database, sign-in, file storage, edge functions and the hourly job |
-| GitHub Actions | Checks, deploy, monitoring every 15 minutes |
+| GitHub Actions | Checks, deploy, monitoring twice a day |
 | GitHub Issues | Monitoring alerts, labelled `monitor-alert` |
 
 ## Configuration names

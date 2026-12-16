@@ -2,79 +2,66 @@
 
 ## Run Record
 
-- Date: 2026-12-16T02:54:41Z
-- Commit: 36cd3138ba0e1f4e6ffa5e5dd54ec9d7d882f830
+- Date: 2026-12-16T10:02:52Z
+- Commit: 58bbb2031faf6765e50bd57171c19d87d452d9d2
 
-Focused scan for a background job that writes drafts of opinion pieces from received analyses (US-0711): how analyses, their versions, evidence and decisions are stored, how drafts are made, linked and published, how the feed function and the hourly job work, what exists of AI and of an editorial line, access, tests and release. It updates the scan at commit ca23a9c, made before the review of analyses (US-0703 and US-0704) was built, and corrects what that work changed. Text about areas outside the analyzed paths is kept from the earlier scans, except where the code now says otherwise. Two files under `docs/` were read with changes that are not committed yet: `docs/FEATURES.md` and EPIC-07. Project files were read only; nothing was run.
+Focused scan for publishing an analysis in one or both languages (US-0705) and for browsing Swedish and European coverage (US-0706): how language versions are made, published and shown, what readers see of their source, how coverage area is set, filtered and browsed, what the source's feed says about language, and the tests of these. It updates the scan at commit ca23a9c and corrects what US-0703, US-0704 and US-0111 changed since then. Text about areas outside the analyzed paths is kept from the earlier scans, except where the code now says otherwise. Project files were read only; nothing was run.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: perspective-drafts
-fingerprint: d9be2e043e8b2010ecc670bee0c71ca403cd21bb
+intent: language-coverage-gaps
+fingerprint: 9151a46c8a2caa014b547155a2927197ce9f4a89
 analyzed:
   paths:
-    - supabase/functions/articles/index.ts
-    - supabase/functions/feed/
-    - supabase/functions/_shared/articleHandler.ts
-    - supabase/functions/_shared/feedFormat.ts
-    - supabase/functions/_shared/feedHandler.ts
-    - supabase/functions/_shared/feedRepository.ts
-    - supabase/migrations/20261216090000_editor_tool.sql
+    - supabase/migrations/20261215090000_content_model.sql
+    - supabase/migrations/20261215120000_finish_partial_stories.sql
+    - supabase/migrations/20261215150000_reader_discovery.sql
     - supabase/migrations/20261217090000_source_analyses.sql
     - supabase/migrations/20261218090000_analysis_review.sql
-    - supabase/tests/source_analyses.test.sql
+    - supabase/functions/_shared/feedFormat.ts
+    - supabase/functions/_shared/articleHandler.ts
+    - supabase/functions/articles/index.ts
     - supabase/tests/analysis_review.test.sql
+    - supabase/tests/reader_discovery.test.sql
     - supabase/tests/feed.integration.test.ts
-    - supabase/config.jsonc
-    - supabase/README.md
     - src/domain/article.ts
-    - src/domain/articleBody.ts
-    - src/domain/analysisText.ts
-    - src/components/ArticleView.tsx
     - src/components/ArticleSources.tsx
-    - src/components/ArticleLabels.tsx
+    - src/components/ArticleSources.test.tsx
+    - src/components/ArticleView.tsx
+    - src/components/ArticleFilters.tsx
     - src/components/ArticleMeta.tsx
     - src/components/ArticleCard.tsx
-    - src/components/AnalysisText.tsx
+    - src/components/ArticleLabels.tsx
+    - src/hooks/useArticleFilters.ts
+    - src/pages/ArticlePage.tsx
+    - src/pages/SectionPage.tsx
+    - src/pages/SectionPage.test.tsx
+    - src/pages/SearchPage.tsx
+    - src/editorial/AnalysisPublishing.tsx
+    - src/editorial/AnalysisPublishing.test.tsx
     - src/editorial/AnalysesPage.tsx
     - src/editorial/AnalysisPage.tsx
-    - src/editorial/AnalysisDecision.tsx
-    - src/editorial/AnalysisPublishing.tsx
-    - src/editorial/AnalysisReferences.tsx
     - src/editorial/AnalysisParts.tsx
-    - src/editorial/AnalysisLinks.tsx
     - src/editorial/analysisModel.ts
+    - src/editorial/model.ts
+    - src/editorial/ArticleFields.tsx
     - src/editorial/ArticleEditPage.tsx
     - src/editorial/ArticleFields.tsx
     - src/editorial/ArticleListPage.tsx
     - src/editorial/ArticlePreview.tsx
-    - src/editorial/PublishPanel.tsx
-    - src/editorial/EditorialApp.tsx
-    - src/editorial/session.tsx
-    - src/editorial/model.ts
     - src/editorial/publishCheck.ts
-    - src/editorial/paths.ts
-    - src/editorial/useLoaded.ts
-    - src/resources/editorialResource.ts
-    - src/architecture.test.ts
-    - .github/workflows/
+    - docs/epics/EPIC-01-editorial-publishing.md
+    - docs/epics/EPIC-05-discovery-and-personalization.md
     - docs/epics/EPIC-07-political-intelligence-and-analysis.md
-    - docs/epics/OPEN-QUESTIONS.md
     - docs/FEATURES.md
-    - package.json
   components:
-    - Source analysis pages
-    - Domain module
     - Articles edge function
     - Article request handler
-    - Feed edge function
-    - Feed request handler
-    - Editorial schema and functions
     - Source analysis schema and functions
-    - Uptime monitor
+    - Analysis review schema and functions
 shallow:
   paths:
     - ./
@@ -94,6 +81,7 @@ shallow:
     - src/i18n/
     - src/hooks/
     - src/lib/
+    - src/preview/
     - src/test/
     - src/styles/app.css
     - src/main.tsx
@@ -103,13 +91,33 @@ shallow:
     - scripts/
     - assets/design/
     - public/images/
+    - .github/workflows/
+    - supabase/functions/feed/
+    - supabase/functions/_shared/feedFormat.test.ts
+    - supabase/functions/_shared/feedHandler.ts
+    - supabase/functions/_shared/feedRepository.ts
+    - supabase/migrations/20261214130000_create_articles.sql
+    - supabase/migrations/20261216090000_editor_tool.sql
+    - supabase/tests/source_analyses.test.sql
+    - supabase/config.jsonc
+    - supabase/README.md
+    - src/domain/articleBody.ts
+    - src/editorial/AnalysisPage.test.tsx
+    - src/editorial/AnalysisLinks.tsx
+    - src/editorial/EditorialApp.tsx
+    - src/editorial/paths.ts
+    - src/editorial/useLoaded.ts
+    - src/editorial/session.tsx
+    - src/editorial/PublishPanel.tsx
+    - src/resources/editorialResource.ts
+    - cypress/e2e/analyses.cy.ts
+    - cypress/support/editorialStub.ts
     - docs/epics/README.md
+    - docs/epics/OPEN-QUESTIONS.md
     - docs/epics/EPIC-00-bug-fixes-and-minor-tasks.md
-    - docs/epics/EPIC-01-editorial-publishing.md
     - docs/epics/EPIC-02-contributor-publishing.md
     - docs/epics/EPIC-03-community-and-debate.md
     - docs/epics/EPIC-04-accounts-profiles-and-identity.md
-    - docs/epics/EPIC-05-discovery-and-personalization.md
     - docs/epics/EPIC-06-editorial-operations-and-moderation.md
     - docs/epics/EPIC-08-membership-and-subscriptions.md
     - docs/epics/EPIC-09-advertising-and-sponsorship.md
@@ -120,9 +128,11 @@ shallow:
     - README.md
     - index.html
     - netlify.toml
+    - package.json
     - package-lock.json
     - lighthouserc.json
     - vite.config.ts
+    - vite.edge.config.ts
     - vitest.config.ts
     - cypress.config.ts
     - eslint.config.js

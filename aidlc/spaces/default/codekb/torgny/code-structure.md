@@ -12,6 +12,7 @@
 | `src/resources/` | The only code that talks to Supabase, and the hooks pages use |
 | `src/hooks/` | Title and meta tags, filters in the address, loading near the screen, where a new page starts |
 | `src/i18n/` | Swedish and English texts of the public site, language provider, formatting |
+| `src/preview/` | The Netlify edge function that writes link previews; bundled by `vite.edge.config.ts` |
 | `src/lib/` | Image detection and treatment, motion, text helpers, a guard for the browser's back button |
 | `src/styles/` | Tailwind setup and design tokens; `editorial.css` belongs to the tool |
 | `src/test/` | Test data, render helpers, test of the sample content migration; `editorial*` files for the tool |
@@ -31,6 +32,7 @@
 - Editor tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`
 - Backend for readers: `supabase/functions/articles/index.ts`
 - Backend for the tool: the `editorial_*` functions in `20261216090000_editor_tool.sql`, `20261217090000_source_analyses.sql` and `20261218090000_analysis_review.sql`. The last one replaces several of the earlier ones, so read it first.
+- Link previews: `src/preview/edge.ts`
 - Receiving: `supabase/functions/feed/index.ts`, and the job `feed-read` in the database
 - Local stand-in for the backend: `scripts/articles-stub-server.ts`
 
@@ -95,6 +97,15 @@ Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses the
 
 `ArticleEditPage.tsx` shows who created and saved an article. An article without an editor shows "unknown person". `ArticleFields.tsx` shows the text of an external analysis locked, as `ReceivedText`.
 
+### Language versions and coverage
+
+| To change | Places |
+|---|---|
+| What readers see of an analysis's origin | `editorial.provenance` in a new migration, `toAnalysisProvenance` in `src/domain/article.ts`, `ArticleSources.tsx`, texts in both dictionaries, and the published rows (see "Compared as a whole" in `architecture.md`) |
+| A link to another article, like the opposing view | `handleGet` and `ArticleRepository` in `articleHandler.ts` with its three implementations, `src/domain/article.ts`, `ArticleView.tsx` (`PairLink` is the model), `ArticlePreview.tsx` |
+| What a prepared analysis starts with | The insert in `editorial_prepare_analysis` |
+| A page for a coverage area | `SectionPage.tsx` (`sverige` is the model), `SECTION_PAGES` in `navigation.ts`, the route in `App.tsx`, texts, and the page lists for link previews and live checks |
+
 ### Forms on the public site
 
 `SearchForm` is the model for a text field: visible label, hint announced as a status, `aria-invalid`, and focus on the field after an error. `SelectFilter` wraps a native select, and `FormatFilter` shows toggle buttons. No form library is installed. The tool has its own fields in `ui.tsx`.
@@ -118,7 +129,7 @@ Components are PascalCase files with one main export. Tests sit beside the code 
 - **Format**: a migration for the check constraints in `public.articles` and `editorial.articles`, `FORMATS` in both `articleHandler.ts` and `src/domain/article.ts`, and the `format.*` and `formatPlural.*` texts. `src/domain/article.test.ts` checks that the lists agree; it reads the format list from the migration `20261215120000`.
 - **API action**: the request type, `parseArticlesRequest` and `dispatch` in `articleHandler.ts`, then `ArticleRepository` and its three implementations, `articleResource.ts`, a hook in `useArticle.ts`, and `api-documentation.md`.
 - **Field in an analysis**: `FeedAnalysis` and `readAnalysis` in `feedFormat.ts`, then `analysisModel.ts` and the page. The content is stored as one JSON value, so no migration is needed. Versions stored earlier will not have the field.
-- **Another source**: a row in `editorial.sources` and a secret in Supabase, as described at the top of `20261217090000_source_analyses.sql`.
+- **Another source**: a row in `editorial.sources` and a secret in Supabase, as described at the top of `20261217090000_source_analyses.sql`. Its coverage area is described at the top of `20261220090000_analysis_languages.sql`.
 - **Another edge function**:
   - a folder in `supabase/functions/` with `index.ts` and its own `deno.json`
   - its logic and tests in `supabase/functions/_shared/`, the only place under `functions/` where tests run and types are checked
@@ -128,7 +139,7 @@ Components are PascalCase files with one main export. Tests sit beside the code 
   - checks in the smoke test and in `monitor.yml`
   - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it
 - **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`.
-- **Migration**: the file name must sort after `20261218090000`, which is later than the day it was made. New functions must be closed to the public again, see `api-documentation.md`.
+- **Migration**: the file name must sort after `20261220090000`, which is later than the day it was made. New functions must be closed to the public again, see `api-documentation.md`.
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration

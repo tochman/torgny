@@ -9,7 +9,7 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change and take down articles, to add and change contributors, and to read, decide on and publish received analyses and link them to articles. Every editor can do everything. |
+| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change and take down articles, to add and change contributors, and to read received analyses, decide about them, publish them and link them to articles. Every editor can do everything. |
 | Administrator of Supabase | Add and remove editors, enter ads, recover old texts, add sources and their secrets, and change anything directly in the database |
 
 Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet.
@@ -40,7 +40,7 @@ The first analyses arrived on 2026-12-16. None has been published yet. Nothing i
 | Format | The kind of piece. Eleven values: analysis, notice, EU monitor, big question, opposing view, editorial, daily briefing, explainer, interview, column and series |
 | Series | Only a format today. Nothing names a series or groups its parts. |
 | Section | A tag that places an article in the navigation. An article can have several. |
-| Coverage area | Europe, Sweden or the world |
+| Coverage area | What the content is about: Europe, Sweden or the world. Optional, and independent of language and section. There is no value for the European Parliament. The Sverige page lists by coverage area, the EU page by section. |
 | Topic | One optional free-text subject per article, compared exactly as written |
 | Origin | Where the content comes from: editorial, contributor, external analysis or sponsored. Shown to readers as a label; on cards, editorial pieces have none. |
 | External analysis | Political analysis made with AI outside Torgny's editorial team and published unchanged. Its author is its source, not a contributor. |
@@ -70,7 +70,7 @@ The first analyses arrived on 2026-12-16. None has been published yet. Nothing i
 - A copy of every published version is kept, with who published it and when.
 - Articles, contributors and images cannot be deleted in the tool.
 - Only an opposing view can be paired, and never with itself.
-- Every article has one language, and one contributor unless it is an external analysis. Two language versions of the same article are not connected.
+- Every article has one language, and one contributor unless it is an external analysis. The two languages of an external analysis link to each other. Two language versions of Torgny's own articles are not connected.
 - An ad always shows the advertising label and its sponsor, and links over https.
 - The site does not track readers.
 - Receiving, correcting or withdrawing an analysis never changes or publishes an article.
