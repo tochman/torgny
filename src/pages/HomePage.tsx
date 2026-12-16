@@ -20,6 +20,7 @@ function HomeModules({ home }: { home: HomeSlots }) {
   const t = useT();
   const hasAside = home.bigQuestion !== null || home.opposing !== null;
   const lower = [
+    home.editorial && <NewsCard key="editorial" article={home.editorial} testId="editorial-card" />,
     home.notice && <NewsCard key="notice" article={home.notice} testId="notice-card" />,
     home.euMonitor && <NewsCard key="eu-monitor" article={home.euMonitor} testId="eu-monitor-card" />,
     home.contributor && <ContributorCard key="contributor" contributor={home.contributor} />,
@@ -43,7 +44,7 @@ function HomeModules({ home }: { home: HomeSlots }) {
         </div>
       )}
       {lower.length > 0 && (
-        <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 lg:grid-cols-4">{lower}</div>
+        <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">{lower}</div>
       )}
     </div>
   );

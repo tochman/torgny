@@ -195,6 +195,11 @@ export function makeFilterOptions(overrides: Partial<FilterOptions> = {}): Filte
 export function makeHomeSlots(overrides: Partial<HomeSlots> = {}): HomeSlots {
   return {
     lead: makeSummary({ slug: 'lead', headline: 'Europas energipolitik kräver nya prioriteringar' }),
+    editorial: makeSummary({
+      slug: 'ledare',
+      format: 'editorial',
+      headline: 'Europas frihet kräver gemensamt ansvar',
+    }),
     bigQuestion: makeSummary({
       slug: 'big-question',
       format: 'big_question',

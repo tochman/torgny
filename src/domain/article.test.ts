@@ -172,6 +172,7 @@ describe('toHomeSlots', () => {
   it('maps every slot and keeps empty ones null (FR6.3)', () => {
     const home = toHomeSlots({
       lead: makeSummaryRow(),
+      editorial: makeSummaryRow({ slug: 'ledare', format: 'editorial' }),
       big_question: null,
       opposing: {
         first: makeSummaryRow({ slug: 'ja', format: 'opposing_view' }),
@@ -183,6 +184,7 @@ describe('toHomeSlots', () => {
       ad: makeAdRow(),
     });
     expect(home.lead?.slug).toBe('europas-energipolitik-kraver-nya-prioriteringar');
+    expect(home.editorial?.slug).toBe('ledare');
     expect(home.bigQuestion).toBeNull();
     expect(home.opposing?.second.slug).toBe('nej');
     expect(home.notice).toBeNull();

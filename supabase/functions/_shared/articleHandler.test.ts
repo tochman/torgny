@@ -504,6 +504,7 @@ describe('handleArticlesRequest: filters', () => {
 type Home = {
   home: {
     lead: ArticleSummaryRow | null;
+    editorial: ArticleSummaryRow | null;
     big_question: ArticleSummaryRow | null;
     opposing: { first: ArticleSummaryRow; second: ArticleSummaryRow } | null;
     notice: ArticleSummaryRow | null;
@@ -518,6 +519,25 @@ describe('handleArticlesRequest: home', () => {
     const olderAnalysis = makeRow({ slug: 'aldre-analys' });
     const newerAnalysis = makeRow({ slug: 'nyare-analys' });
     const draftAnalysis = makeRow({ slug: 'utkast-analys', status: 'draft' });
+    const olderEditorial = makeRow({
+      slug: 'aldre-ledare',
+      format: 'editorial',
+      contributor_id: redaktionen.id,
+      published_at: '2026-12-01T08:00:00Z',
+    });
+    const newerEditorial = makeRow({
+      slug: 'nyare-ledare',
+      format: 'editorial',
+      contributor_id: redaktionen.id,
+      published_at: '2026-12-05T08:00:00Z',
+    });
+    const draftEditorial = makeRow({
+      slug: 'utkast-ledare',
+      format: 'editorial',
+      contributor_id: redaktionen.id,
+      status: 'draft',
+      published_at: '2026-12-06T08:00:00Z',
+    });
     const question = makeRow({
       slug: 'fraga',
       format: 'big_question',
@@ -538,6 +558,9 @@ describe('handleArticlesRequest: home', () => {
         olderAnalysis,
         newerAnalysis,
         draftAnalysis,
+        olderEditorial,
+        newerEditorial,
+        draftEditorial,
         question,
         yes,
         no,
@@ -551,6 +574,7 @@ describe('handleArticlesRequest: home', () => {
     const { home } = result.body as Home;
     expect(result.status).toBe(200);
     expect(home.lead?.slug).toBe('nyare-analys');
+    expect(home.editorial?.slug).toBe('nyare-ledare');
     expect(home.big_question?.slug).toBe('fraga');
     expect([home.opposing?.first.slug, home.opposing?.second.slug]).toEqual(['ja', 'nej']);
     expect(home.notice?.slug).toBe('notis');
@@ -569,6 +593,7 @@ describe('handleArticlesRequest: home', () => {
     );
     const { home } = result.body as Home;
     expect(home.lead).toBeNull();
+    expect(home.editorial).toBeNull();
     expect(home.big_question).toBeNull();
     expect(home.opposing).toBeNull();
     expect(home.notice).toBeNull();
