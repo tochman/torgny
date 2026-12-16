@@ -1,15 +1,17 @@
 name: Monitor
 
 # Synthetic monitoring for production (Observability Setup).
-# Every 15 minutes: check the site's pages, that the app actually renders in a
+# Twice a day: check the site's pages, that the app actually renders in a
 # real (headless) browser, and every action of the `articles` edge function.
 # A sustained failure opens (or updates) a GitHub issue labelled `monitor-alert`,
 # assigned to the repository owner; recovery comments on and closes it.
 # SLO: 99.5% of checks succeed over a 30-day rolling window; function p95 < 1000 ms.
+# With about 60 checks in 30 days, a single failed one misses the 99.5%.
 
 on:
   schedule:
-    - cron: '*/15 * * * *'
+    # UTC: 06:17 and 18:17 in Sweden in winter, an hour later in summer.
+    - cron: '17 5,17 * * *'
   workflow_dispatch:
 
 permissions:
