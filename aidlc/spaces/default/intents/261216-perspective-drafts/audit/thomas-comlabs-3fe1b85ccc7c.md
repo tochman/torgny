@@ -1164,3 +1164,222 @@
 **Source**: template
 
 ---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T10:10:36Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: build-and-test
+**Next Stage**: deployment-pipeline
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261216-perspective-drafts/construction/build-and-test/build-instructions.md=not-run; required-sections@aidlc/spaces/default/intents/261216-perspective-drafts/construction/build-and-test/build-and-test-summary.md=not-run; required-sections@aidlc/spaces/default/intents/261216-perspective-drafts/construction/build-and-test/test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261216-perspective-drafts/construction/build-and-test/cross-unit-traceability.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261216-perspective-drafts/construction/build-and-test/build-instructions.md=not-run
+**Open Decisions**: 0
+**Question Id**: b557e1a1
+**Question Type**: gate
+**Question Chat**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Question Shows**: sha256:f693ff4ffdf6c5130c8c3a0a3fc78ca0c9b2466f7311c63e3fd7f9628c957174
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T10:10:57Z
+**Event**: HUMAN_TURN
+**Session**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: b87de7d6
+**Open Questions**: b557e1a1
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T10:10:58Z
+**Event**: QUESTION_REPLIED
+**Session**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Question**: Do you approve the build and test results for the AI-written drafts feature (US-0711), so that I can go on to the release plan?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T10:11:00Z
+**Event**: GATE_APPROVED
+**Stage**: build-and-test
+**User Input**: Approve
+**Brief Digest**: none
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T10:11:00Z
+**Event**: STAGE_COMPLETED
+**Stage**: build-and-test
+**Validation Basis**: {"graphContract":"sha256:1aed809bd5f1f235d6ab1b1495c41997dd8cc201478d4991c474c4f1638a2b55","inputs":[{"artifact":"code-generation-plan","contentHash":"sha256:fe892ba717dcb4594600c8656280d390b07aef525a9cf1fe522834d8e9505bfa","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:35ed00674b383ecee3ebb96cd768ee0dc85f1c0700cd4f934dbae57c52bb61d4"},{"artifact":"code-summary","contentHash":"sha256:b7fb64a44fc8db7c33d007e99edc324eadf4305abfb8f0f339e04f536290d4b8","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:6a60d2a0441d936d4434a3615826d3b1a2694679a756171a3b8f6bd97cf576a2"},{"artifact":"unit-test-instructions","contentHash":"sha256:986c2bc13b7d1a3ed65b8694d2c145056723d087e2c3ad5e8290fbb071fd4751","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:615ef2adbe1b1c11a6d8631fbd4c003c38871508e39c9914dbaf8ed96d4f8b47"}],"outputs":[{"artifact":"build-and-test-summary","contentHash":"sha256:cc026b6418fdb6d6dccf87e485bd772e9abe8e5482246482a314f0562f2ca5af","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:9e6de27c2a0a754467d682baf2767da38e5534c67e1721ac0d089bf10bfcfea7"},{"artifact":"build-instructions","contentHash":"sha256:cb2126aa1581817be2308d5d24f2030b4b56bc4ae36ccf79e043a0382bb2bcfb","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:c861735529179a548a867fd845140d82c37f2d4e3a2738a2e890001db41f9d15"},{"artifact":"build-test-results","contentHash":"sha256:4c038af56230396de83d436d44e512cc89ae2224aa9118da30c00ec7d240309c","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:85e9198d6b73e80eea89af6b79d59b7b4492949ecb573073992173dd9236694a"},{"artifact":"cross-unit-traceability","contentHash":"sha256:c149bc556805023e5b2c8149fa6fce14ba5a485bf7b789e46c0f0d3547885a35","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:efae63f84bae610973de24abcc7ccefcc463acae52a228339800828b753e5dfe"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Build and Test approved by gate
+**Tokens In**: 58
+**Tokens Out**: 22710
+**Cache Read**: 5869097
+**Cache Write**: 328005
+**Cost USD**: 4.25
+**By Model**: opus-5-5=4.25
+**By Agent**: main=4.25
+**Tokens By Model**: opus-5-5=58/22.7k/5.9M/328k
+**Tokens By Agent**: main=58/22.7k/5.9M/328k
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-16T10:11:00Z
+**Event**: PHASE_COMPLETED
+**From phase**: construction
+**To phase**: operation
+**Stages completed**: 7
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-16T10:11:00Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: construction → operation
+
+---
+
+## Phase Start
+**Timestamp**: 2026-12-16T10:11:00Z
+**Event**: PHASE_STARTED
+**Phase**: operation
+**Scope**: express
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-16T10:11:00Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-pipeline
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T10:11:57Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: deployment-pipeline
+**Next Stage**: deployment-execution
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261216-perspective-drafts/operation/deployment-pipeline/cd-config.md=not-run; required-sections@aidlc/spaces/default/intents/261216-perspective-drafts/operation/deployment-pipeline/deployment-strategy.md=not-run; required-sections@aidlc/spaces/default/intents/261216-perspective-drafts/operation/deployment-pipeline/rollback-runbook.md=not-run; required-sections@aidlc/spaces/default/intents/261216-perspective-drafts/operation/deployment-pipeline/deployment-pipeline-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261216-perspective-drafts/operation/deployment-pipeline/cd-config.md=not-run
+**Open Decisions**: 0
+**Question Id**: 7a463e97
+**Question Type**: gate
+**Question Chat**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Question Shows**: sha256:0315980745129fe68c1c3294e8561dc4cc95f825d31d7f8e1e12edf12bfce677
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T10:14:15Z
+**Event**: HUMAN_TURN
+**Session**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: fc345b66
+**Open Questions**: 7a463e97
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T10:14:15Z
+**Event**: QUESTION_REPLIED
+**Session**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Question**: Do you approve the release plan for the AI-written drafts feature (US-0711)? This approves the plan only. I'll ask you separately before merging pull request 22, which releases to production.
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T10:14:18Z
+**Event**: GATE_APPROVED
+**Stage**: deployment-pipeline
+**User Input**: Approve
+**Person Reply**: Approve
+**Message Id**: fc345b66
+**Brief Digest**: none
+**Git Name**: github-actions[bot]
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T10:14:18Z
+**Event**: STAGE_COMPLETED
+**Stage**: deployment-pipeline
+**Validation Basis**: {"graphContract":"sha256:df6962deab365ec2f79f186c672b0f382b3fff1ebf396ae0771425695c8f11eb","inputs":[{"artifact":"ci-config","contentHash":"sha256:02193ef129b273e487c6417d81a315aae3d0e5acafe59fccd8e89eeb9c6821b5","instanceCount":1,"presentCount":0,"producer":"ci-pipeline","required":true,"structureHash":"sha256:777dd75d13d8d421cc98887953237a9a8303810d0be6dc258000a43af3acba3d"},{"artifact":"cicd-pipeline","contentHash":"sha256:f5a6c03b37564957c0f3d7cef26bba513a4ff6fb17f9276fa3d4c0425d87f196","instanceCount":1,"presentCount":0,"producer":"infrastructure-design","required":true,"structureHash":"sha256:eae95bae2bce9c0f0e56f32a35e331853183c9528a8774c608903ece319dd08a"},{"artifact":"infrastructure-specification","contentHash":"sha256:17de101f475bd7289f853a3ed470c9f0780e33a764ac1f4b66956a384e99a30a","instanceCount":1,"presentCount":0,"producer":"infrastructure-design","required":true,"structureHash":"sha256:d61097b6141d0440c806d017beb2288e8954155a8c374670551324e7a8eff6ad"},{"artifact":"quality-gates","contentHash":"sha256:b95c5e3f12f5fbfef0cd86f56d110327a8d5450890fee2dc1bb620f85ca80c87","instanceCount":1,"presentCount":0,"producer":"ci-pipeline","required":true,"structureHash":"sha256:e9e957534a54c1c8326c101ef1cbc5d9f09c7421a32368eff848dd03ce5d0117"}],"outputs":[{"artifact":"cd-config","contentHash":"sha256:eec7fe6107715108394c301d3fd276d9a0ef08ed055ec477249c7bebc03b71f0","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:2b62cbea8d7769d85fd64eccd9e8ccb549884adc27cdd5f918d1b4ea33cad8f6"},{"artifact":"deployment-pipeline-questions","contentHash":"sha256:ce299de6b6b8a5c045e4604e0d25749d323c1cf43081ac84f4d553d00aa22c99","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:2b2d9fd801b24af2de06bd39d96b3e672519d88ff57ef71e04cae5d1c75afb67"},{"artifact":"deployment-strategy","contentHash":"sha256:c9c27efde623030488f04d28ac34aaee182c78764cef48743518756cc7d8422c","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:4195ff52161420e4aa3d3d63511e256b201486e6713c760bf46c2cd513939b43"},{"artifact":"rollback-runbook","contentHash":"sha256:3d76dd6f5e20405dee0e36a9268423a9393b75b65f56b0b158a3468b81fac887","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:16b5dc73f422474a606b9d2637a2dac9d35e0ae8d20dfed0e3e5546b64f5a8e6"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Deployment Pipeline approved by gate
+**Tokens In**: 14
+**Tokens Out**: 5771
+**Cache Read**: 1653904
+**Cache Write**: 25392
+**Cost USD**: 0.65
+**By Model**: opus-5-5=0.65
+**By Agent**: main=0.65
+**Tokens By Model**: opus-5-5=14/5.8k/1.7M/25.4k
+**Tokens By Agent**: main=14/5.8k/1.7M/25.4k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-16T10:14:18Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-execution
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-16T10:14:40Z
+**Event**: DECISION_RECORDED
+**Stage**: deployment-execution
+**Decision**: Q1: Merge pull request 22, which releases US-0711 to production with the feature off?
+**Options**: |Release now, feature off|Not now
+**Question Id**: 2a73c400
+**Question Type**: stage-question
+**Question Chat**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Question Shows**: sha256:6e3d7c97e7c03e96c3175e0e31ffe1213bf7338b5ad6f06677534241f73fe8b3
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T10:17:07Z
+**Event**: HUMAN_TURN
+**Session**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Origin**: person
+**Source**: picker
+**Picked**: ["Release now, feature off"]
+**Message Id**: ae039d2d
+**Open Questions**: 2a73c400
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261216-perspective-drafts/operation/deployment-execution/deployment-execution-questions.md","entries":{"Q1":"2f8834440c24a6c7"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T10:17:07Z
+**Event**: QUESTION_REPLIED
+**Session**: 0ccbc05e-783b-4925-bc90-2ecd4f3da2ec
+**Question**: May I release US-0711 to production now? I would push the latest records, merge pull request 22 into main, follow the deploy and check the live site. It adds a database migration and the new write-draft function. No AI draft can be started until you have approved the editorial line and set the Anthropic key, so readers see no difference.
+**Reply**: Release now, feature off
+**Options**: ["Release now, feature off","Not now"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-16T10:17:16Z
+**Event**: QUESTION_ANSWERED
+**Stage**: deployment-execution
+**Details**: Release now, feature off
+**Person Reply**: Release now, feature off
+**Message Id**: ae039d2d
+
+---
