@@ -70,7 +70,7 @@ The first analyses arrived on 2026-12-16. None has been published yet. Nothing i
 - A copy of every published version is kept, with who published it and when.
 - Articles, contributors and images cannot be deleted in the tool.
 - Only an opposing view can be paired, and never with itself.
-- Every article has one language, and one contributor unless it is an external analysis. Two language versions of the same article are not connected.
+- Every article has one language, and one contributor unless it is an external analysis. The two languages of an external analysis link to each other. Two language versions of Torgny's own articles are not connected.
 - An ad always shows the advertising label and its sponsor, and links over https.
 - The site does not track readers.
 - Receiving, correcting or withdrawing an analysis never changes or publishes an article.

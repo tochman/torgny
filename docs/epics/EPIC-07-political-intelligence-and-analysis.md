@@ -91,36 +91,42 @@ US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no pl
   - This story publishes the analysis unchanged, with its source, and records the decisions. The AI-written perspective comes next, in US-0711.
 - **Dependencies:** TBD
 
-**US-0705: Publish an analysis in one or both languages** 🚧 In progress
+**US-0705: Publish an analysis in one or both languages** ✅ Done
 
 - As an **editor**, in order to **ensure that it can reach the relevant audience**, I would like to **publish an external analysis in Swedish, English or both**.
 
 - **Epic:** EPIC-07
-- **Status:** In progress since 2026-12-16.
+- **Status:** Done 2026-12-16. Not released yet. Not met: original language and translation status, which Riksdagsmonitor's feed does not give (see Notes).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** A source analysis can be published in one language without requiring a second-language version.
-  - [ ] **User experience:** Available language versions are linked and can be switched.
+  - [x] **Business:** A source analysis can be published in one language without requiring a second-language version.
+  - [x] **User experience:** Available language versions are linked and can be switched.
   - [ ] **Technical/product behaviour:** Original source language, translated language and translation status are retained.
-  - [ ] **Technical/product behaviour:** Source provenance is preserved in every language version.
-  - [ ] **Business:** Translation does not imply that the underlying analysis was independently reproduced or verified.
-  - [ ] Each language version preserves the same underlying source-analysis identity. A translation is not represented as a separate independently generated analysis.
+  - [x] **Technical/product behaviour:** Source provenance is preserved in every language version.
+  - [x] **Business:** Translation does not imply that the underlying analysis was independently reproduced or verified.
+  - [x] Each language version preserves the same underlying source-analysis identity. A translation is not represented as a separate independently generated analysis.
+- **Notes:** Decided by the product owner on 2026-12-16:
+  - The criterion about original language, translated language and translation status stays open. It waits for Riksdagsmonitor, whose feed does not say any of it. For each analysis Torgny needs:
+    - the language it was first written in
+    - for each other language, that it is a translation, and the status of that translation: made by machine, reviewed or approved
+  - Until then, the link between the two says "Samma analys på engelska" or "Samma analys på svenska". It says nothing about a translation, an original or a check.
 - **Dependencies:** TBD
 
-**US-0706: Browse Swedish and European political coverage** 🚧 In progress
+**US-0706: Browse Swedish and European political coverage** ✅ Done
 
 - As a **reader**, in order to **ensure that I can follow the institutions and issues that matter to me**, I would like to **distinguish Swedish political coverage from European Parliament coverage**.
 
 - **Epic:** EPIC-07
-- **Status:** In progress since 2026-12-16.
+- **Status:** Done 2026-12-16. Not released yet.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Readers can browse both coverage areas.
-  - [ ] **Technical/product behaviour:** Coverage area is structured metadata, independent of publication language.
-  - [ ] **Business:** Swedish coverage is not restricted to Swedish-language content, and European coverage is not restricted to English-language content.
-  - [ ] Coverage area and language can be filtered independently. A reader can find Swedish coverage published in English and European coverage published in Swedish.
+  - [x] **User experience:** Readers can browse both coverage areas.
+  - [x] **Technical/product behaviour:** Coverage area is structured metadata, independent of publication language.
+  - [x] **Business:** Swedish coverage is not restricted to Swedish-language content, and European coverage is not restricted to English-language content.
+  - [x] Coverage area and language can be filtered independently. A reader can find Swedish coverage published in English and European coverage published in Swedish.
+- **Notes:** Decided by the product owner on 2026-12-16: the first criterion counts as met with the page Sverige, the page EU and the filter for coverage area. There is no separate page for European coverage.
 - **Dependencies:** TBD
 
 **US-0707: Review new versions of political analyses** 📋 Planned

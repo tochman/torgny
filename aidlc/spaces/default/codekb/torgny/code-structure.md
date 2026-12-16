@@ -129,7 +129,7 @@ Components are PascalCase files with one main export. Tests sit beside the code 
 - **Format**: a migration for the check constraints in `public.articles` and `editorial.articles`, `FORMATS` in both `articleHandler.ts` and `src/domain/article.ts`, and the `format.*` and `formatPlural.*` texts. `src/domain/article.test.ts` checks that the lists agree; it reads the format list from the migration `20261215120000`.
 - **API action**: the request type, `parseArticlesRequest` and `dispatch` in `articleHandler.ts`, then `ArticleRepository` and its three implementations, `articleResource.ts`, a hook in `useArticle.ts`, and `api-documentation.md`.
 - **Field in an analysis**: `FeedAnalysis` and `readAnalysis` in `feedFormat.ts`, then `analysisModel.ts` and the page. The content is stored as one JSON value, so no migration is needed. Versions stored earlier will not have the field.
-- **Another source**: a row in `editorial.sources` and a secret in Supabase, as described at the top of `20261217090000_source_analyses.sql`.
+- **Another source**: a row in `editorial.sources` and a secret in Supabase, as described at the top of `20261217090000_source_analyses.sql`. Its coverage area is described at the top of `20261220090000_analysis_languages.sql`.
 - **Another edge function**:
   - a folder in `supabase/functions/` with `index.ts` and its own `deno.json`
   - its logic and tests in `supabase/functions/_shared/`, the only place under `functions/` where tests run and types are checked
@@ -139,7 +139,7 @@ Components are PascalCase files with one main export. Tests sit beside the code 
   - checks in the smoke test and in `monitor.yml`
   - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it
 - **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`.
-- **Migration**: the file name must sort after `20261218090000`, which is later than the day it was made. New functions must be closed to the public again, see `api-documentation.md`.
+- **Migration**: the file name must sort after `20261220090000`, which is later than the day it was made. New functions must be closed to the public again, see `api-documentation.md`.
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration

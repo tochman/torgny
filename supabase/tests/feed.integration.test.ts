@@ -25,6 +25,7 @@ import {
   saveArticle,
   signIn,
   signOut,
+  unpublishArticle,
 } from '../../src/resources/editorialResource';
 import { type DraftSurroundings, handleDraftRequest } from '../functions/_shared/draftHandler';
 import { createDraftRepository } from '../functions/_shared/draftRepository';
@@ -102,7 +103,7 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
 
   /** Sends a signed notification, as a source does, and waits until it has been dealt with. */
   async function notify(event: string, version: string, secret = SECRET): Promise<number> {
-    const body = JSON.stringify({ event, id: ID, version });
+    const body = JSON.stringify({ event, id: published.id, version });
     const timestamp = String(Math.floor(Date.now() / 1000));
     const mark = createHmac('sha256', secret).update(`${timestamp}.${body}`).digest('hex');
     const { response, work } = await handleFeedRequest(
@@ -146,7 +147,7 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
     if (error) throw error;
     const statement =
       `select editorial.add_editor('${editor.email}', 'Test Editor'); ` +
-      `insert into editorial.sources (id, name, feed_url) values ('${SOURCE}', 'Testkälla', '${FEED}')`;
+      `insert into editorial.sources (id, name, feed_url, coverage_area) values ('${SOURCE}', 'Testkälla', '${FEED}', 'europa')`;
     execFileSync('psql', [local.database, '-v', 'ON_ERROR_STOP=1', '-c', statement]);
 
     around = {
@@ -154,7 +155,7 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
       secret: (name) =>
         name === `FEED_SECRET_${SOURCE.toUpperCase().replace('-', '_')}` ? SECRET : undefined,
       fetch: async (address) =>
-        address === `${FEED}/articles/${ID}.json`
+        address === `${FEED}/articles/${String(published.id)}.json`
           ? Response.json(published)
           : new Response(null, { status: 404 }),
       now: () => Date.now(),
@@ -272,6 +273,64 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
         built_on: [{ source: 'Testkälla', version: V1 }],
       },
     });
+  });
+
+  it('leads readers between the two languages of an analysis, with its source’s area (languages FR1, FR2.1)', async () => {
+    // An analysis of its own, so that the other tests keep theirs.
+    const externalId = `2026-12-15-sprak-${run}`;
+    const text = { summary: null, pageUrl: `https://${SOURCE}.example.org/b`, body: '## Text' };
+    published = file(V1, {
+      id: externalId,
+      languages: { sv: { ...text, title: 'Två språk' }, en: { ...text, title: 'Two languages' } },
+    });
+    expect(await notify('published', V1)).toBe(202);
+    const stored = data(await listAnalyses()).analyses.find(
+      (item) => item.externalId === externalId,
+    );
+    const analysis = data(await getAnalysis(stored?.id ?? ''));
+    if (!analysis) throw new Error('The analysis was not stored.');
+    data(await decideOnAnalysis(analysis, 'selected', ''));
+
+    const ids = { sv: randomUUID(), en: randomUUID() };
+    const slugs = { sv: `tva-sprak-${run}`, en: `two-languages-${run}` };
+    const publish = async (language: 'sv' | 'en') => {
+      const id = ids[language];
+      data(await prepareAnalysis({ analysis, language, articleId: id, slug: slugs[language] }));
+      const draft = data(await getEditorialArticle(id));
+      if (!draft) throw new Error('The article was not made.');
+      const content = { ...draft.content, sections: ['politik' as const] };
+      const saved = data(
+        await saveArticle({ id, revision: draft.revision, content, slugProposed: false }),
+      );
+      if (saved.outcome !== 'saved') throw new Error(`Not saved: ${saved.outcome}`);
+      expect(data(await publishArticle(id, saved.article.revision, 'publish'))).toMatchObject({
+        outcome: 'done',
+      });
+    };
+    const read = async (language: 'sv' | 'en') =>
+      (await askAsReader({ action: 'get', slug: slugs[language] })).article;
+
+    await publish('sv');
+    expect(await read('sv')).toMatchObject({ coverage_area: 'europa', language_version: null });
+    await publish('en');
+    // Exactly these fields: readers get nothing else of the other article (languages NFR1).
+    expect(await read('sv')).toHaveProperty('language_version', {
+      slug: slugs.en,
+      headline: 'Two languages',
+      language: 'en',
+    });
+    expect(await read('en')).toMatchObject({ coverage_area: 'europa' });
+    expect(await read('en')).toHaveProperty('language_version', {
+      slug: slugs.sv,
+      headline: 'Två språk',
+      language: 'sv',
+    });
+
+    const english = data(await getEditorialArticle(ids.en));
+    expect(data(await unpublishArticle(ids.en, english?.revision ?? 0))).toMatchObject({
+      outcome: 'done',
+    });
+    expect(await read('sv')).toHaveProperty('language_version', null);
   });
 
   it('flags a linked article when the source withdraws, until it is handled (FR3.4, FR6)', async () => {

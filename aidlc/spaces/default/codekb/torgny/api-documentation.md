@@ -12,7 +12,7 @@ The function does not look at who is calling. A signed-in person's token would g
 
 | Body | Answer | Notes |
 |---|---|---|
-| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis) and `pair` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
+| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, and `language_version` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
 | `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first. With `q`: best match first, then newest. All filters must match. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
 | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters" }` | Distinct `formats`, `coverage_areas`, `topics` and `languages` among the published articles in that scope. Without a scope: all published articles. |
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty |
@@ -46,10 +46,10 @@ Only `get` returns `body`, `lead_image_credit`, `provenance` and `updated_at`. I
 
 | Part | For | Holds |
 |---|---|---|
-| `analysis` | An external analysis | `source`, `page_url` in the article's language, `published_on`, `changed_on`, `covers`, `version`, `documents` and `finding_sources`. Each reference has a `state`: `available`, `missing`, `unusable` or `unavailable`, and an address only when it is available. |
+| `analysis` | An external analysis | `id`, `source`, `page_url` in the article's language, `published_on`, `changed_on`, `covers`, `version`, `documents` and `finding_sources`. Each reference has a `state`: `available`, `missing`, `unusable` or `unavailable`, and an address only when it is available. |
 | `built_on` | Torgny's own article | A list with `id`, `title`, `language`, `source`, `version` and `page_url` of each linked analysis |
 
-`analysis` does not hold the analysis's id, and no answer says that an article exists in another language. `pair` is for opposing views only.
+`language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis`. `pair` is for opposing views only.
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
@@ -59,7 +59,7 @@ A full contributor, in `get`, `contributor`, `contributors`, `search_contributor
 
 | Key | For | Holds |
 |---|---|---|
-| `analysis` | An external analysis | `source`, `page_url`, `published_on`, `changed_on`, `covers`, `version`, `documents` (`id`, `title`, `url`, `state`) and `finding_sources` (`name`, `url`, `state`) |
+| `analysis` | An external analysis | `id`, `source`, `page_url`, `published_on`, `changed_on`, `covers`, `version`, `documents` (`id`, `title`, `url`, `state`) and `finding_sources` (`name`, `url`, `state`) |
 | `built_on` | An own article that is linked to analyses | A list of `id`, `title`, `language`, `source`, `version` and `page_url` |
 
 The `state` of a reference is `available`, `missing` (no address), `unusable` (not a whole https address) or `unavailable` (marked by an editor). Only an available one has a `url`. Which version is named is in `architecture.md`.

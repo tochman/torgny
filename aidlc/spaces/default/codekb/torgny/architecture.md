@@ -126,11 +126,11 @@ Facts that shape further work:
 ### Language and Coverage
 
 - Every article has one language, and two language versions are two articles with their own address. The interface language is a separate choice and never changes an article.
-- The two articles from one analysis share `analysis_id` in the private schema. The public provenance names the source and the version but not the analysis, so the content API cannot find the other language. `built_on` does hold the analysis's id.
+- The two articles from one analysis share `analysis_id` in the private schema. The public provenance holds the same id, and the content API uses it to find the other language when an article is read. `built_on` also holds ids, but those do not join articles.
 - The two can be on different versions of the analysis, because each is moved by itself.
 - The feed has the fields `sv` and `en` and nothing about original language or translation. Torgny cannot know which one came first.
 - Coverage area is a column of its own, with no tie to language. `/sverige` is a scope by coverage area; `/eu` is a scope by section. A section page offers the coverage filter, so European coverage is reached through it.
-- `editorial_prepare_analysis` sets neither coverage area nor section. Publication requires a section only.
+- `editorial_prepare_analysis` and `draft_finish` give a new article the coverage area in `editorial.sources`, which can be empty, but no section. Publication requires a section only.
 
 ### Access Model
 
@@ -181,7 +181,7 @@ There is one role, editor. An account that is not an editor sees what every read
 
 - A link between an article and an analysis does not say which version the article was written from, and a new version is not pointed out. US-0707 and US-0711 need both.
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
-- Language versions of Torgny's own articles are not linked either (US-0103), and addresses do not carry the interface language.
+- Language versions of Torgny's own articles are not linked (US-0103), and addresses do not carry the interface language.
 - Copies of published versions are kept, but only an administrator can read them. Drafts have no history.
 - Ads can only be entered directly in the database.
 - Secrets for functions are set by hand, and there is no staging environment to try a new source or service in.

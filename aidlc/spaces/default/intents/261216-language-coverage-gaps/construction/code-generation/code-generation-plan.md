@@ -71,20 +71,20 @@
 
 ## Steps
 
-- [ ] **Step 1: Start from the new `main`.** Create the local branch `feature/analysis-languages`, commit this work's documents and merge `origin/main` with pull request 22 into it. Keep both sides of the stories and of the notes about the code. Nothing is pushed. (Constraints)
-- [ ] **Step 2: Check the test runner.** Run the unit tests on the merged code, before any change, so that a later failure can be told from an old one. (NFR4)
-- [ ] **Step 3: Database, implement.** A new migration after `20261219090000_perspective_drafts.sql`:
+- [x] **Step 1: Start from the new `main`.** Create the local branch `feature/analysis-languages`, commit this work's documents and merge `origin/main` with pull request 22 into it. Keep both sides of the stories and of the notes about the code. Nothing is pushed. (Constraints)
+- [x] **Step 2: Check the test runner.** Run the unit tests on the merged code, before any change, so that a later failure can be told from an old one. (NFR4)
+- [x] **Step 3: Database, implement.** A new migration after `20261219090000_perspective_drafts.sql`:
   - the column `coverage_area` on `editorial.sources`, empty or one of the three known areas, with `sverige` for Riksdagsmonitor (FR2.1, FR2.2; US-0706)
   - `editorial_prepare_analysis` and `draft_finish` give a new article its source's coverage area, and leave an existing article's alone (FR2.1, FR2.3; US-0706)
   - the field `id` in the `analysis` part of what `editorial.provenance` gives, so that the two languages can be recognised as the same analysis (FR1.1; US-0705)
   - the same `id` on articles that already publish an analysis, without changing when they were updated (FR1.5; US-0705)
-- [ ] **Step 4: Database, tests.** pgTAP: the coverage area of both kinds of article, a source without one, an existing article moved to a new version, the id in the provenance, and that a published article is not marked as changed. They run in CI, since this machine has no Docker. (FR1.5, FR2.1 to FR2.3)
-- [ ] **Step 5: The function `articles`, implement.** `get` also returns the published article with the same analysis in another language: its address, title and language, or nothing. It is looked up at each request, only among published articles, and only for an external analysis. (FR1.1, FR1.3, FR1.4, NFR1; US-0705)
-- [ ] **Step 6: The function `articles`, tests.** Unit tests with both languages, with one language, with an unpublished other version, with different versions of the analysis, and with two of Torgny's own articles that build on the same analysis. (FR1.1, FR1.3, FR1.4, NFR1)
-- [ ] **Step 7: The site, implement.** The article page shows the link before the text, with the other article's title, worded as the same analysis in the other language, in both interface languages. The site works as before when the answer has no such field. (FR1.1, FR1.2, NFR2, NFR3; US-0705)
-- [ ] **Step 8: The site, tests.** Unit tests of the mapping and of the link with its wording. One Cypress test goes from one language to the other and checks accessibility. European coverage in Swedish is added to an existing filter test. (FR1.1, FR1.2, NFR2, NFR4; US-0706 AC4)
-- [ ] **Step 9: The whole chain.** The test against a real Supabase publishes both languages of one analysis, checks the links and the coverage area, and takes one down. It runs in CI. (NFR4)
-- [ ] **Step 10: Documentation.** `supabase/README.md` and the description of how to add a source say how the coverage area is set. US-0705 and US-0706 get the decisions and what Torgny needs from Riksdagsmonitor. Their criteria are ticked when the code is approved. (FR3.1 to FR3.3)
+- [x] **Step 4: Database, tests.** pgTAP: the coverage area of both kinds of article, a source without one, an existing article moved to a new version, the id in the provenance, and that a published article is not marked as changed. They run in CI, since this machine has no Docker. (FR1.5, FR2.1 to FR2.3)
+- [x] **Step 5: The function `articles`, implement.** `get` also returns the published article with the same analysis in another language: its address, title and language, or nothing. It is looked up at each request, only among published articles, and only for an external analysis. (FR1.1, FR1.3, FR1.4, NFR1; US-0705)
+- [x] **Step 6: The function `articles`, tests.** Unit tests with both languages, with one language, with an unpublished other version, with different versions of the analysis, and with two of Torgny's own articles that build on the same analysis. (FR1.1, FR1.3, FR1.4, NFR1)
+- [x] **Step 7: The site, implement.** The article page shows the link before the text, with the other article's title, worded as the same analysis in the other language, in both interface languages. The site works as before when the answer has no such field. (FR1.1, FR1.2, NFR2, NFR3; US-0705)
+- [x] **Step 8: The site, tests.** Unit tests of the mapping and of the link with its wording. One Cypress test goes from one language to the other and checks accessibility. European coverage in Swedish is added to an existing filter test. (FR1.1, FR1.2, NFR2, NFR4; US-0706 AC4)
+- [x] **Step 9: The whole chain.** The test against a real Supabase publishes both languages of one analysis, checks the links and the coverage area, and takes one down. It runs in CI. (NFR4)
+- [x] **Step 10: Documentation.** `supabase/README.md` and the description of how to add a source say how the coverage area is set. US-0705 and US-0706 get the decisions and what Torgny needs from Riksdagsmonitor. Their criteria are ticked when the code is approved. (FR3.1 to FR3.3)
 
 ## Not changed
 

@@ -59,7 +59,8 @@ function makeRow(overrides: Partial<ArticleRow> = {}): ArticleRow {
     lead_image_alt: null,
     lead_image_credit: null,
     provenance: null,
-    published_at: `2026-12-${String(seq).padStart(2, '0')}T08:00:00Z`,
+    // One day later for each row, also after the hundredth.
+    published_at: new Date(Date.UTC(2026, 11, seq, 8)).toISOString(),
     updated_at: '2026-12-01T08:00:00Z',
     ...overrides,
   };
@@ -141,6 +142,14 @@ function fakeRepository(
     findPublishedPairingTo: vi.fn(async (id: string) => {
       const row = published().find((r) => r.paired_article_id === id);
       return row ? toSummary(row) : null;
+    }),
+    findPublishedLanguageVersion: vi.fn(async (analysisId: string, language: string) => {
+      const row = published().find(
+        (r) =>
+          r.language !== language &&
+          (r.provenance as { analysis?: { id?: string } } | null)?.analysis?.id === analysisId,
+      );
+      return row ? { slug: row.slug, headline: row.headline, language: row.language } : null;
     }),
     listPublished: vi.fn(async (filter: ListFilter) => {
       const matching = published().filter(
@@ -311,6 +320,7 @@ describe('handleArticlesRequest: get', () => {
         },
         author_name: 'Bart Ketling',
         pair: null,
+        language_version: null,
       },
     });
   });
@@ -357,6 +367,60 @@ describe('handleArticlesRequest: get', () => {
       },
     });
     expect(repo.findContributorById).not.toHaveBeenCalled();
+  });
+
+  describe('the same analysis in the other language (languages FR1)', () => {
+    const analysis = (id: string, version = 'a') => ({
+      analysis: { id, source: 'Riksdagsmonitor', version: version.repeat(16) },
+    });
+    const swedish = makeExternal({ slug: 'varmen', provenance: analysis('n-1') });
+    const english = makeExternal({
+      slug: 'the-heat',
+      language: 'en',
+      headline: 'Members ask about the heat',
+      provenance: analysis('n-1'),
+    });
+    const other = makeExternal({ slug: 'schools', language: 'en', provenance: analysis('n-2') });
+    const versionOf = async (slug: string, rows: ArticleRow[]) => {
+      const { body } = await handleArticlesRequest(
+        { action: 'get', slug },
+        fakeRepository(rows),
+        silentLogger,
+      );
+      return (body as { article: { language_version: unknown } }).article.language_version;
+    };
+
+    it('gives each article the address, title and language of the other, and no more (FR1.1, NFR1)', async () => {
+      const rows = [swedish, english, other];
+      expect(await versionOf('varmen', rows)).toEqual({
+        slug: 'the-heat',
+        headline: 'Members ask about the heat',
+        language: 'en',
+      });
+      expect(await versionOf('the-heat', rows)).toEqual({
+        slug: 'varmen',
+        headline: swedish.headline,
+        language: 'sv',
+      });
+    });
+
+    it('gives nothing when only one language is published, and never reveals a draft (FR1.3, NFR1)', async () => {
+      expect(await versionOf('varmen', [swedish, other])).toBeNull();
+      expect(await versionOf('varmen', [swedish, { ...english, status: 'draft' }])).toBeNull();
+    });
+
+    it('finds the other also when it publishes another version of the analysis (FR1.4)', async () => {
+      const newer = { ...english, provenance: analysis('n-1', 'b') };
+      expect(await versionOf('varmen', [swedish, newer])).toMatchObject({ slug: 'the-heat' });
+    });
+
+    it('does not join two of Torgny’s own articles that build on the same analysis', async () => {
+      const provenance = { built_on: [{ id: 'n-1', language: 'sv' }] };
+      const own = makeRow({ slug: 'ledare', provenance });
+      const translated = makeRow({ slug: 'editorial', language: 'en', provenance });
+      expect(await versionOf('ledare', [own, translated, english])).toBeNull();
+      expect(await versionOf('varmen', [swedish, translated])).toBeNull();
+    });
   });
 
   it('returns 404 for an unknown or draft slug without revealing the draft (FR2.7)', async () => {
@@ -450,6 +514,7 @@ describe('handleArticlesRequest: list', () => {
       makeRow({ ...match, language: 'sv' }),
       makeRow({ ...match, format: 'notice' }),
       makeRow({ ...match, status: 'draft' }),
+      makeRow({ ...match, slug: 'europa-pa-svenska', coverage_area: 'europa', language: 'sv' }),
     ]);
     const result = await handleArticlesRequest(
       { action: 'list', coverage: 'sverige', topic: 'Skola', language: 'en', format: 'explainer' },
@@ -462,6 +527,14 @@ describe('handleArticlesRequest: list', () => {
       total: 1,
     });
     expect((result.body as { articles: unknown[] }).articles).toHaveLength(1);
+
+    // Coverage area and language say nothing about each other (US-0706 AC4).
+    const european = await handleArticlesRequest(
+      { action: 'list', coverage: 'europa', language: 'sv' },
+      repo,
+      silentLogger,
+    );
+    expect(european.body).toMatchObject({ articles: [{ slug: 'europa-pa-svenska' }], total: 1 });
   });
 
   it.each([

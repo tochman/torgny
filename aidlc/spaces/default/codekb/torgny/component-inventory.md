@@ -99,7 +99,7 @@
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots and opposing pairs. Passes provenance on without reading it.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs and the other language of an external analysis. Passes provenance on and reads only the analysis's id in it.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function

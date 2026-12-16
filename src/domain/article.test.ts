@@ -72,6 +72,14 @@ describe('toArticle', () => {
     expect(article.pair).toEqual({ slug: 'ja', headline: 'Ja', contributorName: 'Erik Lund' });
   });
 
+  it('maps the same analysis in the other language, and works with an answer without that field (languages FR1.1, NFR3)', () => {
+    const other = { slug: 'the-heat', headline: 'The heat', language: 'en' };
+    expect(toArticle(makeArticleRow({ language_version: other })).languageVersion).toEqual(other);
+    expect(toArticle(makeArticleRow({ language_version: null }))).not.toHaveProperty('languageVersion');
+    expect(toArticle(makeArticleRow())).not.toHaveProperty('languageVersion');
+    expect(() => toArticle(makeArticleRow({ language_version: { ...other, slug: '' } }))).toThrow(InvalidArticleDataError);
+  });
+
   it('omits missing optional fields instead of keeping null or blank values', () => {
     const article = toArticle(
       makeArticleRow({ standfirst: null, topic: '   ', lead_image_url: null, coverage_area: null }),

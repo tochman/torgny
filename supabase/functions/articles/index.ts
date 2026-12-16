@@ -9,6 +9,7 @@ import {
   type ArticleSummaryRow,
   type ContributorRow,
   type FilterOptionsRow,
+  type LanguageVersionRow,
   type ListFilter,
   type SearchFilter,
   handleArticlesRequest,
@@ -87,6 +88,18 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
         .maybeSingle();
       if (error) throw error;
       return (data as ArticleSummaryRow | null) ?? null;
+    },
+    async findPublishedLanguageVersion(analysisId, language) {
+      const { data, error } = await supabase
+        .from('articles')
+        .select('slug, headline, language')
+        .eq('provenance->analysis->>id', analysisId)
+        .neq('language', language)
+        .eq('status', 'published')
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      return (data as LanguageVersionRow | null) ?? null;
     },
     async listPublished(filter: ListFilter) {
       let query = publishedSummaries(supabase, true);

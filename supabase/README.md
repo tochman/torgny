@@ -64,7 +64,7 @@ Receiving an analysis never publishes it. These tables are also in the schema `e
 
 | Table | What it holds |
 |---|---|
-| `editorial.sources` | The sites that analyses come from, with the address of each feed |
+| `editorial.sources` | The sites that analyses come from, with the address of each feed and the coverage area that articles made from its analyses start with |
 | `editorial.analyses` | One row for each received analysis. `current_version` is what the source says now, and `text_version` the latest version with a text, which is the one editors read |
 | `editorial.analysis_versions` | Everything the source gave, version by version. Rows are only added |
 | `editorial.analysis_decisions` | What editors decided, about which version, with the note. Rows are only added, and the latest one for a version applies. A new version therefore has no decision |
@@ -74,7 +74,16 @@ Receiving an analysis never publishes it. These tables are also in the schema `e
 
 A published analysis is an article with the origin `external_analysis`. `editorial.articles.analysis_id` and `analysis_version` say which version it publishes, at most one article per language. Its text comes from `analysis_versions` and cannot be changed in the tool. `editorial_publish` refuses it if the version is not selected, if a newer one has arrived, or if the source has withdrawn the analysis. It cannot be scheduled.
 
-Readers see a copy of the sources in `public.articles.provenance`. It is made when the article is published, so a changed link or mark reaches readers only when the article is published again. It never holds a note or the name of an editor.
+Readers see a copy of the sources in `public.articles.provenance`. It is made when the article is published, so a changed link or mark reaches readers only when the article is published again. It never holds a note or the name of an editor. The id of an external analysis is in it, the same in both languages: that is how the function `articles` finds the other one.
+
+To add a source, follow the steps at the top of `20261217090000_source_analyses.sql`, and give it its coverage area in the first one: `europa`, `sverige` or `varlden`, or `null` for none.
+
+```sql
+insert into editorial.sources (id, name, feed_url, coverage_area)
+values ('eu-parliament-monitor', 'EU Parliament Monitor', 'https://example.org/feed/v1', 'europa');
+```
+
+To change it later, run `update editorial.sources set coverage_area = 'europa' where id = 'eu-parliament-monitor';`. It is only what a new article starts with, both a published analysis and a draft written with AI. An editor can change it on each article, and articles that already exist keep theirs.
 
 ### Drafts written with AI
 
@@ -167,6 +176,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 - `20261217090000_source_analyses.sql`: receives analyses from other sites. It adds the tables for analyses, the `feed_*` functions that the function `feed` uses, and the links between articles and analyses. Its own comments say which secrets it needs.
 - `20261218090000_analysis_review.sql`: decisions on analyses, marks on addresses that no longer work, and publishing an analysis unchanged. It adds the column `articles.provenance` and makes `contributor_id` optional for `external_analysis` only. Every answer keeps its fields and gets new ones, and no published row is changed, so the site and functions that are live before the release keep working.
 - `20261219090000_perspective_drafts.sql`: drafts written with AI. It adds the tables `editorial.draft_runs` and `editorial.draft_budget` and the functions for the writer and the tool. Every answer keeps its fields and gets new ones, and no published row is changed, so the site and functions that are live before the release keep working.
+- `20261220090000_analysis_languages.sql`: the link between the two languages of an analysis, and the coverage area of a source. It adds the column `editorial.sources.coverage_area`, with Sweden for Riksdagsmonitor, and puts the id of the analysis in `articles.provenance`, also on external analyses that are already published. Nothing else on them changes. The site and functions that are live before the release do not read the id, so they keep working, and it can stay in place after a rollback.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -176,7 +186,7 @@ One Edge Function serves all content. It takes a JSON `POST` body with an `actio
 
 | Action | Body | Answer |
 |---|---|---|
-| `get` | `{ "action": "get", "slug": "..." }` | `{ "article": { ...row, "contributor": {...with article_count}, "pair": { "slug", "headline", "contributor_name" } \| null } }`, 404 for unknown or unpublished slugs |
+| `get` | `{ "action": "get", "slug": "..." }` | `{ "article": { ...row, "contributor": {...with article_count}, "pair": { "slug", "headline", "contributor_name" } \| null, "language_version": { "slug", "headline", "language" } \| null } }`, 404 for unknown or unpublished slugs. `language_version` is the same external analysis published in the other language |
 | `list` | `{ "action": "list", "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?: slug, "limit"?: 1–24 (default 9), "offset"?: 0–10000 }` | `{ "articles": [summary...], "total": n }`, newest first. An article must match every filter given, and `total` counts the filtered list. An unknown topic gives an empty list. With a search text `"q"` (2–100 characters) only articles that match every word are listed, best match first: headline, then standfirst, topic, author and body, and the newest first when equal. `q` and `contributor` cannot be combined |
 | `filters` | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters": { "formats", "coverage_areas", "topics", "languages" } }`: the values that published articles on that page have |
 | `home` | `{ "action": "home" }` | `{ "home": { "lead", "big_question", "opposing": { "first", "second" } \| null, "notice", "eu_monitor", "contributor", "ad" } }`; each slot is the newest published item of its kind, or `null`. `ad` is the newest one placed on the homepage whose period includes now |
@@ -202,6 +212,6 @@ A release applies the migrations, then deploys the function, then the site, so e
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. No test calls the AI service. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. No test calls the AI service. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.

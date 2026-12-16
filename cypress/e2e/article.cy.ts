@@ -1,6 +1,6 @@
 // Article page (FR7) end to end against the stubbed `articles` function.
 import { EDITORIAL_LINE } from '../../supabase/functions/_shared/editorialLine.ts';
-import { AI_PIECE, SITE_WITH_AI_PIECE } from '../fixtures/site.ts';
+import { AI_PIECE, ENGLISH_ANALYSIS, SITE_WITH_AI_PIECE, SITE_WITH_BOTH_LANGUAGES } from '../fixtures/site.ts';
 
 const LEAD = 'europas-energipolitik-kraver-nya-prioriteringar';
 const EXTERNAL = 'ledamoter-fragar-om-varmen';
@@ -113,6 +113,33 @@ describe('Article page', () => {
     });
     cy.get('[data-testid="source-reference-link"]').should('have.length', 1);
     cy.get('[data-testid="analysis-sources"]').should('contain', '0123456789abcdef');
+  });
+
+  it('goes between the two languages of an analysis, and has no link when there is one (US-0705)', () => {
+    const link = '[data-testid="article-language-version-link"]';
+    cy.visit(`/articles/${EXTERNAL}`);
+    cy.get('[data-testid="analysis-statement"]').should('be.visible');
+    cy.get(link).should('not.exist');
+
+    cy.stubArticlesApi({ site: SITE_WITH_BOTH_LANGUAGES });
+    cy.viewport(320, 640);
+    cy.visit(`/articles/${EXTERNAL}`);
+    cy.get(link).should('contain', 'Samma analys på engelska').and('contain', ENGLISH_ANALYSIS.headline);
+    cy.assertNoHorizontalScroll();
+    cy.checkSeriousA11y();
+    cy.get(link).focus();
+    cy.press(Cypress.Keyboard.Keys.ENTER);
+
+    cy.location('pathname').should('eq', `/articles/${ENGLISH_ANALYSIS.slug}`);
+    cy.get('article').should('have.attr', 'lang', 'en');
+    // Each page shows its own version, and the interface keeps its language.
+    cy.get('[data-testid="analysis-sources"]').should('contain', 'fedcba9876543210');
+    cy.get(link).should('contain', 'Samma analys på svenska').and('have.attr', 'hreflang', 'sv');
+    // The Swedish headline has one very long word, which comes from the source.
+    cy.assertNoHorizontalScroll();
+    cy.checkSeriousA11y();
+    cy.get(link).click();
+    cy.location('pathname').should('eq', `/articles/${EXTERNAL}`);
   });
 
   it('names the analysis that an own article builds on (US-0703 FR6)', () => {

@@ -118,6 +118,13 @@ export interface ArticlePair {
   contributorName?: string;
 }
 
+/** The article that publishes the same external analysis in another language (languages FR1.1). */
+export interface LanguageVersion {
+  slug: string;
+  headline: string;
+  language: Language;
+}
+
 export interface Article {
   id: string;
   slug: string;
@@ -139,6 +146,7 @@ export interface Article {
   /** Left out only for an external analysis, whose author is its source (review FR4.5). */
   contributor?: Contributor;
   pair?: ArticlePair;
+  languageVersion?: LanguageVersion;
   provenance?: Provenance;
 }
 
@@ -396,6 +404,17 @@ function toPair(value: unknown): ArticlePair | undefined {
   );
 }
 
+/** Nothing when there is none, and when the function is older than this field (languages NFR3). */
+function toLanguageVersion(value: unknown): LanguageVersion | undefined {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'Language version');
+  return {
+    slug: requiredString(row, 'slug'),
+    headline: requiredString(row, 'headline'),
+    language: oneOf(row, 'language', isLanguage),
+  };
+}
+
 /** An address from a source, when it can be a link. */
 function safeAddress(row: Row, key: string): string | undefined {
   const value = optionalString(row, key);
@@ -503,6 +522,7 @@ export function toArticle(input: unknown): Article {
         ? undefined
         : toContributor(row.contributor),
     pair: toPair(row.pair),
+    languageVersion: toLanguageVersion(row.language_version),
     provenance: toProvenance(row.provenance),
   });
 }

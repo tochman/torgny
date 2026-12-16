@@ -3,7 +3,8 @@
 // and reused by the Deno entry point in ../articles/index.ts.
 //
 // Actions (Implement the Torgny design, FR2, FR6–FR9):
-//   get          one published article with its contributor and opposing-view pair
+//   get          one published article with its contributor, opposing-view pair and, for an
+//                external analysis, the same analysis in the other language
 //   list         published summaries filtered by section, coverage area, format, topic,
 //                language and contributor (all combined), paged; with a search text, only
 //                the articles that match it, best match first
@@ -120,6 +121,9 @@ export interface ArticleSummaryRow {
   source_name: string | null;
 }
 
+/** The same analysis in the other language: all that readers get of the other article (languages NFR1). */
+export type LanguageVersionRow = Pick<ArticleRow, 'slug' | 'headline' | 'language'>;
+
 /** A row of public.ads. */
 export interface AdRow {
   id: string;
@@ -170,6 +174,11 @@ export interface ArticleRepository {
   findPublishedSummaryById(id: string): Promise<ArticleSummaryRow | null>;
   /** The published opposing view whose paired_article_id points at `id`. */
   findPublishedPairingTo(id: string): Promise<ArticleSummaryRow | null>;
+  /** The published article with the same external analysis in another language than `language`. */
+  findPublishedLanguageVersion(
+    analysisId: string,
+    language: string,
+  ): Promise<LanguageVersionRow | null>;
   listPublished(filter: ListFilter): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
   /** Published articles that match every word of `query`, best match first (FR2.2, FR2.4). */
   searchPublished(
@@ -385,14 +394,28 @@ async function findPair(
   return repo.findPublishedPairingTo(article.id);
 }
 
+/**
+ * The same external analysis in the other language, whichever version of it each article publishes
+ * (languages FR1.1, FR1.4). Looked up at each request, so that it is gone once it is unpublished
+ * (languages FR1.3). Articles that only build on an analysis have no `analysis`, and so no other version.
+ */
+async function findLanguageVersion(
+  repo: ArticleRepository,
+  article: ArticleRow,
+): Promise<LanguageVersionRow | null> {
+  const id = (article.provenance as { analysis?: { id?: string } } | null)?.analysis?.id;
+  return id ? repo.findPublishedLanguageVersion(id, article.language) : null;
+}
+
 async function handleGet(repo: ArticleRepository, slug: string): Promise<HandlerResponse> {
   const row = await repo.findPublishedBySlug(slug);
   // Unknown and unpublished slugs are indistinguishable to the caller (FR7.6).
   if (row === null || row.status !== 'published') return NOT_FOUND('Article');
 
-  const [contributorRow, pair] = await Promise.all([
+  const [contributorRow, pair, languageVersion] = await Promise.all([
     row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
     findPair(repo, row),
+    findLanguageVersion(repo, row),
   ]);
   const contributor = await contributorWithCount(repo, contributorRow);
   return {
@@ -411,6 +434,7 @@ async function handleGet(repo: ArticleRepository, slug: string): Promise<Handler
               contributor_name: pair.contributor?.name ?? null,
             }
           : null,
+        language_version: languageVersion,
       },
     },
   };

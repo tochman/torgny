@@ -26,8 +26,6 @@ Gaps:
 
 - The 80% line floor counts `src/` only, not the shared handlers.
 - `supabase/functions/articles/index.ts`, with the real queries, is tested before a deploy only by `feed.integration.test.ts`, which calls `get`, `list` with and without a search text, and `home`. Its filters by section, coverage area and language are first tried by the smoke test. It is linted, but `tsconfig.app.json` leaves it out of the type check.
-- No test prepares or publishes both languages of one analysis, and none checks the coverage area of a prepared analysis. `feed.integration.test.ts` publishes one without an area.
-- Combined coverage and language filters are tested for Sweden, but not for European coverage in Swedish by name.
 - Neither the smoke test nor the monitor calls `get` or `contributors`.
 - The Cypress repository for public content decides what is published once and cannot change. The stand-in for the tool remembers changes, but does not check access or what can be published.
 - No test publishes an article of Torgny's own that is linked to a withdrawn analysis. It is possible today.
