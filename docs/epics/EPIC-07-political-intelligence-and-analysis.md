@@ -16,7 +16,7 @@ Decided by the product owner on 2026-12-16:
 
 1. **US-0705 and US-0706:** check them against their criteria and close the small gaps.
 2. **US-0707, then US-0709:** compare new versions of an analysis, then handle source problems and corrections. They matter as soon as analyses are published and the source corrects or withdraws one.
-3. **US-0711, then US-0712:** Torgny's own social-liberal analysis, then the independent review of each draft. US-0711 was built at the same time as the first step and merged on 2026-12-16 (pull request 22). Before editors can use it, the product owner approves the editorial line, the key to the AI service is set in Supabase, and Riksdagsmonitor confirms that its analyses may be used this way. What is left to build is US-0712.
+3. **US-0711, then US-0712:** Torgny's own social-liberal analysis, then the independent review of each draft. US-0711 was built at the same time as the first step and deployed on 2026-12-16 (pull requests 22 and 23), with the editorial line approved. Editors can start drafts when the key to the AI service is set in Supabase. What is left to build is US-0712.
 
 US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no place in this order yet.
 
@@ -202,12 +202,12 @@ US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no pl
   - A correct notification that is repeated within five minutes is accepted and changes nothing. After that it is refused as too old.
 - **Dependencies:** US-0701, US-0703, US-0707; Riksdagsmonitor US-0210 (article feed and notifications)
 
-**US-0711: Write a social-liberal analysis from a source analysis** ✅ Done
+**US-0711: Write a social-liberal analysis from a source analysis** 🚀 Deployed
 
 - As an **editor**, in order to **offer readers Torgny's social-liberal reading of what happens in the Riksdag**, I would like to **have a draft written from a Riksdagsmonitor analysis and its evidence**.
 
 - **Epic:** EPIC-07
-- **Status:** Done 2026-12-16. Not released yet. Not met: the product owner has not approved the editorial line yet, so readers cannot read it and no draft can be started. The criteria on fair presentation and on the party matrix are written into the instructions, but no real draft has been written to judge them by.
+- **Status:** Deployed 2026-12-16. The product owner has approved the editorial line and confirmed that Riksdagsmonitor is their own service, so its analyses may be used. Drafts can be started when the key to the AI service is set in Supabase. Not met: the criteria on fair presentation and on the party matrix are written into the instructions, but no real draft has been written to judge them by.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -217,7 +217,7 @@ US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no pl
   - [ ] **Business:** The strongest argument of each opposing party or position is presented fairly before it is answered. No opponent is made to look foolish.
   - [x] **Business:** Opinion is written as Torgny's view and is never presented as a finding of Riksdagsmonitor.
   - [ ] **Business:** A matrix with Torgny's attitude to each Swedish political party guides the opinion in the draft: tone, emphasis and judgement. It never changes facts, and the criteria above on evidence and fair presentation apply to every party, whatever its attitude in the matrix.
-  - [ ] **User experience:** The attitudes to the parties are part of the written editorial line, which readers can read. A perspective piece is marked as Torgny's opinion and links to the editorial line.
+  - [x] **User experience:** The attitudes to the parties are part of the written editorial line, which readers can read. A perspective piece is marked as Torgny's opinion and links to the editorial line.
   - [x] **Technical/product behaviour:** The draft is saved with origin editorial and status draft, with provenance naming the Riksdagsmonitor analysis, its version and a link. It is distinguishable from the source analysis itself (US-0703).
   - [x] **Business:** A draft is never published without an editorial decision (US-0704).
   - [x] **Technical/product behaviour:** The tokens and cost of each draft are recorded, and a draft that would exceed the configured budget is not started.
