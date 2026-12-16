@@ -3,25 +3,19 @@ import { ArticleView } from '../components/ArticleView';
 import { RelatedContent } from '../components/RelatedContent';
 import { StatusMessage } from '../components/StatusMessage';
 import type { Article } from '../domain/article';
-import { plainText } from '../domain/articleBody';
 import { OG_LOCALES, useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
+import { articleDescription, articleTitle } from '../preview/linkPreview';
 import { useArticle } from '../resources/useArticle';
 import { NotFoundPage } from './NotFoundPage';
-
-const DESCRIPTION_MAX = 160;
-
-function describe(article: Article): string {
-  const source = article.standfirst ?? plainText(article.body);
-  const text = source.replace(/\s+/g, ' ').trim();
-  return text.length <= DESCRIPTION_MAX ? text : `${text.slice(0, DESCRIPTION_MAX - 1).trimEnd()}…`;
-}
 
 function ArticleWithMeta({ article }: { article: Article }) {
   // <html lang> follows the interface language; the article element carries its own (FR5.2, FR5.3).
   useDocumentMeta({
     title: `${article.headline} – Torgny`,
-    description: describe(article),
+    // As in the server's answer, for the services that run JavaScript (US-0111).
+    ogTitle: articleTitle(article),
+    description: articleDescription(article),
     canonicalUrl: `${window.location.origin}/articles/${article.slug}`,
     ogLocale: OG_LOCALES[article.language],
   });

@@ -35,9 +35,9 @@ Do not treat an unanswered item as permission for an implementation agent to inv
 ## Political intelligence
 
 - [ ] What minimum source metadata is required before an analysis can be considered for publication?
-- [ ] Which analysis types require mandatory human review, and who is qualified to perform it?
-- [ ] How should an analysis be treated when its source system republishes, changes or retracts it?
-- [ ] Should Torgny display an explicit AI-generated label, and what wording and placement should be used?
+- [x] Which analysis types require mandatory human review, and who is qualified to perform it? **Decided 2026-12-15:** every analysis needs a recorded decision by an editor before it can be published. Any editor can decide, and the same editor may publish (US-0704).
+- [ ] How should an analysis be treated when its source system republishes, changes or retracts it? **Partly decided 2026-12-15:** a decision applies to the version that the editor read. A new version needs a new decision before it can be published, and what is already published stays as it is (US-0704). Still open: how editors compare versions (US-0707), and what readers are told after a correction or a withdrawal (US-0709).
+- [x] Should Torgny display an explicit AI-generated label, and what wording and placement should be used? **Decided 2026-12-15:** yes, on every published external analysis. It says before the text that the analysis is written with AI by Riksdagsmonitor and that an editor at Torgny has chosen to publish it (US-0704). The AI-written perspective pieces come next (US-0711), and their label is still an open question in EPIC-07.
 - [ ] What is the editorial process when a cited source is inaccessible or later found to be incorrect?
 
 ## Membership and commercial model

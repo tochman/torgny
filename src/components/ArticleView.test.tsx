@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { parseArticleBody } from '../domain/articleBody';
-import { makeArticle, makeContributor } from '../test/factories';
+import { makeArticle, makeContributor, makeExternalArticle } from '../test/factories';
 import { renderWithProviders } from '../test/render';
 import { ArticleView } from './ArticleView';
 
@@ -121,6 +121,44 @@ describe('ArticleView (FR7)', () => {
     expect(screen.getByTestId('article-byline')).toHaveAttribute('lang', 'sv');
     expect(screen.getByTestId('article-language')).toHaveTextContent('Engelska');
     expect(screen.getByTestId('author-box-link')).toHaveTextContent('1 artikel');
+  });
+
+  it('shows an external analysis with its source as author, and no contributor (review FR4.5)', () => {
+    renderWithProviders(<ArticleView article={makeExternalArticle()} />);
+    const byline = screen.getByTestId('article-byline');
+    expect(within(byline).getByTestId('article-source')).toHaveTextContent('Riksdagsmonitor');
+    expect(within(byline).queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('author-box')).not.toBeInTheDocument();
+    expect(screen.getByTestId('origin-label')).toHaveTextContent('Extern analys');
+    // The statement stands before the text, and the sources after it (review FR5.1).
+    const body = screen.getByTestId('article-body');
+    expect(body.compareDocumentPosition(screen.getByTestId('analysis-statement'))).toBe(
+      Node.DOCUMENT_POSITION_PRECEDING,
+    );
+    expect(body.compareDocumentPosition(screen.getByTestId('analysis-sources'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+  });
+
+  it('shows every heading, list, link and table of an external analysis, and HTML as text (review FR4.4)', () => {
+    const body = [
+      '# Ett\n### Tre\n###### Sex\nText med [länk](https://example.org/l) och [plats](#a).',
+      '- Punkt',
+      '| A | B |\n|---|---|\n| 1 | 2 |',
+      '<script>alert(1)</script>',
+    ].join('\n\n');
+    renderWithProviders(<ArticleView article={makeExternalArticle({ body })} />);
+    const shown = within(screen.getByTestId('article-body'));
+    expect(shown.getByRole('heading', { level: 2, name: 'Ett' })).toBeInTheDocument();
+    expect(shown.getByRole('heading', { level: 3, name: 'Tre' })).toBeInTheDocument();
+    expect(shown.getByRole('heading', { level: 4, name: 'Sex' })).toBeInTheDocument();
+    expect(shown.getAllByRole('link').map((link) => link.textContent)).toEqual(['länk']);
+    expect(shown.getByRole('listitem')).toHaveTextContent('Punkt');
+    expect(
+      within(shown.getByRole('group', { name: 'Tabell 1, kan rullas i sidled' })).getAllByRole('cell'),
+    ).toHaveLength(2);
+    expect(screen.getByTestId('article-body')).toHaveTextContent('<script>alert(1)</script>');
+    expect(screen.getByTestId('article-body').querySelector('script')).toBeNull();
   });
 
   it('links to the other side of an opposing pair (FR2.5)', () => {

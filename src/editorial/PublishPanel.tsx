@@ -77,7 +77,10 @@ export function PublishPanel({
   const state = article?.state ?? 'draft';
   const hasChanges = article?.hasChanges === true || hasUnsaved;
   const wasPublished = state === 'draft' && article?.slugLocked === true;
-  const withoutCredit = imagesWithoutCredit(content);
+  const isAnalysis = article?.analysis !== undefined;
+  // A changed link or mark reaches readers when the article is published again (review FR6.2).
+  const sourcesChanged = state !== 'draft' && article?.sourcesChanged === true;
+  const withoutCredit = imagesWithoutCredit(content, isAnalysis);
   const disabled = busy || working;
 
   /** Sends one change and shows how it went. */
@@ -150,7 +153,7 @@ export function PublishPanel({
   /** Checks and saves what is written, and then publishes exactly that. */
   const publish = (action: PublishAction, done: TextKey, publishAt?: string) =>
     work(async () => {
-      const problems = publishProblems(content);
+      const problems = publishProblems(content, isAnalysis);
       onProblems(problems);
       if (problems.length > 0) return;
       const stored = hasUnsaved || !article ? await save() : article;
@@ -211,6 +214,13 @@ export function PublishPanel({
             {text(state === 'published' ? 'publish.publishedChanges' : 'publish.scheduledOlder')}
           </p>
         )}
+        {sourcesChanged && (
+          <p className="m-0 font-bold" data-testid="sources-changed">
+            {text(
+              state === 'published' ? 'publish.sourcesChanged' : 'publish.sourcesChangedScheduled',
+            )}
+          </p>
+        )}
       </div>
 
       {withoutCredit > 0 && (
@@ -220,17 +230,17 @@ export function PublishPanel({
       )}
 
       <div className="flex flex-wrap gap-2.5">
-        {state === 'published' && hasChanges && (
+        {state === 'published' && (hasChanges || sourcesChanged) && (
           <Button
             look="primary"
             disabled={disabled}
             onClick={() => void publish('update', 'publish.doneChanges')}
             testId="publish-changes"
           >
-            {text('publish.changes')}
+            {text(hasChanges ? 'publish.changes' : 'publish.sources')}
           </Button>
         )}
-        {state === 'scheduled' && hasChanges && (
+        {state === 'scheduled' && (hasChanges || sourcesChanged) && (
           <Button
             look="primary"
             disabled={disabled}
@@ -250,7 +260,8 @@ export function PublishPanel({
             {text('publish.now')}
           </Button>
         )}
-        {state !== 'published' && !time && (
+        {/* A scheduled analysis would become public also if it was withdrawn in between (review FR4.2). */}
+        {state !== 'published' && !time && !isAnalysis && (
           <Button
             disabled={disabled}
             onClick={() =>

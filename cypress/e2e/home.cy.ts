@@ -36,8 +36,13 @@ describe('Homepage', () => {
   for (const origin of ['external_analysis', 'sponsored'] as const) {
     it(`cuts off no text on cards that carry the ${origin} origin (FR1.2)`, () => {
       const standfirst = 'Beslutet väntas påverka kommuner, företag och hushåll i hela landet under lång tid. '.repeat(3);
+      // An external analysis is never the lead story by itself (US-0704 FR5.6), so one article stays Torgny's own.
+      const isLead = (slug: string) => origin === 'external_analysis' && slug === 'europas-energipolitik-kraver-nya-prioriteringar';
       cy.stubArticlesApi({
-        site: { ...SITE, articles: SITE.articles.map((article) => ({ ...article, origin, standfirst })) },
+        site: {
+          ...SITE,
+          articles: SITE.articles.map((article) => ({ ...article, origin: isLead(article.slug) ? article.origin : origin, standfirst })),
+        },
       });
       for (const [width, height] of [
         [390, 844],

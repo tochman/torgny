@@ -1,5 +1,6 @@
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { ArticleView, type ViewedArticle } from '../components/ArticleView';
+import type { Provenance } from '../domain/article';
 import type { ArticleContent, ArticleListItem, EditorialContributor } from './model';
 import { isImageAddress } from './publishCheck';
 import { type Text, useTexts } from './texts';
@@ -9,7 +10,7 @@ const optional = (value: string) => (value.trim() === '' ? undefined : value);
 const image = (address: string) => (isImageAddress(address) ? address : undefined);
 
 function toViewed(
-  { content, contributors, articles, publishedAt }: ArticlePreviewProps,
+  { content, contributors, articles, publishedAt, provenance }: ArticlePreviewProps,
   text: Text,
 ): ViewedArticle {
   const contributor = contributors.find(({ id }) => id === content.contributorId);
@@ -28,6 +29,7 @@ function toViewed(
     leadImageAlt: optional(content.leadImageAlt),
     leadImageCredit: optional(content.leadImageCredit),
     publishedAt,
+    provenance,
     contributor: contributor && {
       ...contributor,
       language: contributor.language || 'sv',
@@ -47,6 +49,8 @@ export interface ArticlePreviewProps {
   /** The articles that can be the other side. */
   articles: ArticleListItem[];
   publishedAt?: string;
+  /** The sources as they are now, which readers see when the article is published (review FR5, FR6.1). */
+  provenance?: Provenance;
   onBack: () => void;
 }
 

@@ -94,6 +94,33 @@ export const sv = {
   'article.otherSide': 'Den andra sidan',
   'article.pairBy': 'av {name}',
 
+  // Where a text comes from (US-0703).
+  'sources.statementLabel': 'Om texten',
+  'sources.statement':
+    'Den här analysen är skriven med AI av {source}. En redaktör på Torgny har valt att publicera den.',
+  'sources.readAt': 'Läs analysen hos {source}',
+  'sources.title': 'Om analysen och dess källor',
+  'sources.source': 'Källa',
+  'sources.publishedOn': 'Publicerad av källan',
+  'sources.changedOn': 'Senast ändrad av källan',
+  'sources.covers': 'Period som analysen gäller',
+  'sources.period': '{start} till {end}',
+  'sources.version': 'Version',
+  'sources.documents': 'Dokument',
+  'sources.findingSources': 'Källor bakom slutsatserna',
+  'sources.none': 'Källan har inte angett några.',
+  'sources.unnamed': 'Referens utan namn',
+  'sources.state.missing': 'källan har inte angett någon adress',
+  'sources.state.unusable': 'adressen från källan går inte att använda',
+  'sources.state.unavailable': 'sidan är inte längre tillgänglig',
+  'sources.builtOnTitle': 'Artikeln bygger på',
+  'sources.builtOnText':
+    'Artikeln är Torgnys egen. Den bygger på analys som är skriven med AI utanför redaktionen:',
+  'sources.builtOnSponsored':
+    'Artikeln bygger på analys som är skriven med AI utanför redaktionen:',
+  'sources.builtOnSource': '{source}, version {version}',
+  'analysis.table': 'Tabell {number}, kan rullas i sidled',
+
   // Neutral on purpose: the articles are chosen by topic and contributor, not recommended (FR1.5).
   'related.title': 'Läs vidare',
   'related.contributors': 'Fler som skriver om {topic}',
@@ -258,6 +285,32 @@ export const en: Dictionary = {
   'article.allArticles': 'All {count} articles →',
   'article.otherSide': 'The other side',
   'article.pairBy': 'by {name}',
+
+  'sources.statementLabel': 'About this text',
+  'sources.statement':
+    'This analysis was written with AI by {source}. An editor at Torgny chose to publish it.',
+  'sources.readAt': 'Read the analysis at {source}',
+  'sources.title': 'About the analysis and its sources',
+  'sources.source': 'Source',
+  'sources.publishedOn': 'Published by the source',
+  'sources.changedOn': 'Last changed by the source',
+  'sources.covers': 'Period covered',
+  'sources.period': '{start} to {end}',
+  'sources.version': 'Version',
+  'sources.documents': 'Documents',
+  'sources.findingSources': 'Sources behind the findings',
+  'sources.none': 'The source has not given any.',
+  'sources.unnamed': 'Unnamed reference',
+  'sources.state.missing': 'the source has not given an address',
+  'sources.state.unusable': 'the address from the source cannot be used',
+  'sources.state.unavailable': 'the page is no longer available',
+  'sources.builtOnTitle': 'This article builds on',
+  'sources.builtOnText':
+    'The article is Torgny’s own. It builds on analysis written with AI outside the newsroom:',
+  'sources.builtOnSponsored':
+    'The article builds on analysis written with AI outside the newsroom:',
+  'sources.builtOnSource': '{source}, version {version}',
+  'analysis.table': 'Table {number}, can be scrolled sideways',
 
   'related.title': 'Read on',
   'related.contributors': 'More writers on {topic}',

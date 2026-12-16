@@ -67,6 +67,12 @@ export interface ContributorWithCount extends Omit<ContributorRow, 'id'> {
   article_count: number;
 }
 
+/**
+ * The sources that readers see, as the database copied them at publication (review FR5.4). Passed on
+ * as it is: the site checks it. Its form is in editorial.provenance.
+ */
+export type ProvenanceRow = Record<string, unknown>;
+
 /** A full row of public.articles as returned by the database. */
 export interface ArticleRow {
   id: string;
@@ -78,7 +84,8 @@ export interface ArticleRow {
   sections: string[];
   coverage_area: string | null;
   topic: string | null;
-  contributor_id: string;
+  /** Null only for an external analysis, whose author is its source (review FR4.5). */
+  contributor_id: string | null;
   paired_article_id: string | null;
   headline: string;
   standfirst: string | null;
@@ -86,6 +93,7 @@ export interface ArticleRow {
   lead_image_url: string | null;
   lead_image_alt: string | null;
   lead_image_credit: string | null;
+  provenance: ProvenanceRow | null;
   published_at: string | null;
   updated_at: string;
 }
@@ -108,6 +116,8 @@ export interface ArticleSummaryRow {
   lead_image_alt: string | null;
   published_at: string | null;
   contributor: ContributorRefRow | null;
+  /** The source of an external analysis, which is its author (review FR4.5). */
+  source_name: string | null;
 }
 
 /** A row of public.ads. */
@@ -143,12 +153,13 @@ export interface ListFilter extends PageScope {
   language?: Language;
   contributorId?: string;
   origin?: string;
+  excludeOrigin?: string;
   limit: number;
   offset: number;
 }
 
 /** The filters that combine with a search text (FR2.6). */
-export type SearchFilter = Omit<ListFilter, 'contributorId' | 'origin'>;
+export type SearchFilter = Omit<ListFilter, 'contributorId' | 'origin' | 'excludeOrigin'>;
 
 /**
  * Data access used by the handler. Implementations must only return published
@@ -380,7 +391,7 @@ async function handleGet(repo: ArticleRepository, slug: string): Promise<Handler
   if (row === null || row.status !== 'published') return NOT_FOUND('Article');
 
   const [contributorRow, pair] = await Promise.all([
-    repo.findContributorById(row.contributor_id),
+    row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
     findPair(repo, row),
   ]);
   const contributor = await contributorWithCount(repo, contributorRow);
@@ -437,19 +448,22 @@ async function handleRelated(repo: ArticleRepository, slug: string): Promise<Han
   const [onTopic, bySameContributor, pair, ownContributor] = await Promise.all([
     topic === undefined ? null : repo.listPublished({ topic, limit: MAX_LIMIT, offset: 0 }),
     // Enough to fill the block when the article, its pair and every article on the topic are skipped.
-    repo.listPublished({
-      contributorId: row.contributor_id,
-      limit: 2 * RELATED_LIMIT + 2,
-      offset: 0,
-    }),
+    // Without a contributor the filter would be left out, and every article would count.
+    row.contributor_id === null
+      ? null
+      : repo.listPublished({
+          contributorId: row.contributor_id,
+          limit: 2 * RELATED_LIMIT + 2,
+          offset: 0,
+        }),
     findPair(repo, row),
-    repo.findContributorById(row.contributor_id),
+    row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
   ]);
 
   // The page already links to the opposing article and presents the contributor (FR1.3, FR1.4).
   const shown = new Set([row.id, pair?.id]);
   const articles: ArticleSummaryRow[] = [];
-  for (const candidate of [...(onTopic?.rows ?? []), ...bySameContributor.rows]) {
+  for (const candidate of [...(onTopic?.rows ?? []), ...(bySameContributor?.rows ?? [])]) {
     if (articles.length === RELATED_LIMIT) break;
     if (shown.has(candidate.id)) continue;
     shown.add(candidate.id);
@@ -504,7 +518,8 @@ async function homeContributor(
 
 async function handleHome(repo: ArticleRepository, now: Date): Promise<HandlerResponse> {
   const [lead, editorial, bigQuestion, opposing, notice, euMonitor, ad] = await Promise.all([
-    newestOf(repo, { format: 'analysis' }),
+    // An external analysis is never the lead story by itself (review FR5.6).
+    newestOf(repo, { format: 'analysis', excludeOrigin: 'external_analysis' }),
     newestOf(repo, { format: 'editorial' }),
     newestOf(repo, { format: 'big_question' }),
     opposingPair(repo),

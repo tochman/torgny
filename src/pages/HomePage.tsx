@@ -53,7 +53,11 @@ function HomeModules({ home }: { home: HomeSlots }) {
 /** The homepage (FR6): every slot filled automatically with the newest item of its format. */
 export function HomePage() {
   const t = useT();
-  useDocumentMeta({ title: t('home.title'), description: t('home.description') });
+  useDocumentMeta({
+    title: t('home.title'),
+    description: t('home.description'),
+    canonicalUrl: `${window.location.origin}/`,
+  });
   const resource = useHome();
 
   if (resource.state === 'loading') {

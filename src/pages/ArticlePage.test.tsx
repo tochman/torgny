@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResourceHook } from '../resources/useArticle';
 import type { Article, RelatedContent } from '../domain/article';
-import { makeArticle, makeSummary } from '../test/factories';
+import { makeArticle, makeExternalArticle, makeSummary } from '../test/factories';
 import { renderWithProviders } from '../test/render';
 
 const useArticle = vi.fn<(slug: string) => ResourceHook<Article>>();
@@ -56,6 +56,19 @@ describe('ArticlePage', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
+  it('describes an external analysis by its words when it has no summary (review FR4.4)', () => {
+    const article = makeExternalArticle({
+      standfirst: undefined,
+      body: '# Titel\nFörsta **meningen**.\n\n| a | b |\n|---|---|',
+    });
+    useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
+    renderAt('/articles/europa');
+    expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
+      'content',
+      'Första meningen.',
+    );
+  });
+
   it('shows a loading status first', () => {
     useArticle.mockReturnValue({ state: 'loading', reload: vi.fn() });
     renderAt('/articles/europa');
@@ -98,6 +111,17 @@ describe('ArticlePage', () => {
     useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
     renderAt('/articles/x');
     expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute('content', 'Fet och länk.');
+  });
+
+  it('has the label in the shared title, but not in the browser tab (US-0111 FR2.2)', () => {
+    const article = makeArticle({ origin: 'sponsored', language: 'en', headline: 'Green steel' });
+    useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
+    renderAt('/articles/x');
+    expect(document.title).toBe('Green steel – Torgny');
+    expect(document.head.querySelector('meta[property="og:title"]')).toHaveAttribute(
+      'content',
+      'Sponsored: Green steel',
+    );
   });
 
   it('renders the not-found page for not_found (FR7.6)', () => {

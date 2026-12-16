@@ -1,12 +1,15 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeAnalysis } from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
 import type { Analysis } from './analysisModel';
 
-const getAnalysis = vi.hoisted(() => vi.fn());
-vi.mock('../resources/editorialResource', () => ({ getAnalysis }));
+const { getAnalysis, decideOnAnalysis } = vi.hoisted(() => ({
+  getAnalysis: vi.fn(),
+  decideOnAnalysis: vi.fn(),
+}));
+vi.mock('../resources/editorialResource', () => ({ getAnalysis, decideOnAnalysis }));
 const { AnalysisPage } = await import('./AnalysisPage');
 
 const show = async (overrides: Partial<Analysis> = {}) => {
@@ -29,6 +32,38 @@ describe('reading an analysis (FR5)', () => {
       'href',
       'https://riksdagsmonitor.example.org/sv.html',
     );
+  });
+
+  it.each([{ decision: 'selected' }, { published: true }] as const)(
+    'no longer says that it is not approved or published with %o (review FR2.4)',
+    async (overrides) => {
+      await show(overrides);
+      expect(screen.getByTestId('analysis-origin')).toHaveTextContent('gjord med AI');
+      expect(screen.queryByTestId('analysis-not-approved')).not.toBeInTheDocument();
+    },
+  );
+
+  it('shows the decision after it is made, and keeps the note over a newer version (review FR1.5, FR2.2)', async () => {
+    await show({ version: 'v1' });
+    await userEvent.click(screen.getByRole('button', { name: 'Till beslutet' }));
+    expect(screen.getByRole('heading', { name: 'Torgnys beslut' })).toHaveFocus();
+
+    decideOnAnalysis.mockImplementationOnce(() => answered({ outcome: 'new_version' }));
+    getAnalysis.mockImplementation(() => answered(makeAnalysis({ version: 'v2' })));
+    await userEvent.click(screen.getByTestId('decide-selected'));
+    await userEvent.type(screen.getByTestId('decision-note'), 'Min tanke');
+    await userEvent.click(screen.getByTestId('decide'));
+    await userEvent.click(screen.getByTestId('decision-load'));
+    await waitFor(() => expect(screen.getByTestId('analysis-facts')).toHaveTextContent('v2'));
+    expect(screen.getByTestId('decision-note')).toHaveValue('Min tanke');
+    expect(screen.queryByTestId('decision-new-version')).not.toBeInTheDocument();
+
+    const decided = makeAnalysis({ version: 'v2', decision: 'selected' });
+    decideOnAnalysis.mockImplementationOnce(() => answered({ outcome: 'done', analysis: decided }));
+    await userEvent.click(screen.getByTestId('decide'));
+    expect(decideOnAnalysis.mock.lastCall?.[0]).toMatchObject({ version: 'v2' });
+    expect(await screen.findByTestId('prepare-sv')).toBeInTheDocument();
+    expect(screen.queryByTestId('analysis-not-approved')).not.toBeInTheDocument();
   });
 
   it('shows the text, dates, period, version and corrections (FR5.1)', async () => {
@@ -164,6 +199,8 @@ describe('reading an analysis (FR5)', () => {
       articles: [
         { id: 'a-1', headline: 'Värmen säljs', state: 'published', flagged: true },
         { id: 'a-2', headline: 'Ett utkast', state: 'draft', flagged: false },
+        // It publishes the analysis itself, and is shown with the publishing (review FR4.7).
+        { id: 'a-3', headline: 'Själv', state: 'draft', flagged: false, language: 'sv' },
       ],
     });
     const articles = screen.getByTestId('analysis-articles');
@@ -172,6 +209,7 @@ describe('reading an analysis (FR5)', () => {
       '/redaktion/artiklar/a-1',
     );
     expect(within(articles).getAllByTestId('analysis-article-flag')).toHaveLength(1);
+    expect(articles).not.toHaveTextContent('Själv');
   });
 
   it('says when there is no such analysis, and when it could not be loaded', async () => {

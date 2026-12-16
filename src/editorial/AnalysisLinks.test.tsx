@@ -18,7 +18,9 @@ const WITHDRAWN = makeLinkedAnalysis({
   withdrawnAt: '2026-12-17T10:00:00Z',
   flagged: true,
 });
-const show = () => renderAsEditor(<AnalysisLinks articleId="a-1" />);
+const onLinked = vi.fn();
+const show = (isAnalysis = false) =>
+  renderAsEditor(<AnalysisLinks articleId="a-1" isAnalysis={isAnalysis} onLinked={onLinked} />);
 
 describe('the analyses that an article builds on (FR6)', () => {
   beforeEach(() => {
@@ -58,6 +60,8 @@ describe('the analyses that an article builds on (FR6)', () => {
       '/redaktion/analyser/n-2',
     );
     expect(screen.queryByTestId('analysis-chooser')).not.toBeInTheDocument();
+    // Readers may have other sources now (review FR6.2).
+    expect(onLinked).toHaveBeenCalledOnce();
     // The button that was used is gone: the keyboard stays in the panel (NFR5).
     expect(screen.getByRole('heading', { name: 'Bygger på analyser' })).toHaveFocus();
   });
@@ -80,6 +84,16 @@ describe('the analyses that an article builds on (FR6)', () => {
     expect(await screen.findByTestId('no-links')).toBeInTheDocument();
   });
 
+  it('cannot change the link when the article is the analysis (review FR4.3)', async () => {
+    resource.listArticleAnalyses.mockImplementation(() => answered([WITHDRAWN]));
+    show(true);
+    expect(await screen.findByTestId('withdrawal-flag')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Analysen som publiceras' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /hanterad/i })).toBeInTheDocument();
+    expect(screen.queryByTestId('add-link')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('remove-link')).not.toBeInTheDocument();
+  });
+
   it('flags a withdrawn analysis until it is marked as handled (FR6.3, FR6.4)', async () => {
     resource.listArticleAnalyses.mockImplementation(() => answered([WITHDRAWN]));
     resource.handleWithdrawal.mockImplementation(() =>
@@ -98,6 +112,7 @@ describe('the analyses that an article builds on (FR6)', () => {
     expect(resource.handleWithdrawal).toHaveBeenCalledWith('a-1', 'n-1');
     expect(await screen.findByTestId('withdrawal-handled')).toHaveTextContent('av Bertil');
     expect(screen.queryByTestId('withdrawal-flag')).not.toBeInTheDocument();
+    expect(onLinked).not.toHaveBeenCalled();
   });
 
   it.each([

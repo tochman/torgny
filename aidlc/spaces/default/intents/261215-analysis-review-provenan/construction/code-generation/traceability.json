@@ -1,0 +1,259 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR1.3",
+    "FR1.4",
+    "FR1.5",
+    "FR1.6",
+    "FR1.7",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR2.4",
+    "FR3.1",
+    "FR3.2",
+    "FR3.3",
+    "FR3.4",
+    "FR3.5",
+    "FR4.1",
+    "FR4.2",
+    "FR4.3",
+    "FR4.4",
+    "FR4.5",
+    "FR4.6",
+    "FR4.7",
+    "FR4.8",
+    "FR4.9",
+    "FR5.1",
+    "FR5.2",
+    "FR5.3",
+    "FR5.4",
+    "FR5.5",
+    "FR5.6",
+    "FR6.1",
+    "FR6.2",
+    "FR6.3",
+    "FR7.1",
+    "FR7.2",
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR1.2",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR1.3",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR1.4",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR1.5",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR1.6",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR1.7",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR2.1",
+      "status": "OK",
+      "target": "src/editorial/AnalysesPage.test.tsx"
+    },
+    {
+      "id": "FR2.2",
+      "status": "OK",
+      "target": "src/editorial/AnalysisPage.test.tsx"
+    },
+    {
+      "id": "FR2.3",
+      "status": "OK",
+      "target": "src/editorial/AnalysisReferences.test.tsx"
+    },
+    {
+      "id": "FR2.4",
+      "status": "OK",
+      "target": "src/editorial/AnalysisPage.test.tsx"
+    },
+    {
+      "id": "FR3.1",
+      "status": "OK",
+      "target": "supabase/functions/_shared/feedFormat.test.ts"
+    },
+    {
+      "id": "FR3.2",
+      "status": "OK",
+      "target": "supabase/functions/_shared/feedFormat.test.ts"
+    },
+    {
+      "id": "FR3.3",
+      "status": "OK",
+      "target": "src/editorial/AnalysisReferences.test.tsx"
+    },
+    {
+      "id": "FR3.4",
+      "status": "OK",
+      "target": "src/editorial/AnalysisReferences.test.tsx"
+    },
+    {
+      "id": "FR3.5",
+      "status": "OK",
+      "target": "src/components/ArticleSources.test.tsx"
+    },
+    {
+      "id": "FR4.1",
+      "status": "OK",
+      "target": "src/editorial/AnalysisPublishing.test.tsx"
+    },
+    {
+      "id": "FR4.2",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR4.3",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR4.4",
+      "status": "OK",
+      "target": "src/domain/analysisText.test.ts"
+    },
+    {
+      "id": "FR4.5",
+      "status": "OK",
+      "target": "cypress/e2e/section.cy.ts"
+    },
+    {
+      "id": "FR4.6",
+      "status": "OK",
+      "target": "src/editorial/ArticleEditPage.test.tsx"
+    },
+    {
+      "id": "FR4.7",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR4.8",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR4.9",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR5.1",
+      "status": "OK",
+      "target": "src/components/ArticleSources.test.tsx"
+    },
+    {
+      "id": "FR5.2",
+      "status": "OK",
+      "target": "src/components/ArticleSources.test.tsx"
+    },
+    {
+      "id": "FR5.3",
+      "status": "OK",
+      "target": "src/components/ArticleSources.test.tsx"
+    },
+    {
+      "id": "FR5.4",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR5.5",
+      "status": "OK",
+      "target": "cypress/e2e/section.cy.ts"
+    },
+    {
+      "id": "FR5.6",
+      "status": "OK",
+      "target": "supabase/functions/_shared/articleHandler.test.ts"
+    },
+    {
+      "id": "FR6.1",
+      "status": "OK",
+      "target": "src/components/ArticleSources.test.tsx"
+    },
+    {
+      "id": "FR6.2",
+      "status": "OK",
+      "target": "src/editorial/PublishPanel.test.tsx"
+    },
+    {
+      "id": "FR6.3",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "FR7.1",
+      "status": "OK",
+      "target": "docs/epics/EPIC-07-political-intelligence-and-analysis.md"
+    },
+    {
+      "id": "FR7.2",
+      "status": "OK",
+      "target": "docs/epics/OPEN-QUESTIONS.md"
+    },
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "src/editorial/AnalysisReferences.test.tsx"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "cypress/e2e/analyses.cy.ts"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "src/architecture.test.ts"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "supabase/migrations/20261218090000_analysis_review.sql"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "supabase/tests/analysis_review.test.sql"
+    }
+  ]
+}

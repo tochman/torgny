@@ -31,6 +31,8 @@ aidlc/diagnostics/
 # Application
 node_modules/
 dist/
+# Built from src/preview/ by `npm run build`
+netlify/edge-functions/link-preview.js
 coverage/
 .env
 .env.local
@@ -41,3 +43,6 @@ supabase/.branches/
 
 # Lighthouse CI local runs
 .lighthouseci/
+
+# Local Netlify folder
+.netlify

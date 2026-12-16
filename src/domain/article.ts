@@ -47,6 +47,47 @@ export interface Contributor extends ContributorSummary {
   articleCount: number;
 }
 
+/** What an address from a source can be used for (review FR3.3), the same as in editorial.reference_state. */
+export const REFERENCE_STATES = ['available', 'missing', 'unusable', 'unavailable'] as const;
+export type ReferenceState = (typeof REFERENCE_STATES)[number];
+
+/** A document, or the source behind a finding. What the source left out is not here (review FR3.5). */
+export interface Reference {
+  /** The document's id, or the name of the source behind a finding. */
+  name?: string;
+  title?: string;
+  /** Only when the state is `available`, and then always https. */
+  url?: string;
+  state: ReferenceState;
+}
+
+/** Where an external analysis comes from, as it was at publication (review FR5.2 to FR5.4). */
+export interface AnalysisProvenance {
+  source: string;
+  pageUrl?: string;
+  publishedOn?: string;
+  changedOn?: string;
+  covers?: { start: string; end: string };
+  version: string;
+  documents: Reference[];
+  findingSources: Reference[];
+}
+
+/** An analysis that an article of Torgny's own builds on (review FR6.1). */
+export interface BuiltOnAnalysis {
+  id: string;
+  title: string;
+  language: Language;
+  source: string;
+  version: string;
+  pageUrl?: string;
+}
+
+export interface Provenance {
+  analysis?: AnalysisProvenance;
+  builtOn?: BuiltOnAnalysis[];
+}
+
 export interface ArticleSummary {
   id: string;
   slug: string;
@@ -65,6 +106,8 @@ export interface ArticleSummary {
   publishedAt: string;
   pairedArticleId?: string;
   contributor?: ContributorSummary;
+  /** The source of an external analysis, which is its author (review FR4.5). */
+  sourceName?: string;
 }
 
 export interface ArticlePair {
@@ -91,8 +134,10 @@ export interface Article {
   leadImageCredit?: string;
   publishedAt: string;
   updatedAt: string;
-  contributor: Contributor;
+  /** Left out only for an external analysis, whose author is its source (review FR4.5). */
+  contributor?: Contributor;
   pair?: ArticlePair;
+  provenance?: Provenance;
 }
 
 export interface Ad {
@@ -166,6 +211,13 @@ export const isContentOrigin = (value: unknown): value is ContentOrigin => isOne
 export const isFormat = (value: unknown): value is Format => isOneOf(FORMATS, value);
 export const isSection = (value: unknown): value is Section => isOneOf(SECTIONS, value);
 export const isCoverageArea = (value: unknown): value is CoverageArea => isOneOf(COVERAGE_AREAS, value);
+
+/**
+ * Whether an address that comes from a source can be a link (FR5.5, review FR3.3). Keep in step with
+ * editorial.is_safe_address in the database.
+ */
+export const isSafeAddress = (address: string): boolean =>
+  /^https:\/\/[^\s/\\"<>][^\s\\"<>]*$/i.test(address);
 
 /** Length of a search text in characters (FR2.10), the same as in the `articles` function. */
 export const MIN_SEARCH_LENGTH = 2;
@@ -329,6 +381,7 @@ export function toArticleSummary(input: unknown): ArticleSummary {
     leadImageAlt: optionalString(row, 'lead_image_alt'),
     pairedArticleId: optionalString(row, 'paired_article_id'),
     contributor: optionalContributorSummary(row),
+    sourceName: optionalString(row, 'source_name'),
   });
 }
 
@@ -338,6 +391,84 @@ function toPair(value: unknown): ArticlePair | undefined {
   return withOptional<ArticlePair>(
     { slug: requiredString(row, 'slug'), headline: requiredString(row, 'headline') },
     { contributorName: optionalString(row, 'contributor_name') },
+  );
+}
+
+/** An address from a source, when it can be a link. */
+function safeAddress(row: Row, key: string): string | undefined {
+  const value = optionalString(row, key);
+  return value !== undefined && isSafeAddress(value) ? value : undefined;
+}
+
+function list<T>(row: Row, key: string, map: (item: unknown) => T): T[] {
+  const value = row[key];
+  if (!Array.isArray(value)) throw new InvalidArticleDataError(`Field "${key}" must be an array.`);
+  return value.map(map);
+}
+
+/** Whatever the answer says, an address that is not https never becomes a link (review FR3.3, NFR2). */
+function toReference(input: unknown, nameKey: string): Reference {
+  const row = asRow(input, 'Reference');
+  const url = safeAddress(row, 'url');
+  const state = isOneOf(REFERENCE_STATES, row.state) ? row.state : 'unusable';
+  return withOptional<Reference>(
+    { state: state === 'available' && url === undefined ? 'unusable' : state },
+    {
+      name: optionalString(row, nameKey),
+      title: optionalString(row, 'title'),
+      url: state === 'available' ? url : undefined,
+    },
+  );
+}
+
+function toCovers(value: unknown): { start: string; end: string } | undefined {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'Period');
+  return { start: requiredString(row, 'start'), end: requiredString(row, 'end') };
+}
+
+function toAnalysisProvenance(input: unknown): AnalysisProvenance {
+  const row = asRow(input, 'Analysis provenance');
+  return withOptional<AnalysisProvenance>(
+    {
+      source: requiredString(row, 'source'),
+      version: requiredString(row, 'version'),
+      documents: list(row, 'documents', (item) => toReference(item, 'id')),
+      findingSources: list(row, 'finding_sources', (item) => toReference(item, 'name')),
+    },
+    {
+      pageUrl: safeAddress(row, 'page_url'),
+      publishedOn: optionalString(row, 'published_on'),
+      changedOn: optionalString(row, 'changed_on'),
+      covers: toCovers(row.covers),
+    },
+  );
+}
+
+function toBuiltOn(input: unknown): BuiltOnAnalysis {
+  const row = asRow(input, 'Linked analysis');
+  return withOptional<BuiltOnAnalysis>(
+    {
+      id: requiredString(row, 'id'),
+      title: requiredString(row, 'title'),
+      language: oneOf(row, 'language', isLanguage),
+      source: requiredString(row, 'source'),
+      version: requiredString(row, 'version'),
+    },
+    { pageUrl: safeAddress(row, 'page_url') },
+  );
+}
+
+/** Maps the sources that readers see. Nothing when there are none, as before this existed (review NFR5). */
+export function toProvenance(value: unknown): Provenance | undefined {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'Provenance');
+  return withOptional<Provenance>(
+    {},
+    {
+      analysis: row.analysis ? toAnalysisProvenance(row.analysis) : undefined,
+      builtOn: row.built_on ? list(row, 'built_on', toBuiltOn) : undefined,
+    },
   );
 }
 
@@ -354,8 +485,8 @@ export function toArticle(input: unknown): Article {
     body: requiredString(row, 'body'),
     publishedAt: requiredString(row, 'published_at'),
     updatedAt: requiredString(row, 'updated_at'),
-    contributor: toContributor(row.contributor),
   };
+  const isExternal = base.origin === 'external_analysis';
   return withOptional(base, {
     format: knownFormat(row),
     coverageArea: coverageArea(row),
@@ -364,7 +495,12 @@ export function toArticle(input: unknown): Article {
     leadImageUrl: optionalUrl(row, 'lead_image_url'),
     leadImageAlt: optionalString(row, 'lead_image_alt'),
     leadImageCredit: optionalString(row, 'lead_image_credit'),
+    contributor:
+      isExternal && (row.contributor === null || row.contributor === undefined)
+        ? undefined
+        : toContributor(row.contributor),
     pair: toPair(row.pair),
+    provenance: toProvenance(row.provenance),
   });
 }
 

@@ -60,9 +60,46 @@ describe('the list of analyses (FR4)', () => {
 
   it('says that Torgny has not approved or published them (FR4.6)', async () => {
     show();
-    expect(await screen.findByTestId('analyses-not-approved')).toHaveTextContent(
+    expect(await screen.findByTestId('analyses-intro')).toHaveTextContent(
       'Torgny har varken godkänt eller publicerat dem',
     );
+  });
+
+  it.each([{ decision: 'selected' }, { published: true }] as const)(
+    'stops saying so when one has %o (review FR2.4)',
+    async (overrides) => {
+      show({ analyses: [...ANALYSES, makeAnalysisSummary({ id: 'n-4', ...overrides })] });
+      const intro = await screen.findByTestId('analyses-intro');
+      expect(intro).not.toHaveTextContent('varken');
+      expect(intro).toHaveTextContent('Läsarna ser bara dem som är publicerade på Torgny.');
+    },
+  );
+
+  it("shows Torgny's decision beside the source's status, and filters by it (review FR2.1)", async () => {
+    show({
+      analyses: [
+        makeAnalysisSummary(),
+        makeAnalysisSummary({ id: 'n-2', title: { sv: 'Vald', en: null }, decision: 'selected' }),
+        makeAnalysisSummary({
+          id: 'n-3',
+          title: { sv: 'Ute', en: null },
+          decision: 'needs_review',
+          published: true,
+        }),
+      ],
+    });
+    const rows = await screen.findAllByTestId('analysis-row');
+    expect(rows[0]).toHaveTextContent(/Ny.*Torgny: Obeslutad/);
+    expect(rows[1]).toHaveTextContent(/Ny.*Torgny: Utvald/);
+    expect(screen.getAllByTestId('analysis-is-published')).toHaveLength(1);
+    expect(rows[2]).toHaveTextContent('Publicerad på Torgny');
+    const filter = screen.getByLabelText('Torgnys beslut');
+    await userEvent.selectOptions(filter, 'Utvald');
+    expect(titles()).toEqual(['Vald']);
+    await userEvent.selectOptions(filter, 'Obeslutad');
+    expect(titles()).toEqual(['Frågor om värmen']);
+    await userEvent.selectOptions(filter, '');
+    expect(titles()).toHaveLength(3);
   });
 
   it('filters by status and searches titles in both languages (FR4.3)', async () => {

@@ -51,7 +51,7 @@ describe('articleResource', () => {
       body: { action: 'get', slug: 'europas-energipolitik-kraver-nya-prioriteringar' },
     });
     expect(result.ok).toBe(true);
-    if (result.ok) expect(result.data.contributor.name).toBe('Bart Ketling');
+    if (result.ok) expect(result.data.contributor?.name).toBe('Bart Ketling');
     expect(consoleError).not.toHaveBeenCalled();
   });
 

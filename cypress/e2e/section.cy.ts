@@ -87,9 +87,11 @@ describe('Section page', () => {
     cy.get('[data-testid="nav-sverige"]').click();
     cy.location('pathname').should('eq', '/sverige');
     cy.get('h1').should('have.length', 1).and('contain', 'Sverige');
-    cy.get('[data-testid="article-list"] [data-card]').should('have.length', 3);
+    cy.get('[data-testid="article-list"] [data-card]').should('have.length', 4);
     cy.get('[data-testid="filter-coverage"]').should('not.exist');
     cy.contains('[data-card]', 'elnät').should('contain', 'Intervju').and('contain', 'Sponsrat');
+    // A published analysis keeps its label, and names its source instead of a contributor (US-0704 FR4.5, FR5.5).
+    cy.contains('[data-card]', 'Ledamöter frågar').should('contain', 'Extern analys').and('contain', 'Riksdagsmonitor');
 
     cy.get('[data-testid="filter-language"]').select('Engelska');
     cy.get('[data-testid="article-list"] [data-card]')

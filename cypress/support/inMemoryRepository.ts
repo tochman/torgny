@@ -43,12 +43,15 @@ function holds(text: string | null, word: string): boolean {
 export function createInMemoryRepository(site: SiteData): ArticleRepository {
   const published = site.articles.filter((row) => row.status === 'published').sort(newestFirst);
 
-  const contributorRef = (id: string): ContributorRefRow | null => {
+  const contributorRef = (id: string | null): ContributorRefRow | null => {
     const row = site.contributors.find((contributor) => contributor.id === id);
     return row
       ? { slug: row.slug, name: row.name, role: row.role, portrait_url: row.portrait_url, portrait_alt: row.portrait_alt }
       : null;
   };
+
+  const sourceName = (row: ArticleRow): string | null =>
+    (row.provenance as { analysis?: { source: string } } | null)?.analysis?.source ?? null;
 
   const summary = (row: ArticleRow): ArticleSummaryRow => ({
     id: row.id,
@@ -67,6 +70,7 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
     lead_image_alt: row.lead_image_alt,
     published_at: row.published_at,
     contributor: contributorRef(row.contributor_id),
+    source_name: sourceName(row),
   });
 
   const matches = (row: ArticleRow, filter: ListFilter) =>
@@ -75,7 +79,8 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
     (filter.topic === undefined || row.topic === filter.topic) &&
     (!filter.language || row.language === filter.language) &&
     (!filter.contributorId || row.contributor_id === filter.contributorId) &&
-    (!filter.origin || row.origin === filter.origin);
+    (!filter.origin || row.origin === filter.origin) &&
+    (!filter.excludeOrigin || row.origin !== filter.excludeOrigin);
 
   return {
     async findPublishedBySlug(slug) {
@@ -103,7 +108,7 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
             [16, row.headline],
             [8, row.standfirst],
             [4, row.topic],
-            [2, contributorRef(row.contributor_id)?.name ?? null],
+            [2, contributorRef(row.contributor_id)?.name ?? sourceName(row)],
             [1, row.body],
           ];
           const everyWord = searched.every((word) => fields.some(([, text]) => holds(text, word)));

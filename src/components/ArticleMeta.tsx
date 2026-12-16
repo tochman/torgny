@@ -25,7 +25,9 @@ export function ArticleMeta({
 }: ArticleMetaProps) {
   const { t, language, formatDate } = useLanguage();
   const parts: { key: string; node: ReactNode }[] = [];
-  if (showContributor && article.contributor) parts.push({ key: 'by', node: article.contributor.name });
+  // The author of an external analysis is its source (review FR4.5).
+  const author = article.contributor?.name ?? article.sourceName;
+  if (showContributor && author) parts.push({ key: 'by', node: author });
   parts.push({
     key: 'date',
     node: <time dateTime={article.publishedAt}>{formatDate(article.publishedAt, dateStyle)}</time>,

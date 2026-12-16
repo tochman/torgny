@@ -189,7 +189,7 @@ export function parseInline(text: string, insideLink = false): Inline[] {
   return result;
 }
 
-function inlineText(parts: Inline[]): string {
+export function inlineText(parts: Inline[]): string {
   return parts
     .map((part) => (typeof part === 'string' ? part : inlineText(part.children)))
     .join('');

@@ -107,6 +107,79 @@ describe('toArticle', () => {
   });
 });
 
+describe('the sources that readers see (review FR3.3, FR4.5, FR5.2, FR6.1)', () => {
+  const analysis = {
+    source: 'Riksdagsmonitor',
+    page_url: 'https://example.org/a',
+    published_on: '2026-12-14',
+    changed_on: null,
+    covers: { start: '2026-12-01', end: '2026-12-13' },
+    version: 'a1b2c3d4e5f60718',
+    documents: [{ id: 'HD1', title: null, url: 'https://example.org/1', state: 'available' }],
+    finding_sources: [],
+  };
+  const external = (changes: Record<string, unknown> = {}) =>
+    makeArticleRow({
+      origin: 'external_analysis',
+      contributor: null,
+      provenance: { analysis: { ...analysis, ...changes } },
+    });
+
+  it('maps an external analysis without a contributor, and fills in nothing', () => {
+    const article = toArticle(external());
+    expect(article).not.toHaveProperty('contributor');
+    expect(article.provenance).toEqual({
+      analysis: {
+        source: 'Riksdagsmonitor',
+        pageUrl: 'https://example.org/a',
+        publishedOn: '2026-12-14',
+        covers: { start: '2026-12-01', end: '2026-12-13' },
+        version: 'a1b2c3d4e5f60718',
+        documents: [{ name: 'HD1', url: 'https://example.org/1', state: 'available' }],
+        findingSources: [],
+      },
+    });
+  });
+
+  it('never gives an address that is not https, whatever the answer says (review NFR2)', () => {
+    const documents = [
+      { id: 'a', title: null, url: 'javascript:alert(1)', state: 'available' },
+      { id: 'b', title: null, url: 'https://example.org/1', state: 'unavailable' },
+      { id: 'c', title: null, url: 'https://example.org/1', state: 'new-state' },
+      { id: '', title: null, url: null, state: 'missing' },
+    ];
+    const article = toArticle(external({ documents, page_url: 'http://example.org' }));
+    expect(article.provenance?.analysis).not.toHaveProperty('pageUrl');
+    expect(article.provenance?.analysis?.documents).toEqual([
+      { name: 'a', state: 'unusable' },
+      { name: 'b', state: 'unavailable' },
+      { name: 'c', state: 'unusable' },
+      { state: 'missing' },
+    ]);
+  });
+
+  it('maps the analyses that an own article builds on', () => {
+    const built = { id: 'a-1', title: 'T', language: 'sv', source: 'R', version: 'v', page_url: null };
+    expect(toArticle(makeArticleRow({ provenance: { built_on: [built] } })).provenance).toEqual({
+      builtOn: [{ id: 'a-1', title: 'T', language: 'sv', source: 'R', version: 'v' }],
+    });
+  });
+
+  it('works as before when the answer says nothing about sources (review NFR5)', () => {
+    expect(toArticle(makeArticleRow())).not.toHaveProperty('provenance');
+    expect(toArticle(makeArticleRow({ provenance: null }))).not.toHaveProperty('provenance');
+    expect(toArticleSummary(makeSummaryRow())).not.toHaveProperty('sourceName');
+    expect(toArticleSummary(makeSummaryRow({ source_name: 'Riksdagsmonitor' })).sourceName).toBe(
+      'Riksdagsmonitor',
+    );
+  });
+
+  it('refuses sources that are wrong as a whole', () => {
+    expect(() => toArticle(external({ documents: null }))).toThrow(InvalidArticleDataError);
+    expect(() => toArticle(external({ version: null }))).toThrow(InvalidArticleDataError);
+  });
+});
+
 describe('toArticleSummary', () => {
   it('maps a summary with reading time from the word count and its contributor', () => {
     expect(toArticleSummary(makeSummaryRow())).toMatchObject({

@@ -41,6 +41,7 @@ export interface FeedText {
 export interface FeedFinding {
   statement: string;
   confidence: Confidence;
+  /** As the source gave it, also when malformed. Without a name, `source` is empty (review FR3.1). */
   evidence: { source: string; excerpt: string | null; url: string | null }[];
 }
 
@@ -62,6 +63,7 @@ export interface FeedAnalysis {
   changedOn: string;
   covers: { start: string; end: string } | null;
   languages: { sv: FeedText | null; en: FeedText | null };
+  /** As the source gave them, also when malformed. Without an id, `id` is empty (review FR3.1). */
   documents: { id: string; title: string | null; url: string | null }[];
   evidence: { status: 'available'; specialists: FeedSpecialist[] } | { status: 'not-available' };
   changes: { on: string; kind: 'corrected' | 'withdrawn'; reason: string }[];
@@ -129,6 +131,24 @@ function text(field: Field): string {
 function optionalText(field: Field): string | null {
   const value = nullable(field, anyText);
   return value === null || value.trim() === '' ? null : value;
+}
+
+/**
+ * What the source gave in a reference, kept as it is also when it is malformed: one faulty reference
+ * must not stop the whole analysis (review FR3.1). Text is kept as it is and anything else as its
+ * JSON text. A character that the database cannot store becomes U+FFFD. Blank is missing.
+ */
+function supplied(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  const given = typeof value === 'string' ? value : JSON.stringify(value);
+  return given.trim() === '' ? null : given.replace(/\0|\p{Cs}/gu, '\uFFFD');
+}
+
+/** The parts of a reference by name. One that is not an object at all is kept as its address. */
+function referenceParts({ value }: Field): (key: string) => string | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    return (key) => (key === 'url' ? supplied(value) : null);
+  return (key) => (Object.hasOwn(value, key) ? supplied((value as Row)[key]) : null);
 }
 
 function oneOf<T extends string>(field: Field, values: readonly T[]): T {
@@ -222,12 +242,8 @@ function finding(field: Field): FeedFinding {
     statement: text(of('statement')),
     confidence: oneOf(of('confidence'), CONFIDENCES),
     evidence: list(of('evidence'), (item) => {
-      const part = fieldsOf(item);
-      return {
-        source: text(part('source')),
-        excerpt: optionalText(part('excerpt')),
-        url: nullable(part('url'), webAddress),
-      };
+      const part = referenceParts(item);
+      return { source: part('source') ?? '', excerpt: part('excerpt'), url: part('url') };
     }),
   };
 }
@@ -268,12 +284,8 @@ export function readAnalysis(value: unknown): FeedAnalysis {
       en: nullable(languages('en'), languageText),
     },
     documents: list(of('documents'), (field) => {
-      const document = fieldsOf(field);
-      return {
-        id: text(document('id')),
-        title: optionalText(document('title')),
-        url: nullable(document('url'), webAddress),
-      };
+      const part = referenceParts(field);
+      return { id: part('id') ?? '', title: part('title'), url: part('url') };
     }),
     evidence:
       status === 'available'

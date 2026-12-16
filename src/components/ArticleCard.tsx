@@ -49,14 +49,15 @@ export function ArticleCard({
       )}
       <span className="flex flex-col gap-3">
         <ArticleLabels article={article} />
+        {/* Breaks anywhere: one long word from a source must not widen the list (US-0704 NFR3). */}
         <Heading
-          className={`m-0 font-black ${isLead ? 'text-4xl tracking-card lg:text-7xl' : 'text-3xl'} ${CARD_HEADLINE_HOVER}`}
+          className={`m-0 font-black wrap-anywhere ${isLead ? 'text-4xl tracking-card lg:text-7xl' : 'text-3xl'} ${CARD_HEADLINE_HOVER}`}
           data-testid="article-card-headline"
         >
           {article.headline}
         </Heading>
         {isLead && article.standfirst && (
-          <span className="text-lg font-medium">{article.standfirst}</span>
+          <span className="text-lg font-medium wrap-anywhere">{article.standfirst}</span>
         )}
         <ArticleMeta article={article} showContributor={showContributor} />
       </span>

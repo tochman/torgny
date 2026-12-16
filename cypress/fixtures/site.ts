@@ -106,6 +106,7 @@ function article(overrides: Partial<ArticleRow> & Pick<ArticleRow, 'id' | 'slug'
     lead_image_url: null,
     lead_image_alt: null,
     lead_image_credit: null,
+    provenance: null,
     published_at: '2026-11-01T07:00:00Z',
     updated_at: '2026-11-01T07:00:00Z',
     ...overrides,
@@ -277,6 +278,60 @@ export const ARTICLES: ArticleRow[] = [
     headline: 'Kärnkraften är en europeisk fråga',
     body: 'Elpriset i Malmö beror på beslut i Berlin.\n\nDet är dags att tala om det.',
     published_at: '2026-11-16T07:00:00Z',
+    // Builds on an analysis from another site (US-0703).
+    provenance: {
+      built_on: [
+        {
+          source: 'Riksdagsmonitor',
+          id: 'n-1',
+          title: 'Ledamöter frågar om värmen',
+          language: 'sv',
+          page_url: 'https://riksdagsmonitor.example.org/analys.html',
+          version: '0123456789abcdef',
+        },
+      ],
+    },
+  }),
+  // An analysis that Torgny publishes unchanged (US-0704): no contributor, and every kind of
+  // reference that a source can give.
+  article({
+    id: 'a-riksdagsmonitor',
+    slug: 'ledamoter-fragar-om-varmen',
+    origin: 'external_analysis',
+    sections: ['politik'],
+    coverage_area: 'sverige',
+    topic: 'Riksdagen',
+    contributor_id: null,
+    headline: 'Ledamöter frågar om fjärrvärmeförsörjningstrygghetsfrågorna',
+    standfirst: 'Kort om innehållet.',
+    body: [
+      '## Vad som hände',
+      '### Ingress',
+      'En ledamot **frågar** om värmen, se [frågan](https://data.riksdagen.se/dokument/HD1).',
+      '',
+      '| Dokument | Ledamot | Minister | Departement | Inlämnad |',
+      '| --- | --- | --- | --- | --- |',
+      `| ${Array(5).fill('Ett ganska långt innehåll').join(' | ')} |`,
+      '',
+      '<script>window.hacked = true</script>',
+    ].join('\n'),
+    published_at: '2026-10-01T07:00:00Z',
+    provenance: {
+      analysis: {
+        source: 'Riksdagsmonitor',
+        page_url: 'https://riksdagsmonitor.example.org/analys.html',
+        published_on: '2026-09-28',
+        changed_on: '2026-09-29',
+        covers: { start: '2026-09-21', end: '2026-09-25' },
+        version: '0123456789abcdef',
+        documents: [
+          { id: 'HD1', title: 'Värmen i norr', url: 'https://data.riksdagen.se/dokument/HD1', state: 'available' },
+          { id: 'HD2', title: null, url: null, state: 'missing' },
+          { id: 'HD3', title: 'Elnätet', url: null, state: 'unusable' },
+        ],
+        finding_sources: [{ name: 'SCB', url: null, state: 'unavailable' }],
+      },
+    },
   }),
   article({
     id: 'a-draft',
