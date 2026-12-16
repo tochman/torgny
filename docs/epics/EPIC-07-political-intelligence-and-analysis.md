@@ -254,12 +254,12 @@ US-0702 (EU Parliament Monitor), US-0708 (currency of an analysis) and US-0713 (
   - [ ] **Technical/product behaviour:** Publishing records the editor who approved the piece, so that editorial responsibility is identifiable.
 - **Dependencies:** US-0704, US-0711
 
-**US-0713: Change Torgny's attitude to the parties in the editor tool** ✅ Done
+**US-0713: Change Torgny's attitude to the parties in the editor tool** 🚀 Deployed
 
 - As the **product owner**, in order to **keep Torgny's attitude to each party up to date without a developer**, I would like to **see and change the attitudes in the editor tool, without any effect on articles that are already written**.
 
 - **Epic:** EPIC-07
-- **Status:** Done 2026-12-16, approved by the product owner. Not yet deployed
+- **Status:** Deployed 2026-12-16.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
