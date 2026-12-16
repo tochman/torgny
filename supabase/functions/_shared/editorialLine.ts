@@ -31,7 +31,7 @@ export interface EditorialLine {
 
 export const EDITORIAL_LINE: EditorialLine = {
   version: 1,
-  approvedOn: null,
+  approvedOn: '2026-12-16',
   texts: {
     sv: {
       title: 'Torgnys redaktionella linje',

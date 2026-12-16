@@ -21,7 +21,15 @@ vi.mock('../resources/useArticle', () => ({
   useContributors: () => ({ state: 'ready', data: [], reload: vi.fn() }),
   useHome: () => ({
     state: 'ready',
-    data: { lead: null, bigQuestion: null, opposing: null, notice: null, euMonitor: null, contributor: null, ad: null },
+    data: {
+      lead: null,
+      bigQuestion: null,
+      opposing: null,
+      notice: null,
+      euMonitor: null,
+      contributor: null,
+      ad: null,
+    },
     reload: vi.fn(),
   }),
   useArticleFeed: () => emptyFeed,
@@ -56,18 +64,17 @@ describe('App routes and site shell (FR4)', () => {
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
     expect(screen.getByRole('contentinfo')).toHaveTextContent('Om Torgny');
     expect(screen.getByTestId('skip-link')).toHaveAttribute('href', '#main');
-    expect(screen.getByRole('link', { name: 'Torgny, till startsidan' })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: 'Torgny, till startsidan' })).toHaveAttribute(
+      'href',
+      '/',
+    );
 
     const nav = screen.getByRole('navigation', { name: 'Sektioner' });
-    expect(within(nav).getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Politik',
-      'EU',
-      'Sverige',
-      'Analys',
-      'Debatt',
-      'Idéer',
-      'Skribenter',
-    ]);
+    expect(
+      within(nav)
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Politik', 'EU', 'Sverige', 'Analys', 'Debatt', 'Idéer', 'Skribenter']);
     expect(document.body).not.toHaveTextContent(/kommer snart|prenumerera|konto/i);
     for (const button of screen.getAllByRole('button')) expect(button).toBeEnabled();
   });
@@ -231,7 +238,11 @@ describe('App routes and site shell (FR4)', () => {
     (path) => {
       renderAt(path);
       expect(document.querySelectorAll('a[href]').length).toBeGreaterThan(5);
-      expect(document.querySelector('a[href*="redaktion"]')).toBeNull();
+      // Not the page about the editorial line, /redaktionell-linje.
+      const toTool = [...document.querySelectorAll('a[href]')].filter((link) =>
+        /\/redaktion(?:[/?#]|$)/.test(link.getAttribute('href') ?? ''),
+      );
+      expect(toTool).toEqual([]);
     },
   );
 
