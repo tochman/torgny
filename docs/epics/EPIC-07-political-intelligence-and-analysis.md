@@ -254,25 +254,27 @@ US-0702 (EU Parliament Monitor), US-0708 (currency of an analysis) and US-0713 (
   - [ ] **Technical/product behaviour:** Publishing records the editor who approved the piece, so that editorial responsibility is identifiable.
 - **Dependencies:** US-0704, US-0711
 
-**US-0713: Change Torgny's attitude to the parties in the editor tool** 📋 Planned
+**US-0713: Change Torgny's attitude to the parties in the editor tool** ✅ Done
 
-- As an **editor**, in order to **keep Torgny's attitude to each party up to date without a developer**, I would like to **see and change the attitudes in the editor tool, without any effect on articles that are already written**.
+- As the **product owner**, in order to **keep Torgny's attitude to each party up to date without a developer**, I would like to **see and change the attitudes in the editor tool, without any effect on articles that are already written**.
 
 - **Epic:** EPIC-07
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-16, approved by the product owner. Not yet deployed
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Given a signed-in editor, when they open the page for the attitudes, then they see the current attitude to each party in the Riksdag, and who changed it last and when.
-  - [ ] **User experience:** Given a changed attitude, when the editor saves it, then it applies from the next draft, without a new release of the site.
-  - [ ] **Business:** Given articles and drafts that are already written, when an attitude is changed, then their text, publication and labels stay exactly as they are. Nothing is rewritten or flagged because of the change.
-  - [ ] **Technical/product behaviour:** Each change makes a new version, and earlier versions are kept. An editor can see which version a piece was written from.
-  - [ ] **Technical/product behaviour:** Given a draft that is being written, when an attitude is changed, then that draft is finished with the version it was started with.
-  - [ ] **Business:** The attitudes are not published. Only editors can read them: not readers, not through the public API, and not in the site's files or the public source code.
-  - [ ] **User experience:** Given that somebody else has changed the attitudes since the page was opened, when the editor saves, then nothing is written over without the editor being told.
-- **Notes:** Asked for by the product owner on 2026-12-16. Until this is built, the attitudes stand in `supabase/functions/_shared/partyAttitudes.ts` and a change takes a release.
-  - Open: may every editor change the attitudes, or only the product owner?
-  - Open: should the rest of the editorial line, which readers see, also be changed in the tool?
+  - [x] **User experience:** Given a signed-in editor, when they open the page for the attitudes, then they see the current attitude to each party in the Riksdag, and who changed it last and when.
+  - [x] **Business:** Only the product owner can change the attitudes for now. Given another editor, when they open the page, then they can read the attitudes but not change them, and see who can.
+  - [x] **User experience:** Given a changed attitude, when the product owner saves it, then it applies from the next draft, without a new release of the site.
+  - [x] **Business:** Given articles and drafts that are already written, when an attitude is changed, then their text, publication and labels stay exactly as they are. Nothing is rewritten or flagged because of the change.
+  - [x] **Technical/product behaviour:** Each change makes a new version, and earlier versions are kept. An editor can see which version a piece was written from.
+  - [x] **Technical/product behaviour:** Given a draft that is being written, when an attitude is changed, then that draft is finished with the version it was started with.
+  - [x] **Business:** The attitudes are not published. Only editors can read them: not readers, not through the public API, and not in the site's files. From this story on they are not in the public source code either. Its history in Git is left as it is.
+  - [x] **User experience:** Given that somebody else has changed the attitudes since the page was opened, when the product owner saves, then nothing is written over without the product owner being told.
+- **Notes:** Asked for by the product owner on 2026-12-16. After the release, no draft can be written until the product owner has the right to change the attitudes and has saved all eight (see `supabase/README.md`).
+- **Decided by the product owner on 2026-12-16:**
+  - Only the product owner changes the attitudes for now. All editors can read them.
+  - The rest of the editorial line, which readers see, stays outside the tool. A change to it takes a new approval and a release.
 - **Dependencies:** US-0711
 
 

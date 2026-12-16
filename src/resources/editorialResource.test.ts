@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TEST_ATTITUDES } from '../../supabase/functions/_shared/draftTestData';
 import { EMPTY_CONTENT } from '../editorial/model';
 import { makeAnalysisRow, makeEditorialRow } from '../test/editorialFactories';
 
@@ -215,6 +216,17 @@ describe('editorialResource', () => {
       ok: true,
       data: { outcome: 'new_version' },
     });
+    for (const [attitudes, expected] of [
+      [
+        { version: 3, saved_at: 'T' },
+        { version: 3, savedAt: 'T' },
+      ],
+      [null, undefined],
+    ]) {
+      rpc.mockResolvedValueOnce(answer(makeEditorialRow({ draft: { ...draft, attitudes } })));
+      const result = await resource.getEditorialArticle('a-1');
+      expect(result.ok && result.data?.draft?.attitudes).toEqual(expected);
+    }
     const wrong = { ...draft, claims: [{ ...draft.claims[0], pointers: [{ kind: 'x' }] }] };
     rpc.mockResolvedValueOnce(answer(makeEditorialRow({ draft: wrong })));
     expect(await resource.getEditorialArticle('a-1')).toEqual({ ok: false, error: 'invalid_data' });
@@ -269,6 +281,70 @@ describe('editorialResource', () => {
     expect(await resource.requestDraft({ id: 'n-1', version: 'v1' }, 'sv')).toEqual({
       ok: false,
       error: 'invalid_data',
+    });
+  });
+
+  describe('the attitudes to the parties, which are invented here (US-0713)', () => {
+    const version = {
+      version: 2,
+      attitudes: TEST_ATTITUDES,
+      saved_at: '2026-12-16T08:00:00Z',
+      saved_by: 'Anna',
+    };
+    const overview = { may_change: true, changers: ['Anna'], versions: [version] };
+    const read = {
+      mayChange: true,
+      changers: ['Anna'],
+      versions: [
+        {
+          version: 2,
+          attitudes: TEST_ATTITUDES,
+          savedAt: '2026-12-16T08:00:00Z',
+          savedBy: 'Anna',
+        },
+      ],
+    };
+
+    it('reads every version, and who may change them (attitudes FR1)', async () => {
+      rpc.mockResolvedValue(answer(overview));
+      expect(await resource.getAttitudes()).toEqual({ ok: true, data: read });
+      expect(rpc).toHaveBeenCalledWith('editorial_attitudes', {});
+    });
+
+    it('saves them with the version that the editor started from (attitudes FR2)', async () => {
+      rpc.mockResolvedValue(answer({ outcome: 'saved', ...overview }));
+      const choices = { ...TEST_ATTITUDES, MP: '' as const };
+      expect(await resource.saveAttitudes(1, choices)).toEqual({
+        ok: true,
+        data: { outcome: 'saved', overview: read },
+      });
+      expect(rpc).toHaveBeenCalledWith('editorial_save_attitudes', {
+        p_version: 1,
+        p_attitudes: { ...TEST_ATTITUDES, MP: null },
+      });
+    });
+
+    it.each([
+      [{ outcome: 'not_allowed' }, { outcome: 'not_allowed' }],
+      [
+        { outcome: 'conflict', changed_at: 'T', changed_by: 'Bertil' },
+        { outcome: 'conflict', changedAt: 'T', changedBy: 'Bertil' },
+      ],
+    ])('reads the outcome %o', async (row, data) => {
+      rpc.mockResolvedValue(answer(row));
+      expect(await resource.saveAttitudes(1, TEST_ATTITUDES)).toEqual({ ok: true, data });
+    });
+
+    it('refuses an answer that it does not know, without saying what it was (attitudes NFR2)', async () => {
+      for (const attitudes of [
+        { ...TEST_ATTITUDES, KD: 'hemlig-rubrik' },
+        { S: 'neutral' },
+        'hemlig-rubrik',
+      ]) {
+        rpc.mockResolvedValue(answer({ ...overview, versions: [{ ...version, attitudes }] }));
+        expect(await resource.getAttitudes()).toEqual({ ok: false, error: 'invalid_data' });
+      }
+      expect(JSON.stringify(logged.mock.calls)).not.toMatch(/positive|negative|neutral/);
     });
   });
 

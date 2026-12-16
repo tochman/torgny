@@ -4,17 +4,18 @@
 
 ### System Overview
 
-Torgny is a single-page React application on Netlify with a Supabase backend. It has three parts that share a database:
+Torgny is a single-page React application on Netlify with a Supabase backend. It has four parts that share a database:
 
 - The public site reads all its content through one Supabase edge function, `articles`.
 - The editor tool at `/redaktion` signs editors in with Supabase Auth and calls database functions directly. It is the only way to write content, apart from direct database access and migrations.
 - A second edge function, `feed`, receives analyses from other sites and stores them where only the editor tool can show them. The database starts an hourly read of each source.
+- A third edge function, `write-draft`, is called from the editor tool. It has Claude write a draft from a selected analysis and stores it as an unpublished article.
 
 A received analysis never becomes an article by itself. An editor must select that version, prepare an article from it and publish it.
 
 ### Architectural Style
 
-Serverless client and API: static files, two Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
+Serverless client and API: static files, three Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
 
 ### Component Relationships
 
@@ -39,12 +40,16 @@ flowchart LR
   Feed -->|fetches index and analyses| Source
   Feed --> FeedRpc[Database functions feed_*]
   FeedRpc --> Work
+  EdRes -->|asks for a draft| Draft[Write-draft edge function]
+  Draft -->|prompt and answer| Claude[Anthropic's API]
+  Draft --> DraftRpc[Database functions draft_*]
+  DraftRpc --> Work
   Stub[Cypress and Lighthouse stubs] --> Handler
   Admin[Administrator] -->|SQL editor and migrations| Db
   Admin -->|adds and removes editors| Work
 ```
 
-Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The editor's browser runs the editor tool, which uses the editorial resource. That signs in with Supabase Auth, uploads images to storage, and calls the `editorial_*` database functions. These keep working versions, decisions and links in the private schema `editorial` and write to the public tables when something is published. Riksdagsmonitor sends signed notifications to the feed edge function, and an hourly job in the database calls the same function. The function fetches from the source and stores through the `feed_*` database functions, in the private schema. The Cypress and Lighthouse stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations, and adds and removes editors there.
+Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The editor's browser runs the editor tool, which uses the editorial resource. That signs in with Supabase Auth, uploads images to storage, and calls the `editorial_*` database functions. These keep working versions, decisions and links in the private schema `editorial` and write to the public tables when something is published. Riksdagsmonitor sends signed notifications to the feed edge function, and an hourly job in the database calls the same function. The function fetches from the source and stores through the `feed_*` database functions, in the private schema. When an editor asks for a draft, the editorial resource calls the write-draft edge function. It gets the analysis through the `draft_*` database functions, sends it to Anthropic's API, and stores the answer as an article in the private schema. The Cypress and Lighthouse stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations, and adds and removes editors there.
 
 ### Data Flow
 
@@ -76,6 +81,8 @@ Reviewing and publishing an analysis:
 2. `editorial_prepare_analysis` makes an article from a selected version, one for each language, or moves the existing article to a newer selected version. The text is the source's and is locked.
 3. The editor chooses section, topic, coverage area and image, and publishes. The decision is checked again.
 
+Writing a draft is described under "How a Draft Is Written".
+
 The browser stores the interface language and, for an editor, the session.
 
 ### How Provenance Reaches Readers
@@ -86,36 +93,42 @@ The browser stores the interface language and, for an editor, the session.
 |---|---|---|
 | External analysis (`analysis`) | Source, page, dates, period, documents and sources behind findings, each reference in one of four states | The one the article was prepared from, `editorial.articles.analysis_version` |
 | Own article with links (`built_on`) | Title, language, source, page and version of each linked analysis | The latest with text **at publication**, not the one the article was written from |
+| Perspective piece (`built_on` and `ai`) | The same, and `ai.line_version`: the version of the editorial line. The site shows only that AI helped. | For its own analysis, the version it was written from |
 | Own article without links | Nothing | |
 
-Notes and the names of editors are never included.
+Notes and the names of editors are never included. The column can be read by anybody through the API, so nothing internal belongs in it.
 
-### What a Perspective Draft Can Build On
+### How a Draft Is Written
 
-The ground for US-0711. The choices are for later stages.
+`draftHandler.ts:133-214` in `supabase/functions/_shared/`, started by `write-draft/index.ts`. The steps are drawn under "Writing a draft" below.
 
-| Need in US-0711 | Today |
+| Step | What happens |
 |---|---|
-| Findings and evidence to write from | Stored for each version in `editorial.analysis_versions`. A source may give no evidence at all. |
-| A `dok_id` or vote for each claim | Votes are missing from the feed. A document has an id that the source gave, which is not checked and may be empty. Sources behind findings have a name, an excerpt and an address only. |
-| The written editorial line and party matrix | Do not exist, see `business-overview.md` |
-| A background job apart from `feed` | Only the hourly job exists. There is no queue, no job table, and no progress to show in the tool. |
-| An AI model, its key, tokens, cost and a budget | Nothing |
-| A draft with origin editorial | `editorial.articles` can hold a draft without an editor and without a contributor. No function lets a job make one. |
-| A link to the analysis | `article_analyses` requires an editor who linked, and names no version |
-| Provenance with the version | Exists at publication, but with the version that is latest then |
-| Never published without a decision | Publishing always takes an editor. A recorded decision on the analysis is checked only for an external analysis. |
-| A flag when the source makes a new version | Only a withdrawal flags. Leaving new versions out was chosen on purpose for `sources_changed`. |
-| Marked as Torgny's opinion, with a link to the editorial line | Readers see the format and, on the article page, the origin. The box about linked analyses says that the article is Torgny's own, and nothing about AI. |
+| 1. Who asks | The sign-in is checked with Supabase Auth, and the database checks that the person is an editor |
+| 2. Material | `draft_material` gives the analysis, or why a draft is not possible |
+| 3. Ready to write | The key to Anthropic must be set and the line approved |
+| 4. Prompt | `writingRequest` puts together the rules, the line, the attitudes and the material. At most 200,000 bytes. |
+| 5. Start | `draft_start` checks everything again under a lock, and the highest possible cost against the month's budget. It records who asked, the model and the version of the line. |
+| 6. Answer | The tool gets `started`. The rest goes on with `EdgeRuntime.waitUntil`, for at most 340 seconds. |
+| 7. Write and store | Claude's answer is checked by `draftFormat.ts`. `draft_finish` makes the article and its link, or `draft_fail` records the reason. Both record the cost. |
 
-Facts that shape further work:
+The tool asks every five seconds how it goes. An attempt that has not ended in time counts as stopped.
 
-- **Access**: a job that uses the service role cannot touch any table in `editorial`. It needs functions of its own, as `feed` has.
-- **Time**: `feed` answers first and works afterwards with `EdgeRuntime.waitUntil`. The database's call to it waits at most 140 seconds. How long a Supabase function may run must be checked for the plan in use.
-- **Homepage**: an own article with format `analysis` becomes the lead story when it is the newest. The exception covers only external analyses.
-- **Text**: a draft may use only the marks in `code-structure.md`, "Article body". Publishing refuses bad links and images.
-- **Outside text**: the analysis is written by another system. For a model it is data, never instructions.
-- **Somebody else's text**: a job that writes to an article which an editor has changed would overwrite it. Saves are guarded by a revision.
+**The editorial line and the attitudes**
+
+- The line is the constant `EDITORIAL_LINE` in `editorialLine.ts`, with `version` and `approvedOn`. It is given to the handler from the outside. The site shows the same file to readers, so all of it is public.
+- The attitudes are the constant `PARTY_ATTITUDES` in `partyAttitudes.ts`, one finished line for each party and language. `draftPrompt.ts:8` imports it directly; the handler does not know of it. It has no version of its own: the comment says to raise the version of the line.
+- Both are in the prompt from step 4, so the text is settled **before** `draft_start`. A draft that is being written never sees a later change. The highest cost in step 5 is counted from the finished prompt, so the attitudes cannot be read after it.
+- The version is stored in `editorial.draft_runs.line_version`. `editorial_get` gives it to the tool, which does not read it. No page shows it.
+
+For attitudes that editors can change (US-0713): `draft_material` is the read that comes before the prompt, and `draft_start` is what records a version. Text and version must come from the same read. Values must not stand in a migration, a seed, a test or the tool's code, since the repository and the tool's files are public.
+
+**Limits for a job like this**
+
+- A job with the service role cannot touch any table in `editorial`. It needs functions of its own, as `feed_*` and `draft_*`.
+- The analysis is written by another system. The prompt treats it as data, never as instructions.
+- `draft_finish` makes a new article and never writes to an existing one, so no editor's text is overwritten.
+- A perspective piece has format `analysis` and origin `editorial`. It becomes the lead story when it is the newest; the exception covers only external analyses.
 
 ### What Readers See of an Analysis
 
@@ -138,11 +151,12 @@ Facts that shape further work:
 |---|---|
 | Public pages | Always send the public anon key (`src/resources/supabaseClient.ts`) |
 | Function `articles` | Uses the anon key and ignores who is calling (`articles/index.ts`) |
-| Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It is the only code that uses the service role key. |
+| Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It uses the service role key. |
+| Function `write-draft` | The platform's key check is off. The function itself checks the editor's sign-in, and the database that the person is an editor. It uses the service role key and the key to Anthropic. |
 | Public tables | Row level security on `articles`, `contributors` and `ads`. Select policies are the same for `anon` and `authenticated`. No write policy exists. |
 | Schema `editorial` | Not exposed by the API. No role has rights on its tables, not even `service_role`, and row level security is on without policies. |
 | Database functions `editorial_*` | Run with the owner's rights. Only `authenticated` may call them, and each checks the caller against `editorial.editors` and `auth.users` at every request. |
-| Database functions `feed_*` | Run with the owner's rights. Only `service_role` may call them. |
+| Database functions `feed_*`, `draft_*` | Run with the owner's rights. Only `service_role` may call them. `draft_material` and `draft_start` also check that the person who asks is an editor. |
 | Image storage | Anyone can open an image by its address. Only editors can add one, and nobody can list, replace or delete through the API. |
 
 There is one role, editor. An account that is not an editor sees what every reader sees. A removed editor is refused at the next request, although the token is valid for up to an hour. Accounts are created by an administrator, and a release stops if public sign-up is open.
@@ -169,6 +183,10 @@ There is one role, editor. An account that is not an editor sees what every read
 | Content is fetched only from the source's configured address, without redirects | A forged or changed notification cannot make Torgny read from elsewhere |
 | Versions of an analysis are only added | Nothing that the source once said is lost |
 | A withdrawal flags the linked articles and does nothing more | An editor decides what happens to a published piece |
+| A new version flags only perspective pieces written from an older one | Their text rests on that version. Articles that editors wrote are left alone. |
+| The attitudes are kept apart from the public line, and a test stops the site from importing them | Readers never get them in the site's files. They are still in the public repository. |
+| Everything that goes into a prompt is settled before the attempt is recorded | Cost, version and text belong together |
+| The budget is checked against the highest possible cost, under a lock | Two drafts at once cannot go over it together |
 | Mappers reject unknown values, except an unknown format on the public site, which is left out | Bad data is never shown, but one bad row can still fail the whole response |
 | Search and filter options are database functions that run with the caller's rights | Read policies also apply there |
 | The search text is a generated column | It is always up to date, but every role that saves articles must be allowed to run `search_words` |
@@ -179,7 +197,8 @@ There is one role, editor. An account that is not an editor sees what every read
 
 ### Improvement Opportunities
 
-- A link between an article and an analysis does not say which version the article was written from, and a new version is not pointed out. US-0707 and US-0711 need both.
+- A link that an editor makes between an article and an analysis does not say which version the article was written from, and a new version is not pointed out. Perspective pieces have both. US-0707 needs them for the rest.
+- The attitudes to the parties and the editorial line can be changed only in code, and the version that a piece was written from is not shown to editors (US-0713).
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
 - Language versions of Torgny's own articles are not linked (US-0103), and addresses do not carry the interface language.
 - Copies of published versions are kept, but only an administrator can read them. Drafts have no history.
@@ -339,6 +358,38 @@ sequenceDiagram
 
 Text fallback: a source sends a signed notification with an id and a version. The function checks the source, its secret, the time and the signature. A wrong one is refused with 401. A correct one is answered at once with 202, and the analysis is then fetched from the configured address and stored, or recorded as failed with the reason. Every hour, a job in the database calls the same function with a key from Vault. The function fetches each source's index and at most 25 versions that Torgny lacks. An analysis that failed is tried again at the next read. Editors see the analyses, the state of each source and the failures in the tool.
 
+### Writing a draft
+
+```mermaid
+sequenceDiagram
+  participant E as Editor
+  participant T as Analysis page
+  participant W as Write-draft function
+  participant D as Database functions
+  participant C as Claude
+  E->>T: Ask for a draft in one language
+  T->>W: Analysis, version and language
+  W->>D: draft_material
+  D-->>W: The analysis, or why not
+  W->>W: Put line, attitudes and analysis in the prompt
+  W->>D: draft_start with version of the line and highest cost
+  alt Not possible
+    D-->>W: Why not
+    W-->>T: The reason
+  else Started
+    D-->>W: The attempt's id
+    W-->>T: started
+    W->>C: The prompt
+    C-->>W: The draft and its claims
+    W->>D: draft_finish, or draft_fail with the reason
+    T->>D: editorial_drafts every five seconds
+    D-->>T: Finished, with the article
+    T-->>E: Link to the draft
+  end
+```
+
+Text fallback: the editor asks for a draft in one language on an analysis's page. The function checks the sign-in and gets the analysis from the database. It puts the editorial line, the attitudes and the analysis in the prompt, and records the attempt with the version of the line and the highest cost. If anything is in the way, the page says what. Otherwise it answers at once and lets Claude write. The answer is checked and stored as a new article with its claims, or the attempt is recorded as failed. Meanwhile the page asks the database every five seconds, and then links to the draft. The editor reads, changes and publishes it like any other article.
+
 ### Life of an article
 
 ```mermaid
@@ -369,14 +420,13 @@ flowchart TD
   LH --> Guard
   DBT --> Guard
   Guard --> Mig[Apply migrations]
-  Mig --> Func[Deploy functions articles and feed]
+  Mig --> Func[Deploy functions articles, feed and write-draft]
   Func --> Addr[Tell the database where the feed function is]
   Addr --> Site[Build and deploy site]
   Site --> Smoke[Smoke test]
   Monitor[Monitor twice a day] --> Live[Live site, editor sign-in form and functions]
 ```
 
-Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys both functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in and that the feed function refuses an unsigned notification. Separately, a monitor probes the live site, the editor tool's sign-in form and both functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
+Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys the three functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in that the feed function refuses an unsigned notification, and that the write-draft function refuses a call without a sign-in. Separately, a monitor probes the live site, the editor tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
 
-There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. A rollback starts with the site, then the functions; migrations stay. Published external analyses must be taken down before a rollback to a site older than `20261218090000_analysis_review.sql`, which cannot show an article without a contributor.
-There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. A rollback starts with the site, then the functions; migrations stay. Published external analyses must be taken down before a rollback to the site from before they existed.
+There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. Between the migrations and the functions, the older `write-draft` runs against the new database, so `draft_*` functions must still accept its calls. A rollback starts with the site, then the functions; migrations stay. Published external analyses must be taken down before a rollback to a site older than `20261218090000_analysis_review.sql`, which cannot show an article without a contributor.

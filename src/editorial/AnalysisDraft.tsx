@@ -4,7 +4,7 @@ import { LANGUAGES, type Language } from '../domain/article';
 import { useLanguage } from '../i18n/language';
 import { getDrafts, requestDraft } from '../resources/editorialResource';
 import type { Analysis, DraftAnswer, DraftAttempt, DraftsOverview } from './analysisModel';
-import { articlePath } from './paths';
+import { ATTITUDES_PATH, articlePath } from './paths';
 import { useSession } from './sessionContext';
 import { type TextKey, useTexts } from './texts';
 import { Button, Field, LoadError, Loading, Message, inputClass } from './ui';
@@ -22,6 +22,7 @@ const REFUSED: Partial<Record<DraftAnswer['outcome'], TextKey>> = {
   no_evidence: 'draft.noEvidence',
   not_set_up: 'draft.notSetUp',
   line_not_approved: 'draft.lineNotApproved',
+  no_attitudes: 'draft.noAttitudes',
   too_large: 'draft.tooLarge',
   budget: 'draft.budget',
 };
@@ -204,6 +205,14 @@ export function AnalysisDraft({ analysis, onReload }: AnalysisDraftProps) {
           {message && (
             <Message kind="error" testId="draft-message">
               {text(message)}
+              {message === 'draft.noAttitudes' && (
+                <>
+                  {' '}
+                  <Link to={ATTITUDES_PATH} className="font-bold" data-testid="draft-to-attitudes">
+                    {text('draft.toAttitudes')}
+                  </Link>
+                </>
+              )}
             </Message>
           )}
           <Cost {...data} />

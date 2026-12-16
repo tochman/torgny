@@ -39,8 +39,10 @@ No library for forms, text editing or Markdown is in use. The editor's text fiel
 | `pg_net` | from Supabase | The database's call to the function `feed` |
 | Supabase Vault | from Supabase | The key and address of that call |
 | Web Crypto | in Deno | Checking HMAC-SHA256 signatures |
+| `@anthropic-ai/sdk` | 1.21.0 locked for tests; major version 1 in `write-draft/deno.json` | Having drafts written |
+| Claude Opus 5.5 (`claude-opus-5-5`) | chosen in `claudeWriter.ts` | Perspective pieces. At most 20,000 tokens in an answer and 340 seconds. |
 
-Not in use: queues, database triggers on anything but `updated_at`, and any AI model, AI service or library for one. Nothing records tokens or costs. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
+Not in use: queues, and database triggers on anything but `updated_at`. Tokens and costs of drafts are recorded in `editorial.draft_runs`. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
 
 ## Quality tools
 
@@ -73,7 +75,8 @@ Values are never in the repository.
 |---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, sign-up check, smoke test, monitor |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function `articles` by Supabase |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the function `feed` by Supabase |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the functions `feed` and `write-draft` by Supabase |
+| `ANTHROPIC_API_KEY` | Read by `write-draft`. Set by hand in Supabase, under Edge Functions, Secrets. Without it no draft can be asked for. |
 | `FEED_SECRET_<SOURCE ID>`, such as `FEED_SECRET_RIKSDAGSMONITOR` | The secret shared with a source, at least 32 characters. Set by hand in Supabase, under Edge Functions, Secrets. |
 | `feed_read_key`, `feed_address` | In Vault. A migration makes the key, and the deploy sets the address. |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | Deploy |
@@ -90,7 +93,7 @@ From `supabase/config.jsonc`. CI does not push this file, so the hosted project 
 |---|---|
 | Schemas open to the API | `public` and `graphql_public`, not `editorial` |
 | Most rows in one API answer | 1000 |
-| JWT check per function | Off for `feed`. Not set for `articles`, so the platform's default applies. |
+| JWT check per function | Off for `feed` and `write-draft`. Not set for `articles`, so the platform's default applies. |
 | Function secrets and Vault | Commented-out examples only |
 | Sign-up | Closed. The deploy also checks that it is closed in the hosted project. |
 | E-mail confirmation | Off |

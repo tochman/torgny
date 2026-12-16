@@ -1,13 +1,15 @@
 // Torgny's editorial line, as readers see it (US-0711, FR1).
 //
 // This is the only place where the text stands. Readers see it on the page about the editorial line,
-// and the writer of drafts gets every word of it (FR1.5). The writer also gets the attitudes to the
-// parties in partyAttitudes.ts, which readers do not see. They must never be put here: everything in
+// and the writer of drafts gets every word of it (FR1.5). The writer also gets Torgny's attitude to
+// each party, which readers do not see. The product owner changes that in the editor tool, and it is
+// stored in the database with versions of its own (US-0713). It must never be put here: everything in
 // this file is sent to the reader's browser. Until `approvedOn` is filled in, the page
 // does not exist, nothing links to it, and no draft can be written (FR1.1).
 //
 // To change it: change both languages, raise `version` by one, set `approvedOn` to the day when the
-// product owner approved the new text, and add the version to editorialLine.test.ts.
+// product owner approved the new text, and add the version to editorialLine.test.ts. The version is
+// that of this text only.
 
 export type LineLanguage = 'sv' | 'en';
 

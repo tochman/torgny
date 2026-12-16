@@ -217,7 +217,8 @@ select pg_temp.receive(pg_temp.withdrawn('utkast-a', 'd'));
 select is(pg_temp.start('utkast-a', 'a') ->> 'outcome', 'withdrawn', 'FR2.1: nor a withdrawn analysis');
 select pg_temp.receive(pg_temp.analysis('utkast-a', 'a'));
 select is(
-  pg_temp.material('utkast-a', 'a'),
+  -- The attitudes to the parties that come with it are tried in party_attitudes.test.sql.
+  pg_temp.material('utkast-a', 'a') - 'attitudes',
   jsonb_build_object('outcome', 'ready', 'source_name', 'Utkastkällan', 'content', pg_temp.analysis('utkast-a', 'a')),
   'FR3.1: the writer gets the version that is selected');
 select throws_ok($$ select pg_temp.start('utkast-a', 'a', 'de') $$, '22023', null, 'FR2.3: in Swedish or English');
@@ -280,7 +281,7 @@ select is(
 select is(
   (public.editorial_get((select article from runs where name = 'article')) -> 'draft') - 'claims' - 'analysis',
   jsonb_build_object('written_from', repeat('a', 16), 'newest_version', repeat('a', 16), 'flagged', false, 'marked_claims', 1,
-    'model', 'claude-opus-5-5', 'line_version', 1),
+    'model', 'claude-opus-5-5', 'line_version', 1, 'attitudes', null),
   'FR1.5, FR4.2: it says from which version and which editorial line it is written');
 select is(
   public.editorial_get((select article from runs where name = 'article')) #>> '{draft,claims,1,claim}', 'Utan stöd', 'FR3.5: and has its claims');

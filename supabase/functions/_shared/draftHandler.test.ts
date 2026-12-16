@@ -8,7 +8,7 @@ import {
   handleDraftRequest,
 } from './draftHandler';
 import { createDraftRepository } from './draftRepository';
-import { TEST_LINE, testAnalysis, testAnswer } from './draftTestData';
+import { TEST_ATTITUDES, TEST_LINE, testAnalysis, testAnswer } from './draftTestData';
 
 const ANALYSIS = 'a1000000-0000-4000-8000-000000000001';
 const VERSION = 'a'.repeat(16);
@@ -20,6 +20,8 @@ const USAGE: Usage = {
   costUsd: 0.12,
 };
 const UNKNOWN: Usage = { model: null, inputTokens: null, outputTokens: null, costUsd: null };
+/** Invented attitudes, as everywhere in the tests. */
+const ATTITUDES = { version: 4, values: TEST_ATTITUDES };
 
 let around: DraftSurroundings;
 let repository: { [K in keyof DraftRepository]: ReturnType<typeof vi.fn<DraftRepository[K]>> };
@@ -61,6 +63,7 @@ beforeEach(() => {
       outcome: 'ready',
       sourceName: 'Testmonitorn',
       content: testAnalysis(),
+      attitudes: ATTITUDES,
     })),
     start: vi.fn<DraftRepository['start']>(async () => ({ outcome: 'started', id: 'run-1' })),
     writing: vi.fn<DraftRepository['writing']>(async () => true),
@@ -86,11 +89,12 @@ describe('asking for a draft', () => {
     expect(repository.start).toHaveBeenCalledWith(
       'anna-id',
       { analysisId: ANALYSIS, version: VERSION, language: 'sv' },
-      { lineVersion: 7, model: 'claude-opus-5-5', maxCostUsd: 0.5 },
+      { lineVersion: 7, attitudesVersion: 4, model: 'claude-opus-5-5', maxCostUsd: 0.5 },
     );
 
     await work?.();
     expect(write.mock.calls[0]?.[0].instructions).toContain('Provpartiet: neutral');
+    expect(write.mock.calls[0]?.[0].instructions).toContain('- Vänsterpartiet: neutral med');
     expect(repository.finish).toHaveBeenCalledTimes(1);
     const [run, draft, usage] = repository.finish.mock.calls[0] ?? [];
     expect([run, draft?.headline, usage]).toEqual(['run-1', 'Värmen är för dyr', USAGE]);
@@ -165,12 +169,57 @@ describe('asking for a draft', () => {
     expect(repository.start).not.toHaveBeenCalled();
   });
 
+  describe('the attitudes to the parties (US-0713)', () => {
+    const material = (attitudes: typeof ATTITUDES | null) => ({
+      outcome: 'ready' as const,
+      sourceName: 'Testmonitorn',
+      content: testAnalysis(),
+      attitudes,
+    });
+
+    it('attitudes FR3.3: starts nothing before they are saved, and says so', async () => {
+      repository.material.mockResolvedValue(material(null));
+      const { status, body, work } = await ask();
+      expect([status, body]).toEqual([200, { outcome: 'no_attitudes' }]);
+      expect(work).toBeUndefined();
+      expect(repository.start).not.toHaveBeenCalled();
+      // What else is missing comes first, as before this work.
+      around.line = { ...TEST_LINE, approvedOn: null };
+      expect((await ask()).body).toEqual({ outcome: 'line_not_approved' });
+      around.key = () => undefined;
+      expect((await ask()).body).toEqual({ outcome: 'not_set_up' });
+    });
+
+    it('attitudes FR3.1, FR3.2: a change applies from the next draft, and not to one that is started', async () => {
+      const first = await ask();
+      repository.material.mockResolvedValue(
+        material({ version: 5, values: { ...TEST_ATTITUDES, C: 'very_positive' } }),
+      );
+      await first.work?.();
+      await askAndWait();
+      expect(repository.start.mock.calls.map(([, , terms]) => terms.attitudesVersion)).toEqual([
+        4, 5,
+      ]);
+      const centre = write.mock.calls.map(
+        ([writing]) => /- Centerpartiet: (.*)/.exec(writing.instructions)?.[1],
+      );
+      expect(centre).toEqual(['neutral', 'mycket positiv']);
+    });
+
+    it('attitudes NFR2: are never logged', async () => {
+      await askAndWait();
+      expect(logged.length).toBeGreaterThan(1);
+      expect(logged.join('\n')).not.toMatch(/partiet|demokraterna|positiv|neutral|negativ/i);
+    });
+  });
+
   it('FR7.3: does not send an analysis that is too large', async () => {
     const documents = [{ id: 'x'.repeat(200_000), title: null, url: null }];
     repository.material.mockResolvedValue({
       outcome: 'ready',
       sourceName: 'Testmonitorn',
       content: testAnalysis({ documents }),
+      attitudes: ATTITUDES,
     });
     expect((await ask()).body).toEqual({ outcome: 'too_large' });
     expect(repository.start).not.toHaveBeenCalled();
@@ -240,6 +289,44 @@ describe('writing', () => {
 });
 
 describe('the data access', () => {
+  it('gives the attitudes with the analysis, and says which version a draft is started with (attitudes FR3.1, FR4.2)', async () => {
+    const wanted = { analysisId: ANALYSIS, version: VERSION, language: 'sv' as const };
+    const row = { outcome: 'ready', source_name: 'Testmonitorn', content: testAnalysis() };
+    const rpc = vi.fn(async (_name: string, _values: Record<string, unknown>) => ({
+      data: { ...row, attitudes: ATTITUDES } as unknown,
+      error: null,
+    }));
+    const access = createDraftRepository({ rpc });
+    expect(await access.material('anna-id', wanted)).toEqual({
+      outcome: 'ready',
+      sourceName: 'Testmonitorn',
+      content: testAnalysis(),
+      attitudes: ATTITUDES,
+    });
+    rpc.mockResolvedValueOnce({ data: row, error: null });
+    expect(await access.material('anna-id', wanted)).toMatchObject({ attitudes: null });
+    rpc.mockResolvedValueOnce({ data: { outcome: 'withdrawn' }, error: null });
+    expect(await access.material('anna-id', wanted)).toEqual({ outcome: 'withdrawn' });
+
+    rpc.mockResolvedValueOnce({ data: { outcome: 'started', id: 'run-1' }, error: null });
+    await access.start('anna-id', wanted, {
+      lineVersion: 7,
+      attitudesVersion: 4,
+      model: 'm',
+      maxCostUsd: 0.5,
+    });
+    expect(rpc).toHaveBeenLastCalledWith('draft_start', {
+      p_editor: 'anna-id',
+      p_analysis: ANALYSIS,
+      p_version: VERSION,
+      p_language: 'sv',
+      p_line_version: 7,
+      p_model: 'm',
+      p_max_cost: 0.5,
+      p_attitudes_version: 4,
+    });
+  });
+
   it('calls the functions in the database, and never repeats what their errors say', async () => {
     const rpc = vi.fn(
       async (

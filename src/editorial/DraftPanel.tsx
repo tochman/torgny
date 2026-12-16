@@ -84,16 +84,17 @@ function ClaimRow({
 }
 
 /**
- * On an article that the job wrote: what it was written from, whether the source has changed since
- * then (drafts FR6.1, FR6.2), and the claims with the marked ones first (drafts FR3.5).
+ * On an article that the job wrote: what it was written from, with which version of the attitudes to the
+ * parties (attitudes FR4.2, FR4.3), whether the source has changed since then (drafts FR6.1, FR6.2), and
+ * the claims with the marked ones first (drafts FR3.5).
  */
 export function DraftPanel({ articleId, draft, language, onReviewed, onReload }: DraftPanelProps) {
-  const { text } = useTexts();
+  const { text, moment } = useTexts();
   const { run } = useSession();
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; key: TextKey } | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
-  const { analysis, claims } = draft;
+  const { analysis, attitudes, claims } = draft;
   const source = analysis.sourceName;
   const ordered = [
     ...claims.filter((claim) => !claim.supported),
@@ -130,6 +131,14 @@ export function DraftPanel({ articleId, draft, language, onReviewed, onReload }:
       <div className="flex flex-col items-start gap-2 text-base font-medium">
         <AiLabel testId="draft-panel-ai" />
         <p className="m-0">{text('draft.panelText', { source })}</p>
+        <p className="m-0" data-testid="draft-attitudes">
+          {attitudes
+            ? text('draft.attitudes', {
+                time: moment(attitudes.savedAt),
+                version: attitudes.version,
+              })
+            : text('draft.attitudesUnknown')}
+        </p>
         <Link to={analysisPath(analysis.id)} className="font-bold" data-testid="draft-analysis">
           {text('draft.toAnalysis')}
         </Link>

@@ -20,6 +20,7 @@ import {
 } from './draftPrompt.ts';
 import type { EditorialLine, LineLanguage } from './editorialLine.ts';
 import { type FeedAnalysis, isVersion } from './feedFormat.ts';
+import type { Attitudes } from './partyAttitudes.ts';
 
 const MAX_REQUEST_BYTES = 1_000;
 /** For everything that is sent to the writer. The analyses so far are about 50,000 bytes. */
@@ -46,17 +47,23 @@ export type Refusal =
 
 export type DraftFailure = WriterFailure | 'not_stored';
 
+/** What a draft is written from. */
+export interface Material {
+  sourceName: string;
+  content: FeedAnalysis;
+  /** The newest attitudes to the parties with their version, or null before any are saved (US-0713). */
+  attitudes: { version: number; values: Attitudes } | null;
+}
+
 export interface DraftRepository {
   material(
     editor: string,
     wanted: Wanted,
-  ): Promise<
-    { outcome: Refusal } | { outcome: 'ready'; sourceName: string; content: FeedAnalysis }
-  >;
+  ): Promise<{ outcome: Refusal } | ({ outcome: 'ready' } & Material)>;
   start(
     editor: string,
     wanted: Wanted,
-    terms: { lineVersion: number; model: string; maxCostUsd: number },
+    terms: { lineVersion: number; attitudesVersion: number; model: string; maxCostUsd: number },
   ): Promise<{ outcome: Refusal } | { outcome: 'started'; id: string }>;
   /** False when the attempt is no longer waiting: then nothing is to be written. */
   writing(run: string): Promise<boolean>;
@@ -153,12 +160,21 @@ async function ask(request: Request, around: DraftSurroundings): Promise<DraftAn
   const key = around.key()?.trim();
   if (!key) return outcome('not_set_up');
   if (line.approvedOn === null) return outcome('line_not_approved');
+  const { attitudes } = found;
+  if (!attitudes) return outcome('no_attitudes');
 
-  const writing = writingRequest(found.content, found.sourceName, line, wanted.language);
+  const writing = writingRequest(
+    found.content,
+    found.sourceName,
+    line,
+    attitudes.values,
+    wanted.language,
+  );
   if (sizeOf(writing) > MAX_WRITING_BYTES) return outcome('too_large');
   const writer = around.writer(key);
   const started = await repository.start(editor, wanted, {
     lineVersion: line.version,
+    attitudesVersion: attitudes.version,
     model: writer.model,
     maxCostUsd: writer.highestCost(writing),
   });

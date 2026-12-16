@@ -1,6 +1,6 @@
 # API Documentation
 
-There are three APIs: the content API for readers, the database functions of the editor tool, and the function that receives analyses from other sites.
+There are four APIs: the content API for readers, the database functions of the editor tool, the function that receives analyses from other sites, and the function that has drafts written.
 
 ## Content API
 
@@ -42,25 +42,19 @@ Lists and the homepage return summaries: `id`, `slug`, `language`, `origin`, `fo
 
 Only `get` returns `body`, `lead_image_credit`, `provenance` and `updated_at`. It also returns the deprecated `author_name`. The site does not show `updated_at`.
 
-`provenance` is null or has one of two parts:
-
-| Part | For | Holds |
-|---|---|---|
-| `analysis` | An external analysis | `id`, `source`, `page_url` in the article's language, `published_on`, `changed_on`, `covers`, `version`, `documents` and `finding_sources`. Each reference has a `state`: `available`, `missing`, `unusable` or `unavailable`, and an address only when it is available. |
-| `built_on` | Torgny's own article | A list with `id`, `title`, `language`, `source`, `version` and `page_url` of each linked analysis |
-
-`language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis`. `pair` is for opposing views only.
+`provenance` is described below. `language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis`. `pair` is for opposing views only.
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
 ### Provenance
 
-`null`, or one of two forms. It is made by `editorial.provenance` and passed on as it is.
+`null`, or an object with the keys below. An external analysis has `analysis`; an article of Torgny's own can have the other two. It is made by `editorial.provenance` and passed on as it is.
 
 | Key | For | Holds |
 |---|---|---|
 | `analysis` | An external analysis | `id`, `source`, `page_url`, `published_on`, `changed_on`, `covers`, `version`, `documents` (`id`, `title`, `url`, `state`) and `finding_sources` (`name`, `url`, `state`) |
 | `built_on` | An own article that is linked to analyses | A list of `id`, `title`, `language`, `source`, `version` and `page_url` |
+| `ai` | A perspective piece | `line_version`, the version of the editorial line it was written from. The site uses only that the key is there. |
 
 The `state` of a reference is `available`, `missing` (no address), `unusable` (not a whole https address) or `unavailable` (marked by an editor). Only an available one has a `url`. Which version is named is in `architecture.md`.
 
@@ -81,36 +75,40 @@ The `state` of a reference is `available`, `missing` (no address), `unusable` (n
 
 ## Editor tool functions
 
-Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are seventeen. They were made in `20261216090000_editor_tool.sql` and `20261217090000_source_analyses.sql`; those marked * are new or replaced in `20261218090000_analysis_review.sql`.
+Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are nineteen. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions".
 
 About articles and contributors:
 
 | Function | Arguments | Answer |
 |---|---|---|
 | `editorial_me` | none | The editor's name, or `null` |
-| `editorial_list` * | none | Every article with `state`, `has_changes`, `flagged` and dates, the most recently changed first. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn and nobody has handled it. |
-| `editorial_get` | `p_id` | One working version, or `null`. Also `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. |
-| `editorial_save` * | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected` or `not_found` |
-| `editorial_publish` * | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update` |
-| `editorial_unpublish`, `editorial_discard` * | `p_id`, `p_revision` | As `editorial_publish` |
+| `editorial_list` | none | Every article with `state`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. |
+| `editorial_get` | `p_id` | One working version, or `null`. Also `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. A perspective piece has `draft`: its analysis, `written_from`, `newest_version`, `flagged`, `claims`, `marked_claims`, `model` and `line_version`. The tool does not read the last two. |
+| `editorial_save` | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected` or `not_found` |
+| `editorial_publish` | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update` |
+| `editorial_unpublish`, `editorial_discard` | `p_id`, `p_revision` | As `editorial_publish` |
 | `editorial_contributors` | none | Every contributor |
-| `editorial_save_contributor` | `p_id`, `p_updated_at`, `p_contributor` | `saved`, `conflict`, `problems` or `not_found` |
+| `editorial_save_contributor` | `p_id`, `p_updated_at`, `p_contributor` | `saved`, `conflict` (without who), `problems` or `not_found` |
 
 About analyses:
 
 | Function | Arguments | Answer |
 |---|---|---|
 | `editorial_analyses` | none | `sources` with the last read and its failure, `analyses` with the newest first, each with `decision` and `published`, and `failures` |
-| `editorial_analysis` * | `p_id` | One analysis, or `null`: the fields of the list, plus `version` and `content` of the latest version with text, `changes` of the current version, all `decisions`, the `marks` on references, and the `articles` that publish it or build on it |
-| `editorial_decide` * | `p_analysis`, `p_version`, `p_decision`, `p_note` | `done` with the analysis, `new_version`, `withdrawn`, `problems` or `not_found`. Decisions: `held`, `selected`, `rejected`, `needs_review`. A note is at most 2,000 characters. |
-| `editorial_mark_reference` * | `p_analysis`, `p_address`, `p_unavailable` | `done` with the analysis, or `not_found`. Only an https address that is in the analysis can be marked. |
-| `editorial_prepare_analysis` * | `p_analysis`, `p_version`, `p_language`, `p_id`, `p_slug` | `done` with the article's id, `not_selected`, `new_version`, `withdrawn`, `no_text` or `not_found`. Publishes nothing. |
+| `editorial_analysis` | `p_id` | One analysis, or `null`: the fields of the list, plus `version` and `content` of the latest version with text, `changes` of the current version, all `decisions`, the `marks` on references, and the `articles` that publish it or build on it |
+| `editorial_decide` | `p_analysis`, `p_version`, `p_decision`, `p_note` | `done` with the analysis, `new_version`, `withdrawn`, `problems` or `not_found`. Decisions: `held`, `selected`, `rejected`, `needs_review`. A note is at most 2,000 characters. |
+| `editorial_mark_reference` | `p_analysis`, `p_address`, `p_unavailable` | `done` with the analysis, or `not_found`. Only an https address that is in the analysis can be marked. |
+| `editorial_prepare_analysis` | `p_analysis`, `p_version`, `p_language`, `p_id`, `p_slug` | `done` with the article's id, `not_selected`, `new_version`, `withdrawn`, `no_text` or `not_found`. Publishes nothing. |
 | `editorial_article_analyses` | `p_article` | The analyses that an article is linked to, with who linked and who handled |
-| `editorial_link_analysis` * | `p_article`, `p_analysis`, `p_linked` | `done` with the links, `origin_protected` for an external analysis, or `not_found`. Works for any analysis, also a withdrawn one. |
+| `editorial_link_analysis` | `p_article`, `p_analysis`, `p_linked` | `done` with the links, `origin_protected` for an external analysis or for removing what a perspective piece was written from, or `not_found`. Works for any analysis, also a withdrawn one. |
 | `editorial_handle_withdrawal` | `p_article`, `p_analysis` | `done` with the links, or `not_found` |
+| `editorial_drafts` | `p_analysis` | The latest attempt in each language with `state`, `failure`, who and when, and `article_id`; `month_cost_usd` and `budget_usd` |
+| `editorial_review_draft` | `p_article`, `p_version` | `done` with the article, `new_version` or `not_found` |
 
 - The status of an analysis is `new`, `corrected` (more than one published version) or `withdrawn`. It is computed from what the source did, and stands apart from the decision.
 - Publishing an external analysis is refused with a problem in the field `analysis`: `not_selected`, `new_version`, `withdrawn` or `no_schedule`.
+- A conflict has `changed_at` and `changed_by`. An article is compared by its `revision`, a contributor by its `updated_at`.
+- A save that is sent again with the same content after a lost answer gives `saved`.
 - The results of a change are in a field `outcome`, with status 200. Problems name the `field` and the `reason`.
 - Lists are one JSON value and not rows, because the API cuts off long lists of rows (`max_rows` is 1000).
 - `state` is `draft`, `scheduled` or `published`.
@@ -176,6 +174,22 @@ Page addresses may be http or https. Blank optional text becomes null. One wrong
 
 Reasons for a failure: `unreachable` (also no answer within 10 seconds), `status` (redirects too), `too_large` (over 2 MB), `format` with the name of the field, `wrong_id`, `no_text` and `not_stored`. A failure is shown to editors until the analysis is received or the source no longer offers it.
 
+## Writing a draft
+
+`POST {VITE_SUPABASE_URL}/functions/v1/write-draft`, with the editor's sign-in as `Authorization: Bearer`. The platform's key check is off, and the function asks Supabase Auth who is calling. The logic is in `supabase/functions/_shared/draftHandler.ts`.
+
+Body: `{ "analysisId", "version", "language" }`, at most 1,000 bytes.
+
+| Answer | When |
+|---|---|
+| 200 with `outcome` `started` | The draft is being written. `editorial_drafts` says how it goes. |
+| 200 with another `outcome` | Nothing was started: `not_found`, `new_version`, `withdrawn`, `not_selected`, `no_evidence`, `running` (one is being written), `budget`, `not_set_up` (no key), `line_not_approved` or `too_large` |
+| 400 `invalid`, 405 | Wrong form or method |
+| 401, 403 `refused` | No valid sign-in, or not an editor |
+| 500 `failed` | An unexpected failure |
+
+How the tool uses it: `requestDraft` in `editorialResource.ts`. An `outcome` that the tool does not know becomes `invalid_data`.
+
 ## Browser addresses
 
 | Address | Page |
@@ -187,6 +201,7 @@ Reasons for a failure: `unreachable` (also no answer within 10 seconds), `status
 | `/sok` | Search; accepts `?q=` and the section filters |
 | `/skribenter` | All contributors |
 | `/skribenter/:slug` | Contributor profile |
+| `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section |
 | `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=` and `?status=` |
 | `/redaktion/artiklar/:id` | Editor tool: one article; `ny` instead of the id starts a new one |
@@ -203,7 +218,7 @@ Netlify answers every address with `index.html` and status 200, so a missing pag
 
 `ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, list and search published summaries, filter options, newest active ad, find, list, search and count contributors. Every implementation must return published rows only.
 
-The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions.
+The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions. The handler for drafts has `DraftRepository`, with `material`, `start`, `writing`, `finish` and `fail`, implemented in `draftRepository.ts`.
 
 ## Database access
 
@@ -227,6 +242,16 @@ Only `service_role` can run the functions that the feed function uses:
 | `feed_read_done` | Records how a read of the index went, and removes failures that no longer matter |
 | `feed_check_key` | Checks the key of the hourly read |
 
+And those that the function `write-draft` uses, in `20261219090000_perspective_drafts.sql` unless noted:
+
+| Function | Arguments | Does |
+|---|---|---|
+| `draft_material` | `p_editor`, `p_analysis`, `p_version`, `p_language` | `ready` with `source_name` and `content`, or why not. Stores nothing. |
+| `draft_start` | The same, and `p_line_version`, `p_model`, `p_max_cost` | `started` with the attempt's `id`, or why not, also `running` and `budget` |
+| `draft_writing` | `p_run` | Says that the writing has begun |
+| `draft_finish` | The text, the claims and the cost | Makes the article and its link. Newest in `20261221090000_drafts_as_analysis.sql`. |
+| `draft_fail` | The reason and the cost | Records a failed attempt |
+
 ### The private schema
 
 `editorial` is not exposed by the API, and no role, `service_role` included, can read or write its tables. Only functions that run with the owner's rights reach them.
@@ -236,13 +261,15 @@ Only `service_role` can run the functions that the feed function uses:
 | `editors` | Who is an editor |
 | `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. |
 | `article_events` | What happened to an article, with a copy of each published version. Always belongs to an article; the actions are a fixed list, and all are about publication. |
-| `sources` | Name and address of each source, and how the last read went |
+| `sources` | Name and address of each source, the coverage area that its analyses start with, and how the last read went |
 | `analyses` | One row for each analysis: source, the source's id, date, current version, latest version with text, withdrawal, time of receipt |
 | `analysis_versions` | The checked content of every version, with status and time of receipt. Rows are only added. |
 | `analysis_decisions` | Every decision: analysis, version, note, who and when. Rows are only added. |
 | `unavailable_references` | Addresses that an editor has marked as no longer working. A removed mark is kept. |
 | `feed_failures` | Fetches that failed and are not resolved |
 | `article_analyses` | Links between articles and analyses: who linked (required), handled and removed, and when. A removed link is kept. No version is recorded. |
+| `draft_runs` | Every attempt to write a draft: analysis, version, language, version of the line, state, who asked, model, cost, claims, the article it became, and who has reviewed a newer version. A row with an article is the proof that AI wrote it. |
+| `draft_budget` | One row with the highest cost in US dollars for a calendar month. Changed in the SQL editor. |
 
 An administrator runs `editorial.add_editor`, `editorial.remove_editor` and `editorial.import_articles` in the SQL editor. The last one gives articles that were entered directly in the database a working version. The deploy runs `editorial.set_feed_address`.
 
@@ -252,7 +279,7 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 - In `public`: take it away from `public` and `anon`, and grant it to the one role that needs it. For a function that only the backend may call, take it from `authenticated` too.
 - Use `security definer` with an empty `search_path`, and check the caller first.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open. `source_analyses.test.sql` covers the `feed_*` functions.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open. `source_analyses.test.sql` covers the `feed_*` functions and `perspective_drafts.test.sql` the `draft_*` functions.
 
 ### What the database requires of an article
 

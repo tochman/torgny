@@ -29,7 +29,12 @@ import {
 } from '../../src/resources/editorialResource';
 import { type DraftSurroundings, handleDraftRequest } from '../functions/_shared/draftHandler';
 import { createDraftRepository } from '../functions/_shared/draftRepository';
-import { TEST_LINE, testAnalysis, testAnswer } from '../functions/_shared/draftTestData';
+import {
+  TEST_ATTITUDES,
+  TEST_LINE,
+  testAnalysis,
+  testAnswer,
+} from '../functions/_shared/draftTestData';
 import { type FeedSurroundings, handleFeedRequest } from '../functions/_shared/feedHandler';
 import { createFeedRepository } from '../functions/_shared/feedRepository';
 
@@ -145,8 +150,11 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
       email_confirm: true,
     });
     if (error) throw error;
+    // A draft needs attitudes to the parties (US-0713). These are invented, see TEST_ATTITUDES.
     const statement =
       `select editorial.add_editor('${editor.email}', 'Test Editor'); ` +
+      `insert into editorial.party_attitudes (version, attitudes, saved_by) ` +
+      `select coalesce(max(version), 0) + 1, '${JSON.stringify(TEST_ATTITUDES)}', '${made.user.id}' from editorial.party_attitudes; ` +
       `insert into editorial.sources (id, name, feed_url, coverage_area) values ('${SOURCE}', 'Testkälla', '${FEED}', 'europa')`;
     execFileSync('psql', [local.database, '-v', 'ON_ERROR_STOP=1', '-c', statement]);
 

@@ -24,6 +24,14 @@ import {
   toPrepareOutcome,
 } from '../editorial/analysisModel';
 import {
+  type AttitudeChoices,
+  type AttitudesOutcome,
+  type AttitudesOverview,
+  PARTIES,
+  toAttitudesOutcome,
+  toAttitudesOverview,
+} from '../editorial/attitudesModel';
+import {
   type ArticleContent,
   type ArticleListItem,
   type ContributorContent,
@@ -365,6 +373,26 @@ export function linkAnalysis(
 export function handleWithdrawal(articleId: string, analysisId: string): Answer<LinkOutcome> {
   const args = { p_article: articleId, p_analysis: analysisId };
   return call('editorial_handle_withdrawal', args, toLinkOutcome);
+}
+
+// Torgny's attitude to the parties (US-0713) ------------------------------------------------------
+
+/** Every version of the attitudes, and who may change them (attitudes FR1). */
+export function getAttitudes(): Answer<AttitudesOverview> {
+  return call('editorial_attitudes', {}, toAttitudesOverview);
+}
+
+/**
+ * Saves all eight attitudes as a new version (attitudes FR2). `version` is the one that the editor
+ * started from, or null when there was none. Sent twice, it is still one version.
+ */
+export function saveAttitudes(
+  version: number | null,
+  choices: AttitudeChoices,
+): Answer<AttitudesOutcome> {
+  const attitudes = Object.fromEntries(PARTIES.map((party) => [party, choices[party] || null]));
+  const args = { p_version: version, p_attitudes: attitudes };
+  return call('editorial_save_attitudes', args, toAttitudesOutcome);
 }
 
 // Images (FR5) -------------------------------------------------------------------------------

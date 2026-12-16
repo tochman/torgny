@@ -30,7 +30,7 @@ Texts that readers must not see are in their own schema, `editorial`, which the 
 
 | Table | What it holds |
 |---|---|
-| `editorial.editors` | Who is an editor: `user_id` (the account in Supabase Auth), `name`, `added_at` and `removed_at`. The row stays when an editor is removed, so that the record still says who did what. |
+| `editorial.editors` | Who is an editor: `user_id` (the account in Supabase Auth), `name`, `added_at` and `removed_at`. The row stays when an editor is removed, so that the record still says who did what. `may_change_attitudes` says who may change Torgny's attitude to the parties, and is false from the start. |
 | `editorial.articles` | The working version of every article, with the same `id` as in `public.articles`. `revision` goes up with every change, so that nobody overwrites somebody else. `first_published_at` locks the address. |
 | `editorial.article_events` | Who published, scheduled or took down an article and when, with a copy of every published version in `content`. Rows are only added. |
 
@@ -57,6 +57,8 @@ The tool calls these with the editor's own sign-in. Each one first checks that t
 | `editorial_article_analyses`, `editorial_link_analysis`, `editorial_handle_withdrawal` | Which analyses an article builds on, and whether a withdrawal has been handled |
 | `editorial_drafts` | The latest drafts from an analysis, one per language, with their state, and this month's cost and budget |
 | `editorial_review_draft` | Marks an article that Claude has written as reviewed against the newest version of its analysis |
+| `editorial_attitudes` | Every version of Torgny's attitude to the parties, the newest first, and who may change it |
+| `editorial_save_attitudes` | Saves the attitude to all eight parties as a new version. Only for an editor with the right to it, and not when somebody else has saved since the page was opened |
 
 ### Analyses from other sites
 
@@ -91,14 +93,15 @@ An editor can ask Claude to write an "Analys" from a selected analysis. The tool
 
 | Table | What it holds |
 |---|---|
-| `editorial.draft_runs` | One row for each attempt: who asked, from which analysis and version, in which language, with which version of the editorial line, how it went, the model, the tokens, the cost in US dollars, the claims with what they point to, and which version an editor has reviewed |
+| `editorial.draft_runs` | One row for each attempt: who asked, from which analysis and version, in which language, with which version of the editorial line and of the attitudes to the parties (empty for drafts from before they were in the database), how it went, the model, the tokens, the cost in US dollars, the claims with what they point to, and which version an editor has reviewed |
 | `editorial.draft_budget` | One row: the most that drafts may cost in a calendar month, Swedish time |
+| `editorial.party_attitudes` | Torgny's attitude to the eight parties in the Riksdag, one row for each version: `version`, `attitudes` (a step on the scale for each party), `saved_by` and `saved_at`. The newest version applies. Rows are only added |
 
 These functions can only be called by `write-draft`, with the service key. The first two also check that the person who asks is an editor right now.
 
 | Function | Does |
 |---|---|
-| `draft_material` | Gives the analysis, or says why no draft can be written from it |
+| `draft_material` | Gives the analysis and the newest attitudes to the parties, or says why no draft can be written from it |
 | `draft_start` | Checks again, also that no other draft is being written from the same analysis in that language and that the budget is enough, and then records the attempt with its highest possible cost |
 | `draft_writing` | Says that the writing has begun |
 | `draft_finish` | Makes the article and links it to the analysis, all or nothing |
@@ -106,10 +109,19 @@ These functions can only be called by `write-draft`, with the service key. The f
 
 An attempt that is not finished within 8 minutes counts as failed. When the analysis gets a new version or is withdrawn, the article is flagged until an editor has marked it as reviewed. It cannot be published for the first time after a withdrawal, and not be scheduled before it has been published once.
 
-**Before the first draft,** two things must be in place. Until then the tool says which one is missing, and everything else works as before.
+**Before the first draft,** three things must be in place. Until then the tool says which one is missing, and everything else works as before.
 
-1. The product owner has approved the editorial line in `functions/_shared/editorialLine.ts`. Fill in the date as `approvedOn` and release. The same text is then shown to readers at `/redaktionell-linje` and read by the writer. The writer also reads the attitudes to the parties in `functions/_shared/partyAttitudes.ts`, which are internal and never shown on the site. A changed text needs a new `version` and a new approval.
+1. The product owner has approved the editorial line in `functions/_shared/editorialLine.ts`. Fill in the date as `approvedOn` and release. The same text is then shown to readers at `/redaktionell-linje` and read by the writer. A changed text needs a new `version` and a new approval.
 2. The key to Anthropic is set. Create an account and a key at Anthropic, and add the key as `ANTHROPIC_API_KEY` in the Supabase dashboard under **Edge Functions → Secrets**. It takes effect without a release. Never write it in a file in the project. To stop all drafts, remove the key there.
+3. Torgny's attitude to the parties is saved in the tool, at `/redaktion/partier`. First give the right to change it, see below.
+
+**The attitudes to the parties are internal.** Every editor can read them in the tool, and readers never see them. This repository is public: never write them in code, tests, migrations or documents. `functions/_shared/partyAttitudes.ts` has only the parties, the scale and its words. A change in the tool applies from the next draft and changes nothing that is already written.
+
+**Give an editor the right to change the attitudes** in the SQL editor. With `false` instead of `true` the right is taken away. It is also taken away when the editor is removed:
+
+```sql
+select editorial.allow_attitudes('namn@example.org', true);
+```
 
 **Change the budget** in the SQL editor. It applies from the next draft:
 
@@ -148,7 +160,7 @@ left join auth.users u on u.id = e.user_id
 where e.removed_at is null;
 ```
 
-Run `remove_editor` with that address, or `update editorial.editors set removed_at = now() where user_id = '...';`.
+Run `remove_editor` with that address, or `update editorial.editors set removed_at = now(), may_change_attitudes = false where user_id = '...';`.
 
 A forgotten password is also reset under **Authentication → Users**. Public sign-up must be closed in the live project (**Authentication → Sign In / Providers → Allow new users to sign up**); `config.jsonc` only sets it locally. An account that is not an editor can do nothing in the tool, also if sign-up is open.
 
@@ -178,6 +190,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 - `20261219090000_perspective_drafts.sql`: drafts written with AI. It adds the tables `editorial.draft_runs` and `editorial.draft_budget` and the functions for the writer and the tool. Every answer keeps its fields and gets new ones, and no published row is changed, so the site and functions that are live before the release keep working.
 - `20261220090000_analysis_languages.sql`: the link between the two languages of an analysis, and the coverage area of a source. It adds the column `editorial.sources.coverage_area`, with Sweden for Riksdagsmonitor, and puts the id of the analysis in `articles.provenance`, also on external analyses that are already published. Nothing else on them changes. The site and functions that are live before the release do not read the id, so they keep working, and it can stay in place after a rollback.
 - `20261221090000_drafts_as_analysis.sql`: a piece by Claude gets the format `analysis` instead of `editorial`, also those that were written before.
+- `20261222090000_party_attitudes.sql`: Torgny's attitude to the parties, changed in the tool. It adds the table `editorial.party_attitudes`, which is empty from the start, the right to change it, and the version on each draft. Every answer keeps its fields and gets new ones, and no article or draft is changed, so the site and functions that are live before the release keep working.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -209,10 +222,11 @@ A release applies the migrations, then deploys the function, then the site, so e
 - **If the site before the editor tool is rolled back to,** it shows the marks for bold, italics, links and lists as plain symbols. Nothing is lost, and they look right again with the newer site. There is no tool in the older site, so nothing can be edited until then.
 - **Take down published external analyses before rolling back to the site before `20261218090000_analysis_review.sql`.** That site cannot show an article without a contributor. Leave the migration in place: decisions, marks and received analyses stay.
 - **Take down published articles written with the help of AI before rolling back to the site before `20261219090000_perspective_drafts.sql`.** That site would show them without saying how they are written. Leave the migration in place: drafts, costs and the link to the analysis stay.
+- **After the release of `20261222090000_party_attitudes.sql`, no draft can be written until the attitudes to the parties are saved in the tool.** Give the product owner the right to change them, and let the product owner choose and save all eight. If the functions are rolled back, the older `write-draft` uses the attitudes that were in its own code. Leave the migration in place: the saved versions stay.
 - **Leave the editor tool's migration in place.** The read rule it changed is what hides scheduled articles: putting the old rule back would show them at once. Drafts and old versions are only in the schema `editorial`, so never drop it without a backup.
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. No test calls the AI service. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. No test calls the AI service. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.
