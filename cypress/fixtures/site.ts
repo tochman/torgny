@@ -136,7 +136,7 @@ export const ARTICLES: ArticleRow[] = [
     slug: 'europas-frihet-kraver-gemensamt-ansvar',
     origin: 'editorial',
     format: 'editorial',
-    sections: ['ideer', 'eu'],
+    sections: ['eu'],
     contributor_id: 'c-redaktion',
     headline: 'Europas frihet kräver gemensamt ansvar',
     standfirst: 'Demokratin behöver både principer och människor som försvarar dem.',
