@@ -1,10 +1,10 @@
 # API Documentation
 
-There are three APIs: the content API for readers, the database functions of the editor tool, and the feed that receives analyses from other sites.
+There are three APIs: the content API for readers, the database functions of the editor tool, and the function that receives analyses from other sites.
 
 ## Content API
 
-One endpoint: `POST {VITE_SUPABASE_URL}/functions/v1/articles`. It is read-only and public, called with the public anon key in the `Authorization` and `apikey` headers. Requests and answers are JSON. `OPTIONS` answers CORS for any origin; other methods get 405. Answers have no caching headers, and since reading is a POST, caches between do not keep them.
+One endpoint: `POST {VITE_SUPABASE_URL}/functions/v1/articles`. It is read-only and public, called with the public anon key in the `Authorization` and `apikey` headers. Requests and answers are JSON. `OPTIONS` answers CORS for any origin; other methods get 405.
 
 The function does not look at who is calling. A signed-in person's token would give the same answers.
 
@@ -42,15 +42,15 @@ Lists and the homepage return summaries: `id`, `slug`, `language`, `origin`, `fo
 
 Only `get` returns `body`, `lead_image_credit` and `updated_at`. It also returns the deprecated `author_name`. The site does not show `updated_at`.
 
-A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
+`origin` is all that any answer says about where an article comes from. No answer names a source system, an analysis or a reference.
 
-`standfirst`, `lead_image_url`, `lead_image_alt` and `portrait_url` can be `null`. No answer has the width, height or type of an image; they are stored nowhere. The titles and descriptions of the homepage, sections, search and About are not in the API either.
+A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
 ### Homepage slots
 
 | Slot | Filled with |
 |---|---|
-| `lead` | Newest analysis |
+| `lead` | Newest analysis, whatever its origin |
 | `big_question`, `notice`, `eu_monitor` | Newest of that format |
 | `opposing` | Newest opposing view and its other side, as `first` and `second`; `null` without a complete pair |
 | `contributor` | The lead's contributor. If the lead is by the editorial desk, the writer of the newest article with origin `contributor`. |
@@ -60,40 +60,38 @@ A full contributor, in `get`, `contributor`, `contributors`, `search_contributor
 
 `{ "error": "..." }` with 400 for an invalid request, 404 for not found, 405 for a wrong method and 500 for a failure. A 500 never includes details; those go to the function log. The function itself never answers 401, 403 or 409, and errors do not name a field.
 
-## Images
-
-| Where from | Address | What the file is |
-|---|---|---|
-| Sample content | Relative, `/images/sample/...` | WebP. Photos 818 to 1200 px wide, several of them upright; portraits 480x480 or smaller |
-| Uploaded in the editor tool | Full address in Supabase Storage, with a random name, cached for a year | WebP, or JPEG when the browser cannot make WebP, as in Safari. The longest side is at most 1600 px, and a small image stays small |
-| Entered directly in the database | Any | Not checked |
-
-The tool accepts JPEG, PNG and WebP up to 10 MB, scales and redraws them in the browser (`src/editorial/imageFile.ts`), and uploads the result to the bucket `images`, which takes JPEG or WebP of at most 5 MB. A changed image always gets a new address.
-
 ## Editor tool functions
 
-Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. They are defined in `20261216090000_editor_tool.sql` and `20261217090000_source_analyses.sql`. Every one except `editorial_me` refuses a caller who is not an editor right now.
+Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now.
+
+About articles and contributors, in `supabase/migrations/20261216090000_editor_tool.sql`:
 
 | Function | Arguments | Answer |
 |---|---|---|
 | `editorial_me` | none | The editor's name, or `null` |
-| `editorial_list` | none | Every article with `state`, `has_changes`, `flagged` and dates, the most recently changed first |
+| `editorial_list` | none | Every article with `state`, `has_changes`, `flagged` and dates, the most recently changed first. `flagged`: a linked analysis is withdrawn and nobody has handled it. Redefined in `20261217090000_source_analyses.sql`. |
 | `editorial_get` | `p_id` | One working version, or `null` |
 | `editorial_save` | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected` or `not_found` |
 | `editorial_publish` | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update` |
-| `editorial_unpublish`, `editorial_discard` | `p_id`, `p_revision` | `done`, `conflict`, `state_changed` or `not_found` |
+| `editorial_unpublish`, `editorial_discard` | `p_id`, `p_revision` | As `editorial_publish` |
 | `editorial_contributors` | none | Every contributor |
 | `editorial_save_contributor` | `p_id`, `p_updated_at`, `p_contributor` | `saved`, `conflict`, `problems` or `not_found` |
-| `editorial_analyses` | none | Received analyses, their sources with the last read, and failed fetches |
-| `editorial_analysis` | `p_id` | One analysis with text, evidence, changes and linked articles, or `null` |
-| `editorial_article_analyses` | `p_article` | The analyses an article is linked to |
-| `editorial_link_analysis` | `p_article`, `p_analysis`, `p_linked` | `done` or `not_found` |
-| `editorial_handle_withdrawal` | `p_article`, `p_analysis` | `done` or `not_found` |
 
+About received analyses, in `supabase/migrations/20261217090000_source_analyses.sql`:
+
+| Function | Arguments | Answer |
+|---|---|---|
+| `editorial_analyses` | none | `sources` with the last read and its failure, `analyses` with the newest first, and `failures` |
+| `editorial_analysis` | `p_id` | One analysis, or `null`: the fields of the list, plus `version` and `content` of the latest version with text, `changes` of the current version, and the linked `articles` |
+| `editorial_article_analyses` | `p_article` | The analyses that an article is linked to, with who linked and who handled |
+| `editorial_link_analysis` | `p_article`, `p_analysis`, `p_linked` | `done` with the links, or `not_found`. Works for any analysis, also a withdrawn one. |
+| `editorial_handle_withdrawal` | `p_article`, `p_analysis` | `done` with the links, or `not_found` |
+
+- The status of an analysis is `new`, `corrected` (more than one published version) or `withdrawn`. It is computed from what the source did. No function records what an editor thinks of an analysis.
 - The results of a change are in a field `outcome`, with status 200. Problems name the `field` and the `reason`.
 - Lists are one JSON value and not rows, because the API cuts off long lists of rows (`max_rows` is 1000).
-- `state` is `draft`, `scheduled` or `published`. The status of an analysis is `new`, `corrected` or `withdrawn`.
-- Longest allowed texts: headline 300, standfirst 2,000, body 200,000, topic 200 and a contributor's biography 5,000 characters.
+- `state` is `draft`, `scheduled` or `published`.
+- Longest allowed texts: headline 300, standfirst 2,000, body 200,000 and topic 200 characters.
 
 How `src/resources/editorialResource.ts` reads a failure:
 
@@ -105,21 +103,53 @@ How `src/resources/editorialResource.ts` reads a failure:
 | 5xx or no answer within 60 seconds | `network` | A message and another try |
 | 200 in the wrong form | `invalid_data` | A message and another try |
 
-The tool also uses Supabase's own API for signing in with e-mail and password, and for uploading images.
+The tool also uses Supabase's own API for signing in with e-mail and password, and for uploading to the bucket `images`: JPEG or WebP, at most 5 MB, with a random name.
 
-## Feed for analyses
+## Receiving analyses
 
-`POST {project address}/functions/v1/feed`. Called by sources and by Torgny's own database, without a Supabase key. The logic is in `supabase/functions/_shared/feedHandler.ts`.
+`POST {VITE_SUPABASE_URL}/functions/v1/feed`. The platform's key check is off (`supabase/config.jsonc`), so the function's own checks are the only guard. The logic is in `supabase/functions/_shared/feedHandler.ts`.
 
-| Caller | Sends | Gets |
+### Notification from a source
+
+| Part | Rule |
+|---|---|
+| `X-Feed-Source` | The source's id, such as `riksdagsmonitor` |
+| `X-Feed-Timestamp` | Seconds since 1970, at most five minutes off |
+| `X-Feed-Signature` | `sha256=` and the HMAC-SHA256 of the timestamp, a full stop and the body, with the source's secret |
+| Body | JSON with `event`, `id` and `version`, at most 2,000 bytes |
+
+| Answer | When |
+|---|---|
+| 202 `accepted` | Correct. The analysis is fetched afterwards. A version that Torgny already has changes nothing. |
+| 400 `invalid` | Correctly signed, but in the wrong form |
+| 401 `refused` | Anything else. The answer never says why; the log does. |
+| 500 `failed` | An unexpected failure |
+
+### Hourly read
+
+The job `feed-read` calls the function at 17 minutes past every hour with a key in `X-Feed-Read-Key`. For each source, the function fetches `index.json` and then up to 25 analyses whose version Torgny lacks. Those that failed last time go last.
+
+### What a source must offer
+
+`{feed_url}/index.json` and `{feed_url}/articles/{id}.json`, both with `schemaVersion` 1. `supabase/functions/_shared/feedFormat.ts` defines and checks them.
+
+| Field of an analysis | Rule | Kept |
 |---|---|---|
-| A source | Headers `X-Feed-Source`, `X-Feed-Timestamp` (seconds) and `X-Feed-Signature`; a body of at most 2,000 bytes with `event`, `id` and `version` | 202 `{"status":"accepted"}`, 400 `{"error":"invalid"}` or 401 `{"error":"refused"}` |
-| The hourly job | Header `X-Feed-Read-Key` | 200 `{"status":"read"}` or 401 `{"error":"refused"}` |
+| `id`, `version` | Required. A version is 16 hexadecimal characters. | Yes |
+| `status` | `published` or `withdrawn` | Yes |
+| `type` | Required text, the source's own word | Yes |
+| `publishedOn`, `changedOn` | Required dates, without a time | Yes |
+| `covers` | A period with `start` and `end`, or null | Yes |
+| `aiGenerated` | Must be true | No |
+| `languages.sv`, `languages.en` | Null, or `title`, `pageUrl`, `summary` and `body`. The first two are required. | Yes |
+| `documents` | List of `id`, with `title` and `url` or null | Yes |
+| `evidence` | `not-available`, or `available` with specialists: role, summary, confidence, findings with their sources, open questions | Yes |
+| `changes` | List of `on`, `kind` (`corrected` or `withdrawn`) and `reason` | Yes |
+| anything else | Ignored | No |
 
-- The signature is `sha256=` and the HMAC-SHA256 of the timestamp, a full stop and the body, with the source's own secret. The time may differ by at most 300 seconds. A refusal never says why; the log does.
-- The secret is the environment value `FEED_SECRET_<SOURCE>`, at least 32 characters.
-- The function then fetches `index.json` and `articles/{id}.json` under the address configured for the source: at most 10 seconds and 2 MB for a file, no redirects, and in an hourly read at most 25 analyses per source, five at once.
-- The format it accepts is in `feedFormat.ts`: `schemaVersion` 1, `aiGenerated` true, texts in Swedish or English, documents, specialists' evidence and changes. Unknown fields are dropped, and a fault names the field but never quotes the content.
+Addresses may be http or https. Blank optional text becomes null. One wrong field, also in a single document or reference, refuses the whole analysis.
+
+Reasons for a failure: `unreachable` (also no answer within 10 seconds), `status` (redirects too), `too_large` (over 2 MB), `format` with the name of the field, `wrong_id`, `no_text` and `not_stored`. A failure is shown to editors until the analysis is received or the source no longer offers it.
 
 ## Browser addresses
 
@@ -135,19 +165,20 @@ The tool also uses Supabase's own API for signing in with e-mail and password, a
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section |
 | `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=` and `?status=` |
 | `/redaktion/artiklar/:id` | Editor tool: one article; `ny` instead of the id starts a new one |
+| `/redaktion/analyser` | Editor tool: received analyses; accepts `?q=` and `?status=` |
+| `/redaktion/analyser/:id` | Editor tool: one analysis |
 | `/redaktion/skribenter` | Editor tool: contributors |
-| `/redaktion/analyser`, `/redaktion/analyser/:id` | Editor tool: received analyses, and one of them |
 | anything else | Not found, marked `noindex` |
 
-Addresses are the same in both interface languages, and none says which language the reader uses. The editor tool is marked `noindex`, also in the HTTP header, and is not linked from the site.
+Addresses are the same in both interface languages. The editor tool is marked `noindex` and is not linked from the site.
 
-Netlify answers every address with `index.html` and status 200, so a missing page or an unknown article is not a 404 at the HTTP level. The metadata of each page is in `code-structure.md`.
+Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level.
 
 ## Internal interface
 
 `ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, list and search published summaries, filter options, newest active ad, find, list, search and count contributors. Every implementation must return published rows only.
 
-`FeedRepository` in `feedHandler.ts` is the same for the feed: sources, known versions, store, and record how a fetch or a read went.
+The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions.
 
 ## Database access
 
@@ -160,13 +191,33 @@ The public roles can select published `articles` whose date has come, published 
 | `search_contributors` | Contributor search |
 | `search_words` | Prepares search text. The generated column `articles.search_vector` depends on it, so a role that saves articles must be allowed to run it. Today `anon`, `authenticated` and `service_role` are. |
 
-Only the service role may run the feed's functions: `feed_sources`, `feed_known`, `feed_store`, `feed_fail`, `feed_read_done` and `feed_check_key`.
+Only `service_role` can run the functions that the feed function uses:
+
+| Function | Does |
+|---|---|
+| `feed_sources` | Sources and their addresses |
+| `feed_known` | The current version of each analysis, and which fetches failed |
+| `feed_store` | Adds a version: `stored`, `unchanged` or `ignored` (a withdrawal of something never received) |
+| `feed_fail` | Records a failed fetch |
+| `feed_read_done` | Records how a read of the index went, and removes failures that no longer matter |
+| `feed_check_key` | Checks the key of the hourly read |
 
 ### The private schema
 
-`editorial` holds `editors`, `articles` (working versions), `article_events`, and for analyses `sources`, `analyses`, `analysis_versions`, `feed_failures` and `article_analyses`. The API does not expose it, and no role, `service_role` included, can read or write its tables. Only functions that run with the owner's rights reach them.
+`editorial` is not exposed by the API, and no role, `service_role` included, can read or write its tables. Only functions that run with the owner's rights reach them.
 
-An administrator runs `editorial.add_editor`, `editorial.remove_editor` and `editorial.import_articles` in the SQL editor. The last one gives articles that were entered directly in the database a working version. `editorial.set_feed_address` is run by every release, and `editorial.start_feed_read` by the job `feed-read`, 17 minutes past every hour. The address and the key of the hourly call are in Supabase Vault.
+| Table | Holds |
+|---|---|
+| `editors` | Who is an editor |
+| `articles` | Working versions |
+| `article_events` | What happened to an article, with a copy of each published version. Always belongs to an article; the actions are a fixed list. |
+| `sources` | Name and address of each source, and how the last read went |
+| `analyses` | One row for each analysis: source, the source's id, date, current version, latest version with text, withdrawal, time of receipt |
+| `analysis_versions` | The checked content of every version, with status and time of receipt. Rows are only added. |
+| `feed_failures` | Fetches that failed and are not resolved |
+| `article_analyses` | Links between articles and analyses: who linked, handled and removed, and when. A removed link is kept. No version is recorded. |
+
+An administrator runs `editorial.add_editor`, `editorial.remove_editor` and `editorial.import_articles` in the SQL editor. The last one gives articles that were entered directly in the database a working version. The deploy runs `editorial.set_feed_address`.
 
 Rules for a new function, because Postgres and Supabase both let everybody run new functions:
 
@@ -174,7 +225,7 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 - In `public`: take it away from `public` and `anon`, and grant it to the one role that needs it. For a function that only the backend may call, take it from `authenticated` too.
 - Use `security definer` with an empty `search_path`, and check the caller first.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open. `source_analyses.test.sql` covers those named `feed_*`.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open. `source_analyses.test.sql` covers the `feed_*` functions.
 
 ### What the database requires of an article
 
@@ -188,8 +239,8 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 | `sections` | Allowed values; at least one when published |
 | `published_at` | Required when published; a future date hides the article until then |
 | `paired_article_id` | Only for an opposing view, and not itself |
-| Standfirst, topic, coverage area, lead image, alt text, credit | Optional, and any text |
+| Standfirst, topic, coverage area, lead image, alt text, credit | Optional |
 
-These are the rules of `public.articles`. A working version needs only a headline and an address. The tool's functions check the rest when an article is published, and are stricter than the table: an image address starts with `/` or `https://`, never `//`, and a lead image needs alt text.
+These are the rules of `public.articles`. A working version needs only a headline and an address. The tool's functions check the rest when an article is published, and are stricter than the table. Linked analyses are not checked.
 
 `body_word_count` and `search_vector` are generated. `updated_at` is set by a trigger on every update. A contributor with articles cannot be deleted.

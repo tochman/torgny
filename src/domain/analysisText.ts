@@ -5,7 +5,8 @@
 //
 // The text comes from outside. Everything that is not a known mark, HTML included, stays text, and
 // only https links can be followed.
-import { type Inline, parseInline } from '../domain/articleBody';
+import { isSafeAddress } from './article';
+import { type Inline, inlineText, parseInline } from './articleBody';
 
 export type AnalysisBlock =
   | { kind: 'heading'; level: number; text: string }
@@ -94,10 +95,6 @@ export function parseAnalysisText(body: string): AnalysisBlock[] {
 
 const LINK = /!?\[([^[\]]+)\]\(((?:[^()]|\([^()]*\))*)\)/g;
 
-/** Whether an editor can follow an address that comes from a source (FR5.5). */
-export const isSafeAddress = (address: string): boolean =>
-  /^https:\/\/[^\s/\\"<>][^\s\\"<>]*$/i.test(address);
-
 /** Keeps only the words of links that cannot be followed, such as those to a place on the page. */
 function withoutOtherLinks(text: string): string {
   return text.replace(LINK, (written: string, label: string, address: string) => {
@@ -125,3 +122,14 @@ export const parseAnalysisInline = (text: string): AnalysisInline[] =>
   withCode(parseInline(withoutOtherLinks(text)));
 
 export const codeIn = withCode;
+
+/** The running text without its marks, for a page's description. Headings and tables are left out. */
+export function plainAnalysisText(body: string): string {
+  return parseAnalysisText(body)
+    .flatMap((block) => {
+      if (block.kind === 'heading' || block.kind === 'table') return [];
+      return block.kind === 'list' ? block.items : [block.text];
+    })
+    .map((text) => inlineText(parseInline(withoutOtherLinks(text))).replaceAll('`', ''))
+    .join(' ');
+}

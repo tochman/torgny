@@ -1,10 +1,11 @@
 // Received analyses as the tool shows them (US-0701, US-0710), and the checks of what the database
 // answers. What the source did not give is null and is never filled in (FR3.2). The content itself
 // was checked when it was received (supabase/functions/_shared/feedFormat.ts).
-import type { Language } from '../domain/article';
+import { type Language, type ReferenceState, isLanguage, isSafeAddress } from '../domain/article';
 import {
   type ArticleState,
   InvalidAnswerError,
+  type Problem,
   type Row,
   asRow,
   check,
@@ -12,11 +13,16 @@ import {
   isState,
   isString,
   optional,
+  toProblems,
 } from './model';
 
 /** Corrected: the source has published a later version than the first one received (FR4.2). */
 export const ANALYSIS_STATUSES = ['new', 'corrected', 'withdrawn'] as const;
 export type AnalysisStatus = (typeof ANALYSIS_STATUSES)[number];
+
+/** What Torgny has decided about an analysis, apart from the source's own status (review FR1.1). */
+export const DECISIONS = ['selected', 'held', 'needs_review', 'rejected'] as const;
+export type Decision = (typeof DECISIONS)[number];
 
 export type InLanguages<T> = Record<Language, T | null>;
 
@@ -33,6 +39,10 @@ export interface AnalysisSummary {
   receivedAt: string;
   status: AnalysisStatus;
   withdrawnAt?: string;
+  /** The decision on the version that editors read now. Missing: undecided (review FR1.5). */
+  decision?: Decision;
+  /** Readers can read it on Torgny right now. */
+  published: boolean;
 }
 
 /** Where analyses come from, and how the last read of its index went (FR4.5). */
@@ -96,6 +106,25 @@ export interface LinkedArticle {
   headline: string;
   state: ArticleState;
   flagged: boolean;
+  /** Only when the article publishes the analysis itself: in this language, this version. */
+  language?: Language;
+  version?: string;
+}
+
+/** A decision, and which version it was about (review FR1.4). */
+export interface DecisionRecord {
+  version: string;
+  decision: Decision;
+  note?: string;
+  decidedBy: string;
+  decidedAt: string;
+}
+
+/** An address that an editor has marked as unavailable (review FR3.4). */
+export interface ReferenceMark {
+  address: string;
+  markedBy: string;
+  markedAt: string;
 }
 
 /** One analysis to read (FR5.1). */
@@ -104,12 +133,16 @@ export interface Analysis extends AnalysisSummary {
   changedOn: string;
   covers: { start: string; end: string } | null;
   languages: InLanguages<AnalysisLanguage>;
+  /** As the source gave them, also when malformed. Without an id, `id` is empty (review FR3.1). */
   documents: { id: string; title: string | null; url: string | null }[];
   /** Null: the source has not given any. */
   specialists: Specialist[] | null;
   /** Corrections and a withdrawal, the oldest first. */
   changes: AnalysisChange[];
   articles: LinkedArticle[];
+  /** The latest first. */
+  decisions: DecisionRecord[];
+  marks: ReferenceMark[];
 }
 
 /** An analysis that an article builds on (FR6). */
@@ -123,7 +156,35 @@ export interface LinkedAnalysis extends AnalysisSummary {
 }
 
 export type LinkOutcome =
-  { outcome: 'done'; analyses: LinkedAnalysis[] } | { outcome: 'not_found' };
+  { outcome: 'done'; analyses: LinkedAnalysis[] } | { outcome: 'not_found' | 'origin_protected' };
+
+export type DecideOutcome =
+  | { outcome: 'done'; analysis: Analysis }
+  | { outcome: 'problems'; problems: Problem[] }
+  | { outcome: 'not_found' | 'new_version' | 'withdrawn' };
+
+export type MarkOutcome = { outcome: 'done'; analysis: Analysis } | { outcome: 'not_found' };
+
+/** `id`: the article that publishes the analysis (review FR4.1). */
+export type PrepareOutcome =
+  | { outcome: 'done'; id: string }
+  | { outcome: 'not_found' | 'new_version' | 'withdrawn' | 'not_selected' | 'no_text' };
+
+/** What an address from a source can be used for, the same as editorial.reference_state (review FR3.3). */
+export function referenceState(address: string | null, marks: ReferenceMark[]): ReferenceState {
+  if (!address || address.trim() === '') return 'missing';
+  if (!isSafeAddress(address)) return 'unusable';
+  return marks.some((mark) => mark.address === address) ? 'unavailable' : 'available';
+}
+
+/** The documents, and the sources behind the findings, each once: the ones that readers would see. */
+export function referencesOf({ documents, specialists }: Analysis): { url: string | null }[] {
+  const sources = (specialists ?? []).flatMap(({ findings }) =>
+    findings.flatMap(({ evidence }) => evidence),
+  );
+  const unique = new Map(sources.map((item) => [JSON.stringify([item.source, item.url]), item]));
+  return [...documents, ...unique.values()];
+}
 
 /** The title in the language that was asked for, or else in the other one. */
 export function titleIn(
@@ -144,6 +205,7 @@ const isOneOf =
     (values as readonly unknown[]).includes(value);
 const isStatus = isOneOf(ANALYSIS_STATUSES);
 const isConfidence = isOneOf(CONFIDENCES);
+const isDecision = isOneOf(DECISIONS);
 const isKind = isOneOf(['corrected', 'withdrawn'] as const);
 
 const orNull = (row: Row, name: string): string | null => optional(row, name) ?? null;
@@ -164,6 +226,9 @@ function toSummary(row: Row): AnalysisSummary {
     receivedAt: check(row, 'received_at', isString),
     status: check(row, 'status', isStatus),
     withdrawnAt: optional(row, 'withdrawn_at'),
+    // Both are missing until the database has been updated. The tool must work without them.
+    decision: isDecision(row.decision) ? row.decision : undefined,
+    published: row.published === true,
   };
 }
 
@@ -254,6 +319,20 @@ export function toAnalysis(value: unknown): Analysis {
       headline: check(article, 'headline', isString),
       state: check(article, 'state', isState),
       flagged: check(article, 'flagged', isBoolean),
+      language: isLanguage(article.language) ? article.language : undefined,
+      version: typeof article.version === 'string' ? article.version : undefined,
+    })),
+    decisions: rows(row.decisions ?? [], 'decisions', (decision) => ({
+      version: check(decision, 'version', isString),
+      decision: check(decision, 'decision', isDecision),
+      note: optional(decision, 'note'),
+      decidedBy: check(decision, 'decided_by', isString),
+      decidedAt: check(decision, 'decided_at', isString),
+    })),
+    marks: rows(row.marks ?? [], 'marks', (mark) => ({
+      address: check(mark, 'address', isString),
+      markedBy: check(mark, 'marked_by', isString),
+      markedAt: check(mark, 'marked_at', isString),
     })),
   };
 }
@@ -269,9 +348,35 @@ export function toLinkedAnalyses(value: unknown): LinkedAnalysis[] {
   }));
 }
 
+/** Reads an outcome that says everything by its name. */
+function plainOutcome<T extends string>(row: Row, names: readonly T[]): { outcome: T } {
+  const outcome = names.find((name) => name === row.outcome);
+  if (!outcome) throw new InvalidAnswerError('outcome');
+  return { outcome };
+}
+
 export function toLinkOutcome(value: unknown): LinkOutcome {
   const row = asRow(value, 'answer');
   if (row.outcome === 'done') return { outcome: 'done', analyses: toLinkedAnalyses(row.analyses) };
-  if (row.outcome === 'not_found') return { outcome: 'not_found' };
-  throw new InvalidAnswerError('outcome');
+  return plainOutcome(row, ['not_found', 'origin_protected']);
+}
+
+export function toDecideOutcome(value: unknown): DecideOutcome {
+  const row = asRow(value, 'answer');
+  if (row.outcome === 'done') return { outcome: 'done', analysis: toAnalysis(row.analysis) };
+  if (row.outcome === 'problems')
+    return { outcome: 'problems', problems: toProblems(row.problems) };
+  return plainOutcome(row, ['not_found', 'new_version', 'withdrawn']);
+}
+
+export function toMarkOutcome(value: unknown): MarkOutcome {
+  const row = asRow(value, 'answer');
+  if (row.outcome === 'done') return { outcome: 'done', analysis: toAnalysis(row.analysis) };
+  return plainOutcome(row, ['not_found']);
+}
+
+export function toPrepareOutcome(value: unknown): PrepareOutcome {
+  const row = asRow(value, 'answer');
+  if (row.outcome === 'done') return { outcome: 'done', id: check(row, 'id', isString) };
+  return plainOutcome(row, ['not_found', 'new_version', 'withdrawn', 'not_selected', 'no_text']);
 }

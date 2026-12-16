@@ -44,7 +44,7 @@
     "slug": "riksdagsmonitor-feed",
     "dirName": "261215-riksdagsmonitor-feed",
     "scope": "express",
-    "status": "in-flight",
+    "status": "complete",
     "request": "949427ce"
   },
   {
@@ -54,5 +54,13 @@
     "scope": "express",
     "status": "in-flight",
     "request": "6aefabc4"
+  },
+  {
+    "uuid": "01a27b74-b78a-7f99-8dca-c577dbfc9faf",
+    "slug": "analysis-review-provenan",
+    "dirName": "261215-analysis-review-provenan",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "40afdd47"
   }
 ]

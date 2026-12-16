@@ -21,11 +21,13 @@ const MAX_CHOICES = 10;
 /** One analysis that the article builds on, with the flag when it has been withdrawn (FR6.3). */
 function LinkedRow({
   analysis,
+  canRemove,
   busy,
   onHandle,
   onRemove,
 }: {
   analysis: LinkedAnalysis;
+  canRemove: boolean;
   busy: boolean;
   onHandle: () => void;
   onRemove: () => void;
@@ -84,15 +86,17 @@ function LinkedRow({
           name: person(analysis.linkedBy),
         })}
       </p>
-      <Button
-        disabled={busy}
-        aria-label={text('links.removeNamed', { title: title.text })}
-        onClick={onRemove}
-        testId="remove-link"
-        className="self-start"
-      >
-        {text('links.remove')}
-      </Button>
+      {canRemove && (
+        <Button
+          disabled={busy}
+          aria-label={text('links.removeNamed', { title: title.text })}
+          onClick={onRemove}
+          testId="remove-link"
+          className="self-start"
+        >
+          {text('links.remove')}
+        </Button>
+      )}
     </li>
   );
 }
@@ -178,11 +182,19 @@ function AnalysisChooser({
   );
 }
 
+export interface AnalysisLinksProps {
+  articleId: string;
+  /** The article publishes an analysis: its link is shown, and cannot be changed (review FR4.3). */
+  isAnalysis: boolean;
+  /** A link was added or removed, so readers may have other sources than these (review FR6.2). */
+  onLinked: () => void;
+}
+
 /**
  * Which analyses a saved article builds on (FR6). Every change is stored at once, beside the
  * article: what is written, its revision and its publication are not touched.
  */
-export function AnalysisLinks({ articleId }: { articleId: string }) {
+export function AnalysisLinks({ articleId, isAnalysis, onLinked }: AnalysisLinksProps) {
   const { text } = useTexts();
   const { run } = useSession();
   const request = useCallback(() => listArticleAnalyses(articleId), [articleId]);
@@ -204,6 +216,7 @@ export function AnalysisLinks({ articleId }: { articleId: string }) {
       setChanged(result.data.analyses);
       setChoosing(false);
       setMessage({ kind: 'info', key: done });
+      if (done !== 'flag.doneHandled') onLinked();
     } else {
       setMessage({ kind: 'error', key: 'links.failed' });
       // The answer may have been lost, but not the change. Show how it is.
@@ -221,9 +234,11 @@ export function AnalysisLinks({ articleId }: { articleId: string }) {
       data-testid="analysis-links"
     >
       <h2 id="links-title" ref={titleRef} tabIndex={-1} className="m-0 text-2xl font-black">
-        {text('links.title')}
+        {text(isAnalysis ? 'links.publishedTitle' : 'links.title')}
       </h2>
-      <p className="m-0 text-meta font-medium">{text('links.text')}</p>
+      <p className="m-0 text-meta font-medium">
+        {text(isAnalysis ? 'links.publishedText' : 'links.text')}
+      </p>
       {message && (
         <Message kind={message.kind} testId="links-message">
           {text(message.key)}
@@ -243,6 +258,7 @@ export function AnalysisLinks({ articleId }: { articleId: string }) {
                 <LinkedRow
                   key={analysis.id}
                   analysis={analysis}
+                  canRemove={!isAnalysis}
                   busy={working}
                   onHandle={() =>
                     void send(handleWithdrawal(articleId, analysis.id), 'flag.doneHandled')
@@ -263,14 +279,16 @@ export function AnalysisLinks({ articleId }: { articleId: string }) {
               }
             />
           )}
-          <Button
-            aria-expanded={choosing}
-            onClick={() => setChoosing((now) => !now)}
-            testId="add-link"
-            className="self-start"
-          >
-            {text(choosing ? 'tool.cancel' : 'links.add')}
-          </Button>
+          {!isAnalysis && (
+            <Button
+              aria-expanded={choosing}
+              onClick={() => setChoosing((now) => !now)}
+              testId="add-link"
+              className="self-start"
+            >
+              {text(choosing ? 'tool.cancel' : 'links.add')}
+            </Button>
+          )}
         </>
       )}
     </section>

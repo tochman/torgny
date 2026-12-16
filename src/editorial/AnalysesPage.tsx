@@ -7,6 +7,7 @@ import {
   ANALYSIS_STATUSES,
   type AnalysisSource,
   type AnalysisSummary,
+  DECISIONS,
   type FetchFailure,
   titleIn,
 } from './analysisModel';
@@ -16,6 +17,7 @@ import { Button, Field, LoadError, Loading, Message, PageTitle, inputClass } fro
 import { useLoaded } from './useLoaded';
 
 const PAGE_SIZE = 50;
+const DECISION_CHOICES = ['undecided', ...DECISIONS] as const;
 /** The sources are read once an hour. After this long, something is wrong (FR4.5). */
 const LATE_AFTER_MS = 3 * 60 * 60 * 1000;
 
@@ -110,6 +112,7 @@ export function AnalysesPage() {
   const [params, setParams] = useSearchParams();
   const search = params.get('q') ?? '';
   const status = ANALYSIS_STATUSES.find((name) => name === params.get('status'));
+  const decision = DECISION_CHOICES.find((name) => name === params.get('decision'));
   const [limit, setLimit] = useState(PAGE_SIZE);
 
   const choose = (name: string, value: string) => {
@@ -128,18 +131,23 @@ export function AnalysesPage() {
   const wanted = search.trim().toLocaleLowerCase('sv');
   const analyses = data?.analyses ?? [];
   const matching = analyses.filter(
-    ({ title, status: its }) =>
+    ({ title, status: its, decision: decided = 'undecided' }) =>
       (!status || its === status) &&
+      (!decision || decided === decision) &&
       [title.sv, title.en].some((words) => words?.toLocaleLowerCase('sv').includes(wanted)),
   );
   const shown = matching.slice(0, limit);
+  // Said only while it is true of every one of them (review FR2.4).
+  const noneApproved = analyses.every((item) => item.decision !== 'selected' && !item.published);
 
   return (
     <div className="flex flex-col gap-6">
       <PageTitle>{text('analyses.title')}</PageTitle>
-      <p className="m-0 max-w-reading text-md font-medium" data-testid="analyses-not-approved">
-        {text('analyses.notApproved')}
-      </p>
+      {data && (
+        <p className="m-0 max-w-reading text-md font-medium" data-testid="analyses-intro">
+          {text(noneApproved ? 'analyses.notApproved' : 'analyses.made')}
+        </p>
+      )}
       {error && <LoadError title="analyses.failed" error={error} onRetry={reload} />}
       {!data && !error && <Loading />}
       {data && (
@@ -150,7 +158,7 @@ export function AnalysesPage() {
             ))}
           </div>
           <Failures failures={data.failures} />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <Field label={text('analyses.search')}>
               {(control) => (
                 <input
@@ -176,6 +184,24 @@ export function AnalysesPage() {
                   {ANALYSIS_STATUSES.map((name) => (
                     <option key={name} value={name}>
                       {text(`analysisStatus.${name}`)}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </Field>
+            <Field label={text('analyses.decision')}>
+              {(control) => (
+                <select
+                  {...control}
+                  value={decision ?? ''}
+                  onChange={(event) => choose('decision', event.target.value)}
+                  className={inputClass}
+                  data-testid="analyses-decision"
+                >
+                  <option value="">{text('analyses.allStatuses')}</option>
+                  {DECISION_CHOICES.map((name) => (
+                    <option key={name} value={name}>
+                      {text(`decision.${name}`)}
                     </option>
                   ))}
                 </select>

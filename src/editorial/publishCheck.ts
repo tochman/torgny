@@ -38,17 +38,23 @@ function bodyProblems(body: string): Omit<Problem, 'field'>[] {
   });
 }
 
-/** Everything that stops a publication, all at once. Empty when the article can be published. */
-export function publishProblems(content: ArticleContent): Problem[] {
+/**
+ * Everything that stops a publication, all at once. Empty when the article can be published. In one
+ * that publishes an analysis, the text and the author are the source's and are not checked (review
+ * FR4.3, FR4.5). Whether the analysis is selected is only for the database to say (review FR4.2).
+ */
+export function publishProblems(content: ArticleContent, isAnalysis = false): Problem[] {
   const problems: Problem[] = [];
   const missing = (field: string, isMissing: boolean) => {
     if (isMissing) problems.push({ field, reason: 'missing' });
   };
-  missing('headline', isBlank(content.headline));
-  missing('body', isBlank(content.body));
-  problems.push(...bodyProblems(content.body).map((problem) => ({ field: 'body', ...problem })));
+  if (!isAnalysis) {
+    missing('headline', isBlank(content.headline));
+    missing('body', isBlank(content.body));
+    problems.push(...bodyProblems(content.body).map((problem) => ({ field: 'body', ...problem })));
+  }
   missing('language', content.language === '');
-  missing('contributor_id', content.contributorId === '');
+  missing('contributor_id', !isAnalysis && content.contributorId === '');
   missing('sections', content.sections.length === 0);
   const leadImage = content.leadImageUrl.trim();
   if (leadImage && !isImageAddress(leadImage)) {
@@ -62,9 +68,13 @@ export function publishProblems(content: ArticleContent): Problem[] {
   return problems;
 }
 
-/** Images without a photo credit: pointed out, but no hindrance (FR5.3). */
-export function imagesWithoutCredit(content: ArticleContent): number {
-  const inBody = content.body.split(/\n\s*\n/).filter((part) => {
+/**
+ * Images without a photo credit: pointed out, but no hindrance (FR5.3). The text of an analysis is
+ * shown without its images.
+ */
+export function imagesWithoutCredit(content: ArticleContent, isAnalysis = false): number {
+  const parts = isAnalysis ? [] : content.body.split(/\n\s*\n/);
+  const inBody = parts.filter((part) => {
     const block = part.trim();
     return /^!\[[^\]]*\]\([^\s)]+\)/.test(block) && isBlank(block.split('|')[1] ?? '');
   }).length;

@@ -122,6 +122,19 @@ describe('an article (FR2)', () => {
     expect(onlyImage.description).toBe(general.description);
   });
 
+  it('reads the text of an external analysis as the page does (FR2.1)', async () => {
+    const { description } = await articlePreview({
+      origin: 'external_analysis',
+      contributor: null,
+      standfirst: null,
+      body: '# Titel\nFörsta **meningen**.\n\n| a | b |\n|---|---|',
+      provenance: {
+        analysis: { source: 'Riksdagsmonitor', version: 'a1', documents: [], finding_sources: [] },
+      },
+    });
+    expect(description).toBe('Första meningen.');
+  });
+
   it('never cuts a character in half (FR2.1)', async () => {
     for (const standfirst of [`${'a'.repeat(156)} 🇸🇪🇸🇪`, `${'a'.repeat(158)}🎉🎉`]) {
       const { description } = await articlePreview({ standfirst });

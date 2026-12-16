@@ -1,6 +1,7 @@
 // What a shared link shows before anybody opens it (US-0111): title, description and image, written
 // into the first HTML by edge.ts. No React and no Supabase imports: this also runs at Netlify.
 import { SECTION_PAGES } from '../app/navigation';
+import { plainAnalysisText } from '../domain/analysisText';
 import {
   type Article,
   type Contributor,
@@ -58,7 +59,8 @@ function shorten(source: string): string {
 
 /** The standfirst, or else the beginning of the text without its marks (FR2.1). */
 export function articleDescription(article: Article): string {
-  return shorten(article.standfirst ?? plainText(article.body));
+  const words = article.provenance?.analysis ? plainAnalysisText : plainText;
+  return shorten(article.standfirst ?? words(article.body));
 }
 
 /** The headline, after the label of everything that is not Torgny's own editorial work (FR2.2). */

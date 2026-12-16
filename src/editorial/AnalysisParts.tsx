@@ -1,6 +1,6 @@
 // What the list of analyses, the reading page and an article's panel all show.
 import { useLanguage } from '../i18n/language';
-import type { AnalysisStatus, AnalysisSummary } from './analysisModel';
+import type { AnalysisStatus, AnalysisSummary, Decision } from './analysisModel';
 import { useTexts } from './texts';
 
 const LOOK: Record<AnalysisStatus, string> = {
@@ -21,13 +21,35 @@ export function StatusLabel({ status }: { status: AnalysisStatus }) {
   );
 }
 
-/** Status, type, source and date (FR4.1). */
+/**
+ * What Torgny has decided, apart from the source's own status (review FR2.1). It begins with
+ * Torgny's name, so that the two are not told apart by their looks alone.
+ */
+export function DecisionLabel({ decision }: { decision: Decision | undefined }) {
+  const { text } = useTexts();
+  return (
+    <span
+      className={`rounded-full border-2 border-ink px-3 py-0.5 text-meta font-extrabold text-ink ${decision === 'selected' ? 'bg-accent' : 'bg-paper'}`}
+      data-testid="analysis-decision"
+    >
+      {text('decision.label', { decision: text(`decision.${decision ?? 'undecided'}`) })}
+    </span>
+  );
+}
+
+/** Status, decision, type, source and date (FR4.1, review FR2.1). */
 export function AnalysisFacts({ analysis }: { analysis: AnalysisSummary }) {
   const { text, analysisType } = useTexts();
   const { formatDate } = useLanguage();
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-meta font-semibold text-text-meta">
       <StatusLabel status={analysis.status} />
+      <DecisionLabel decision={analysis.decision} />
+      {analysis.published && (
+        <strong className="font-extrabold text-ink" data-testid="analysis-is-published">
+          {text('analyses.isPublished')}
+        </strong>
+      )}
       <span>{analysisType(analysis.type)}</span>
       <span>{analysis.sourceName}</span>
       <span>{text('analyses.publishedOn', { date: formatDate(analysis.publishedOn) })}</span>

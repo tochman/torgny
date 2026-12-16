@@ -24,6 +24,8 @@
   - Basics: `ContentLabel`, `TreatedImage`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
 
+`ArticleLabels` shows the origin of an article and is the only place where readers see that something is an external analysis. No component shows a source or a reference.
+
 ## Editor tool
 
 - **Location**: `src/editorial/`, `src/styles/editorial.css`
@@ -33,15 +35,20 @@
   - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `ArticlePreview`
   - Publishing, scheduling, discarding and unpublishing: `PublishPanel`
   - Contributors: `ContributorsPage`, `ContributorDialog`
-  - Received analyses: `AnalysesPage`, `AnalysisPage` with `AnalysisParts` and `AnalysisText`, and `AnalysisLinks` on an article
   - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`
-  - Types and checks of every answer: `model.ts`, `analysisModel.ts`
-- **Uses**: Resource layer, Shared components (`ArticleView`), Domain module, Interface language, Document metadata hook
+  - Types and checks of every answer: `model.ts`
+- **Uses**: Resource layer, Shared components (`ArticleView`), Domain module, Interface language, Document metadata hook, Source analysis pages
+
+## Source analysis pages
+
+- **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisParts.tsx`, `AnalysisLinks.tsx`, `AnalysisText.tsx`, `analysisText.ts`, `analysisModel.ts`
+- **Does**: the part of the editor tool that shows received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, and links analyses to an article. An editor can mark a withdrawal as handled, but cannot record any decision about an analysis.
+- **Uses**: Resource layer, the Editor tool's shared parts, Interface language
 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, article body parser, and the body as plain text. The body supports subheadings, pull quotes, lists, figures, bold, italics and links.
+- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, article body parser. The body supports subheadings, pull quotes, lists, figures, bold, italics and links.
 - **Uses**: nothing
 
 ## Resource layer
@@ -49,8 +56,8 @@
 - **Location**: `src/resources/`
 - **Does**:
   - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache.
-  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions and uploads images, through the full client in `editorialClient.ts`
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP
+  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions, those about analyses included, and uploads images, through the full client in `editorialClient.ts`
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Source analysis schema and functions over HTTP
 
 ## Interface language
 
@@ -67,7 +74,7 @@
 ## Document metadata hook
 
 - **Location**: `src/hooks/useDocumentMeta.ts`
-- **Does**: sets title, description, robots, canonical link and the Open Graph tags for title, description, locale and address, and restores them when the page is left. Runs only in the browser and sets no image.
+- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left
 - **Uses**: nothing
 
 ## Page behaviour hooks
@@ -79,7 +86,7 @@
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository. Uses the anon key and does not identify the caller.
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller.
 - **Uses**: Article request handler, Database schema
 
 ## Article request handler
@@ -90,9 +97,15 @@
 
 ## Feed edge function
 
-- **Location**: `supabase/functions/feed/`, `supabase/functions/_shared/feedHandler.ts`, `feedFormat.ts`, `feedRepository.ts`
-- **Does**: receives signed notifications from sources, reads every source once an hour, fetches and checks analyses, and stores them or records why they failed. Uses the service role key.
-- **Uses**: Editorial schema and functions (`feed_*`), the sources' own feeds
+- **Location**: `supabase/functions/feed/`
+- **Does**: entry for notifications and the hourly read. Gives the handler the secrets, the clock and the storage, and lets work go on after the answer. The only code that uses the service role key.
+- **Uses**: Feed request handler, Source analysis schema and functions
+
+## Feed request handler
+
+- **Location**: in `supabase/functions/_shared/`: `feedHandler.ts`, `feedFormat.ts`, `feedRepository.ts`
+- **Does**: checks signatures and keys, fetches from a source within limits of time and size, checks the format of what it gets, stores it, and records what failed
+- **Uses**: the source's feed over HTTPS; storage, log, clock and secrets are passed in
 
 ## Database schema
 
@@ -102,32 +115,38 @@
 
 ## Editorial schema and functions
 
-- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, `supabase/migrations/20261217090000_source_analyses.sql`
-- **Does**: the private schema `editorial` with editors, working versions, a record of publications, sources, received analyses with every version, failed fetches, and links between articles and analyses. Fourteen `public.editorial_*` functions that check the caller, six `public.feed_*` functions for the service role, the hourly job, and the storage bucket `images`.
-- **Uses**: Database schema, Supabase Auth, Storage and Vault, `pg_cron`, `pg_net`
+- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`
+- **Does**: the private schema `editorial` with editors, working versions and a record of publications; nine `public.editorial_*` functions that check the caller, save with revisions, check and publish; and the storage bucket `images`
+- **Uses**: Database schema, Supabase Auth and Storage
+
+## Source analysis schema and functions
+
+- **Location**: `supabase/migrations/20261217090000_source_analyses.sql`
+- **Does**: sources, analyses with all their versions, failed fetches, and links between articles and analyses, in the schema `editorial`. Six `feed_*` functions for the Feed edge function, five `editorial_*` functions for the tool, and the hourly job. Replaces `editorial_list` to add the flag for withdrawn analyses.
+- **Uses**: Editorial schema and functions, `pg_cron`, `pg_net` and Vault
 
 ## Sample and seed content
 
 - **Location**: `supabase/migrations/20261215090100_sample_content.sql`, `supabase/seed.sql`, `public/images/sample/`
-- **Does**: fictional sample content that also runs in production, only adding what is missing: eight articles, five by contributors and three editorial, none sponsored or external. Separate rows for local database tests, including one draft.
+- **Does**: fictional sample content that also runs in production, only adding what is missing; separate rows for local database tests, including one draft
 - **Uses**: Database schema
 
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads; its sample data has one sponsored article and one external analysis. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions and image upload, and remembers what is saved.
-- **Uses**: Article request handler, Feed edge function, Resource layer
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions and image upload, with a few sample analyses, and remembers what is saved.
+- **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address or an open public sign-up. It sets no secrets for edge functions and deploys no code to Netlify, only files.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address or an open public sign-up. It tells the database where the feed function is, but sets no secrets for it.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: every 15 minutes, probes seven live pages and the function actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form and that `feed` refuses an unsigned notification, and opens or closes a GitHub issue
+- **Does**: every 15 minutes, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form and that the feed function refuses an unsigned notification, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
 - **Uses**: the live site and functions
 
 ## Product and design documentation

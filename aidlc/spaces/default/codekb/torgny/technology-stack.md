@@ -16,7 +16,7 @@ Versions are those locked in `package-lock.json` unless noted.
 
 | Technology | Version | Used for |
 |---|---|---|
-| React, React DOM | 19.3.1 | User interface, in the browser only |
+| React, React DOM | 19.3.1 | User interface |
 | react-router-dom | 7.18.7 | Routing, with `BrowserRouter` |
 | Tailwind CSS, `@tailwindcss/vite` | 4.3.5 | Styling; tokens in `src/styles/` |
 | `@supabase/functions-js` | 2.120.0 | Calling the function from public pages |
@@ -25,7 +25,7 @@ Versions are those locked in `package-lock.json` unless noted.
 | Fontsource Source Serif 4 | 5.3.2 | Article text |
 | Vite, `@vitejs/plugin-react` | 8.4.3, 6.3.1 | Development server and build |
 
-No library for forms, text editing, server rendering or image making is in use. The editor's text field is a plain one with formatting buttons of its own, and images are scaled in the browser without a library.
+No library for forms, text editing or Markdown is in use. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, and images are scaled in the browser without a library.
 
 ## Backend
 
@@ -34,9 +34,13 @@ No library for forms, text editing, server rendering or image making is in use. 
 | Supabase | CLI 3.6.0, pinned in CI | Database, edge functions, local stack |
 | Supabase Auth | | Sign-in for editors, with e-mail and password |
 | Supabase Storage | | The bucket `images` for uploaded article images |
-| Supabase Vault | | The address and key of the hourly call to `feed` |
-| `pg_cron`, `pg_net` | | Starting that call once an hour |
-| `@supabase/supabase-js` | major version 2, from each function's `deno.json` | Database access in the functions |
+| `@supabase/supabase-js` | major version 2, from each function's `deno.json` | Database queries in the functions |
+| `pg_cron` | from Supabase | The job `feed-read`, at 17 minutes past every hour |
+| `pg_net` | from Supabase | The database's call to the function `feed` |
+| Supabase Vault | from Supabase | The key and address of that call |
+| Web Crypto | in Deno | Checking HMAC-SHA256 signatures |
+
+Not in use: queues, and database triggers on anything but `updated_at`.
 
 ## Quality tools
 
@@ -56,12 +60,10 @@ No library for forms, text editing, server rendering or image making is in use. 
 
 | Service | Used for |
 |---|---|
-| Netlify | Static files, through `netlify-cli` 26.2.0 pinned in CI. No Netlify functions or edge functions. |
-| Supabase | Database, sign-in, file storage and edge functions |
+| Netlify | Static site, through `netlify-cli` 26.2.0 pinned in CI |
+| Supabase | Database, sign-in, file storage, edge functions and the hourly job |
 | GitHub Actions | Checks, deploy, monitoring every 15 minutes |
 | GitHub Issues | Monitoring alerts, labelled `monitor-alert` |
-
-The site's address is `https://torgny.netlify.app`, written only in `monitor.yml`.
 
 ## Configuration names
 
@@ -69,26 +71,27 @@ Values are never in the repository.
 
 | Name | Where it is used |
 |---|---|
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, sign-up check, smoke test, monitor. Built into the site's files; nothing sets them for code that runs at Netlify. |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the functions by Supabase. Only `feed` reads the last one. |
-| `FEED_SECRET_RIKSDAGSMONITOR` | Set by hand in Supabase; the secret shared with Riksdagsmonitor. Other sources follow the same pattern. |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, sign-up check, smoke test, monitor |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function `articles` by Supabase |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the function `feed` by Supabase |
+| `FEED_SECRET_<SOURCE ID>`, such as `FEED_SECRET_RIKSDAGSMONITOR` | The secret shared with a source, at least 32 characters. Set by hand in Supabase. |
+| `feed_read_key`, `feed_address` | In Vault. A migration makes the key, and the deploy sets the address. |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | Deploy |
 | `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` | Deploy |
 | `ARTICLES_STUB_PORT` | Local stub server |
 
-In the deploy, each secret is given to the single steps that need it, never to the whole job (`ci.yml:130-134`).
+In the deploy, each secret is given to the single steps that need it, never to the whole job.
 
 ### Settings for the local stack
 
-From `supabase/config.jsonc`. CI links the project and deploys from this folder, but does not push the file as a whole, so the hosted project can differ and has to be checked there.
+From `supabase/config.jsonc`. CI does not push this file, so the hosted project can differ and has to be checked there.
 
 | Setting | Local value |
 |---|---|
 | Schemas open to the API | `public` and `graphql_public`, not `editorial` |
 | Most rows in one API answer | 1000 |
-| JWT check per function | Off for `feed`. `articles` has the platform's default. |
+| JWT check per function | Off for `feed`. Not set for `articles`, so the platform's default applies. |
 | Function secrets and Vault | Commented-out examples only |
-| Image transformation | Commented out; described there as part of Supabase's Pro plan |
 | Sign-up | Closed. The deploy also checks that it is closed in the hosted project. |
 | E-mail confirmation | Off |
 | Minimum password | 12 characters, no other requirement |

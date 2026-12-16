@@ -58,6 +58,7 @@ function makeRow(overrides: Partial<ArticleRow> = {}): ArticleRow {
     lead_image_url: null,
     lead_image_alt: null,
     lead_image_credit: null,
+    provenance: null,
     published_at: `2026-12-${String(seq).padStart(2, '0')}T08:00:00Z`,
     updated_at: '2026-12-01T08:00:00Z',
     ...overrides,
@@ -125,6 +126,8 @@ function fakeRepository(
             portrait_alt: contributor.portrait_alt,
           }
         : null,
+      source_name:
+        (row.provenance as { analysis?: { source: string } } | null)?.analysis?.source ?? null,
     };
   };
   return {
@@ -147,7 +150,8 @@ function fakeRepository(
           (filter.topic === undefined || r.topic === filter.topic) &&
           (!filter.language || r.language === filter.language) &&
           (!filter.contributorId || r.contributor_id === filter.contributorId) &&
-          (!filter.origin || r.origin === filter.origin),
+          (!filter.origin || r.origin === filter.origin) &&
+          (!filter.excludeOrigin || r.origin !== filter.excludeOrigin),
       );
       return {
         rows: matching.slice(filter.offset, filter.offset + filter.limit).map(toSummary),
@@ -203,13 +207,22 @@ function fakeRepository(
     countPublishedByContributor: vi.fn(async (ids: string[]) => {
       const counts: Record<string, number> = {};
       for (const row of published()) {
-        if (ids.includes(row.contributor_id))
+        if (row.contributor_id !== null && ids.includes(row.contributor_id))
           counts[row.contributor_id] = (counts[row.contributor_id] ?? 0) + 1;
       }
       return counts;
     }),
   };
 }
+
+/** An external analysis: its author is its source, and it has no contributor. */
+const makeExternal = (overrides: Partial<ArticleRow> = {}) =>
+  makeRow({
+    origin: 'external_analysis',
+    contributor_id: null,
+    provenance: { analysis: { source: 'Riksdagsmonitor', version: 'a'.repeat(16) } },
+    ...overrides,
+  });
 
 const silentLogger = { error: vi.fn() };
 
@@ -329,6 +342,23 @@ describe('handleArticlesRequest: get', () => {
     expect((fromYes.body as { article: { pair: { slug: string } } }).article.pair.slug).toBe('nej');
   });
 
+  it('returns an external analysis with its sources and without a contributor (review FR4.5, FR5.2)', async () => {
+    const row = makeExternal({ slug: 'extern' });
+    const repo = fakeRepository([row]);
+    const result = await handleArticlesRequest(
+      { action: 'get', slug: 'extern' },
+      repo,
+      silentLogger,
+    );
+    expect(result).toMatchObject({
+      status: 200,
+      body: {
+        article: { provenance: row.provenance, contributor: null, author_name: null, pair: null },
+      },
+    });
+    expect(repo.findContributorById).not.toHaveBeenCalled();
+  });
+
   it('returns 404 for an unknown or draft slug without revealing the draft (FR2.7)', async () => {
     const draft = makeRow({ slug: 'utkast', status: 'draft', headline: 'Hemligt utkast' });
     const repo = fakeRepository([draft]);
@@ -375,6 +405,20 @@ describe('handleArticlesRequest: list', () => {
       silentLogger,
     );
     expect((second.body as { articles: unknown[] }).articles).toHaveLength(3);
+  });
+
+  it('names the source of an external analysis in lists (review FR4.5)', async () => {
+    const result = await handleArticlesRequest(
+      { action: 'list' },
+      fakeRepository([makeExternal(), makeRow()]),
+      silentLogger,
+    );
+    expect(result.body).toMatchObject({
+      articles: [
+        { source_name: null, contributor: { name: 'Bart Ketling' } },
+        { source_name: 'Riksdagsmonitor', contributor: null, origin: 'external_analysis' },
+      ],
+    });
   });
 
   it('filters by format and by contributor slug', async () => {
@@ -560,6 +604,21 @@ describe('handleArticlesRequest: home', () => {
     expect(home.contributor).toMatchObject({ slug: 'bart-ketling', article_count: 3 });
   });
 
+  it('never picks an external analysis as the lead story (review FR5.6)', async () => {
+    const own = makeRow({ slug: 'egen' });
+    const home = async (rows: ArticleRow[]) => {
+      const result = await handleArticlesRequest(
+        { action: 'home' },
+        fakeRepository(rows),
+        silentLogger,
+        NOW,
+      );
+      return (result.body as Home).home;
+    };
+    expect((await home([own, makeExternal()])).lead?.slug).toBe('egen');
+    expect((await home([makeExternal()])).lead).toBeNull();
+  });
+
   it('returns null for slots without published content (FR6.3)', async () => {
     const lonelyOpposing = makeRow({ format: 'opposing_view' });
     const result = await handleArticlesRequest(
@@ -692,7 +751,10 @@ describe('handleArticlesRequest: search (FR2)', () => {
       limit: 5,
       offset: 0,
     });
-    expect(result).toMatchObject({ status: 200, body: { articles: [{ slug: 'traff' }], total: 1 } });
+    expect(result).toMatchObject({
+      status: 200,
+      body: { articles: [{ slug: 'traff' }], total: 1 },
+    });
     expect(repo.listPublished).not.toHaveBeenCalled();
   });
 
@@ -827,6 +889,18 @@ describe('handleArticlesRequest: related (FR1)', () => {
     },
   );
 
+  it('relates an external analysis by its topic only', async () => {
+    const repo = fakeRepository([
+      makeRow({ slug: 'samma-amne' }),
+      makeRow({ slug: 'annat-amne', topic: 'Skola' }),
+      makeExternal({ slug: 'denna' }),
+    ]);
+    expect(await related('denna', repo)).toEqual({
+      articles: ['samma-amne'],
+      contributors: ['bart-ketling'],
+    });
+  });
+
   it('is empty when nothing is related (FR1.6)', async () => {
     const repo = fakeRepository([
       makeRow({ slug: 'denna' }),
@@ -838,9 +912,10 @@ describe('handleArticlesRequest: related (FR1)', () => {
   it('answers 404 for an unknown or unpublished article, and 400 for a malformed slug (NFR4)', async () => {
     const repo = fakeRepository([makeRow({ slug: 'utkast', status: 'draft' }), makeRow()]);
     for (const slug of ['utkast', 'finns-inte']) {
-      expect(
-        await handleArticlesRequest({ action: 'related', slug }, repo, silentLogger),
-      ).toEqual({ status: 404, body: { error: 'Article not found.' } });
+      expect(await handleArticlesRequest({ action: 'related', slug }, repo, silentLogger)).toEqual({
+        status: 404,
+        body: { error: 'Article not found.' },
+      });
     }
     const malformed = await handleArticlesRequest({ action: 'related', slug: '../x' }, repo);
     expect(malformed.status).toBe(400);

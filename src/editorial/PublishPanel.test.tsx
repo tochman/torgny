@@ -275,6 +275,37 @@ describe('publishing (FR7)', () => {
     expect(screen.getByTestId('publish-message')).toHaveTextContent('Artikelns läge hade ändrats.');
   });
 
+  it('publishes again when only the sources have changed, with nothing to discard (review FR6.2)', async () => {
+    resource.publishArticle.mockImplementation(() => done());
+    const { save } = show({ article: { ...published, sourcesChanged: true } });
+    expect(screen.getByTestId('sources-changed')).toHaveTextContent('Källorna har ändrats.');
+    expect(screen.queryByTestId('publish-discard')).not.toBeInTheDocument();
+    await press('Publicera de nya källorna');
+    expect(save).not.toHaveBeenCalled();
+    expect(resource.publishArticle).toHaveBeenCalledWith('a-1', 3, 'update', undefined);
+  });
+
+  it('says nothing about changed sources in a draft, which readers have not seen', () => {
+    show({ article: { ...draft, sourcesChanged: true } });
+    expect(screen.queryByTestId('sources-changed')).not.toBeInTheDocument();
+  });
+
+  it('publishes an analysis now, but never at a chosen time (review FR4.2)', async () => {
+    const problem = { field: 'analysis', reason: 'new_version' };
+    resource.publishArticle.mockImplementation(() =>
+      answered({ outcome: 'problems', problems: [problem] }),
+    );
+    const analysis = { id: 'n-1', version: 'v', sourceName: 'Riksdagsmonitor' };
+    const { onProblems } = show({
+      article: { ...draft, analysis },
+      // The source gave no text and no author that the tool could check.
+      content: { ...draft.content, headline: '', body: '', contributorId: '' },
+    });
+    expect(screen.queryByRole('button', { name: 'Välj tid' })).not.toBeInTheDocument();
+    await press('Publicera nu');
+    await waitFor(() => expect(onProblems).toHaveBeenLastCalledWith([problem]));
+  });
+
   it.each([
     ['time_passed', 'Välj en tid som inte har passerat.'],
     ['time_invalid', 'Välj en tid inom tio år.'],
