@@ -17,7 +17,7 @@
 - As an **editor**, in order to **support sustained coverage of the Swedish parliament and government**, I would like to **review analyses made available by Riksdagsmonitor**.
 
 - **Epic:** EPIC-07
-- **Status:** Deployed 2026-12-15. The list is empty until Riksdagsmonitor's feed is live.
+- **Status:** Deployed 2026-12-15.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -44,12 +44,12 @@
   - [ ] The analysis source is identified as EU Parliament Monitor. The European Parliament MCP Server is not displayed as the author or publisher of the analysis.
 - **Dependencies:** TBD
 
-**US-0703: Preserve provenance and evidence** ✅ Done
+**US-0703: Preserve provenance and evidence** 🚀 Deployed
 
 - As an **editor or reader**, in order to **assess where an analysis's claims come from**, I would like to **see its origin and supporting sources**.
 
 - **Epic:** EPIC-07
-- **Status:** Done 2026-12-16. Not released yet.
+- **Status:** Deployed 2026-12-16
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -60,12 +60,12 @@
   - [x] Every displayed reference corresponds to metadata actually supplied or independently added during review. A missing, malformed or unavailable reference is identified as such and is not fabricated.
 - **Dependencies:** TBD
 
-**US-0704: Review an external analysis before publication** ✅ Done
+**US-0704: Review an external analysis before publication** 🚀 Deployed
 
 - As an **editor**, in order to **ensure that Torgny can apply appropriate editorial standards**, I would like to **assess an external analysis before publishing it**.
 
 - **Epic:** EPIC-07
-- **Status:** Done 2026-12-16. Not released yet.
+- **Status:** Deployed 2026-12-16. No external analysis is published yet.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -166,7 +166,7 @@
 - As an **editor**, in order to **have new and corrected analyses available as soon as they are published**, I would like to **receive them from Riksdagsmonitor automatically, with their evidence**.
 
 - **Epic:** EPIC-07
-- **Status:** Deployed 2026-12-15. Analyses arrive when Riksdagsmonitor's own feed is live. Not met: cited votes are not stored, because Riksdagsmonitor's feed does not list them. They can be found through the cited committee reports.
+- **Status:** Deployed 2026-12-15. The first analyses arrived 2026-12-16. Not met: cited votes are not stored, because Riksdagsmonitor's feed does not list them. They can be found through the cited committee reports.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
