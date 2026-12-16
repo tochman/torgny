@@ -86,6 +86,6 @@ describe('readDraft', () => {
       'Ett mycket långt ord och en rubrik som fortsätter långt förbi det som får plats i adressen',
     ])
       expect(draftSlug(headline)).toBe(toSlug(headline));
-    expect(draftSlug('???')).toBe('ledare');
+    expect(draftSlug('???')).toBe('analys');
   });
 });

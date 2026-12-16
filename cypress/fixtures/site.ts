@@ -345,14 +345,14 @@ export const ARTICLES: ArticleRow[] = [
 ];
 
 /**
- * A "Ledare" that the job has written from an analysis (US-0711). Not in ARTICLES, so that the other
- * tests' numbers stand: a test that needs it uses SITE_WITH_AI_PIECE.
+ * An "Analys" that the job has written from a received analysis (US-0711). Not in ARTICLES, so that
+ * the other tests' numbers stand: a test that needs it uses SITE_WITH_AI_PIECE.
  */
 export const AI_PIECE: ArticleRow = article({
-  id: 'a-ledare-ai',
+  id: 'a-analys-ai',
   slug: 'elpriset-ar-en-fraga-om-frihet',
   origin: 'editorial',
-  format: 'editorial',
+  format: 'analysis',
   sections: ['politik'],
   coverage_area: 'sverige',
   topic: 'Energi',

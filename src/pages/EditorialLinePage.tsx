@@ -42,8 +42,8 @@ function Line({ line }: { line: EditorialLine }) {
 }
 
 /**
- * Route `/redaktionell-linje` (US-0711): what Torgny thinks, its attitude to each party, and the
- * rules for editorials (drafts FR1.4). Until the product owner has approved the text, the page does
+ * Route `/redaktionell-linje` (US-0711): what Torgny thinks and the rules for editorials and
+ * analyses (drafts FR1.4). The attitudes to the parties are internal and not shown. Until the product owner has approved the text, the page does
  * not exist (drafts FR1.1).
  */
 export function EditorialLinePage({ line = EDITORIAL_LINE }: { line?: EditorialLine }) {

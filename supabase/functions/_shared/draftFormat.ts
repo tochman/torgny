@@ -28,7 +28,7 @@ export class DraftFormatError extends Error {
   }
 }
 
-// The instructions ask for less. These limits only stop what cannot be an editorial at all.
+// The instructions ask for less. These limits only stop what cannot be an article at all.
 const MAX_HEADLINE = 200;
 const MAX_STANDFIRST = 1_000;
 const MIN_WORDS = 250;
@@ -149,7 +149,7 @@ export function draftSlug(headline: string): string {
     .replace(/['’]/g, '')
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  if (slug.length <= MAX_SLUG) return slug || 'ledare';
+  if (slug.length <= MAX_SLUG) return slug || 'analys';
   const cut = slug.lastIndexOf('-', MAX_SLUG);
   return slug.slice(0, cut > 0 ? cut : MAX_SLUG);
 }

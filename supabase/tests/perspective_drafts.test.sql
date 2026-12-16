@@ -266,8 +266,8 @@ select results_eq(
   $$ select w ->> 'headline', w ->> 'standfirst', w ->> 'body', w ->> 'slug', w ->> 'language', w ->> 'origin', w ->> 'format', w ->> 'state', w ->> 'created_by',
        (select c.slug from public.contributors c where c.id = (w ->> 'contributor_id')::uuid)
      from public.editorial_get((select article from runs where name = 'article')) as w $$,
-  $$ values ('En rubrik', 'En ingress', 'Texten.', 'utkast-test-2', 'sv', 'editorial', 'editorial', 'draft', 'Anna Redaktör', 'torgnys-redaktion') $$,
-  'FR4.1: a finished draft is a "Ledare" by the editorial desk, with a free address');
+  $$ values ('En rubrik', 'En ingress', 'Texten.', 'utkast-test-2', 'sv', 'editorial', 'analysis', 'draft', 'Anna Redaktör', 'torgnys-redaktion') $$,
+  'FR4.1: a finished draft is an "Analys" by the editorial desk, with a free address');
 select is(pg_temp.read((select article from runs where name = 'article')), null, 'FR4.5: that no reader sees');
 select results_eq(
   $$ select item ->> 'state', (item ->> 'article_id')::uuid from pg_temp.shown('utkast-a') as item $$,
@@ -291,7 +291,7 @@ select is(
   'truefalsenull', 'FR4.3: the list tells it from an article that an editor has written');
 select is(
   array(select pg_temp.save((select article from runs where name = 'article'), change) ->> 'outcome'
-    from unnest(array['{"format": "analysis"}', '{"origin": "contributor"}']::jsonb[]) as change),
+    from unnest(array['{"format": "editorial"}', '{"origin": "contributor"}']::jsonb[]) as change),
   array['origin_protected', 'origin_protected'], 'FR5.3: format and label cannot be changed');
 select is(
   public.editorial_link_analysis((select article from runs where name = 'article'), pg_temp.id_of('utkast-a'), false) ->> 'outcome',

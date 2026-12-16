@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { referencesOf, writingRequest } from './draftPrompt';
 import { testAnalysis } from './draftTestData';
 import { EDITORIAL_LINE, type EditorialLineText } from './editorialLine';
+import { PARTY_ATTITUDES } from './partyAttitudes';
 
 const request = (analysis = testAnalysis(), language: 'sv' | 'en' = 'sv') =>
   writingRequest(analysis, 'Testmonitorn', EDITORIAL_LINE, language);
@@ -28,14 +29,22 @@ describe('what the writer gets', () => {
     },
   );
 
+  it.each(['sv', 'en'] as const)('FR1.2: has the attitude to every party (%s)', (language) => {
+    const { instructions } = request(testAnalysis(), language);
+    for (const attitude of PARTY_ATTITUDES[language])
+      expect(instructions).toContain(`- ${attitude}`);
+    expect(instructions).toContain('This is internal, and readers cannot see it.');
+  });
+
   it('FR2.3: is told to write in the chosen language', () => {
-    expect(request(testAnalysis(), 'sv').instructions).toContain('editorial in Swedish');
-    expect(request(testAnalysis(), 'en').instructions).toContain('editorial in English');
+    expect(request(testAnalysis(), 'sv').instructions).toContain('one new article in Swedish');
+    expect(request(testAnalysis(), 'en').instructions).toContain('one new article in English');
   });
 
   it('FR3.4, FR3.6, FR3.7, FR3.8: is told the rules for facts, fairness, opinion and form', () => {
     const { instructions } = request();
     for (const rule of [
+      'It is not an editorial ("ledare")',
       'Take facts only from the material.',
       'list every factual claim',
       'present its strongest argument fairly',

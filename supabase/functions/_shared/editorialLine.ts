@@ -1,7 +1,9 @@
-// Torgny's editorial line, with its attitude to each party in the Riksdag (US-0711, FR1).
+// Torgny's editorial line, as readers see it (US-0711, FR1).
 //
 // This is the only place where the text stands. Readers see it on the page about the editorial line,
-// and the writer of drafts gets every word of it (FR1.5). Until `approvedOn` is filled in, the page
+// and the writer of drafts gets every word of it (FR1.5). The writer also gets the attitudes to the
+// parties in partyAttitudes.ts, which readers do not see. They must never be put here: everything in
+// this file is sent to the reader's browser. Until `approvedOn` is filled in, the page
 // does not exist, nothing links to it, and no draft can be written (FR1.1).
 //
 // To change it: change both languages, raise `version` by one, set `approvedOn` to the day when the
@@ -30,13 +32,13 @@ export interface EditorialLine {
 }
 
 export const EDITORIAL_LINE: EditorialLine = {
-  version: 1,
+  version: 2,
   approvedOn: '2026-12-16',
   texts: {
     sv: {
       title: 'Torgnys redaktionella linje',
       introduction:
-        'Torgny är ett socialliberalt nätmagasin om politik, idéer och Europa. Här står vad vi tror på, hur vi ser på riksdagens partier och vilka regler som gäller när vi skriver ledare.',
+        'Torgny är ett socialliberalt nätmagasin om politik, idéer och Europa. Här står vad vi tror på och vilka regler som gäller när vi skriver ledare och analyser.',
       sections: [
         {
           heading: 'Vad vi tror på',
@@ -47,25 +49,11 @@ export const EDITORIAL_LINE: EditorialLine = {
           ],
         },
         {
-          heading: 'Hur vi ser på partierna',
-          text: 'Vi har en hållning till varje parti i riksdagen. Den utgår från vår socialliberala syn, och vi redovisar den öppet så att du kan väga in den när du läser.',
-          points: [
-            'Sverigedemokraterna: mycket negativ',
-            'Centerpartiet: negativ',
-            'Liberalerna: negativ',
-            'Socialdemokraterna: neutral med dragning åt det negativa',
-            'Moderaterna: neutral med dragning åt det negativa',
-            'Kristdemokraterna: neutral med dragning åt det negativa',
-            'Vänsterpartiet: neutral',
-            'Miljöpartiet: neutral',
-          ],
+          heading: 'Vad vår hållning får påverka',
+          text: 'Vår hållning får påverka tonen, vad vi lyfter fram och hur vi bedömer ett förslag. Vi bedömer alltid det som ett parti gör eller föreslår. Ett förslag som vi tycker är bra får beröm, vilket parti det än kommer från.',
         },
         {
-          heading: 'Vad hållningen får påverka',
-          text: 'Hållningen får påverka tonen, vad vi lyfter fram och hur vi bedömer ett förslag. Vi bedömer alltid det som ett parti gör eller föreslår. Ett förslag som vi tycker är bra får beröm, vilket parti det än kommer från.',
-        },
-        {
-          heading: 'Vad hållningen aldrig ändrar',
+          heading: 'Vad vår hållning aldrig ändrar',
           points: [
             'Fakta. De är desamma vilket parti de än gäller, och vi utelämnar inte fakta som talar emot oss.',
             'Rättvis behandling. Vi återger motpartens starkaste argument så att motparten själv skulle känna igen det, innan vi svarar på det.',
@@ -73,15 +61,15 @@ export const EDITORIAL_LINE: EditorialLine = {
           ],
         },
         {
-          heading: 'Så skriver vi ledare',
-          text: 'Våra ledare är Torgnys åsikt. En del av dem är skrivna med hjälp av AI, utifrån politisk analys från andra källor. AI får då läsa hela den här texten. En redaktör på Torgny läser, ändrar vid behov och bestämmer om ledaren ska publiceras. Det står alltid i ledaren när den är skriven med hjälp av AI, och vilken analys den bygger på.',
+          heading: 'Så skriver vi ledare och analyser',
+          text: 'Våra ledare är Torgnys åsikt. En del av våra analyser är skrivna med hjälp av AI, utifrån politisk analys från andra källor. Också de är Torgnys åsikt. AI skriver då utifrån den här texten och redaktionens interna riktlinjer. En redaktör på Torgny läser, ändrar vid behov och bestämmer om analysen ska publiceras. Det står alltid i analysen att den är Torgnys åsikt, att den är skriven med hjälp av AI och vad den bygger på.',
         },
       ],
     },
     en: {
       title: "Torgny's editorial line",
       introduction:
-        'Torgny is a social-liberal online magazine about politics, ideas and Europe. This page says what we believe in, how we see the parties in the Swedish parliament, the Riksdag, and which rules apply when we write editorials.',
+        'Torgny is a social-liberal online magazine about politics, ideas and Europe. This page says what we believe in and which rules apply when we write editorials and analyses.',
       sections: [
         {
           heading: 'What we believe in',
@@ -92,25 +80,11 @@ export const EDITORIAL_LINE: EditorialLine = {
           ],
         },
         {
-          heading: 'How we see the parties',
-          text: 'We have an attitude to each party in the Riksdag. It comes from our social-liberal outlook, and we state it openly so that you can take it into account when you read.',
-          points: [
-            'Sweden Democrats (Sverigedemokraterna): very negative',
-            'Centre Party (Centerpartiet): negative',
-            'Liberals (Liberalerna): negative',
-            'Social Democrats (Socialdemokraterna): neutral, leaning negative',
-            'Moderates (Moderaterna): neutral, leaning negative',
-            'Christian Democrats (Kristdemokraterna): neutral, leaning negative',
-            'Left Party (Vänsterpartiet): neutral',
-            'Green Party (Miljöpartiet): neutral',
-          ],
+          heading: 'What our outlook may influence',
+          text: 'Our outlook may influence our tone, what we emphasise and how we judge a proposal. We always judge what a party does or proposes. A proposal that we think is good gets praise, whichever party it comes from.',
         },
         {
-          heading: 'What the attitude may influence',
-          text: 'The attitude may influence our tone, what we emphasise and how we judge a proposal. We always judge what a party does or proposes. A proposal that we think is good gets praise, whichever party it comes from.',
-        },
-        {
-          heading: 'What the attitude never changes',
+          heading: 'What our outlook never changes',
           points: [
             'Facts. They are the same whichever party they concern, and we do not leave out facts that speak against us.',
             "Fair treatment. We present the other side's strongest argument so that they would recognise it themselves, before we answer it.",
@@ -118,8 +92,8 @@ export const EDITORIAL_LINE: EditorialLine = {
           ],
         },
         {
-          heading: 'How we write editorials',
-          text: "Our editorials are Torgny's opinion. Some of them are written with the help of AI, from political analysis by other sources. The AI then reads the whole of this text. An editor at Torgny reads the editorial, changes it where needed and decides whether to publish it. An editorial always says when it is written with the help of AI, and which analysis it builds on.",
+          heading: 'How we write editorials and analyses',
+          text: "Our editorials are Torgny's opinion. Some of our analyses are written with the help of AI, from political analysis by other sources. They too are Torgny's opinion. The AI then writes from this text and the editors' internal guidelines. An editor at Torgny reads the analysis, changes it where needed and decides whether to publish it. The analysis always says that it is Torgny's opinion, that it is written with the help of AI and what it builds on.",
         },
       ],
     },

@@ -328,7 +328,7 @@ const sv = {
 
   'draft.title': 'Skriv ett utkast med AI',
   'draft.text':
-    'Claude skriver en ledare för Torgny utifrån analysen och Torgnys redaktionella linje. Det tar några minuter, och du kan lämna sidan under tiden. Utkastet blir en artikel som bara redaktionen ser tills någon publicerar den.',
+    'Claude skriver en egen analys för Torgny, utifrån den här analysen och Torgnys redaktionella linje. Det tar några minuter, och du kan lämna sidan under tiden. Utkastet blir en artikel som bara redaktionen ser tills någon publicerar den.',
   'draft.language': 'Utkastets språk',
   'draft.ask': 'Skriv ett utkast',
   'draft.askAgain': 'Skriv ett utkast till',
@@ -849,7 +849,7 @@ const en: Record<TextKey, string> = {
 
   'draft.title': 'Write a draft with AI',
   'draft.text':
-    'Claude writes an editorial for Torgny from the analysis and Torgny’s editorial line. It takes a few minutes, and you can leave the page meanwhile. The draft becomes an article that only editors see until somebody publishes it.',
+    'Claude writes Torgny’s own analysis, from this analysis and Torgny’s editorial line. It takes a few minutes, and you can leave the page meanwhile. The draft becomes an article that only editors see until somebody publishes it.',
   'draft.language': 'The draft’s language',
   'draft.ask': 'Write a draft',
   'draft.askAgain': 'Write another draft',

@@ -169,7 +169,7 @@ describe('Analyses in the editor tool', () => {
     get('draft-article').click();
     get('claim').first().should('contain.text', 'Saknar stöd i analysen');
     get('claims-marked').should('contain.text', '1');
-    get('edit-format-protected').should('contain.text', 'Ledare');
+    get('edit-format-protected').should('contain.text', 'Analys');
     get('edit-origin-protected').should('contain.text', 'Redaktionellt');
     get('publish-choose-time').should('not.exist');
     get('link-fixed').should('be.visible');

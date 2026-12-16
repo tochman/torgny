@@ -388,16 +388,17 @@ describe('writing an article (FR3)', () => {
   });
 
   it('shows what the job wrote as such, with format and label locked, and a review keeps what is written (drafts FR4.3, FR5.3, FR6.2)', async () => {
-    const written = makeEditorialArticle({
-      draft: makeWrittenDraft({ flagged: true, newestVersion: 'v2' }),
-    });
+    const written = makeEditorialArticle(
+      { draft: makeWrittenDraft({ flagged: true, newestVersion: 'v2' }) },
+      { format: 'analysis' },
+    );
     await openStored(written);
     expect(screen.getByTestId('article-record')).toHaveTextContent(
       /av Anna Skriven med hjälp av AI/,
     );
     expect(screen.queryByLabelText('Format')).not.toBeInTheDocument();
     expect(screen.queryByLabelText('Ursprung')).not.toBeInTheDocument();
-    expect(screen.getByTestId('edit-format-protected')).toHaveTextContent('Ledare.');
+    expect(screen.getByTestId('edit-format-protected')).toHaveTextContent('Analys.');
     expect(screen.getByTestId('edit-origin-protected')).toHaveTextContent('Redaktionellt.');
 
     await userEvent.type(screen.getByLabelText('Rubrik'), ' osparad');

@@ -194,7 +194,7 @@ Cypress.Commands.add('stubEditorial', () => {
       language,
       headline: 'Elpriset är en fråga om frihet',
       standfirst: 'Riksdagen frågar om värmen.',
-      format: 'editorial',
+      format: 'analysis',
       sections: [],
       coverage_area: null,
       topic: null,

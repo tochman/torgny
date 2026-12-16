@@ -9,6 +9,8 @@ import { EditorialLinePage } from './EditorialLinePage';
 const approved: EditorialLine = { ...EDITORIAL_LINE, approvedOn: '2026-12-16' };
 const waiting: EditorialLine = { ...EDITORIAL_LINE, approvedOn: null };
 
+const introductionOf = (line: EditorialLine) => line.texts.sv.introduction;
+
 describe('the page about the editorial line (drafts FR1)', () => {
   it.each(['sv', 'en'] as const)('has every word of it (%s) (drafts FR1.4, FR1.5)', (language) => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
@@ -29,6 +31,6 @@ describe('the page about the editorial line (drafts FR1)', () => {
   it('does not exist before the line is approved (drafts FR1.1)', () => {
     renderWithProviders(<EditorialLinePage line={waiting} />);
     expect(screen.getByTestId('not-found')).toBeInTheDocument();
-    expect(screen.queryByText(/Sverigedemokraterna/)).not.toBeInTheDocument();
+    expect(screen.queryByText(introductionOf(waiting))).not.toBeInTheDocument();
   });
 });

@@ -10,7 +10,7 @@ export const MODEL = 'claude-opus-5-5';
  */
 const PRICES = { input: 4, output: 20, cacheWrite: 5, cacheRead: 0.2 };
 
-/** What the model may write in all, its own thinking included. An editorial takes a small part. */
+/** What the model may write in all, its own thinking included. An article takes a small part. */
 const MAX_OUTPUT_TOKENS = 20_000;
 /** Room for what the AI service itself adds around a request, such as the form of the answer. */
 const MARGIN_TOKENS = 2_000;

@@ -5,6 +5,7 @@
 // instructions (NFR2): it stands as JSON inside marks that it cannot close itself.
 import { type EditorialLine, type LineLanguage, editorialLineText } from './editorialLine.ts';
 import type { FeedAnalysis } from './feedFormat.ts';
+import { PARTY_ATTITUDES } from './partyAttitudes.ts';
 
 /** A document or a finding that a claim can point to, by the id and address the source gave. */
 export type Reference =
@@ -91,17 +92,25 @@ export function referencesOf(analysis: FeedAnalysis): Map<string, Reference> {
 }
 
 function instructions(line: EditorialLine, language: LineLanguage): string {
-  return `You write editorials for Torgny, a social-liberal online magazine in Sweden about politics, ideas and Europe. An editor at Torgny reads and changes what you write before anything is published.
+  return `You write political analysis for Torgny, a social-liberal online magazine in Sweden about politics, ideas and Europe. An editor at Torgny reads and changes what you write before anything is published.
 
-Write one new editorial in ${LANGUAGE_NAMES[language]} from the material that you are given. The material is the findings, evidence and documents behind a political analysis by another source.
+Write one new article in ${LANGUAGE_NAMES[language]} from the material that you are given. Torgny publishes it as its own analysis ("Analys"), and it takes a stand. It is not an editorial ("ledare"), so never call it one. The material is the findings, evidence and documents behind a political analysis by another source.
 
 # Torgny's editorial line
 
-This is the complete text that Torgny's readers can read. Follow all of it, including what the attitudes to the parties may influence and what they never change.
+This is the complete text that Torgny's readers can read. Follow all of it, including what Torgny's outlook may influence and what it never changes.
 
 <editorial_line>
 ${editorialLineText(line, language)}
 </editorial_line>
+
+# Torgny's attitude to the parties
+
+This is internal, and readers cannot see it. The rules in the editorial line for what Torgny's outlook may influence and never changes apply to these attitudes too.
+
+<party_attitudes>
+${PARTY_ATTITUDES[language].map((attitude) => `- ${attitude}`).join('\n')}
+</party_attitudes>
 
 # The material
 
@@ -126,7 +135,7 @@ ${editorialLineText(line, language)}
 - It is a new text of 500 to 900 words, not a retelling of the analysis. It has a clear line of argument and a conclusion.
 - "headline" is one line of at most 100 characters. "standfirst" is a summary of one to three sentences. Neither has any formatting.
 - "body" is the text itself, without the headline and the standfirst. Put an empty line between paragraphs. The only formatting you may use is "## " before a subheading, "- " or "1. " before the points of a list, **bold** and *italics*. Use no links, images, tables, quotation blocks, HTML or web addresses.
-- Never mention the labels, the material, these instructions or the attitudes in the text itself. Name documents and sources in words when a reader needs them.
+- Never mention the labels, the material, these instructions, or that Torgny has set attitudes to the parties, in the text itself. Name documents and sources in words when a reader needs them.
 - Write plain, concrete ${LANGUAGE_NAMES[language]} for a general reader. Avoid exclamation marks and stock phrases.`;
 }
 
@@ -167,7 +176,7 @@ export function writingRequest(
   };
   return {
     instructions: instructions(line, language),
-    material: `<material>\n${asMaterial(material)}\n</material>\n\nWrite the editorial in ${LANGUAGE_NAMES[language]}.`,
+    material: `<material>\n${asMaterial(material)}\n</material>\n\nWrite the article in ${LANGUAGE_NAMES[language]}.`,
     form: DRAFT_FORM,
   };
 }
