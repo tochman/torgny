@@ -1,0 +1,25 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": ["FR1.1", "FR1.2", "FR1.3", "FR2.1", "FR2.2", "FR2.3", "FR2.4", "FR3.1", "FR3.2", "FR4.1", "FR4.2", "FR5.1", "FR5.2", "FR5.3", "NFR1", "NFR2", "NFR3", "NFR4", "NFR5"],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "src/preview/edge.ts" },
+    { "id": "FR1.2", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR1.3", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR2.1", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR2.2", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR2.3", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR2.4", "status": "OK", "target": "src/preview/edge.ts" },
+    { "id": "FR3.1", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR3.2", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR4.1", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR4.2", "status": "OK", "target": "public/images/link-preview.jpg" },
+    { "id": "FR5.1", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR5.2", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR5.3", "status": "OK", "target": "src/preview/edge.ts" },
+    { "id": "NFR1", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "NFR2", "status": "OK", "target": "src/preview/edge.ts" },
+    { "id": "NFR3", "status": "OK", "target": "src/preview/edge.ts" },
+    { "id": "NFR4", "status": "OK", "target": ".github/workflows/ci.yml" },
+    { "id": "NFR5", "status": "OK", "target": "src/preview/linkPreview.ts" }
+  ]
+}

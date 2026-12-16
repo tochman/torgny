@@ -9,7 +9,7 @@ The epic documents are the canonical source for user stories and acceptance crit
 | Epic | Focus | User stories |
 |---|---|---|
 | [EPIC-00](../epics/EPIC-00-bug-fixes-and-minor-tasks.md) | Bug fixes and minor tasks | 0 |
-| [EPIC-01](../epics/EPIC-01-editorial-publishing.md) | Editorial publishing | 10 |
+| [EPIC-01](../epics/EPIC-01-editorial-publishing.md) | Editorial publishing | 11 |
 | [EPIC-02](../epics/EPIC-02-contributor-publishing.md) | Contributor publishing | 12 |
 | [EPIC-03](../epics/EPIC-03-community-and-debate.md) | Community and debate | 10 |
 | [EPIC-04](../epics/EPIC-04-accounts-profiles-and-identity.md) | Accounts, profiles and identity | 8 |

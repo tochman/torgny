@@ -100,6 +100,17 @@ describe('ArticlePage', () => {
     expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute('content', 'Fet och länk.');
   });
 
+  it('has the label in the shared title, but not in the browser tab (US-0111 FR2.2)', () => {
+    const article = makeArticle({ origin: 'sponsored', language: 'en', headline: 'Green steel' });
+    useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
+    renderAt('/articles/x');
+    expect(document.title).toBe('Green steel – Torgny');
+    expect(document.head.querySelector('meta[property="og:title"]')).toHaveAttribute(
+      'content',
+      'Sponsored: Green steel',
+    );
+  });
+
   it('renders the not-found page for not_found (FR7.6)', () => {
     useArticle.mockReturnValue({ state: 'error', error: 'not_found', reload: vi.fn() });
     renderAt('/articles/finns-inte');

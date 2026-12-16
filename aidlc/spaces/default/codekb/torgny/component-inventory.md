@@ -33,16 +33,15 @@
   - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `ArticlePreview`
   - Publishing, scheduling, discarding and unpublishing: `PublishPanel`
   - Contributors: `ContributorsPage`, `ContributorDialog`
+  - Received analyses: `AnalysesPage`, `AnalysisPage` with `AnalysisParts` and `AnalysisText`, and `AnalysisLinks` on an article
   - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`
-  - Types and checks of every answer: `model.ts`
+  - Types and checks of every answer: `model.ts`, `analysisModel.ts`
 - **Uses**: Resource layer, Shared components (`ArticleView`), Domain module, Interface language, Document metadata hook
-
-It has no page for anything received from outside.
 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, article body parser. The body supports subheadings, pull quotes, lists, figures, bold, italics and links.
+- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, article body parser, and the body as plain text. The body supports subheadings, pull quotes, lists, figures, bold, italics and links.
 - **Uses**: nothing
 
 ## Resource layer
@@ -68,7 +67,7 @@ It has no page for anything received from outside.
 ## Document metadata hook
 
 - **Location**: `src/hooks/useDocumentMeta.ts`
-- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left
+- **Does**: sets title, description, robots, canonical link and the Open Graph tags for title, description, locale and address, and restores them when the page is left. Runs only in the browser and sets no image.
 - **Uses**: nothing
 
 ## Page behaviour hooks
@@ -80,7 +79,7 @@ It has no page for anything received from outside.
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository. Uses the anon key and does not identify the caller. It is the only edge function.
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository. Uses the anon key and does not identify the caller.
 - **Uses**: Article request handler, Database schema
 
 ## Article request handler
@@ -88,6 +87,12 @@ It has no page for anything received from outside.
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
 - **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots and opposing pairs
 - **Uses**: nothing; storage, log and clock are passed in
+
+## Feed edge function
+
+- **Location**: `supabase/functions/feed/`, `supabase/functions/_shared/feedHandler.ts`, `feedFormat.ts`, `feedRepository.ts`
+- **Does**: receives signed notifications from sources, reads every source once an hour, fetches and checks analyses, and stores them or records why they failed. Uses the service role key.
+- **Uses**: Editorial schema and functions (`feed_*`), the sources' own feeds
 
 ## Database schema
 
@@ -97,33 +102,33 @@ It has no page for anything received from outside.
 
 ## Editorial schema and functions
 
-- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`
-- **Does**: the private schema `editorial` with editors, working versions and a record of publications; nine `public.editorial_*` functions that check the caller, save with revisions, check and publish; and the storage bucket `images`. There is no table for received analyses or their sources.
-- **Uses**: Database schema, Supabase Auth and Storage
+- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, `supabase/migrations/20261217090000_source_analyses.sql`
+- **Does**: the private schema `editorial` with editors, working versions, a record of publications, sources, received analyses with every version, failed fetches, and links between articles and analyses. Fourteen `public.editorial_*` functions that check the caller, six `public.feed_*` functions for the service role, the hourly job, and the storage bucket `images`.
+- **Uses**: Database schema, Supabase Auth, Storage and Vault, `pg_cron`, `pg_net`
 
 ## Sample and seed content
 
 - **Location**: `supabase/migrations/20261215090100_sample_content.sql`, `supabase/seed.sql`, `public/images/sample/`
-- **Does**: fictional sample content that also runs in production, only adding what is missing; separate rows for local database tests, including one draft
+- **Does**: fictional sample content that also runs in production, only adding what is missing: eight articles, five by contributors and three editorial, none sponsored or external. Separate rows for local database tests, including one draft.
 - **Uses**: Database schema
 
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions and image upload, and remembers what is saved.
-- **Uses**: Article request handler, Resource layer
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads; its sample data has one sponsored article and one external analysis. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions and image upload, and remembers what is saved.
+- **Uses**: Article request handler, Feed edge function, Resource layer
 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address or an open public sign-up. It sets no secrets for edge functions.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address or an open public sign-up. It sets no secrets for edge functions and deploys no code to Netlify, only files.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: probes seven live pages and the function actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor` every 15 minutes, checks that the homepage renders a heading and that `/redaktion` shows its sign-in form, and opens or closes a GitHub issue. It is the only scheduled job.
-- **Uses**: the live site and function
+- **Does**: every 15 minutes, probes seven live pages and the function actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form and that `feed` refuses an unsigned notification, and opens or closes a GitHub issue
+- **Uses**: the live site and functions
 
 ## Product and design documentation
 

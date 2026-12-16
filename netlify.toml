@@ -15,8 +15,13 @@
   to = "/index.html"
   status = 200
 
+# The image service makes the preview images of shared links (src/preview/). Besides the site's own
+# images it only takes those in Torgny's storage. ci.yml writes the project's id before the deploy.
+[images]
+  remote_images = ['^https://SUPABASE_PROJECT_REF\.supabase\.co/storage/v1/object/public/images/.*$']
+
 # No page is shown inside another site. For every address, because the editor tool also opens under
-# other spellings of its own, such as /Redaktion.
+# other spellings of its own, such as /Redaktion. src/preview/edge.ts sets the same two itself.
 [[headers]]
   for = "/*"
   [headers.values]
