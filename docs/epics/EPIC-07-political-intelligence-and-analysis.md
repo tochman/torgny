@@ -14,7 +14,7 @@
 
 Decided by the product owner on 2026-12-16:
 
-1. **US-0705 and US-0706:** check them against their criteria and close the small gaps.
+1. **US-0705 and US-0706:** check them against their criteria and close the small gaps. Done and deployed on 2026-12-16 (pull request 24). One criterion in US-0705 waits for Riksdagsmonitor.
 2. **US-0707, then US-0709:** compare new versions of an analysis, then handle source problems and corrections. They matter as soon as analyses are published and the source corrects or withdraws one.
 3. **US-0711, then US-0712:** Torgny's own social-liberal analysis, then the independent review of each draft. US-0711 was built at the same time as the first step and deployed on 2026-12-16 (pull requests 22 and 23), with the editorial line approved. Editors can start drafts when the key to the AI service is set in Supabase. What is left to build is US-0712.
 
@@ -91,12 +91,12 @@ US-0702 (EU Parliament Monitor), US-0708 (currency of an analysis) and US-0713 (
   - This story publishes the analysis unchanged, with its source, and records the decisions. The AI-written perspective comes next, in US-0711.
 - **Dependencies:** TBD
 
-**US-0705: Publish an analysis in one or both languages** ✅ Done
+**US-0705: Publish an analysis in one or both languages** 🚀 Deployed
 
 - As an **editor**, in order to **ensure that it can reach the relevant audience**, I would like to **publish an external analysis in Swedish, English or both**.
 
 - **Epic:** EPIC-07
-- **Status:** Done 2026-12-16. Not released yet. Not met: original language and translation status, which Riksdagsmonitor's feed does not give (see Notes).
+- **Status:** Deployed 2026-12-16. Not met: original language and translation status, which Riksdagsmonitor's feed does not give (see Notes).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -113,12 +113,12 @@ US-0702 (EU Parliament Monitor), US-0708 (currency of an analysis) and US-0713 (
   - Until then, the link between the two says "Samma analys på engelska" or "Samma analys på svenska". It says nothing about a translation, an original or a check.
 - **Dependencies:** TBD
 
-**US-0706: Browse Swedish and European political coverage** ✅ Done
+**US-0706: Browse Swedish and European political coverage** 🚀 Deployed
 
 - As a **reader**, in order to **ensure that I can follow the institutions and issues that matter to me**, I would like to **distinguish Swedish political coverage from European Parliament coverage**.
 
 - **Epic:** EPIC-07
-- **Status:** Done 2026-12-16. Not released yet.
+- **Status:** Deployed 2026-12-16.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
