@@ -318,6 +318,7 @@ export const ARTICLES: ArticleRow[] = [
     published_at: '2026-10-01T07:00:00Z',
     provenance: {
       analysis: {
+        id: 'n-1',
         source: 'Riksdagsmonitor',
         page_url: 'https://riksdagsmonitor.example.org/analys.html',
         published_on: '2026-09-28',
@@ -376,6 +377,36 @@ export const AI_PIECE: ArticleRow = article({
   },
 });
 
+/**
+ * The analysis in ARTICLES from Riksdagsmonitor, published in English too, from a newer version of it
+ * (US-0705). Not in ARTICLES, for the same reason as AI_PIECE: use SITE_WITH_BOTH_LANGUAGES.
+ */
+export const ENGLISH_ANALYSIS: ArticleRow = article({
+  id: 'a-riksdagsmonitor-en',
+  slug: 'members-ask-about-the-heat',
+  language: 'en',
+  origin: 'external_analysis',
+  sections: ['politik'],
+  coverage_area: 'sverige',
+  contributor_id: null,
+  headline: 'Members ask about the security of district heating supply',
+  body: '## What happened\n\nA member asks about the heat.',
+  published_at: '2026-10-02T07:00:00Z',
+  provenance: {
+    analysis: {
+      id: 'n-1',
+      source: 'Riksdagsmonitor',
+      page_url: 'https://riksdagsmonitor.example.org/analysis.html',
+      published_on: '2026-09-28',
+      changed_on: '2026-09-30',
+      covers: null,
+      version: 'fedcba9876543210',
+      documents: [],
+      finding_sources: [],
+    },
+  },
+});
+
 export const ADS: StoredAd[] = [
   {
     id: 'ad-1',
@@ -410,3 +441,4 @@ export const ADS: StoredAd[] = [
 
 export const SITE: SiteData = { contributors: CONTRIBUTORS, articles: ARTICLES, ads: ADS };
 export const SITE_WITH_AI_PIECE: SiteData = { ...SITE, articles: [...ARTICLES, AI_PIECE] };
+export const SITE_WITH_BOTH_LANGUAGES: SiteData = { ...SITE, articles: [...ARTICLES, ENGLISH_ANALYSIS] };

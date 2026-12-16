@@ -14,7 +14,7 @@ A received analysis never becomes an article by itself. An editor must select th
 
 ### Architectural Style
 
-Serverless client and API: static files, two functions, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
+Serverless client and API: static files, two Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
 
 ### Component Relationships
 
@@ -108,7 +108,7 @@ The ground for US-0711. The choices are for later stages.
 | A flag when the source makes a new version | Only a withdrawal flags. Leaving new versions out was chosen on purpose for `sources_changed`. |
 | Marked as Torgny's opinion, with a link to the editorial line | Readers see the format and, on the article page, the origin. The box about linked analyses says that the article is Torgny's own, and nothing about AI. |
 
-Facts that shape the design:
+Facts that shape further work:
 
 - **Access**: a job that uses the service role cannot touch any table in `editorial`. It needs functions of its own, as `feed` has.
 - **Time**: `feed` answers first and works afterwards with `EdgeRuntime.waitUntil`. The database's call to it waits at most 140 seconds. How long a Supabase function may run must be checked for the plan in use.
@@ -116,6 +116,21 @@ Facts that shape the design:
 - **Text**: a draft may use only the marks in `code-structure.md`, "Article body". Publishing refuses bad links and images.
 - **Outside text**: the analysis is written by another system. For a model it is data, never instructions.
 - **Somebody else's text**: a job that writes to an article which an editor has changed would overwrite it. Saves are guarded by a revision.
+
+### What Readers See of an Analysis
+
+- **Copied, not live**: a decision, a new version, a withdrawal or a changed link does not change what readers see. Publishing again does.
+- **Compared as a whole**: for an external analysis, `sources_changed` compares the stored provenance with the one built now. A new field in it marks every published analysis as changed, unless the same migration adds it to the published rows.
+- **Reach**: the `articles` function uses the anon key and cannot read `editorial`. What readers shall see must be in a public table or come through a function made for it.
+
+### Language and Coverage
+
+- Every article has one language, and two language versions are two articles with their own address. The interface language is a separate choice and never changes an article.
+- The two articles from one analysis share `analysis_id` in the private schema. The public provenance holds the same id, and the content API uses it to find the other language when an article is read. `built_on` also holds ids, but those do not join articles.
+- The two can be on different versions of the analysis, because each is moved by itself.
+- The feed has the fields `sv` and `en` and nothing about original language or translation. Torgny cannot know which one came first.
+- Coverage area is a column of its own, with no tie to language. `/sverige` is a scope by coverage area; `/eu` is a scope by section. A section page offers the coverage filter, so European coverage is reached through it.
+- `editorial_prepare_analysis` and `draft_finish` give a new article the coverage area in `editorial.sources`, which can be empty, but no section. Publication requires a section only.
 
 ### Access Model
 
@@ -159,15 +174,14 @@ There is one role, editor. An account that is not an editor sees what every read
 | The search text is a generated column | It is always up to date, but every role that saves articles must be allowed to run `search_words` |
 | Related content loads only near the end of an article | The first view stays light |
 | Database changes are additive first and removed later | The old site keeps working during a deploy. The removal step for `author_name` is still to be done. |
-| Homepage slots are chosen by newest item per format; the ad is the newest one that is active | No manual curation exists. Publishing or unpublishing changes the homepage at once. |
+| Homepage slots are chosen by newest item per format, external analyses left out of the lead; the ad is the newest one that is active | No manual curation exists. Publishing or unpublishing changes the homepage at once. |
 | Images are styled in the browser | Ordinary photos can be used; every visit repeats the work |
 
 ### Improvement Opportunities
 
 - A link between an article and an analysis does not say which version the article was written from, and a new version is not pointed out. US-0707 and US-0711 need both.
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
-- Language versions of an article are not linked, and addresses do not carry the interface language.
-- Page metadata is set by JavaScript, so link previews that do not run it see only the defaults in `index.html`.
+- Language versions of Torgny's own articles are not linked (US-0103), and addresses do not carry the interface language.
 - Copies of published versions are kept, but only an administrator can read them. Drafts have no history.
 - Ads can only be entered directly in the database.
 - Secrets for functions are set by hand, and there is no staging environment to try a new source or service in.
@@ -359,9 +373,10 @@ flowchart TD
   Func --> Addr[Tell the database where the feed function is]
   Addr --> Site[Build and deploy site]
   Site --> Smoke[Smoke test]
-  Monitor[Monitor every 15 minutes] --> Live[Live site, editor sign-in form and functions]
+  Monitor[Monitor twice a day] --> Live[Live site, editor sign-in form and functions]
 ```
 
-Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys both functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in and that the feed function refuses an unsigned notification. Separately, a monitor probes the live site, the editor tool's sign-in form and both functions every 15 minutes.
+Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys both functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in and that the feed function refuses an unsigned notification. Separately, a monitor probes the live site, the editor tool's sign-in form and both functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
 
+There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. A rollback starts with the site, then the functions; migrations stay. Published external analyses must be taken down before a rollback to a site older than `20261218090000_analysis_review.sql`, which cannot show an article without a contributor.
 There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. A rollback starts with the site, then the functions; migrations stay. Published external analyses must be taken down before a rollback to the site from before they existed.

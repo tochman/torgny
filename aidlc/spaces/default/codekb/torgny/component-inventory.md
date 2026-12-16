@@ -78,6 +78,12 @@
 - **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left
 - **Uses**: nothing
 
+## Link previews
+
+- **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
+- **Does**: a Netlify edge function in front of the public pages that writes title, description, language and image for shared links. The page is sent as it is if anything fails.
+- **Uses**: Domain module, Interface language, Articles edge function over HTTP
+
 ## Page behaviour hooks
 
 - **Location**: `src/hooks/useArticleFilters.ts`, `src/hooks/useNearScreen.ts`, `src/hooks/useScrollToNewPage.ts`
@@ -93,7 +99,7 @@
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots and opposing pairs. Passes provenance on without reading it.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs and the other language of an external analysis. Passes provenance on and reads only the analysis's id in it.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -130,6 +136,12 @@
   - Eight `editorial_*` functions for the tool
 - **Uses**: Editorial schema and functions, `pg_cron`, `pg_net` and Vault
 
+## Analysis review schema and functions
+
+- **Location**: `supabase/migrations/20261218090000_analysis_review.sql`
+- **Does**: decisions about versions, marks on references, preparing an article from a selected version in one language, the check before it is published, and `editorial.provenance`, which builds what readers see. Adds `provenance` to `public.articles`, lets an external analysis lack a contributor, and replaces several functions of the two migrations before it, among them `release`, `publish_problems` and `search_articles`.
+- **Uses**: Editorial schema and functions, Source analysis schema and functions, Database schema
+
 ## Sample and seed content
 
 - **Location**: `supabase/migrations/20261215090100_sample_content.sql`, `supabase/seed.sql`, `public/images/sample/`
@@ -151,7 +163,7 @@
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: every 15 minutes, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form and that the feed function refuses an unsigned notification, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
+- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form and that the feed function refuses an unsigned notification, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
 - **Uses**: the live site and functions
 
 ## Product and design documentation

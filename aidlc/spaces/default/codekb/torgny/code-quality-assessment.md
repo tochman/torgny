@@ -25,10 +25,10 @@ Work that calls another service is tested without the network: `handleFeedReques
 Gaps:
 
 - The 80% line floor counts `src/` only, not the shared handlers.
-- The entry files of the two functions are linted, but `tsconfig.app.json` leaves them out of the type check. The integration test calls `feed` over HTTP, and `articles` with `get`, `list` and `home`. The other actions have no automated test of their real queries before the smoke test after a deploy.
+- `supabase/functions/articles/index.ts`, with the real queries, is tested before a deploy only by `feed.integration.test.ts`, which calls `get`, `list` with and without a search text, and `home`. Its filters by section, coverage area and language are first tried by the smoke test. It is linted, but `tsconfig.app.json` leaves it out of the type check.
 - Neither the smoke test nor the monitor calls `get` or `contributors`.
 - The Cypress repository for public content decides what is published once and cannot change. The stand-in for the tool remembers changes, but does not check access or what can be published.
-- No test publishes an own article that is linked to a withdrawn or rejected analysis. It is possible today.
+- No test publishes an article of Torgny's own that is linked to a withdrawn analysis. It is possible today.
 - Lighthouse collects the accessibility score but does not require one, and nothing limits the size of the bundle.
 - Nothing tests text resizing.
 
@@ -49,6 +49,11 @@ Some tests describe the product as it is and fail when it changes on purpose:
 
 ## Documentation
 
+The READMEs, API table and design guidelines are good, and comments explain why rather than what. `supabase/README.md` explains the tool, the analyses and their decisions, how to add an editor, how to recover a text, and release and rollback. The migration `20261217090000` explains at its top how to add a source and its secret. These places were out of date when last checked:
+
+- `supabase/README.md` lists the homepage slots without `editorial`.
+- `supabase/README.md` says `author_name` is dropped. It is not.
+- `README.md` described an older seed with two published articles (from an earlier scan; the file has changed since). There are eight, and one draft.
 The READMEs, API table and design guidelines are good, and comments explain why rather than what. `supabase/README.md` explains the tool, the tables and functions for analyses, how to add an editor, how to recover a text, and release and rollback. The migration `20261217090000` explains at its top how to add a source and its secret. These places are out of date:
 
 - `supabase/README.md` says that one edge function serves all content. The function `feed` has no section of its own.
@@ -75,6 +80,8 @@ The READMEs, API table and design guidelines are good, and comments explain why 
 | A changed file under the same version is ignored | `20261217090000_source_analyses.sql:193-195` | Torgny trusts the source to change the version when the content changes |
 
 ### The rest
+
+Line numbers here are from earlier scans and may have moved.
 
 | Issue | Where | Effect |
 |---|---|---|

@@ -71,6 +71,11 @@ describe('SectionPage filters (FR3)', () => {
 
     await userEvent.selectOptions(screen.getByTestId('filter-topic'), 'Alla');
     expect(useArticleFeed).toHaveBeenLastCalledWith({ ...all, topic: undefined });
+
+    // European coverage in Swedish: neither area is tied to a language (US-0706 AC4).
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Område' }), 'Europa');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Språk' }), 'Svenska');
+    expect(useArticleFeed).toHaveBeenLastCalledWith({ ...all, topic: undefined, coverage: 'europa', language: 'sv' });
   });
 
   it('ignores unknown values in the address and filters on no language by itself (FR3.7, FR3.8)', () => {

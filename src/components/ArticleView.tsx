@@ -258,6 +258,39 @@ function PairLink({ article }: { article: ViewedArticle }) {
   );
 }
 
+/**
+ * Leads to the same external analysis in the other language (languages FR1.1). The link itself says what it
+ * is, and not only the box, so that it makes sense in a screen reader's list of links (languages FR1.2, NFR2).
+ */
+function LanguageVersionLink({ article }: { article: ViewedArticle }) {
+  const { t, language } = useLanguage();
+  if (!article.languageVersion) return null;
+  const { slug, headline, language: otherLanguage } = article.languageVersion;
+  return (
+    <div
+      lang={language}
+      className="min-w-0 border-2 border-ink p-5"
+      data-testid="article-language-version"
+    >
+      <Link
+        to={`/articles/${slug}`}
+        hrefLang={otherLanguage}
+        className="flex flex-col gap-1.5"
+        data-testid="article-language-version-link"
+      >
+        <ContentLabel>{t(`article.sameAnalysis.${otherLanguage}`)}</ContentLabel>{' '}
+        {/* Breaks anywhere, as the headline: it comes from a source (review NFR3). */}
+        <span
+          lang={otherLanguage}
+          className="text-2xl font-black underline decoration-accent decoration-3 underline-offset-4 wrap-anywhere"
+        >
+          {headline}
+        </span>
+      </Link>
+    </div>
+  );
+}
+
 function AuthorBox({ contributor }: { contributor: NonNullable<ViewedArticle['contributor']> }) {
   const { t, language } = useLanguage();
   return (
@@ -311,6 +344,7 @@ export function ArticleView({ article }: ArticleViewProps) {
       <div className="mx-auto flex max-w-reading flex-col gap-7 px-4 pt-8 pb-16 md:px-0">
         <Byline article={article} />
         <PairLink article={article} />
+        <LanguageVersionLink article={article} />
         {analysis && <AnalysisStatement analysis={analysis} />}
         {writtenWithAi && <OpinionStatement />}
         {analysis ? (

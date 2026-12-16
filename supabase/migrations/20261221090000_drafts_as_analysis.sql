@@ -2,7 +2,7 @@
 -- on 2026-12-16). It is still Torgny's opinion and marked as such. The format is still locked in the
 -- tool: editorial_save compares it with the one that is stored.
 
--- As before, with the format "analysis".
+-- As in 20261220090000_analysis_languages.sql, with the format "analysis".
 create or replace function public.draft_finish(
   p_run uuid, p_slug text, p_headline text, p_standfirst text, p_body text, p_claims jsonb,
   p_model text, p_input bigint, p_output bigint, p_cost numeric
@@ -47,10 +47,12 @@ begin
     v_slug := rtrim(left(p_slug, 190), '-') || '-' || v_number;
   end loop;
   insert into editorial.articles (
-    id, slug, language, headline, standfirst, body, format, origin, contributor_id, created_by, saved_by
+    id, slug, language, headline, standfirst, body, format, coverage_area, origin, contributor_id, created_by, saved_by
   )
   values (
-    v_article, v_slug, r.language, p_headline, p_standfirst, p_body, 'analysis', 'editorial',
+    v_article, v_slug, r.language, p_headline, p_standfirst, p_body, 'analysis',
+    (select s.coverage_area from editorial.analyses a join editorial.sources s on s.id = a.source_id where a.id = r.analysis_id),
+    'editorial',
     (select c.id from public.contributors c where c.slug = 'torgnys-redaktion'),
     r.requested_by, r.requested_by
   );

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { parseArticleBody } from '../domain/articleBody';
+import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import { makeArticle, makeContributor, makeExternalArticle } from '../test/factories';
 import { renderWithProviders } from '../test/render';
 import { ArticleView } from './ArticleView';
@@ -170,6 +171,28 @@ describe('ArticleView (FR7)', () => {
     const pair = screen.getByTestId('article-pair');
     expect(within(pair).getByRole('link', { name: 'Nej, försvaret bör vara nationellt' })).toHaveAttribute('href', '/articles/nej');
     expect(pair).toHaveTextContent('av Sofia Nilsson');
+  });
+
+  it.each([
+    ['sv', 'en', 'Samma analys på engelska'],
+    ['sv', 'sv', 'Samma analys på svenska'],
+    ['en', 'en', 'The same analysis in English'],
+    ['en', 'sv', 'The same analysis in Swedish'],
+  ] as const)('links to the same analysis, with the interface in %s and the other article in %s (languages FR1.1, FR1.2)', (shown, language, text) => {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, shown);
+    const languageVersion = { slug: 'the-heat', headline: 'The heat', language };
+    renderWithProviders(<ArticleView article={makeExternalArticle({ languageVersion })} />);
+    // The whole name: nothing about a translation, an original or a check.
+    const link = screen.getByRole('link', { name: `${text} The heat` });
+    expect(link).toHaveAttribute('href', '/articles/the-heat');
+    expect(link).toHaveAttribute('hreflang', language);
+    expect(within(link).getByText('The heat')).toHaveAttribute('lang', language);
+    expect(link.compareDocumentPosition(screen.getByTestId('article-body'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('has no such link when the analysis is published in one language (languages FR1.3)', () => {
+    renderWithProviders(<ArticleView article={makeExternalArticle()} />);
+    expect(screen.queryByTestId('article-language-version')).not.toBeInTheDocument();
   });
 });
 

@@ -93,6 +93,9 @@ export const sv = {
   'article.allArticles': 'Alla {count} artiklar →',
   'article.otherSide': 'Den andra sidan',
   'article.pairBy': 'av {name}',
+  // Never "translation" or "original": Torgny does not know which came first (US-0705).
+  'article.sameAnalysis.sv': 'Samma analys på svenska',
+  'article.sameAnalysis.en': 'Samma analys på engelska',
 
   // Where a text comes from (US-0703).
   'sources.statementLabel': 'Om texten',
@@ -292,6 +295,8 @@ export const en: Dictionary = {
   'article.allArticles': 'All {count} articles →',
   'article.otherSide': 'The other side',
   'article.pairBy': 'by {name}',
+  'article.sameAnalysis.sv': 'The same analysis in Swedish',
+  'article.sameAnalysis.en': 'The same analysis in English',
 
   'sources.statementLabel': 'About this text',
   'sources.statement':

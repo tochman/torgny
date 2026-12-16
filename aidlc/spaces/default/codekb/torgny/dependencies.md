@@ -36,7 +36,7 @@ flowchart TD
 
 Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. Type imports from the domain elsewhere are left out. On the backend side, both functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The two functions share no code with each other.
 
-Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts` and `analysisModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`.
+Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts` and `analysisModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`.
 
 Rules:
 
@@ -75,6 +75,7 @@ The site loads no third-party scripts, and its fonts and sample images come from
 
 Torgny's side is live since 2026-12-15, and the first analyses arrived on 2026-12-16. It depends on Riksdagsmonitor's own story US-0210, which delivers the feed and the notifications. The format is the one in `feedFormat.ts`, schema version 1. A change in it must be agreed with Riksdagsmonitor: a new required field would refuse analyses without it, and a new field is dropped until Torgny knows it.
 
+The feed does not list cited votes, and does not say which language an analysis was written in first or how it was translated. US-0705 asks for that, so it needs a new field agreed with Riksdagsmonitor. EU Parliament Monitor (US-0702) is meant to follow with configuration only, and must then use the same format.
 The feed does not list cited votes. Getting them, or a checked `dok_id` for each finding, would be such a change. EU Parliament Monitor (US-0702) is meant to follow with configuration only, and must then use the same format.
 
 ## Package notes
