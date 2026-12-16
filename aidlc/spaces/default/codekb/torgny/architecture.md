@@ -10,11 +10,13 @@ Torgny is a single-page React application on Netlify with a Supabase backend. It
 - The editor tool at `/redaktion` signs editors in with Supabase Auth and calls database functions directly. It is the only way to write content, apart from direct database access and migrations.
 - A second edge function, `feed`, receives analyses from other sites and stores them where only the editor tool can show them. The database starts an hourly read of each source.
 
-A received analysis never becomes an article by itself, and nothing in the system can turn it into one.
+A Netlify edge function also stands in front of the public pages and writes the title, text and image that other services show when an address is shared (`src/preview/`).
+
+A received analysis never becomes an article by itself. An editor must select it, prepare an article from it and publish that article.
 
 ### Architectural Style
 
-Serverless client and API: static files, two functions, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
+Serverless client and API: static files, two Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
 
 ### Component Relationships
 
@@ -67,31 +69,43 @@ Receiving an analysis:
 
 1. A source announces an id and a version, or the hourly read finds a version in the source's index that Torgny does not have.
 2. The function fetches the analysis from the address configured for that source. An address in a notification is never used.
-3. `feedFormat.ts` checks every field. What Torgny does not know is dropped. The first wrong field refuses the whole analysis, which is then recorded as a failure.
+3. `feedFormat.ts` checks every field. What Torgny does not know is dropped. The first wrong field refuses the whole analysis, which is then recorded as a failure. A faulty document or reference is the exception: it is kept as the source gave it.
 4. `feed_store` adds the version. Earlier versions stay. The analysis itself holds which version is current and which is the latest with text.
+
+Publishing an analysis:
+
+1. An editor records a decision on the version that is shown (`editorial_decide`). It applies to that version only.
+2. `editorial_prepare_analysis` makes an article in one language from a selected version, or moves the existing one to it. There is at most one article for each analysis and language.
+3. The editor chooses section, topic, coverage area and image on the article's page. The rest is locked to the source.
+4. `editorial_publish` refuses a version that is not selected, not the latest or withdrawn. `editorial.release` copies the text and the provenance to `public.articles`.
 
 The browser stores the interface language and, for an editor, the session.
 
-### Where Provenance Stops
-
-This is the ground that US-0703 and US-0704 build on. The choices are for later stages.
+### How Provenance Reaches Readers
 
 | Step | What it knows about the source |
 |---|---|
-| `editorial.analysis_versions` | Everything the source gave, for each version (fields in `api-documentation.md`) |
-| `editorial_analysis` and the tool's page | The latest version with text, the latest list of changes, and the linked articles. Not the earlier versions, when each arrived, or the id of a version without text. |
+| `editorial.analysis_versions` | Everything the source gave that Torgny knows, for each version (fields in `api-documentation.md`) |
+| `editorial.analysis_decisions`, `editorial.unavailable_references` | What editors decided, about which version, and which addresses they marked |
+| `editorial.articles` | `analysis_id` and `analysis_version`: what an external analysis publishes |
 | `editorial.article_analyses` | That an article builds on an analysis, who linked it and when. Not which version. |
-| Publishing (`publish_problems`, `release`) | Nothing. Links and withdrawals are not looked at. |
-| `public.articles`, the `articles` function, the article page | Only the origin, shown as a general label |
+| `editorial.provenance` | Builds what readers would see now |
+| `public.articles.provenance` | The copy from publication: `analysis` for an external analysis, `built_on` for Torgny's own article. No notes or editors' names. |
 
-Facts that shape the design:
+Facts that shape further work:
 
-- **Decision**: there is no place for one. The status is computed from what the source did. `article_events` cannot be reused, because every event belongs to an article.
-- **Version**: a decision or a reader's source line that does not name a version becomes unclear when the source corrects the analysis.
-- **Link and publication**: a link changes at once, outside the article's revision. Provenance read live from it would change for readers without anybody publishing. Copying it at publication, as `release` does with the text, avoids that.
+- **Copied, not live**: a decision, a new version, a withdrawal or a changed link does not change what readers see. Publishing again does.
+- **Compared as a whole**: for an external analysis, `sources_changed` compares the stored provenance with the one built now. A new field in it marks every published analysis as changed, unless the same migration adds it to the published rows.
 - **Reach**: the `articles` function uses the anon key and cannot read `editorial`. What readers shall see must be in a public table or come through a function made for it.
-- **External analysis as an article**: the tool may not set that origin. An article needs a contributor, and article text has no tables or lower headings, which analyses use.
-- **One bad reference**: it refuses the analysis at receipt, so an editor never gets to judge it.
+
+### Language and Coverage
+
+- Every article has one language, and two language versions are two articles with their own address. The interface language is a separate choice and never changes an article.
+- The two articles from one analysis share `analysis_id` in the private schema. The public provenance names the source and the version but not the analysis, so the content API cannot find the other language. `built_on` does hold the analysis's id.
+- The two can be on different versions of the analysis, because each is moved by itself.
+- The feed has the fields `sv` and `en` and nothing about original language or translation. Torgny cannot know which one came first.
+- Coverage area is a column of its own, with no tie to language. `/sverige` is a scope by coverage area; `/eu` is a scope by section. A section page offers the coverage filter, so European coverage is reached through it.
+- `editorial_prepare_analysis` sets neither coverage area nor section. Publication requires a section only.
 
 ### Access Model
 
@@ -121,25 +135,26 @@ There is one role, editor. An account that is not an editor sees what every read
 | Working versions and received analyses live in a private schema, apart from what readers see | Neither can leak through the API. Changes to a published article wait until they are published. |
 | A scheduled article is a published row with a future date | Nothing has to run at that moment; the read policy shows it when the time comes |
 | Every save carries the revision it started from | Nobody overwrites somebody else's text |
-| The labels for sponsored and external content are out of the editors' reach | No function can set `external_analysis`, so an external analysis cannot be published through the tool |
+| The labels for sponsored and external content are out of the editors' reach | Only `editorial_prepare_analysis` sets `external_analysis`, from a selected analysis, and nothing from the source can be edited afterwards |
+| A decision belongs to one version of an analysis | A correction from the source needs a new decision before it can be published |
+| Each language of an analysis is an article of its own | One can be published without the other. Nothing public connects them yet. |
 | A source is a row in `editorial.sources` and a secret named after it | Another source needs configuration, not code |
 | Content is fetched only from the source's configured address, without redirects | A forged or changed notification cannot make Torgny read from elsewhere |
-| Versions of an analysis are only added | Nothing that the source once said is lost. A rejection or a hold can be recorded without touching the analysis. |
+| Versions of an analysis are only added | Nothing that the source once said is lost. A decision never touches the analysis. |
 | A withdrawal flags the linked articles and does nothing more | An editor decides what happens to a published piece |
 | Mappers reject unknown values, except an unknown format on the public site, which is left out | Bad data is never shown, but one bad row can still fail the whole response |
 | Search and filter options are database functions that run with the caller's rights | Read policies also apply there |
 | The search text is a generated column | It is always up to date, but every role that saves articles must be allowed to run `search_words` |
 | Related content loads only near the end of an article | The first view stays light |
 | Database changes are additive first and removed later | The old site keeps working during a deploy. The removal step for `author_name` is still to be done. |
-| Homepage slots are chosen by newest item per format; the ad is the newest one that is active | No manual curation exists. Publishing or unpublishing changes the homepage at once. |
+| Homepage slots are chosen by newest item per format, external analyses left out of the lead; the ad is the newest one that is active | No manual curation exists. Publishing or unpublishing changes the homepage at once. |
 | Images are styled in the browser | Ordinary photos can be used; every visit repeats the work |
 
 ### Improvement Opportunities
 
-- Nothing carries provenance from an analysis to a published article, and no editorial decision is recorded. These are US-0703 and US-0704.
+- Readers cannot go between the language versions of an analysis (US-0705), and an analysis can be published without a coverage area (US-0706).
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
-- Language versions of an article are not linked, and addresses do not carry the interface language.
-- Page metadata is set by JavaScript, so link previews that do not run it see only the defaults in `index.html`.
+- Language versions of Torgny's own articles are not linked either (US-0103), and addresses do not carry the interface language.
 - Copies of published versions are kept, but only an administrator can read them. Drafts have no history.
 - Ads can only be entered directly in the database.
 - Secrets for the feed function are set by hand, and there is no staging environment to try a new source in.
@@ -239,7 +254,7 @@ sequenceDiagram
   F-->>T: Done, with the new state
 ```
 
-Text fallback: the editor signs in, and the tool asks for the editor's name. An account that is not an editor gets nothing and sees a page that says so. Saving stores a working version in the private schema, unless somebody else has saved meanwhile. Publishing checks the article, keeps a copy of the version and writes the text and date to the table that readers see. Linked analyses are not part of the check. Every function repeats the check that the caller is an editor. If the session ends, the tool keeps the text and asks for a new sign-in.
+Text fallback: the editor signs in, and the tool asks for the editor's name. An account that is not an editor gets nothing and sees a page that says so. Saving stores a working version in the private schema, unless somebody else has saved meanwhile. Publishing checks the article, keeps a copy of the version and writes the text and date to the table that readers see. For an article that publishes an analysis, the check includes the decision, the version and any withdrawal; analyses that an article only builds on are not part of it. Every function repeats the check that the caller is an editor. If the session ends, the tool keeps the text and asks for a new sign-in.
 
 ### Receiving an analysis
 
@@ -305,9 +320,9 @@ flowchart TD
   Func --> Addr[Tell the database where the feed function is]
   Addr --> Site[Build and deploy site]
   Site --> Smoke[Smoke test]
-  Monitor[Monitor every 15 minutes] --> Live[Live site, editor sign-in form and functions]
+  Monitor[Monitor twice a day] --> Live[Live site, editor sign-in form and functions]
 ```
 
-Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys both functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in and that the feed function refuses an unsigned notification. Separately, a monitor probes the live site, the editor tool's sign-in form and both functions every 15 minutes.
+Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys both functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in and that the feed function refuses an unsigned notification. Separately, a monitor probes the live site, the editor tool's sign-in form and both functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
 
-There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. A rollback starts with the site, then the functions; migrations stay.
+There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. A rollback starts with the site, then the functions; migrations stay. Published external analyses must be taken down before a rollback to a site older than `20261218090000_analysis_review.sql`, which cannot show an article without a contributor.

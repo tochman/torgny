@@ -62,5 +62,13 @@
     "scope": "express",
     "status": "complete",
     "request": "40afdd47"
+  },
+  {
+    "uuid": "01a27e44-ca42-7b5d-ac3b-7a5dac0a735d",
+    "slug": "language-coverage-gaps",
+    "dirName": "261216-language-coverage-gaps",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "e82db303"
   }
 ]

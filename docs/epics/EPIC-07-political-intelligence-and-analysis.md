@@ -10,6 +10,16 @@
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
+## Agreed order of work
+
+Decided by the product owner on 2026-12-16:
+
+1. **US-0705 and US-0706:** check them against their criteria and close the small gaps.
+2. **US-0707, then US-0709:** compare new versions of an analysis, then handle source problems and corrections. They matter as soon as analyses are published and the source corrects or withdraws one.
+3. **US-0711, then US-0712:** Torgny's own social-liberal analysis, then the independent review of each draft. US-0711 was built at the same time as the first step and merged on 2026-12-16 (pull request 22). Before editors can use it, the product owner approves the editorial line, the key to the AI service is set in Supabase, and Riksdagsmonitor confirms that its analyses may be used this way. What is left to build is US-0712.
+
+US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no place in this order yet.
+
 ## User Stories
 
 **US-0701: Make Swedish political analyses available** 🚀 Deployed
@@ -81,12 +91,12 @@
   - This story publishes the analysis unchanged, with its source, and records the decisions. The AI-written perspective comes next, in US-0711.
 - **Dependencies:** TBD
 
-**US-0705: Publish an analysis in one or both languages** 📋 Planned
+**US-0705: Publish an analysis in one or both languages** 🚧 In progress
 
 - As an **editor**, in order to **ensure that it can reach the relevant audience**, I would like to **publish an external analysis in Swedish, English or both**.
 
 - **Epic:** EPIC-07
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-16.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -98,12 +108,12 @@
   - [ ] Each language version preserves the same underlying source-analysis identity. A translation is not represented as a separate independently generated analysis.
 - **Dependencies:** TBD
 
-**US-0706: Browse Swedish and European political coverage** 📋 Planned
+**US-0706: Browse Swedish and European political coverage** 🚧 In progress
 
 - As a **reader**, in order to **ensure that I can follow the institutions and issues that matter to me**, I would like to **distinguish Swedish political coverage from European Parliament coverage**.
 
 - **Epic:** EPIC-07
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-16.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

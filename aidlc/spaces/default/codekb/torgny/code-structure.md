@@ -8,10 +8,11 @@
 | `src/pages/` | One file per page: home, article, section, search, contributor, contributors, about, not found |
 | `src/components/` | Shared building blocks; `home/` has the homepage cards |
 | `src/editorial/` | The editor tool: pages, forms, dialogs, sign-in, received analyses, answer checks, its own texts |
-| `src/domain/` | Types, allowed values, validating mappers, article body parser |
+| `src/domain/` | Types, allowed values, validating mappers, parsers for article bodies and analyses |
 | `src/resources/` | The only code that talks to Supabase, and the hooks pages use |
 | `src/hooks/` | Title and meta tags, filters in the address, loading near the screen, where a new page starts |
 | `src/i18n/` | Swedish and English texts of the public site, language provider, formatting |
+| `src/preview/` | The Netlify edge function that writes link previews; bundled by `vite.edge.config.ts` |
 | `src/lib/` | Image detection and treatment, motion, text helpers, a guard for the browser's back button |
 | `src/styles/` | Tailwind setup and design tokens; `editorial.css` belongs to the tool |
 | `src/test/` | Test data, render helpers, test of the sample content migration; `editorial*` files for the tool |
@@ -30,7 +31,8 @@
 - Browser: `index.html`, `src/main.tsx`, `src/app/App.tsx`
 - Editor tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`
 - Backend for readers: `supabase/functions/articles/index.ts`
-- Backend for the tool: the `editorial_*` functions in `20261216090000_editor_tool.sql` and `20261217090000_source_analyses.sql`
+- Backend for the tool: the `editorial_*` functions in `20261216090000_editor_tool.sql`, `20261217090000_source_analyses.sql` and `20261218090000_analysis_review.sql`. The last one replaces several of the earlier ones, so read it first.
+- Link previews: `src/preview/edge.ts`
 - Receiving: `supabase/functions/feed/index.ts`, and the job `feed-read` in the database
 - Local stand-in for the backend: `scripts/articles-stub-server.ts`
 
@@ -42,7 +44,7 @@
 - **Not given means null**: in an analysis, what the source did not give is null, and the page says so. It is never filled in.
 - **Texts**: every interface text is a key present in both dictionaries. A test keeps the public ones in step, and the type checker the tool's.
 - **Two languages on one page**: an article or analysis carries its own `lang`; interface parts inside it carry the interface language.
-- **Filters in the address**: `?format=`, `?coverage=`, `?topic=`, `?language=` and, on the search page, `?q=`, so a view can be shared. Unknown values are ignored, and the canonical address leaves the filters out. The tool's lists do the same with `?q=` and `?status=`.
+- **Filters in the address**: `?format=`, `?coverage=`, `?topic=`, `?language=` and, on the search page, `?q=`, so a view can be shared. Unknown values are ignored, and the canonical address leaves the filters out. The tool's lists do the same with `?q=` and `?status=`, and for analyses `?decision=`.
 - **Only what exists is shown**: there are no placeholders for coming features. Tests assert that no button on a public page is disabled and that nothing says "kommer snart".
 - **Private texts stay private**: search texts are never written to the log. The tool logs only the status and code of an error, never a text, address or password. The feed function logs a source, an id and a reason, never content or a secret. Tests check all three.
 - **Repository interface**: each handler sees only an interface for storage. `ArticleRepository` is implemented for Supabase, for Cypress and in the handler tests; the one for the feed in `feedRepository.ts` and in its tests.
@@ -65,7 +67,7 @@ Inside a block, `**bold**`, `*italics*` and `[text](address)` work. A link addre
 
 ### Text of an analysis
 
-Received analyses use ordinary Markdown. `src/editorial/analysisText.ts` parses them, and `AnalysisText.tsx` shows them. It handles headings on every level, tables, lists, quotes, bold and italics. HTML is shown as text, links inside the page and code marks are reduced to their words, and only https links can be followed. The parser belongs to the tool. An analysis placed in an article as it is would lose its tables and lower headings.
+Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses them, and `src/components/AnalysisText.tsx` shows them, in the tool and to readers. It handles headings on every level, tables, lists, quotes, bold and italics. HTML is shown as text, links inside the page and code marks are reduced to their words, and only https links can be followed. `ArticleView` uses it for an article whose provenance has an `analysis`, and the article body parser for all others.
 
 ### The editor tool
 
@@ -83,12 +85,25 @@ Received analyses use ordinary Markdown. `src/editorial/analysisText.ts` parses 
 
 | File | Does |
 |---|---|
-| `AnalysesPage.tsx` | The list: state of each source, failed fetches, search in titles, filter by status, 50 at a time |
-| `AnalysisPage.tsx` | One analysis: notice of withdrawal, AI origin and link to the source, text in one language at a time, corrections, linked articles, documents, evidence, facts. It only reads; there is no button that changes anything. |
+| `AnalysesPage.tsx` | The list: state of each source, failed fetches, search in titles, filter by status and decision, 50 at a time |
+| `AnalysisPage.tsx` | One analysis: notice of withdrawal, AI origin and link to the source, references, text in one language at a time, corrections, linked articles, documents, evidence, decision, publishing, facts |
+| `AnalysisDecision.tsx` | The form for a decision with its note, and the earlier decisions |
+| `AnalysisPublishing.tsx` | One block per language: prepare the article, open the one that exists, or move it to the shown version |
+| `AnalysisReferences.tsx` | How many references can be used, and the button that marks one as unavailable |
 | `AnalysisParts.tsx` | The status, type and source line, and the flag; shared by the list, the page and the article's panel |
 | `AnalysisLinks.tsx` | The panel on an article's page: link, remove, mark a withdrawal as handled. Shown after the first save. Every change is stored at once. |
-| `AnalysisText.tsx`, `analysisText.ts` | The text, and `OutsideLink`, which shows an unsafe or missing address as plain words |
-| `analysisModel.ts` | Types, statuses and checks of the answers |
+| `analysisModel.ts` | Types, statuses, decisions and checks of the answers |
+
+An article that publishes an analysis is edited on the ordinary article page. `ArticleFields.tsx` shows the received text as fixed and leaves only section, coverage area, topic, address and image to choose.
+
+### Language versions and coverage
+
+| To change | Places |
+|---|---|
+| What readers see of an analysis's origin | `editorial.provenance` in a new migration, `toAnalysisProvenance` in `src/domain/article.ts`, `ArticleSources.tsx`, texts in both dictionaries, and the published rows (see "Compared as a whole" in `architecture.md`) |
+| A link to another article, like the opposing view | `handleGet` and `ArticleRepository` in `articleHandler.ts` with its three implementations, `src/domain/article.ts`, `ArticleView.tsx` (`PairLink` is the model), `ArticlePreview.tsx` |
+| What a prepared analysis starts with | The insert in `editorial_prepare_analysis` |
+| A page for a coverage area | `SectionPage.tsx` (`sverige` is the model), `SECTION_PAGES` in `navigation.ts`, the route in `App.tsx`, texts, and the page lists for link previews and live checks |
 
 ### Forms on the public site
 
@@ -104,7 +119,7 @@ Components are PascalCase files with one main export. Tests sit beside the code 
 
 ## Where a new field or filter goes
 
-- **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`. The search function returns its own column list, in `20261215150000_reader_discovery.sql`.
+- **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`. The search function returns ids only, and the repository fetches the summaries.
 - **Field on the article page only**: as above, with `ARTICLE_COLUMNS`, `ArticleRow`, `Article` and `toArticle` instead, and `ArticleView.tsx`.
 - **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `import_articles`, `editorial_save`), `ArticleContent` in `src/editorial/model.ts`, and a field in `ArticleFields.tsx`.
 - **Rule for what can be published**: `editorial.publish_problems`, the same rule in `publishCheck.ts`, the shared cases in `supabase/tests/editor_tool.test.sql`, and a text for the problem.
@@ -121,11 +136,11 @@ Components are PascalCase files with one main export. Tests sit beside the code 
   - its secrets, which are set by hand in Supabase
   - checks in the smoke test and in `monitor.yml`
   - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it
-- **Migration**: the file name must sort after `20261217090000`, which is later than the day it was made. New functions must be closed to the public again, see `api-documentation.md`.
+- **Migration**: the file name must sort after `20261218090000`, which is later than the day it was made. New functions must be closed to the public again, see `api-documentation.md`.
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration
-  - the number of functions in `supabase/tests/editor_tool.test.sql`, fourteen today
+  - the number of functions in `supabase/tests/editor_tool.test.sql`, seventeen today
   - a call in `editorialResource.ts` and a mapper in `model.ts` or `analysisModel.ts`
   - a stand-in in `cypress/support/editorialStub.ts`, which answers 404 for an unknown name
 - **Page in the editor tool**: a route and a menu link in `EditorialApp.tsx`, an address in `paths.ts`, and texts in both languages in `src/editorial/texts.ts`. The widths and the accessibility check are in `cypress/e2e/editor.cy.ts` and `analyses.cy.ts`.

@@ -16,7 +16,7 @@
 
 - **Location**: `src/components/`, `src/components/home/`
 - **Does**:
-  - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`
+  - Reading: `ArticleView`, `ArticleSources`, `AnalysisText`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`
   - Lists: `ArticleCard`, `ArticleFeedList`, `ArticleFilters`, `FormatFilter`, `SelectFilter`, `LoadMore`, `ContributorLink`
   - Search: `SearchForm`, the only public form with a text field
   - Homepage: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
@@ -24,7 +24,7 @@
   - Basics: `ContentLabel`, `TreatedImage`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
 
-`ArticleLabels` shows the origin of an article and is the only place where readers see that something is an external analysis. No component shows a source or a reference.
+`ArticleLabels` shows the origin of an article. `ArticleMeta` names the source of an external analysis where the contributor stands otherwise, and the article's language. `ArticleSources` has the statement before an analysis, its sources after it, and the analyses that an own article builds on. `ArticleView` shows the coverage area above the headline; cards do not show it. No component leads to another language version.
 
 ## Editor tool
 
@@ -41,14 +41,14 @@
 
 ## Source analysis pages
 
-- **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisParts.tsx`, `AnalysisLinks.tsx`, `AnalysisText.tsx`, `analysisText.ts`, `analysisModel.ts`
-- **Does**: the part of the editor tool that shows received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, and links analyses to an article. An editor can mark a withdrawal as handled, but cannot record any decision about an analysis.
-- **Uses**: Resource layer, the Editor tool's shared parts, Interface language
+- **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisParts.tsx`, `AnalysisDecision.tsx`, `AnalysisPublishing.tsx`, `AnalysisReferences.tsx`, `AnalysisLinks.tsx`, `analysisModel.ts`
+- **Does**: the part of the editor tool for received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, records decisions and marks on references, prepares one article per language, and links analyses to an article.
+- **Uses**: Resource layer, the Editor tool's shared parts, Shared components (`AnalysisText`), Interface language
 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, article body parser. The body supports subheadings, pull quotes, lists, figures, bold, italics and links.
+- **Does**: content types, allowed values, validating mappers, reading time, search text cleaning, provenance, and the parsers for article bodies and analyses. The body supports subheadings, pull quotes, lists, figures, bold, italics and links.
 - **Uses**: nothing
 
 ## Resource layer
@@ -76,6 +76,12 @@
 - **Location**: `src/hooks/useDocumentMeta.ts`
 - **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left
 - **Uses**: nothing
+
+## Link previews
+
+- **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
+- **Does**: a Netlify edge function in front of the public pages that writes title, description, language and image for shared links. The page is sent as it is if anything fails.
+- **Uses**: Domain module, Interface language, Articles edge function over HTTP
 
 ## Page behaviour hooks
 
@@ -125,6 +131,12 @@
 - **Does**: sources, analyses with all their versions, failed fetches, and links between articles and analyses, in the schema `editorial`. Six `feed_*` functions for the Feed edge function, five `editorial_*` functions for the tool, and the hourly job. Replaces `editorial_list` to add the flag for withdrawn analyses.
 - **Uses**: Editorial schema and functions, `pg_cron`, `pg_net` and Vault
 
+## Analysis review schema and functions
+
+- **Location**: `supabase/migrations/20261218090000_analysis_review.sql`
+- **Does**: decisions about versions, marks on references, preparing an article from a selected version in one language, the check before it is published, and `editorial.provenance`, which builds what readers see. Adds `provenance` to `public.articles`, lets an external analysis lack a contributor, and replaces several functions of the two migrations before it, among them `release`, `publish_problems` and `search_articles`.
+- **Uses**: Editorial schema and functions, Source analysis schema and functions, Database schema
+
 ## Sample and seed content
 
 - **Location**: `supabase/migrations/20261215090100_sample_content.sql`, `supabase/seed.sql`, `public/images/sample/`
@@ -146,7 +158,7 @@
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: every 15 minutes, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form and that the feed function refuses an unsigned notification, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
+- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form and that the feed function refuses an unsigned notification, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
 - **Uses**: the live site and functions
 
 ## Product and design documentation

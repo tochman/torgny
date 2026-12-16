@@ -36,20 +36,22 @@ flowchart TD
 
 Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` among the components, the domain, the metadata hook, the language and the back-button guard. Type imports from the domain elsewhere are left out. On the backend side, both functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The two functions share no code with each other.
 
-Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts` and `analysisModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`.
+Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts` and `analysisModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`.
 
 Rules:
 
 - Only `src/resources/` may import Supabase, and only `editorialClient.ts` the full `supabase-js`.
-- No public module may import the editor tool, except the delayed import in `App.tsx`. `src/architecture.test.ts` checks both rules. Anything that readers shall see of an analysis therefore cannot reuse code from `src/editorial/`; shared parts must move to `src/components/` or `src/domain/`.
+- No public module may import the editor tool, except the delayed import in `App.tsx`. `src/architecture.test.ts` checks both rules. What both readers and editors see of an analysis is therefore in `src/components/` and `src/domain/`.
 - `src/` and `supabase/functions/` never import each other in shipped code. One test, `src/domain/article.test.ts`, reads the handler and a migration to check that allowed values agree, and `src/editorial/publishCheck.test.ts` reads its cases from a database test. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values.
 
 ### Between the tables
 
 | From | To | Note |
 |---|---|---|
-| `editorial.articles` | `public.articles` | Same id. Publishing copies the working version. |
-| `editorial.article_analyses` | `editorial.articles`, `editorial.analyses`, `editorial.editors` | The only connection between an article and an analysis. Names no version. |
+| `editorial.articles` | `public.articles` | Same id. Publishing copies the working version and its provenance. |
+| `editorial.articles` | `editorial.analysis_versions` | Only for an article that publishes an analysis: which version. One per analysis and language. |
+| `editorial.article_analyses` | `editorial.articles`, `editorial.analyses`, `editorial.editors` | Which analyses an article builds on or publishes. Names no version. |
+| `editorial.analysis_decisions`, `editorial.unavailable_references` | `editorial.analyses`, `editorial.editors` | What editors decided and marked |
 | `editorial.analysis_versions` | `editorial.analyses` | One row for each version |
 | `editorial.analyses`, `editorial.feed_failures` | `editorial.sources` | |
 
@@ -70,7 +72,7 @@ The site loads no third-party scripts, and its fonts and sample images come from
 
 Torgny's side is live since 2026-12-15. It depends on Riksdagsmonitor's own story US-0210, which delivers the feed and the notifications; until that is live, nothing arrives. The format is the one in `feedFormat.ts`, schema version 1. A change in it must be agreed with Riksdagsmonitor: a new required field would refuse analyses without it, and a new field is dropped until Torgny knows it.
 
-The feed does not list cited votes. EU Parliament Monitor (US-0702) is meant to follow with configuration only, and must then use the same format.
+The feed does not list cited votes, and does not say which language an analysis was written in first or how it was translated. US-0705 asks for that, so it needs a new field agreed with Riksdagsmonitor. EU Parliament Monitor (US-0702) is meant to follow with configuration only, and must then use the same format.
 
 ## Package notes
 
