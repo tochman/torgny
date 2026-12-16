@@ -1486,3 +1486,305 @@
 **Answer Mode**: guide (reused from requirements-analysis)
 
 ---
+
+## Host Turn
+**Timestamp**: 2026-12-16T02:50:43Z
+**Event**: HOST_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Session Compacted
+**Timestamp**: 2026-12-16T02:51:55Z
+**Event**: SESSION_COMPACTED
+**Current Stage**: deployment-execution
+**State Validity**: valid
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-16T02:52:27Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a3d1867050f9b3411
+**Message**: <summary>\n1. **Primary Request and Intent**\n   - First request (Swedish, via `/aidlc`): commit the link previews on the new branch `feature/link-previews`, push it, and open a draft pull request again
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:53:00Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/deployment-log.md
+**Context**: operation > deployment-execution > deployment-log.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:53:07Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/smoke-test-results.md
+**Context**: operation > deployment-execution > smoke-test-results.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:53:12Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/health-check-report.md
+**Context**: operation > deployment-execution > health-check-report.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:53:15Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/deployment-execution-questions.md
+**Context**: operation > deployment-execution > deployment-execution-questions.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T02:53:16Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: deployment-execution
+**Next Stage**: observability-setup
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/deployment-log.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/smoke-test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/health-check-report.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/deployment-execution-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-execution/deployment-log.md=not-run
+**Open Decisions**: 0
+**Question Id**: f1d2383a
+**Question Type**: gate
+**Question Chat**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Question Shows**: sha256:021e8c94f2076c83d0293307f25f0a1b986038d808fbbeb62b6b502f20cd6107
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T02:53:55Z
+**Event**: HUMAN_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: 4877f064
+**Open Questions**: f1d2383a
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T02:53:56Z
+**Event**: QUESTION_REPLIED
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Question**: Deployment Execution complete: the link previews are live and the automatic checks pass. How the platforms show the links still needs a check by hand. How would you like to proceed?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T02:53:59Z
+**Event**: GATE_APPROVED
+**Stage**: deployment-execution
+**User Input**: Approve
+**Person Reply**: Approve
+**Message Id**: 4877f064
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T02:53:59Z
+**Event**: STAGE_COMPLETED
+**Stage**: deployment-execution
+**Validation Basis**: {"graphContract":"sha256:9324fac9ed5362e892b6f0c448c7cd3701eec134e2e24178d842efc36efe955a","inputs":[{"artifact":"build-test-results","contentHash":"sha256:48c907ef8f5a0092f8def0f366f1f78da60b3d7e71c241298983b05ed3a8bddf","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:6af180727a768bd9680aacafa21e9d9885ba388e9f42b6354f9cccf20a5fac72"},{"artifact":"cd-config","contentHash":"sha256:df60a5884b3e162ccb93d0cd4ad24ab058657edf1d25663b3b4a88c80f73083a","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:ef4c987de68a1580052c8dcd6a269d59e2845922b6cbadc79e687c4d1217b6e1"},{"artifact":"deployment-strategy","contentHash":"sha256:0412abbee779f1b5bcff55c85f7ad859290d5f7a3a8e0ec44f929deb112f9a0d","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:2a9ad35f00554c97a1de4652194a94dbe93af0583e44c7dcadb584d9daa51e31"},{"artifact":"environment-inventory","contentHash":"sha256:f014b99c0a30f72d2c988a822e1941797d25a4ffe701f69be99182c9fb3d9b0c","instanceCount":1,"presentCount":0,"producer":"environment-provisioning","required":true,"structureHash":"sha256:184712123012100dcca8a08c6a8d8a68c52ae1404c29f78c614d0470c4fbdffa"}],"outputs":[{"artifact":"deployment-execution-questions","contentHash":"sha256:e5d1e77571f0f52ae0668ecbe9bd61ddc73602db3497efdc4cb26c1a3d54a6b3","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:e58fc0981685551cea0c8b5312f9ce5573f67c501a6da2fa6659e340245492a3"},{"artifact":"deployment-log","contentHash":"sha256:e6921bf40d77ce007f010a9bdddca8e2cd466e86f19cd9f740b39fde6e5a0748","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:d6f3a6319a5ab676b82157478e09f398f8bf169b7ab6cb04b2723c68ce18e983"},{"artifact":"health-check-report","contentHash":"sha256:a8b82fc211bd3f94bceedc368d0d5d7d7ec098838ddf3cf72359e0905e3a9eed","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:a11f44e6fc2e7b583818f2b96857851a897dbbce351e4374435880cfd3a5f6c4"},{"artifact":"smoke-test-results","contentHash":"sha256:a7195e66e62ab5848ced18f1dfaef33ce7d72c2500e37adab619652e070c5898","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:759a2f2795db10da576eed5bdacb56662432f9da7c57e4951c72adf61df1e7e9"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Deployment Execution approved by gate
+**Tokens In**: 26
+**Tokens Out**: 8521
+**Cache Read**: 4122944
+**Cache Write**: 22686
+**Cost USD**: 1.18
+**By Model**: opus-5-5=1.18
+**By Agent**: main=1.18
+**Tokens By Model**: opus-5-5=26/8.5k/4.1M/22.7k
+**Tokens By Agent**: main=26/8.5k/4.1M/22.7k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-16T02:54:00Z
+**Event**: STAGE_STARTED
+**Stage**: observability-setup
+**Agent**: aidlc-operations-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:54:34Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/alarms.md
+**Context**: operation > observability-setup > alarms.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:54:37Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/slo-config.md
+**Context**: operation > observability-setup > slo-config.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:54:41Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/log-queries.md
+**Context**: operation > observability-setup > log-queries.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:54:43Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/dashboards.md
+**Context**: operation > observability-setup > dashboards.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:54:46Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/anomaly-config.md
+**Context**: operation > observability-setup > anomaly-config.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:54:47Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/tracing-config.md
+**Context**: operation > observability-setup > tracing-config.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:54:50Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/observability-setup-questions.md
+**Context**: operation > observability-setup > observability-setup-questions.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T02:54:51Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: observability-setup
+**Next Stage**: none
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/dashboards.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/alarms.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/slo-config.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/log-queries.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/tracing-config.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/anomaly-config.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/observability-setup-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261215-link-previews/operation/observability-setup/dashboards.md=not-run
+**Open Decisions**: 0
+**Question Id**: 137ed554
+**Question Type**: gate
+**Question Chat**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Question Shows**: sha256:3aa4955d7d21e365567cdebf707fc2e42229a1278f30d2d460f0d5e956c0c950
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T02:55:18Z
+**Event**: HUMAN_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: c8e4dd1f
+**Open Questions**: 137ed554
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T02:55:18Z
+**Event**: QUESTION_REPLIED
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Question**: Observability Setup complete. Approving finishes the link previews work, and I merge one last pull request to main (the monitor check, release records and story status) once CI is green. How would you like to proceed?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T02:55:21Z
+**Event**: GATE_APPROVED
+**Stage**: observability-setup
+**User Input**: Approve
+**Person Reply**: Approve
+**Message Id**: c8e4dd1f
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T02:55:21Z
+**Event**: STAGE_COMPLETED
+**Stage**: observability-setup
+**Validation Basis**: {"graphContract":"sha256:5439ba71ee89e8bb05c69469d09f20904292c89988f3f19da2740a7389b1381e","inputs":[{"artifact":"infrastructure-specification","contentHash":"sha256:ada5d6d351a2e15a67e94f362f6a9e3dde17f337c221ee5c89a47b98d51e5cbe","instanceCount":1,"presentCount":0,"producer":"infrastructure-design","required":true,"structureHash":"sha256:3ab5c34727c21d8a2967b2c562cf5538a426126e6c324970d0e34de168703a43"},{"artifact":"monitoring-design","contentHash":"sha256:182336c104d2aca7eece496af7ed1890ec60f1eadcf8bdeb9ad52e25657bacb1","instanceCount":1,"presentCount":0,"producer":"infrastructure-design","required":true,"structureHash":"sha256:ad1f27b3843b5400193bb29a9044ec5c228242b633980007c2bb68a0defb10a6"},{"artifact":"performance-design","contentHash":"sha256:b1f25d73fb0c4cb6d6ce450155aea36b934f57669a1a8e29e7b8b742c4237ee9","instanceCount":1,"presentCount":0,"producer":"nfr-design","required":true,"structureHash":"sha256:5f5c442889d301809af17844cb98be94937e7d3be2130fb932ab8b94d0524e22"},{"artifact":"reliability-design","contentHash":"sha256:718494488063016e5c2f3657b0fd375ce57a0896c8f8b0757e97c2b39fdb74c4","instanceCount":1,"presentCount":0,"producer":"nfr-design","required":true,"structureHash":"sha256:3b6454a63d5f6e39e776cbdd804583add738903ce95893aef87e7671507f6246"},{"artifact":"security-design","contentHash":"sha256:c6ee2672039bc0277d464e9a6b6ec3cb1821da6cf6cacae4d9bca827f00530f0","instanceCount":1,"presentCount":0,"producer":"nfr-design","required":true,"structureHash":"sha256:f84ce1646e787001a1ed09034996836c8871770916281f0cbacd9b235c1febf0"}],"outputs":[{"artifact":"alarms","contentHash":"sha256:9d8517aa8ed8877c61c8e0b75d50cd2a4b47e42053ff00d6b662b21f680804c9","instanceCount":1,"presentCount":1,"producer":"observability-setup","required":true,"structureHash":"sha256:d1ba429cc2a1e27d3850aa5a77a58fa859bb9cc8cbac61715b9d7c817a5c72f8"},{"artifact":"anomaly-config","contentHash":"sha256:ed2c643f34c0a60f94ae1831cc254a0037f0caaa5178354206fe4ee07628bade","instanceCount":1,"presentCount":1,"producer":"observability-setup","required":true,"structureHash":"sha256:e2b5929ee5e10e7e70a978a069c1c757cd0f3cd274eb11d3cf028186c3b788c1"},{"artifact":"dashboards","contentHash":"sha256:b1affc77038857ba330eb6145d3a66311d5001fcfd05eaf097db833e2f61811f","instanceCount":1,"presentCount":1,"producer":"observability-setup","required":true,"structureHash":"sha256:25dd4099ad7c29d4b1e76acba76819beab7a8f9e8e3e4b6b3d94522415434114"},{"artifact":"log-queries","contentHash":"sha256:170994f2b6a3a172c2dac7a4e1c5f973bbd3cb0c3db587f3f66905dfb47c9481","instanceCount":1,"presentCount":1,"producer":"observability-setup","required":true,"structureHash":"sha256:1a52432d2a465ae269b1baeb380d65a880fad12322b0aca8dd4f5485ce9b6a95"},{"artifact":"observability-setup-questions","contentHash":"sha256:2d482df048b2e44d389f024ce4f6149bdcfb2d0376c33ab97e6563cffeefaa27","instanceCount":1,"presentCount":1,"producer":"observability-setup","required":true,"structureHash":"sha256:1410026f687ee53f16561afac3bbdec7c79f06f1994c43ec6d6a18853f17ccb8"},{"artifact":"slo-config","contentHash":"sha256:036d9e26a99745b05cfd82e737d1bb152e269b0eed9c547a9f1882ecb6bf4a61","instanceCount":1,"presentCount":1,"producer":"observability-setup","required":true,"structureHash":"sha256:505a2c9d08ebb887ce455ca848e0ceca4a9e76df73231b3c8c0150f10b990e60"},{"artifact":"tracing-config","contentHash":"sha256:b150c934e4e717b5ebb236f97e1a6dce3f9dd187c88532d8c2a239b5e2abafb4","instanceCount":1,"presentCount":1,"producer":"observability-setup","required":true,"structureHash":"sha256:164b80031e9281ecacfc6cf0cc6b9206cc3673bace88cc6bde87bbf53e8a0ac3"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Observability Setup approved by gate
+**Tokens In**: 10
+**Tokens Out**: 5903
+**Cache Read**: 1711431
+**Cache Write**: 19920
+**Cost USD**: 0.62
+**By Model**: opus-5-5=0.62
+**By Agent**: main=0.62
+**Tokens By Model**: opus-5-5=10/5.9k/1.7M/19.9k
+**Tokens By Agent**: main=10/5.9k/1.7M/19.9k
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-16T02:55:21Z
+**Event**: PHASE_COMPLETED
+**From phase**: operation
+**To phase**: (end)
+**Stages completed**: 10
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-16T02:55:21Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: operation → end
+
+---
+
+## Workflow Completion
+**Timestamp**: 2026-12-16T02:55:21Z
+**Event**: WORKFLOW_COMPLETED
+**Scope**: express
+**Details**: Scope: express, 10 stages completed
+**Tokens In**: 416
+**Tokens Out**: 246875
+**Cache Read**: 46396390
+**Cache Write**: 2185293
+**Cost USD**: 27.28
+**By Model**: opus-5-5=27.24; haiku-5-5=0.04
+**By Agent**: main=17.52; aidlc-developer-agent=9.73; web-fetch=0.04
+**Tokens By Model**: opus-5-5=398/233.3k/45.6M/2M; haiku-5-5=18/13.6k/832.8k/168.8k
+**Tokens By Agent**: main=272/106.9k/31.8M/1.1M; aidlc-developer-agent=126/126.4k/13.7M/889.6k; web-fetch=18/13.6k/832.8k/168.8k
+
+---
