@@ -52,6 +52,20 @@ describe('an article that the job wrote (drafts FR3.5, FR4.3, FR6)', () => {
     expect(screen.queryByTestId('draft-flag')).not.toBeInTheDocument();
   });
 
+  it('says with which version of the attitudes to the parties it was written (attitudes FR4.2)', () => {
+    show({ attitudes: { version: 3, savedAt: '2026-12-16T08:00:00Z' } });
+    expect(screen.getByTestId('draft-attitudes')).toHaveTextContent(
+      'Skriven med den hållning till partierna som sparades 16 december 2026 kl. 09:00 (version 3).',
+    );
+  });
+
+  it('says when that version is not recorded, as for pieces from before (attitudes FR4.3)', () => {
+    show();
+    expect(screen.getByTestId('draft-attitudes')).toHaveTextContent(
+      'Det är inte registrerat vilken version av hållningen till partierna',
+    );
+  });
+
   it('shows both versions when the source has changed, and marks the newest as reviewed (drafts FR6.2)', async () => {
     const article = makeEditorialArticle({ draft: makeWrittenDraft({ newestVersion: 'v2' }) });
     reviewDraft.mockImplementation(() => answered({ outcome: 'done', article }));

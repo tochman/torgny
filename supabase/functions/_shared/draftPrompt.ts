@@ -5,7 +5,7 @@
 // instructions (NFR2): it stands as JSON inside marks that it cannot close itself.
 import { type EditorialLine, type LineLanguage, editorialLineText } from './editorialLine.ts';
 import type { FeedAnalysis } from './feedFormat.ts';
-import { PARTY_ATTITUDES } from './partyAttitudes.ts';
+import { type Attitudes, attitudeLines } from './partyAttitudes.ts';
 
 /** A document or a finding that a claim can point to, by the id and address the source gave. */
 export type Reference =
@@ -91,7 +91,7 @@ export function referencesOf(analysis: FeedAnalysis): Map<string, Reference> {
   ]);
 }
 
-function instructions(line: EditorialLine, language: LineLanguage): string {
+function instructions(line: EditorialLine, attitudes: Attitudes, language: LineLanguage): string {
   return `You write political analysis for Torgny, a social-liberal online magazine in Sweden about politics, ideas and Europe. An editor at Torgny reads and changes what you write before anything is published.
 
 Write one new article in ${LANGUAGE_NAMES[language]} from the material that you are given. Torgny publishes it as its own analysis ("Analys"), and it takes a stand. It is not an editorial ("ledare"), so never call it one. The material is the findings, evidence and documents behind a political analysis by another source.
@@ -109,7 +109,9 @@ ${editorialLineText(line, language)}
 This is internal, and readers cannot see it. The rules in the editorial line for what Torgny's outlook may influence and never changes apply to these attitudes too.
 
 <party_attitudes>
-${PARTY_ATTITUDES[language].map((attitude) => `- ${attitude}`).join('\n')}
+${attitudeLines(attitudes, language)
+  .map((attitude) => `- ${attitude}`)
+  .join('\n')}
 </party_attitudes>
 
 # The material
@@ -142,11 +144,15 @@ ${PARTY_ATTITUDES[language].map((attitude) => `- ${attitude}`).join('\n')}
 /** JSON in which nothing can look like the mark that ends the material. */
 const asMaterial = (value: unknown) => JSON.stringify(value, null, 1).replaceAll('<', '\\u003c');
 
-/** Everything that the writer gets for one draft. */
+/**
+ * Everything that the writer gets for one draft. It is finished before the draft starts, so a later
+ * change of the attitudes cannot reach it (US-0713, FR3.2).
+ */
 export function writingRequest(
   analysis: FeedAnalysis,
   sourceName: string,
   line: EditorialLine,
+  attitudes: Attitudes,
   language: LineLanguage,
 ): WritingRequest {
   const { specialists, documents, findings } = label(analysis);
@@ -175,7 +181,7 @@ export function writingRequest(
     })),
   };
   return {
-    instructions: instructions(line, language),
+    instructions: instructions(line, attitudes, language),
     material: `<material>\n${asMaterial(material)}\n</material>\n\nWrite the article in ${LANGUAGE_NAMES[language]}.`,
     form: DRAFT_FORM,
   };

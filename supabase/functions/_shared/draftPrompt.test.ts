@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { referencesOf, writingRequest } from './draftPrompt';
-import { testAnalysis } from './draftTestData';
+import { TEST_ATTITUDES, testAnalysis } from './draftTestData';
 import { EDITORIAL_LINE, type EditorialLineText } from './editorialLine';
-import { PARTY_ATTITUDES } from './partyAttitudes';
+import { attitudeLines } from './partyAttitudes';
 
-const request = (analysis = testAnalysis(), language: 'sv' | 'en' = 'sv') =>
-  writingRequest(analysis, 'Testmonitorn', EDITORIAL_LINE, language);
+// The attitudes are INVENTED, see TEST_ATTITUDES.
+const request = (
+  analysis = testAnalysis(),
+  language: 'sv' | 'en' = 'sv',
+  attitudes = TEST_ATTITUDES,
+) => writingRequest(analysis, 'Testmonitorn', EDITORIAL_LINE, attitudes, language);
 /** The JSON between the marks. */
 const sent = (material: string) =>
   JSON.parse(/<material>\n(.*)\n<\/material>/s.exec(material)?.[1] ?? '') as Record<
@@ -29,11 +33,34 @@ describe('what the writer gets', () => {
     },
   );
 
-  it.each(['sv', 'en'] as const)('FR1.2: has the attitude to every party (%s)', (language) => {
-    const { instructions } = request(testAnalysis(), language);
-    for (const attitude of PARTY_ATTITUDES[language])
-      expect(instructions).toContain(`- ${attitude}`);
-    expect(instructions).toContain('This is internal, and readers cannot see it.');
+  it.each(['sv', 'en'] as const)(
+    'FR1.2: has the attitude to every party, as a list inside the same words as before (%s) (attitudes FR3.4)',
+    (language) => {
+      const { instructions } = request(testAnalysis(), language);
+      const list = attitudeLines(TEST_ATTITUDES, language).map((attitude) => `- ${attitude}`);
+      expect(list).toHaveLength(8);
+      expect(instructions).toContain(`# Torgny's attitude to the parties
+
+This is internal, and readers cannot see it. The rules in the editorial line for what Torgny's outlook may influence and never changes apply to these attitudes too.
+
+<party_attitudes>
+${list.join('\n')}
+</party_attitudes>
+
+# The material`);
+    },
+  );
+
+  it('has the attitudes it is given, and only those lines change with them (attitudes FR3.1)', () => {
+    const lines = (text: string) => text.split('\n');
+    const first = lines(request().instructions);
+    const second = lines(
+      request(testAnalysis(), 'sv', { ...TEST_ATTITUDES, C: 'very_positive' }).instructions,
+    );
+    expect(second).toHaveLength(first.length);
+    expect(second.filter((line, place) => line !== first[place])).toEqual([
+      '- Centerpartiet: mycket positiv',
+    ]);
   });
 
   it('FR2.3: is told to write in the chosen language', () => {

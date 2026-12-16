@@ -1,6 +1,12 @@
 // FR3.4: no module outside src/resources/ may import Supabase or the Supabase client.
 // A second check beside the ESLint no-restricted-imports rule.
 import { describe, expect, it } from 'vitest';
+import {
+  ATTITUDE_STEPS,
+  PARTIES,
+  PARTY_NAMES,
+  STEP_WORDS,
+} from '../supabase/functions/_shared/partyAttitudes';
 
 // Every TypeScript source under src/, loaded as raw text by Vite at test time.
 const sources = import.meta.glob<string>(['./**/*.ts', './**/*.tsx'], {
@@ -75,11 +81,12 @@ describe('architecture: the editor tool is loaded on demand', () => {
     expect(users).toEqual([]);
   });
 
-  it('nothing in the site imports the attitudes to the parties, which are internal (drafts FR1.2)', () => {
+  it('only the tool uses the parties and the scale for the attitudes to them (attitudes FR5.3)', () => {
     const users = Object.entries(sources)
-      .filter(([, source]) => /(?:from|import\()\s*['"][^'"]*partyAttitudes/.test(source))
+      .filter(([path, source]) => !isTest(path) && source.includes('partyAttitudes'))
       .map(([path]) => path);
-    expect(users).toEqual([]);
+    expect(users).toContain('./editorial/attitudesModel.ts');
+    expect(users.filter((path) => !path.startsWith('./editorial/'))).toEqual([]);
   });
 
   it('only the tool imports the full Supabase client', () => {
@@ -88,5 +95,65 @@ describe('architecture: the editor tool is loaded on demand', () => {
       .filter(([, source]) => source.includes('@supabase/supabase-js'))
       .map(([path]) => path);
     expect(users).toEqual(['./resources/editorialClient.ts']);
+  });
+});
+
+// The repository is public, and what Torgny's attitude to a party is must not stand in it (attitudes
+// FR5.3). The parties and the scale may, but never a party together with a step.
+describe("architecture: Torgny's attitudes to the parties are not in the source code", () => {
+  const published = import.meta.glob<string>(
+    ['../supabase/functions/**/*.ts', '../supabase/migrations/*.sql', '../supabase/seed.sql'],
+    { query: '?raw', import: 'default', eager: true },
+  );
+  const isTest = (path: string) =>
+    path.startsWith('./test/') || /\.test\.tsx?$|\/draftTestData\.ts$/.test(path);
+
+  const LANGUAGES = ['sv', 'en'] as const;
+  const names = LANGUAGES.flatMap((language) =>
+    Object.values(PARTY_NAMES[language]).map((name) => name.split(' (')[0] ?? name),
+  );
+  const words = LANGUAGES.flatMap((language) => Object.values(STEP_WORDS[language]));
+  // The longest first, so that the whole of it is matched.
+  const anyOf = (list: readonly string[]) =>
+    `(?<![\\p{L}\\p{N}_])(?:${[...list].sort((a, b) => b.length - a.length).join('|')})(?![\\p{L}\\p{N}_])`;
+  const party = anyOf([...PARTIES, ...names]);
+  const step = anyOf([...ATTITUDE_STEPS, ...words]);
+  // What stands between them when one is given to the other: "S: 'x'", "['S', 'x']", "S = x", "x to S".
+  const between = `(?:\\s*\\([^)]*\\))?['"\`\\s)]*(?:=>|->|[:=,]|\\b(?:till|mot|to|towards)\\b(?:\\s+the\\b)?)[['"\`\\s({]*`;
+  const PAIR = new RegExp(`${party}${between}${step}|${step}${between}${party}`, 'gu');
+  const pairsIn = (source: string) => [...source.matchAll(PAIR)].map((match) => match[0]);
+
+  // INVENTED pairs, which say nothing about Torgny's own.
+  it.each([
+    "const x = { S: 'very_positive' };",
+    '{ \'KD\': "positive" }',
+    '// Miljöpartiet: mycket positiv',
+    '- Liberals (Liberalerna): neutral, leaning positive',
+    "[['V', 'very_negative']]",
+    "insert into t values ('C', 'leaning_positive')",
+    '{"MP": "very_negative"}',
+    "const y = { very_positive: ['M', 'L'] };",
+    '// very positive to the Moderates',
+  ])('finds one in a sample: %s', (sample) => {
+    expect(pairsIn(sample)).toHaveLength(1);
+  });
+
+  it('does not take the parties or the scale by themselves for one', () => {
+    const source = published['../supabase/functions/_shared/partyAttitudes.ts'] ?? '';
+    expect(source).toContain('very_positive');
+    expect(source).toContain('Socialdemokraterna');
+    expect(pairsIn(source)).toEqual([]);
+  });
+
+  it('gives no party a step in the site, the functions or the migrations', () => {
+    const all = Object.entries({ ...sources, ...published }).filter(([path]) => !isTest(path));
+    const paths = all.map(([path]) => path);
+    expect(paths).toContain('./editorial/AttitudesPage.tsx');
+    expect(paths).toContain('../supabase/functions/_shared/draftPrompt.ts');
+    expect(paths).toContain('../supabase/migrations/20261222090000_party_attitudes.sql');
+    // Only the file: a failure is also printed in a public log.
+    expect(all.filter(([, source]) => pairsIn(source).length > 0).map(([path]) => path)).toEqual(
+      [],
+    );
   });
 });

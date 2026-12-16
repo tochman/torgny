@@ -98,6 +98,18 @@ describe('asking for a draft (drafts FR2)', () => {
     },
   );
 
+  it('leads to the page about the parties when the attitudes to them are missing (attitudes FR3.3)', async () => {
+    requestDraft.mockImplementation(() => answered({ outcome: 'no_attitudes' }));
+    show();
+    await userEvent.click(await ask());
+    const message = await screen.findByRole('alert');
+    expect(message).toHaveTextContent('Torgnys hållning till partierna är inte vald än');
+    expect(
+      within(message).getByRole('link', { name: 'Till hållningen till partierna' }),
+    ).toHaveAttribute('href', '/redaktion/partier');
+    expect(onReload).not.toHaveBeenCalled();
+  });
+
   it('loads the analysis again when it has changed', async () => {
     requestDraft.mockImplementation(() => answered({ outcome: 'new_version' }));
     show();

@@ -193,7 +193,7 @@ export interface DraftsOverview {
   budgetUsd: number;
 }
 
-/** Why no draft was started, or that one was (drafts FR2.1, FR2.6, FR3.2, FR7.3). */
+/** Why no draft was started, or that one was (drafts FR2.1, FR2.6, FR3.2, FR7.3, attitudes FR3.3). */
 export const DRAFT_ANSWERS = [
   'started',
   'running',
@@ -204,6 +204,7 @@ export const DRAFT_ANSWERS = [
   'no_evidence',
   'not_set_up',
   'line_not_approved',
+  'no_attitudes',
   'too_large',
   'budget',
 ] as const;

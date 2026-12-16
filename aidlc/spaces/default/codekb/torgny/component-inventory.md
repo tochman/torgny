@@ -9,7 +9,7 @@
 ## Pages
 
 - **Location**: `src/pages/`
-- **Does**: one component per kind of page: home, article, section, search, contributor, contributors, about and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata.
+- **Does**: one component per kind of page: home, article, section, search, contributor, contributors, about, editorial line and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata.
 - **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
 ## Shared components
@@ -17,7 +17,7 @@
 - **Location**: `src/components/`, `src/components/home/`
 - **Does**:
   - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`
-  - Sources: `ArticleSources` with the statement before an external analysis, its sources, and the analyses that an own article builds on; `AnalysisText`, which shows the text of an analysis and links to other sites
+  - Sources: `ArticleSources` with the statement before an external analysis, its sources, the analyses that an own article builds on, and the statement that a piece is Torgny's opinion and written with AI; `AnalysisText`, which shows the text of an analysis and links to other sites
   - Lists: `ArticleCard`, `ArticleFeedList`, `ArticleFilters`, `FormatFilter`, `SelectFilter`, `LoadMore`, `ContributorLink`
   - Search: `SearchForm`, the only public form with a text field
   - Homepage: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
@@ -42,14 +42,14 @@
 
 ## Source analysis pages
 
-- **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisDecision.tsx`, `AnalysisPublishing.tsx`, `AnalysisReferences.tsx`, `AnalysisParts.tsx`, `AnalysisLinks.tsx`, `analysisModel.ts`
-- **Does**: the part of the editor tool for received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, records decisions, marks addresses that no longer work, prepares an article from a selected analysis, and links analyses to an article. An editor can mark a withdrawal as handled.
-- **Uses**: Resource layer, the Editor tool's shared parts, Shared components (`AnalysisText`), Domain module, Interface language
+- **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisDecision.tsx`, `AnalysisPublishing.tsx`, `AnalysisDraft.tsx`, `DraftPanel.tsx`, `AnalysisReferences.tsx`, `AnalysisParts.tsx`, `AnalysisLinks.tsx`, `analysisModel.ts`
+- **Does**: the part of the editor tool for received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, records decisions, marks addresses that no longer work, prepares an article from a selected analysis, and links analyses to an article. An editor can mark a withdrawal as handled, ask for a draft, and check the claims of a draft.
+- **Uses**: Resource layer, Editor tool (its shared parts), Shared components (`AnalysisText`), Domain module, Interface language
 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links.
+- **Does**: the editorial line for the site, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links.
 - **Uses**: nothing
 
 ## Resource layer
@@ -57,8 +57,8 @@
 - **Location**: `src/resources/`
 - **Does**:
   - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache.
-  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions, those about analyses included, and uploads images, through the full client in `editorialClient.ts`
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Source analysis schema and functions over HTTP
+  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions, those about analyses included, asks for drafts, and uploads images, through the full client in `editorialClient.ts`
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Source analysis schema and functions, Draft schema and functions and Write-draft edge function over HTTP
 
 ## Interface language
 
@@ -105,7 +105,7 @@
 ## Feed edge function
 
 - **Location**: `supabase/functions/feed/`
-- **Does**: entry for notifications and the hourly read. Gives the handler the secrets, the clock and the storage, and lets work go on after the answer. The only code that uses the service role key.
+- **Does**: entry for notifications and the hourly read. Gives the handler the secrets, the clock and the storage, and lets work go on after the answer. Uses the service role key.
 - **Uses**: Feed request handler, Source analysis schema and functions
 
 ## Feed request handler
@@ -113,6 +113,24 @@
 - **Location**: in `supabase/functions/_shared/`: `feedHandler.ts`, `feedFormat.ts`, `feedRepository.ts`
 - **Does**: checks signatures and keys, fetches from a source within limits of time and size, checks the format of what it gets, stores it, and records what failed
 - **Uses**: the source's feed over HTTPS; storage, log, clock and secrets are passed in
+
+## Write-draft edge function
+
+- **Location**: `supabase/functions/write-draft/`
+- **Does**: entry for the tool's requests for drafts. Gives the handler the editorial line, the key to Anthropic, the writer, the storage and the check of the sign-in, and lets the writing go on after the answer. Uses the service role key.
+- **Uses**: Draft request handler, Editorial line and party attitudes, Draft schema and functions, Supabase Auth
+
+## Draft request handler
+
+- **Location**: in `supabase/functions/_shared/`: `draftHandler.ts`, `draftPrompt.ts`, `draftFormat.ts`, `draftRepository.ts`, `claudeWriter.ts`
+- **Does**: checks a request, makes the prompt, has Claude write, checks the answer and stores the draft or the failure with its cost
+- **Uses**: Editorial line and party attitudes, Anthropic's API; storage, log, key and writer are passed in
+
+## Editorial line and party attitudes
+
+- **Location**: `supabase/functions/_shared/editorialLine.ts`, `supabase/functions/_shared/partyAttitudes.ts`, `src/domain/editorialLine.ts`, `src/pages/EditorialLinePage.tsx`
+- **Does**: the approved public line with its version, in both languages, for readers and the writer; and the internal attitudes to the parties, for the writer only. Tests keep the attitudes out of the site and tie both texts to the version.
+- **Uses**: nothing
 
 ## Database schema
 
@@ -122,7 +140,7 @@
 
 ## Editorial schema and functions
 
-- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in `20261218090000_analysis_review.sql`
+- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in the migrations after it (see `code-structure.md`)
 - **Does**: the private schema `editorial` with editors, working versions and a record of publications; nine `public.editorial_*` functions that check the caller, save with revisions, check and publish; and the storage bucket `images`
 - **Uses**: Database schema, Supabase Auth and Storage
 
@@ -142,6 +160,12 @@
 - **Does**: decisions about versions, marks on references, preparing an article from a selected version in one language, the check before it is published, and `editorial.provenance`, which builds what readers see. Adds `provenance` to `public.articles`, lets an external analysis lack a contributor, and replaces several functions of the two migrations before it, among them `release`, `publish_problems` and `search_articles`.
 - **Uses**: Editorial schema and functions, Source analysis schema and functions, Database schema
 
+## Draft schema and functions
+
+- **Location**: `supabase/migrations/20261219090000_perspective_drafts.sql`, `supabase/migrations/20261221090000_drafts_as_analysis.sql`, and `draft_finish` also in `supabase/migrations/20261220090000_analysis_languages.sql`
+- **Does**: the attempts to write drafts and the month's budget, five `draft_*` functions for the Write-draft edge function, and `editorial_drafts` and `editorial_review_draft` for the tool. Replaces functions for saving, publishing, lists and provenance so that a perspective piece keeps its label, its source and its flag.
+- **Uses**: Editorial schema and functions, Source analysis schema and functions, Analysis review schema and functions
+
 ## Sample and seed content
 
 - **Location**: `supabase/migrations/20261215090100_sample_content.sql`, `supabase/seed.sql`, `public/images/sample/`
@@ -151,23 +175,23 @@
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions and image upload, with a few sample analyses, and remembers what is saved.
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions, `write-draft` and image upload, with a few sample analyses, and remembers what is saved.
 - **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address or an open public sign-up. It tells the database where the feed function is, but sets no secrets for it.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address or an open public sign-up. It tells the database where the feed function is, but sets no secrets for any function.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form and that the feed function refuses an unsigned notification, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
+- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
 - **Uses**: the live site and functions
 
 ## Product and design documentation
 
 - **Location**: `docs/`, `assets/design/`
-- **Does**: epics and stories, open questions, design guidelines, legal findings about the responsible publisher. No editorial line.
+- **Does**: epics and stories, open questions, design guidelines, legal findings about the responsible publisher. The editorial line is in code, not here.
 - **Uses**: nothing

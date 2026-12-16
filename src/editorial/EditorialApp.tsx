@@ -19,8 +19,16 @@ import { AnalysesPage } from './AnalysesPage';
 import { AnalysisPage } from './AnalysisPage';
 import { ArticleEditPage } from './ArticleEditPage';
 import { ArticleListPage } from './ArticleListPage';
+import { AttitudesPage } from './AttitudesPage';
 import { ContributorsPage } from './ContributorsPage';
-import { ANALYSES_PATH, LIST_PATH, NEW_ARTICLE, PEOPLE_PATH, type PlaceState } from './paths';
+import {
+  ANALYSES_PATH,
+  ATTITUDES_PATH,
+  LIST_PATH,
+  NEW_ARTICLE,
+  PEOPLE_PATH,
+  type PlaceState,
+} from './paths';
 import { SessionProvider } from './session';
 import type { Session } from './sessionContext';
 import { useTexts } from './texts';
@@ -74,6 +82,9 @@ function Frame({ session, children }: { session: Session | null; children: React
               </NavLink>
               <NavLink to={ANALYSES_PATH} className={linkClass} data-testid="nav-analyses">
                 {text('analyses.title')}
+              </NavLink>
+              <NavLink to={ATTITUDES_PATH} className={linkClass} data-testid="nav-attitudes">
+                {text('attitudes.menu')}
               </NavLink>
             </nav>
           )}
@@ -161,6 +172,7 @@ export default function EditorialApp() {
         <Route path="skribenter" element={<ContributorsPage />} />
         <Route path="analyser" element={<AnalysesPage />} />
         <Route path="analyser/:id" element={<AnalysisRoute />} />
+        <Route path="partier" element={<AttitudesPage />} />
         <Route path="*" element={<UnknownPage />} />
       </Routes>
     </SessionProvider>

@@ -77,6 +77,11 @@ export interface WrittenDraft {
   flagged: boolean;
   claims: Claim[];
   markedClaims: number;
+  /**
+   * The version of the attitudes to the parties that it was written with, and when that was saved
+   * (attitudes FR4.2). Missing when it is not recorded (attitudes FR4.3).
+   */
+  attitudes?: { version: number; savedAt: string };
 }
 
 export interface EditorialArticle {
@@ -207,7 +212,7 @@ export const isState = (value: unknown): value is ArticleState =>
   (ARTICLE_STATES as readonly unknown[]).includes(value);
 const isSections = (value: unknown): value is Section[] =>
   Array.isArray(value) && value.every(isSection);
-const isStrings = (value: unknown): value is string[] =>
+export const isStrings = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every(isString);
 
 /** Null in the database is an empty field in a form. */
@@ -256,6 +261,12 @@ function toPointer(value: unknown): ClaimPointer {
   };
 }
 
+function toDraftAttitudes(value: unknown): WrittenDraft['attitudes'] {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'attitudes');
+  return { version: check(row, 'version', isNumber), savedAt: check(row, 'saved_at', isString) };
+}
+
 function toWrittenDraft(value: unknown): WrittenDraft | undefined {
   // Not there until the database has been updated. The page must work without it.
   if (value === null || value === undefined) return undefined;
@@ -281,6 +292,7 @@ function toWrittenDraft(value: unknown): WrittenDraft | undefined {
       };
     }),
     markedClaims: check(row, 'marked_claims', isNumber),
+    attitudes: toDraftAttitudes(row.attitudes),
   };
 }
 
@@ -418,7 +430,7 @@ export function toProblems(value: unknown): Problem[] {
  * Reads the answer to a change. `success` is the outcome that carries the stored row; `plain` are
  * the outcomes that say everything by their name.
  */
-function readOutcome<Success, Plain extends string>(
+export function readOutcome<Success, Plain extends string>(
   value: unknown,
   success: (row: Row) => Success | undefined,
   plain: readonly Plain[],

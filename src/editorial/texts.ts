@@ -251,6 +251,7 @@ const sv = {
     'En nyare version av analysen har kommit. Läs den, besluta om den och byt version på analysens sida.',
   'problem.analysis.withdrawn': 'Källan har återkallat analysen, så artikeln kan inte publiceras.',
   'problem.analysis.no_schedule': 'Artikeln kan inte schemaläggas. Publicera den direkt.',
+  'problem.missing_attitude': 'Välj en hållning till {detail}.',
   'problem.too_long': 'Texten i fältet är för lång.',
   'problem.other': 'Något i fältet stämmer inte.',
 
@@ -276,6 +277,30 @@ const sv = {
   'people.saveFailed': 'Skribenten sparades inte. Det du har skrivit finns kvar.',
   'people.conflict':
     'Någon annan har ändrat skribenten. Inget har skrivits över. Stäng och öppna igen för att se den nyare versionen.',
+
+  'attitudes.menu': 'Partier',
+  'attitudes.title': 'Hållning till partierna',
+  'attitudes.text':
+    'Claude följer Torgnys hållning till partierna när den skriver ett utkast. En ändring gäller från nästa utkast. Den ändrar inget som redan är skrivet.',
+  'attitudes.internal': 'Bara redaktionen ser den här sidan. Läsarna får inte veta hållningen.',
+  'attitudes.failed': 'Hållningen till partierna kunde inte hämtas.',
+  'attitudes.now': 'Torgnys hållning nu',
+  'attitudes.none': 'Ingen hållning är sparad än. Inga utkast kan skrivas innan det är gjort.',
+  'attitudes.version': 'Version {version}, sparad {time} av {name}',
+  'attitudes.readOnly': 'Du kan läsa hållningen men inte ändra den. Det kan {names}.',
+  'attitudes.nobody': 'Du kan läsa hållningen men inte ändra den. Ingen har rätt att ändra den än.',
+  'attitudes.choose': 'Välj',
+  'attitudes.saveFailed':
+    'Det är osäkert om ändringen sparades. Dina val finns kvar. Spara igen för att vara säker.',
+  'attitudes.notAllowed':
+    'Du har inte längre rätt att ändra hållningen. Inget sparades. Här visas hållningen som den är nu.',
+  'attitudes.conflictTitle': 'Någon annan har ändrat hållningen',
+  'attitudes.conflictText':
+    '{name} sparade en ny version {time}. Dina val sparades inte, så att inget skrivs över. De finns kvar här.',
+  'attitudes.conflictConfirm':
+    'Det du har valt här ersätts av den nyare versionen. Vill du fortsätta?',
+  'attitudes.earlier': 'Tidigare versioner',
+  'attitudes.noEarlier': 'Det finns inga tidigare versioner.',
 
   'analyses.title': 'Analyser',
   'analyses.notApproved':
@@ -345,6 +370,9 @@ const sv = {
     'Skrivaren är inte inställd än. Den som sköter Torgnys drift behöver lägga in nyckeln till Anthropic.',
   'draft.lineNotApproved':
     'Torgnys redaktionella linje är inte godkänd än, så inga utkast kan skrivas.',
+  'draft.noAttitudes':
+    'Torgnys hållning till partierna är inte vald än, så inga utkast kan skrivas.',
+  'draft.toAttitudes': 'Till hållningen till partierna',
   'draft.tooLarge': 'Analysen är för stor för att bli ett utkast.',
   'draft.budget':
     'Månadens budget räcker inte till ett utkast till. Vänta till nästa månad, eller be den som sköter Torgnys drift att ändra budgeten.',
@@ -372,6 +400,10 @@ const sv = {
   'draft.panelTitle': 'Skriven från en analys',
   'draft.panelText':
     'Claude har skrivit texten utifrån en analys från {source}. Läsarna ser att den är skriven med hjälp av AI. Det gäller också när du har ändrat i den.',
+  'draft.attitudes':
+    'Skriven med den hållning till partierna som sparades {time} (version {version}). Bara redaktionen ser det.',
+  'draft.attitudesUnknown':
+    'Det är inte registrerat vilken version av hållningen till partierna som texten skrevs med.',
   'draft.toAnalysis': 'Till analysen',
   'draft.changed': '{source} har en nyare version av analysen än den som texten skrevs från.',
   'draft.isWithdrawn':
@@ -771,6 +803,7 @@ const en: Record<TextKey, string> = {
   'problem.analysis.withdrawn':
     'The source has withdrawn the analysis, so the article cannot be published.',
   'problem.analysis.no_schedule': 'The article cannot be scheduled. Publish it directly.',
+  'problem.missing_attitude': 'Choose an attitude to {detail}.',
   'problem.too_long': 'The text in the field is too long.',
   'problem.other': 'Something in the field is not right.',
 
@@ -797,6 +830,31 @@ const en: Record<TextKey, string> = {
   'people.saveFailed': 'The contributor was not saved. What you have written is still here.',
   'people.conflict':
     'Somebody else has changed the contributor. Nothing was overwritten. Close and open again to see the newer version.',
+
+  'attitudes.menu': 'Parties',
+  'attitudes.title': 'Attitude to the parties',
+  'attitudes.text':
+    'Claude follows Torgny’s attitude to the parties when it writes a draft. A change applies from the next draft. It changes nothing that is already written.',
+  'attitudes.internal': 'Only editors see this page. Readers are not told the attitude.',
+  'attitudes.failed': 'The attitude to the parties could not be loaded.',
+  'attitudes.now': 'Torgny’s attitude now',
+  'attitudes.none': 'No attitude is saved yet. No drafts can be written until that is done.',
+  'attitudes.version': 'Version {version}, saved {time} by {name}',
+  'attitudes.readOnly': 'You can read the attitude but not change it. Those who can: {names}.',
+  'attitudes.nobody':
+    'You can read the attitude but not change it. Nobody has the right to change it yet.',
+  'attitudes.choose': 'Choose',
+  'attitudes.saveFailed':
+    'It is uncertain whether the change was saved. Your choices are still here. Save again to be sure.',
+  'attitudes.notAllowed':
+    'You no longer have the right to change the attitude. Nothing was saved. This is the attitude as it is now.',
+  'attitudes.conflictTitle': 'Somebody else has changed the attitude',
+  'attitudes.conflictText':
+    '{name} saved a new version {time}. Your choices were not saved, so that nothing is overwritten. They are still here.',
+  'attitudes.conflictConfirm':
+    'What you have chosen here is replaced by the newer version. Continue?',
+  'attitudes.earlier': 'Earlier versions',
+  'attitudes.noEarlier': 'There are no earlier versions.',
 
   'analyses.title': 'Analyses',
   'analyses.notApproved':
@@ -866,6 +924,9 @@ const en: Record<TextKey, string> = {
     'The writer is not set up yet. Whoever runs Torgny needs to add the key to Anthropic.',
   'draft.lineNotApproved':
     'Torgny’s editorial line is not approved yet, so no drafts can be written.',
+  'draft.noAttitudes':
+    'Torgny’s attitude to the parties is not chosen yet, so no drafts can be written.',
+  'draft.toAttitudes': 'To the attitude to the parties',
   'draft.tooLarge': 'The analysis is too large to become a draft.',
   'draft.budget':
     'This month’s budget is not enough for another draft. Wait until next month, or ask whoever runs Torgny to change the budget.',
@@ -893,6 +954,10 @@ const en: Record<TextKey, string> = {
   'draft.panelTitle': 'Written from an analysis',
   'draft.panelText':
     'Claude has written the text from an analysis by {source}. Readers see that it is written with the help of AI, also when you have changed it.',
+  'draft.attitudes':
+    'Written with the attitude to the parties that was saved {time} (version {version}). Only editors see this.',
+  'draft.attitudesUnknown':
+    'It is not recorded which version of the attitude to the parties the text was written with.',
   'draft.toAnalysis': 'To the analysis',
   'draft.changed': '{source} has a newer version of the analysis than the text was written from.',
   'draft.isWithdrawn':

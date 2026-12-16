@@ -2,15 +2,15 @@
 
 ## Purpose
 
-Torgny is an online magazine about politics, ideas and Europe, for readers in Swedish and English. The long-term product adds contributor publishing, debate, membership and advertising. What exists today is the public reading site, an editor tool, and the automatic receipt of analyses from Riksdagsmonitor, which editors can review and publish.
+Torgny is an online magazine about politics, ideas and Europe, for readers in Swedish and English. The long-term product adds contributor publishing, debate, membership and advertising. What exists today is the public reading site, an editor tool, the automatic receipt of analyses from Riksdagsmonitor, which editors can review and publish, and a writer that drafts Torgny's own opinion pieces from them with AI.
 
 ## Who uses it today
 
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change and take down articles, to add and change contributors, and to read received analyses, decide about them, publish them and link them to articles. Every editor can do everything. |
-| Administrator of Supabase | Add and remove editors, enter ads, recover old texts, add sources and their secrets, and change anything directly in the database |
+| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change and take down articles, to add and change contributors, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do everything. |
+| Administrator of Supabase | Add and remove editors, enter ads, recover old texts, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
 
 Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet.
 
@@ -21,17 +21,18 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Search across articles and contributors, with the same filters for the articles.
 - Article pages with byline, date, reading time, language, images with credit, an author presentation, and a link to the other side of an opposing pair. Below the article: up to three related articles and up to three contributors who write about the same topic.
 - Labels that show the format of an article and whether it is by a contributor, an external analysis or sponsored.
-- On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them.
+- On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
 - A list of contributors and a profile page for each.
-- An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address.
+- An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address. It links to the page with the editorial line, `/redaktionell-linje`.
 - An interface in Swedish or English, remembered on the device. Articles always stay in the language they were written in.
 - Torgny's own image look, applied automatically to ordinary photos.
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article.
 - Analyses from Riksdagsmonitor: received when the source announces them, or at the hourly read. Editors can list, search and read them with their documents, evidence and corrections, record decisions, mark addresses that no longer work, publish a selected analysis unchanged, and link analyses to articles. If a source withdraws an analysis, the articles linked to it are flagged.
+- Perspective pieces: an editor asks for a draft from a selected analysis, in Swedish or English. Claude writes it in the background. The editor sees every factual claim with what it rests on, changes the text and decides whether to publish. A new version of the analysis flags the piece.
 
 Nothing on the site is marked as coming soon. Features that do not exist are not shown.
 
-The first analyses arrived on 2026-12-16. None has been published yet. Nothing is received from EU Parliament Monitor. Nothing at Torgny writes text with AI.
+The first analyses arrived on 2026-12-16, and the first perspective piece was written and published the same day. Nothing is received from EU Parliament Monitor.
 
 ## Business terms
 
@@ -52,8 +53,11 @@ The first analyses arrived on 2026-12-16. None has been published yet. Nothing i
 | Evidence | What the source's AI specialists found, how sure they were, and which sources they cite |
 | Provenance | The sources that readers see on an article, copied when it is published |
 | Link | An editor's note that an article builds on an analysis. Readers see it when the article is published after that. |
-| Perspective piece | Torgny's own opinion, built on a source analysis (US-0711). Planned: none exists. |
-| Editorial line | The written document with Torgny's outlook and attitude to each party, which shall guide perspective pieces. Not written yet. |
+| Perspective piece | Torgny's own opinion, drafted with AI from one version of an analysis and published by an editor (US-0711). It has the format analysis and the origin editorial. |
+| Editorial line | The approved text with Torgny's outlook, which guides perspective pieces. Readers see it. It has a version number and names no party. |
+| Attitudes to the parties | How Torgny leans towards each party in the Riksdag. The writer gets them, and neither readers nor editors see them in the product. They stand in the code, in `supabase/functions/_shared/partyAttitudes.ts`; US-0713 moves them to the editor tool. |
+| Claim | A fact in a draft, with the documents and findings it rests on. One without support is marked for the editor. |
+| Budget | The highest cost of drafts in a calendar month, 10 US dollars today |
 | Contributor | A writer or a desk, with one language for the profile text. Editorial pieces belong to the desk "Torgnys redaktion". A contributor is not a user account. |
 | Editor | A person with an account who has been added by an administrator. An account alone gives no access. |
 | Opposing pair | Two opinion pieces that answer the same question differently |
@@ -81,7 +85,16 @@ The first analyses arrived on 2026-12-16. None has been published yet. Nothing i
 - What a source did not give is shown as not given. Nothing is filled in.
 - A received analysis is never deleted, and neither are its earlier versions.
 
-An article of Torgny's own can build on any analysis, also one that is undecided, rejected or withdrawn. No rule stops its publication.
+For perspective pieces:
+
+- A draft can be asked for only from the newest version of an analysis that is selected, has findings and is not withdrawn. Only one is written at a time for each analysis and language.
+- Nothing is written before the editorial line is approved, or beyond the month's budget.
+- The job never publishes. An editor always does, and any editor may, after reading it. No independent review exists yet (US-0712).
+- The piece keeps its format, origin and link to the analysis. The text can be changed freely.
+- It cannot be scheduled before its first publication, and not be published for the first time when its analysis is withdrawn.
+- The attitudes are never mentioned in the text, and the strongest argument of those it disagrees with is presented fairly.
+
+An article that an editor has written can build on any analysis, also one that is undecided, rejected or withdrawn. No rule stops its publication.
 
 ## Where the plans live
 
@@ -89,35 +102,40 @@ An article of Torgny's own can build on any analysis, also one that is undecided
 
 | Status on 2026-12-16 | Stories |
 |---|---|
-| Deployed | US-0101, US-0102, US-0105, US-0110, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0701, US-0703, US-0704, US-0710, US-0901 |
+| Deployed | US-0101, US-0102, US-0105, US-0110, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0901 |
 | In progress, partly live | US-0401 (accounts and sign-in), US-0605 (roles), US-0609 (versions) |
-| In progress, just started | US-0711 (perspective pieces) |
+| In progress, just started | US-0713 (editors see and change the attitudes to the parties) |
 
 Everything else is a planned draft that has not been reviewed. Corrections (US-0108, US-0607), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 
 ### Analyses from other sites
 
-Receiving (US-0710), showing to editors (US-0701), provenance (US-0703) and review (US-0704) are live. One part of US-0710 is not met: cited votes are not stored, because the source's feed does not list them. EPIC-07 notes that they can be found through the cited committee reports.
+Receiving (US-0710), showing to editors (US-0701), provenance (US-0703), review (US-0704), language versions (US-0705) and coverage (US-0706) are live. One part of US-0710 is not met: cited votes are not stored, because the source's feed does not list them. EPIC-07 notes that they can be found through the cited committee reports.
 
-Planned after that: language versions (US-0705), comparing versions (US-0707), how current an analysis is (US-0708) and source problems (US-0709).
+Planned after that: EU Parliament Monitor (US-0702), comparing versions (US-0707), how current an analysis is (US-0708) and source problems (US-0709).
 
 ### Perspective pieces
 
-US-0711 asks for a job that writes a draft opinion piece from a source analysis and its evidence, guided by the editorial line. US-0712, planned, adds two independent reviewers. What exists to build on is in `architecture.md`, under "What a Perspective Draft Can Build On".
+US-0711 is live. US-0712, planned, adds two independent reviewers. How a draft is made is in `architecture.md`, under "How a Draft Is Written".
 
 Decided by the product owner:
 
 - 2026-12-14: perspective pieces are written in Torgny, and Riksdagsmonitor publishes only its neutral analysis. Such a piece is Torgny's editorial content, not an external analysis.
 - 2026-12-15: a correct notification that is repeated within five minutes is accepted and changes nothing. Later it is refused as too old.
-- 2026-12-15: an AI agent writes the piece, guided by a matrix of Torgny's attitude to each party. The example given: SD very negative, C negative, S neutral leaning negative, L negative, V neutral, MP neutral. M and KD are not set. The final matrix is settled when the editorial line is written.
+- 2026-12-16: Claude proposes the editorial line, and the product owner changes and approves it.
+- 2026-12-16: a perspective piece is labelled as written with AI.
+- 2026-12-16: any type of analysis can get one. There is no set number; the budget is the limit.
+- 2026-12-16: the attitudes to the parties are internal. They were taken out of the public line, which is why it has a version 2.
+- 2026-12-16: a perspective piece is an analysis and not an editorial.
 
-What Torgny says about its outlook today is short: a social-liberal magazine that believes in the freedom of the individual, a strong democracy and an open Europe, with opinionated editorials and room for those who disagree (the About page). No text gives an attitude to any party.
+### Attitudes in the editor tool
+
+US-0713 asks that editors can see and change the attitude to each party in the tool, with a record of who changed what and when. A change shall apply from the next draft, and the values shall no longer stand in the public source code. Today a change means a change of code, a new version of the line and a release.
 
 ### Still open
 
-- Who writes and owns the editorial line.
-- Whether a perspective piece is labelled as AI-made. EPIC-07 points to Article 50(4) of the AI Act.
-- Which types of analysis get a perspective piece, and how many per day or week.
+- Whether every editor may change the attitudes to the parties, or the product owner alone (US-0713). There is only one role.
+- Whether the rest of the editorial line shall be changed in the tool too (US-0713).
 - What information about a source is required before an analysis can be published.
 - How editors compare versions, and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.

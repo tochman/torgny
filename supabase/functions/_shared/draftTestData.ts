@@ -1,6 +1,22 @@
 // Invented data for the tests of the function `write-draft`. Not used by any function.
 import type { EditorialLine } from './editorialLine.ts';
 import type { FeedAnalysis } from './feedFormat.ts';
+import type { Attitudes } from './partyAttitudes.ts';
+
+/**
+ * INVENTED. The scale from its top to its bottom, over the parties in their order. It says nothing
+ * about Torgny's own attitudes, which must never be written in this public repository.
+ */
+export const TEST_ATTITUDES: Attitudes = {
+  S: 'very_positive',
+  SD: 'positive',
+  M: 'leaning_positive',
+  C: 'neutral',
+  V: 'leaning_negative',
+  KD: 'negative',
+  MP: 'very_negative',
+  L: 'very_positive',
+};
 
 export const TEST_LINE: EditorialLine = {
   version: 7,

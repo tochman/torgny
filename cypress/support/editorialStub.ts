@@ -3,6 +3,8 @@
 // A stand-in for what the editor tool uses in Supabase: sign-in, the editorial_* functions and
 // image upload. It remembers what is saved within one test, so the tool behaves as it does with
 // the database. It does not check who may do what or what can be published: the database tests do.
+import { TEST_ATTITUDES } from '../../supabase/functions/_shared/draftTestData.ts';
+import { PARTIES } from '../../supabase/functions/_shared/partyAttitudes.ts';
 import { SITE } from '../fixtures/site.ts';
 
 type Row = Record<string, unknown>;
@@ -26,6 +28,11 @@ export interface EditorialStub {
   failNextDraft: (reason: string) => void;
   /** The source publishes a new version of the first analysis. */
   changeAnalysis: () => void;
+  /**
+   * The attitudes to the parties (US-0713), the newest version first. They are INVENTED, see
+   * TEST_ATTITUDES: Torgny's own must never be written here. A test can change both fields.
+   */
+  attitudes: { mayChange: boolean; versions: Row[] };
 }
 
 const VERSION = '0123456789abcdef';
@@ -172,7 +179,16 @@ Cypress.Commands.add('stubEditorial', () => {
           articles.set(id, { ...row, draft: { ...draft, newest_version: version, flagged: true } });
       }
     },
+    attitudes: {
+      mayChange: true,
+      versions: [{ version: 1, attitudes: TEST_ATTITUDES, saved_at: NOW, saved_by: EDITOR.name }],
+    },
   };
+  const attitudesPage = (): Row => ({
+    may_change: stub.attitudes.mayChange,
+    changers: [stub.attitudes.mayChange ? EDITOR.name : 'Erik Lund'],
+    versions: stub.attitudes.versions,
+  });
   let version = VERSION;
   let nextFailure: string | null = null;
   /** The latest attempt for each language. `asked`: how often the tool has looked at it. */
@@ -230,6 +246,7 @@ Cypress.Commands.add('stubEditorial', () => {
         marked_claims: 1,
         model: 'claude-opus-5-5',
         line_version: 1,
+        attitudes: { version: 1, saved_at: NOW },
       },
       provenance: {
         ai: { line_version: 1 },
@@ -459,6 +476,29 @@ Cypress.Commands.add('stubEditorial', () => {
           link.handled = true;
       }
       return { outcome: 'done', analyses: linked(args.p_article) };
+    },
+    editorial_attitudes: attitudesPage,
+    editorial_save_attitudes: (args) => {
+      const attitudes = args.p_attitudes as Row;
+      const { versions } = stub.attitudes;
+      const missing = PARTIES.filter((party) => !attitudes[party]);
+      if (missing.length > 0) {
+        return {
+          outcome: 'problems',
+          problems: missing.map((party) => ({
+            field: `attitude_${party}`,
+            reason: 'missing_attitude',
+            detail: party,
+          })),
+        };
+      }
+      const newest = versions[0];
+      if ((newest?.version ?? null) !== args.p_version) {
+        return { outcome: 'conflict', changed_at: newest?.saved_at, changed_by: newest?.saved_by };
+      }
+      const saved = { attitudes, saved_at: NOW, saved_by: EDITOR.name };
+      versions.unshift({ version: versions.length + 1, ...saved });
+      return { outcome: 'saved', ...attitudesPage() };
     },
     editorial_list: () =>
       [...articles.values()].reverse().map((row) => ({

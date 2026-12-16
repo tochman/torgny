@@ -1,5 +1,7 @@
 // Test data for the editor tool. Kept apart from factories.ts, which the public pages' tests use.
+import { TEST_ATTITUDES } from '../../supabase/functions/_shared/draftTestData';
 import type { Analysis, AnalysisSummary, LinkedAnalysis } from '../editorial/analysisModel';
+import type { AttitudesOverview, AttitudesVersion } from '../editorial/attitudesModel';
 import {
   type ArticleContent,
   type ArticleListItem,
@@ -117,6 +119,28 @@ export function makeWrittenDraft(overrides: Partial<WrittenDraft> = {}): Written
       { claim: 'Priset har fördubblats.', supported: false, pointers: [] },
     ],
     markedClaims: 1,
+    ...overrides,
+  };
+}
+
+/** A version of the attitudes to the parties. They are INVENTED, see TEST_ATTITUDES. */
+export function makeAttitudesVersion(overrides: Partial<AttitudesVersion> = {}): AttitudesVersion {
+  return {
+    version: 1,
+    attitudes: TEST_ATTITUDES,
+    savedAt: '2026-12-16T08:00:00Z',
+    savedBy: 'Anna',
+    ...overrides,
+  };
+}
+
+export function makeAttitudesOverview(
+  overrides: Partial<AttitudesOverview> = {},
+): AttitudesOverview {
+  return {
+    mayChange: true,
+    changers: ['Anna'],
+    versions: [makeAttitudesVersion()],
     ...overrides,
   };
 }

@@ -1,6 +1,7 @@
 // What the function `write-draft` asks the database for. The service role may run these functions and
-// nobody else may (supabase/migrations/20261219090000_perspective_drafts.sql).
-import type { DraftRepository, Refusal } from './draftHandler.ts';
+// nobody else may (supabase/migrations/20261219090000_perspective_drafts.sql and
+// 20261222090000_party_attitudes.sql).
+import type { DraftRepository, Material, Refusal } from './draftHandler.ts';
 import type { FeedAnalysis } from './feedFormat.ts';
 import type { DatabaseClient } from './feedRepository.ts';
 
@@ -20,12 +21,19 @@ export function createDraftRepository(client: DatabaseClient): DraftRepository {
         p_version: version,
         p_language: language,
       })) as
-        { outcome: Refusal } | { outcome: 'ready'; source_name: string; content: FeedAnalysis };
-      return row.outcome === 'ready'
-        ? { outcome: 'ready', sourceName: row.source_name, content: row.content }
-        : row;
+        | { outcome: Refusal }
+        | {
+            outcome: 'ready';
+            source_name: string;
+            content: FeedAnalysis;
+            attitudes?: Material['attitudes'];
+          };
+      if (row.outcome !== 'ready') return row;
+      const { source_name: sourceName, content, attitudes = null } = row;
+      return { outcome: 'ready', sourceName, content, attitudes };
     },
-    async start(editor, { analysisId, version, language }, { lineVersion, model, maxCostUsd }) {
+    async start(editor, { analysisId, version, language }, terms) {
+      const { lineVersion, attitudesVersion, model, maxCostUsd } = terms;
       return (await call('draft_start', {
         p_editor: editor,
         p_analysis: analysisId,
@@ -34,6 +42,7 @@ export function createDraftRepository(client: DatabaseClient): DraftRepository {
         p_line_version: lineVersion,
         p_model: model,
         p_max_cost: maxCostUsd,
+        p_attitudes_version: attitudesVersion,
       })) as { outcome: Refusal } | { outcome: 'started'; id: string };
     },
     async writing(run) {
