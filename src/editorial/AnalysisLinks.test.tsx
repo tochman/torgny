@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeAnalysisSummary, makeLinkedAnalysis } from '../test/editorialFactories';
@@ -64,6 +64,19 @@ describe('the analyses that an article builds on (FR6)', () => {
     expect(onLinked).toHaveBeenCalledOnce();
     // The button that was used is gone: the keyboard stays in the panel (NFR5).
     expect(screen.getByRole('heading', { name: 'Bygger på analyser' })).toHaveFocus();
+  });
+
+  it('keeps the link to what the article was written from, and shows no flag of its own for it (drafts FR4.2)', async () => {
+    resource.listArticleAnalyses.mockImplementation(() =>
+      answered([WITHDRAWN, makeLinkedAnalysis({ id: 'n-2', title: { sv: 'Skolan', en: null } })]),
+    );
+    renderAsEditor(
+      <AnalysisLinks articleId="a-1" isAnalysis={false} originId="n-1" onLinked={onLinked} />,
+    );
+    const [origin, other] = await screen.findAllByTestId('linked-analysis');
+    expect(within(origin as HTMLElement).queryByRole('button')).not.toBeInTheDocument();
+    expect(origin).toHaveTextContent('Artikeln är skriven från den här analysen');
+    expect(within(other as HTMLElement).getByTestId('remove-link')).toBeInTheDocument();
   });
 
   it('does not offer what is already linked', async () => {

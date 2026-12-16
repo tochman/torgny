@@ -17,9 +17,10 @@ const bucket = {
   }),
 };
 const from = vi.fn(() => bucket);
+const invoke = vi.fn();
 
 vi.mock('./editorialClient', () => ({
-  getEditorialClient: () => ({ rpc, auth, storage: { from } }),
+  getEditorialClient: () => ({ rpc, auth, storage: { from }, functions: { invoke } }),
 }));
 
 const resource = await import('./editorialResource');
@@ -163,6 +164,112 @@ describe('editorialResource', () => {
     rpc.mockResolvedValue(answer([row, { ...row, flagged: true }]));
     const result = await resource.listEditorialArticles();
     expect(result.ok && result.data.map(({ flagged }) => flagged)).toEqual([false, true]);
+  });
+
+  it('reads how an article came about that the job wrote, also from a database without it (drafts FR3.5, FR4.3, NFR7)', async () => {
+    const draft = {
+      analysis: { id: 'n-1', source_name: 'Riksdagsmonitor', withdrawn: false },
+      written_from: 'v1',
+      newest_version: 'v2',
+      flagged: true,
+      claims: [
+        {
+          claim: 'hemlig-rubrik',
+          supported: true,
+          pointers: [
+            { kind: 'document', id: 'HD1', title: null, url: 'https://x.se' },
+            { kind: 'finding', statement: 'S', sources: [{ name: 'SCB', url: null }] },
+          ],
+        },
+        { claim: 'B', supported: false, pointers: [] },
+      ],
+      marked_claims: 1,
+      model: 'claude-opus-5-5',
+      line_version: 1,
+    };
+    rpc.mockResolvedValueOnce(answer(makeEditorialRow()));
+    expect(await resource.getEditorialArticle('a-1')).toMatchObject({ data: { draft: undefined } });
+    const article = makeEditorialRow({ draft });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done', article }));
+    expect(await resource.reviewDraft('a-1', 'v2')).toMatchObject({
+      data: {
+        outcome: 'done',
+        article: {
+          draft: {
+            analysis: { id: 'n-1', sourceName: 'Riksdagsmonitor', withdrawn: false },
+            writtenFrom: 'v1',
+            newestVersion: 'v2',
+            flagged: true,
+            markedClaims: 1,
+            claims: [{ supported: true, pointers: draft.claims[0]?.pointers }, { pointers: [] }],
+          },
+        },
+      },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_review_draft', {
+      p_article: 'a-1',
+      p_version: 'v2',
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'new_version' }));
+    expect(await resource.reviewDraft('a-1', 'v2')).toEqual({
+      ok: true,
+      data: { outcome: 'new_version' },
+    });
+    const wrong = { ...draft, claims: [{ ...draft.claims[0], pointers: [{ kind: 'x' }] }] };
+    rpc.mockResolvedValueOnce(answer(makeEditorialRow({ draft: wrong })));
+    expect(await resource.getEditorialArticle('a-1')).toEqual({ ok: false, error: 'invalid_data' });
+
+    const row = makeEditorialRow({ contributor_name: null, changed_at: '2026-12-01T09:00:00Z' });
+    rpc.mockResolvedValue(answer([row, { ...row, written_with_ai: true }]));
+    const list = await resource.listEditorialArticles();
+    expect(list.ok && list.data.map(({ writtenWithAi }) => writtenWithAi)).toEqual([false, true]);
+  });
+
+  it('asks for a draft, and reads how it goes and what it costs (drafts FR2, FR7.4)', async () => {
+    invoke.mockResolvedValueOnce({ data: { outcome: 'started' }, error: null });
+    const analysis = { id: 'n-1', version: 'v1' };
+    expect(await resource.requestDraft(analysis, 'en')).toEqual({
+      ok: true,
+      data: { outcome: 'started' },
+    });
+    expect(invoke).toHaveBeenCalledWith('write-draft', {
+      body: { analysisId: 'n-1', version: 'v1', language: 'en' },
+    });
+    const attempt = {
+      language: 'sv',
+      state: 'failed',
+      failure: 'ai_timeout',
+      requested_at: 'T',
+      requested_by: 'Anna',
+      article_id: null,
+    };
+    rpc.mockResolvedValue(answer({ drafts: [attempt], month_cost_usd: 1.5, budget_usd: 10 }));
+    expect(await resource.getDrafts('n-1')).toMatchObject({
+      ok: true,
+      data: { drafts: [{ failure: 'ai_timeout' }], monthCostUsd: 1.5, budgetUsd: 10 },
+    });
+    expect(rpc).toHaveBeenCalledWith('editorial_drafts', { p_analysis: 'n-1' });
+  });
+
+  it.each([
+    [{ status: 401 }, 'session_ended'],
+    [{ status: 403 }, 'no_access'],
+    [{ status: 500 }, 'network'],
+    [undefined, 'network'],
+  ])('tells why a draft could not be asked for: %o (drafts NFR1)', async (response, error) => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error('hemlig-rubrik'), response });
+    expect(await resource.requestDraft({ id: 'n-1', version: 'v1' }, 'sv')).toEqual({
+      ok: false,
+      error,
+    });
+  });
+
+  it('refuses an answer about a draft that it does not know', async () => {
+    invoke.mockResolvedValueOnce({ data: { outcome: 'hemlig-rubrik' }, error: null });
+    expect(await resource.requestDraft({ id: 'n-1', version: 'v1' }, 'sv')).toEqual({
+      ok: false,
+      error: 'invalid_data',
+    });
   });
 
   it('reads the list of analyses, with sources and failures (US-0701 FR4)', async () => {

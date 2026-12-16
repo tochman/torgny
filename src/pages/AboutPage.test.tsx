@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CONTACT_EMAIL } from '../app/contact';
+import { EDITORIAL_LINE } from '../domain/editorialLine';
 import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import { renderWithProviders } from '../test/render';
 import { AboutPage } from './AboutPage';
@@ -42,6 +43,19 @@ const APPROVED = {
     notPromised: /newsletter|subscri|account|coming soon|anonym|source protection/i,
   },
 };
+
+describe('the link to the editorial line (drafts FR1)', () => {
+  it('is shown only when the line is approved (drafts FR1.1, FR1.4)', () => {
+    const name = 'Läs Torgnys redaktionella linje';
+    const { unmount } = renderWithProviders(
+      <AboutPage line={{ ...EDITORIAL_LINE, approvedOn: null }} />,
+    );
+    expect(screen.queryByRole('link', { name })).not.toBeInTheDocument();
+    unmount();
+    renderWithProviders(<AboutPage line={{ ...EDITORIAL_LINE, approvedOn: '2026-12-16' }} />);
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', '/redaktionell-linje');
+  });
+});
 
 describe.each(['sv', 'en'] as const)('AboutPage in %s (FR3, FR4)', (language) => {
   const approved = APPROVED[language];

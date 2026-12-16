@@ -21,12 +21,15 @@ const MAX_CHOICES = 10;
 /** One analysis that the article builds on, with the flag when it has been withdrawn (FR6.3). */
 function LinkedRow({
   analysis,
+  isOrigin,
   canRemove,
   busy,
   onHandle,
   onRemove,
 }: {
   analysis: LinkedAnalysis;
+  /** The article was written from it. The panel about the draft shows how it has changed. */
+  isOrigin: boolean;
   canRemove: boolean;
   busy: boolean;
   onHandle: () => void;
@@ -50,7 +53,7 @@ function LinkedRow({
         {title.text}
       </Link>
       <AnalysisFacts analysis={analysis} />
-      {analysis.flagged && (
+      {analysis.flagged && !isOrigin && (
         <div
           className="flex flex-col items-start gap-2.5 border-2 border-status-note p-3"
           data-testid="withdrawal-flag"
@@ -72,7 +75,7 @@ function LinkedRow({
           </Button>
         </div>
       )}
-      {analysis.withdrawnAt && !analysis.flagged && analysis.handledAt && (
+      {analysis.withdrawnAt && !analysis.flagged && analysis.handledAt && !isOrigin && (
         <p className="m-0 text-meta font-semibold" data-testid="withdrawal-handled">
           {text('flag.handled', {
             time: moment(analysis.handledAt),
@@ -86,7 +89,12 @@ function LinkedRow({
           name: person(analysis.linkedBy),
         })}
       </p>
-      {canRemove && (
+      {isOrigin && (
+        <p className="m-0 text-meta font-semibold" data-testid="link-fixed">
+          {text('links.origin')}
+        </p>
+      )}
+      {canRemove && !isOrigin && (
         <Button
           disabled={busy}
           aria-label={text('links.removeNamed', { title: title.text })}
@@ -186,6 +194,8 @@ export interface AnalysisLinksProps {
   articleId: string;
   /** The article publishes an analysis: its link is shown, and cannot be changed (review FR4.3). */
   isAnalysis: boolean;
+  /** The analysis that the job wrote the article from: that link cannot be removed. */
+  originId?: string;
   /** A link was added or removed, so readers may have other sources than these (review FR6.2). */
   onLinked: () => void;
 }
@@ -194,7 +204,7 @@ export interface AnalysisLinksProps {
  * Which analyses a saved article builds on (FR6). Every change is stored at once, beside the
  * article: what is written, its revision and its publication are not touched.
  */
-export function AnalysisLinks({ articleId, isAnalysis, onLinked }: AnalysisLinksProps) {
+export function AnalysisLinks({ articleId, isAnalysis, originId, onLinked }: AnalysisLinksProps) {
   const { text } = useTexts();
   const { run } = useSession();
   const request = useCallback(() => listArticleAnalyses(articleId), [articleId]);
@@ -258,6 +268,7 @@ export function AnalysisLinks({ articleId, isAnalysis, onLinked }: AnalysisLinks
                 <LinkedRow
                   key={analysis.id}
                   analysis={analysis}
+                  isOrigin={analysis.id === originId}
                   canRemove={!isAnalysis}
                   busy={working}
                   onHandle={() =>

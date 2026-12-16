@@ -34,26 +34,29 @@ flowchart TD
   Scripts --> Cypress
 ```
 
-Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` among the components, the domain, the metadata hook, the language and the back-button guard. Type imports from the domain elsewhere are left out. On the backend side, both functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The two functions share no code with each other.
+Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. Type imports from the domain elsewhere are left out. On the backend side, both functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The two functions share no code with each other.
 
 Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts` and `analysisModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`.
 
 Rules:
 
 - Only `src/resources/` may import Supabase, and only `editorialClient.ts` the full `supabase-js`.
-- No public module may import the editor tool, except the delayed import in `App.tsx`. `src/architecture.test.ts` checks both rules. Anything that readers shall see of an analysis therefore cannot reuse code from `src/editorial/`; shared parts must move to `src/components/` or `src/domain/`.
-- `src/` and `supabase/functions/` never import each other in shipped code. One test, `src/domain/article.test.ts`, reads the handler and a migration to check that allowed values agree, and `src/editorial/publishCheck.test.ts` reads its cases from a database test. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values.
+- No public module may import the editor tool, except the delayed import in `App.tsx`. `src/architecture.test.ts` checks both rules. What both readers and editors see therefore lives in `src/components/` or `src/domain/`, as the text and sources of an analysis do.
+- `src/` and `supabase/functions/` never import each other in shipped code. One test, `src/domain/article.test.ts`, reads the handler and a migration to check that allowed values agree, and `src/editorial/publishCheck.test.ts` reads its cases from a database test. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values. The rule for which addresses can be links is also written twice, in `src/domain/article.ts` and in `editorial.is_safe_address`.
 
 ### Between the tables
 
 | From | To | Note |
 |---|---|---|
-| `editorial.articles` | `public.articles` | Same id. Publishing copies the working version. |
-| `editorial.article_analyses` | `editorial.articles`, `editorial.analyses`, `editorial.editors` | The only connection between an article and an analysis. Names no version. |
+| `editorial.articles` | `public.articles` | Same id. Publishing copies the working version and its sources. |
+| `editorial.articles` | `editorial.analysis_versions` | Only for an external analysis: the version that it publishes |
+| `editorial.article_analyses` | `editorial.articles`, `editorial.analyses`, `editorial.editors` | What an article builds on. Names no version, and must name the editor who linked. |
 | `editorial.analysis_versions` | `editorial.analyses` | One row for each version |
+| `editorial.analysis_decisions` | `editorial.analysis_versions`, `editorial.editors` | Every decision is about one version |
+| `editorial.unavailable_references` | `editorial.analyses`, `editorial.editors` | |
 | `editorial.analyses`, `editorial.feed_failures` | `editorial.sources` | |
 
-No reference deletes in cascade, so an analysis with a version or a link cannot be removed by accident.
+No reference deletes in cascade, so an analysis with a version, decision or link cannot be removed by accident.
 
 ## External dependencies at run time
 
@@ -64,13 +67,15 @@ No reference deletes in cascade, so an analysis with a version or a link cannot 
 | Riksdagsmonitor's feed | New and changed analyses | What has been received stays. Failed fetches are tried again every hour, and the tool warns when the source has not been read for three hours. Readers are not affected. |
 | Netlify | Delivers the site | The site is down; the monitor raises an issue |
 
-The site loads no third-party scripts, and its fonts and sample images come from its own domain. Images uploaded by editors come from Supabase Storage. An article, contributor or ad may point to an image on another https address. The documents and references in an analysis are links to other sites, which nobody checks.
+Riksdagsmonitor's feed is the only outside service that the backend calls. No AI service is used; US-0711 would add the first.
+
+The site loads no third-party scripts, and its fonts and sample images come from its own domain. Images uploaded by editors come from Supabase Storage. An article, contributor or ad may point to an image on another https address. The documents and references in an analysis are links to other sites. Torgny never tries them; an editor can mark one that no longer works.
 
 ### Riksdagsmonitor
 
-Torgny's side is live since 2026-12-15. It depends on Riksdagsmonitor's own story US-0210, which delivers the feed and the notifications; until that is live, nothing arrives. The format is the one in `feedFormat.ts`, schema version 1. A change in it must be agreed with Riksdagsmonitor: a new required field would refuse analyses without it, and a new field is dropped until Torgny knows it.
+Torgny's side is live since 2026-12-15, and the first analyses arrived on 2026-12-16. It depends on Riksdagsmonitor's own story US-0210, which delivers the feed and the notifications. The format is the one in `feedFormat.ts`, schema version 1. A change in it must be agreed with Riksdagsmonitor: a new required field would refuse analyses without it, and a new field is dropped until Torgny knows it.
 
-The feed does not list cited votes. EU Parliament Monitor (US-0702) is meant to follow with configuration only, and must then use the same format.
+The feed does not list cited votes. Getting them, or a checked `dok_id` for each finding, would be such a change. EU Parliament Monitor (US-0702) is meant to follow with configuration only, and must then use the same format.
 
 ## Package notes
 

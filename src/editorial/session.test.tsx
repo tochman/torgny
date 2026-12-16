@@ -27,6 +27,7 @@ const resource = vi.hoisted(() => ({
   uploadImage: vi.fn(),
   listAnalyses: vi.fn(),
   getAnalysis: vi.fn(),
+  getDrafts: vi.fn(),
   listArticleAnalyses: vi.fn(),
   linkAnalysis: vi.fn(),
   handleWithdrawal: vi.fn(),
@@ -63,6 +64,9 @@ describe('signing in to the editor tool (FR1)', () => {
     resource.listArticleAnalyses.mockImplementation(() => answered([]));
     resource.listAnalyses.mockImplementation(() =>
       answered({ sources: [], analyses: [makeAnalysisSummary()], failures: [] }),
+    );
+    resource.getDrafts.mockImplementation(() =>
+      answered({ drafts: [], monthCostUsd: 0, budgetUsd: 10 }),
     );
     resource.getAnalysis.mockImplementation(() => answered(makeAnalysis()));
   });

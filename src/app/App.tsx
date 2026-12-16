@@ -9,6 +9,7 @@ import { AboutPage } from '../pages/AboutPage';
 import { ArticlePage } from '../pages/ArticlePage';
 import { ContributorPage } from '../pages/ContributorPage';
 import { ContributorsPage } from '../pages/ContributorsPage';
+import { EditorialLinePage } from '../pages/EditorialLinePage';
 import { HomePage } from '../pages/HomePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { SearchPage } from '../pages/SearchPage';
@@ -65,6 +66,7 @@ export function AppRoutes() {
         <Route path="skribenter/:slug" element={<ContributorPage />} />
         <Route path="sok" element={<SearchPage />} />
         <Route path="om-torgny" element={<AboutPage />} />
+        <Route path="redaktionell-linje" element={<EditorialLinePage />} />
         <Route path="*" element={<NotFoundPage />} />
       </Route>
     </Routes>

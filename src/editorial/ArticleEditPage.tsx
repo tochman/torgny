@@ -10,7 +10,9 @@ import {
 } from '../resources/editorialResource';
 import { AnalysisLinks } from './AnalysisLinks';
 import { DetailFields, ReceivedText, TextFields, type ArticleFieldsProps } from './ArticleFields';
+import { AiLabel } from './AnalysisParts';
 import { ArticlePreview } from './ArticlePreview';
+import { DraftPanel } from './DraftPanel';
 import {
   type ArticleContent,
   type ArticleListItem,
@@ -148,12 +150,15 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     if (!startedNew.current) void fetchArticle();
   }, [fetchArticle]);
 
+  /** Takes over only where the article comes from: what is written is not touched. */
+  const showSources = ({ draft, provenance, sourcesChanged }: EditorialArticle) =>
+    setStored((before) => before && { ...before, draft, provenance, sourcesChanged });
+
   /** Gets how the sources stand after a changed link. What is written is not touched (review FR6.2). */
   const refreshSources = async () => {
     const result = await run(getEditorialArticle(id));
     if (!result.ok || !result.data) return;
-    const { provenance, sourcesChanged } = result.data;
-    setStored((before) => before && { ...before, provenance, sourcesChanged });
+    showSources(result.data);
   };
 
   const load = () => {
@@ -326,6 +331,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     },
     articles,
     analysis: stored?.analysis,
+    isWrittenDraft: stored?.draft !== undefined,
   };
   const person = (name?: string) => name ?? text('edit.unknownPerson');
   const saveState: TextKey = saving
@@ -413,11 +419,21 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
               onConflict={setConflict}
               onWorking={setPublishing}
             />
+            {stored?.draft && (
+              <DraftPanel
+                articleId={stored.id}
+                draft={stored.draft}
+                language={content.language || undefined}
+                onReviewed={showSources}
+                onReload={() => void refreshSources()}
+              />
+            )}
             <DetailFields {...fields} />
             {stored && (
               <AnalysisLinks
                 articleId={stored.id}
                 isAnalysis={stored.analysis !== undefined}
+                originId={stored.draft?.analysis.id}
                 onLinked={() => void refreshSources()}
               />
             )}
@@ -430,7 +446,8 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
                   {text('edit.created', {
                     time: moment(stored.createdAt),
                     name: person(stored.createdBy),
-                  })}
+                  })}{' '}
+                  {stored.draft && <AiLabel testId="article-ai" />}
                 </span>
                 <span>
                   {text('edit.lastSaved', {

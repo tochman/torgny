@@ -78,6 +78,10 @@ export function PublishPanel({
   const hasChanges = article?.hasChanges === true || hasUnsaved;
   const wasPublished = state === 'draft' && article?.slugLocked === true;
   const isAnalysis = article?.analysis !== undefined;
+  const markedClaims = article?.draft?.markedClaims ?? 0;
+  // What would become public by time alone, also if the analysis was withdrawn in between, cannot be
+  // scheduled: an analysis (review FR4.2), and a first publication of what the job wrote (drafts FR4.6).
+  const canSchedule = !isAnalysis && !(article?.draft && !article.slugLocked);
   // A changed link or mark reaches readers when the article is published again (review FR6.2).
   const sourcesChanged = state !== 'draft' && article?.sourcesChanged === true;
   const withoutCredit = imagesWithoutCredit(content, isAnalysis);
@@ -229,6 +233,12 @@ export function PublishPanel({
         </p>
       )}
 
+      {markedClaims > 0 && (
+        <p className="m-0 text-meta font-semibold text-status-note" data-testid="claims-marked">
+          {text('publish.claimsMarked', { count: markedClaims })}
+        </p>
+      )}
+
       <div className="flex flex-wrap gap-2.5">
         {state === 'published' && (hasChanges || sourcesChanged) && (
           <Button
@@ -260,8 +270,7 @@ export function PublishPanel({
             {text('publish.now')}
           </Button>
         )}
-        {/* A scheduled analysis would become public also if it was withdrawn in between (review FR4.2). */}
-        {state !== 'published' && !time && !isAnalysis && (
+        {state !== 'published' && !time && canSchedule && (
           <Button
             disabled={disabled}
             onClick={() =>

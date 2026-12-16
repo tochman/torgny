@@ -6,6 +6,7 @@ import {
   EMPTY_CONTENT,
   type EditorialArticle,
   type EditorialContributor,
+  type WrittenDraft,
 } from '../editorial/model';
 
 /** An article as `editorial_get` gives it. */
@@ -88,6 +89,34 @@ export function makeListItem(overrides: Partial<ArticleListItem> = {}): ArticleL
     hasChanges: false,
     changedAt: '2026-12-01T09:00:00Z',
     flagged: false,
+    writtenWithAi: false,
+    ...overrides,
+  };
+}
+
+/** How an article came about that the job wrote: one claim with support and one without. */
+export function makeWrittenDraft(overrides: Partial<WrittenDraft> = {}): WrittenDraft {
+  return {
+    analysis: { id: 'n-1', sourceName: 'Riksdagsmonitor', withdrawn: false },
+    writtenFrom: 'v1',
+    newestVersion: 'v1',
+    flagged: false,
+    claims: [
+      {
+        claim: 'Frågan ställdes i december.',
+        supported: true,
+        pointers: [
+          { kind: 'document', id: 'HD1', title: 'Om värmen', url: 'https://example.org/HD1' },
+          {
+            kind: 'finding',
+            statement: 'The sale is not decided.',
+            sources: [{ name: 'SCB', url: null }],
+          },
+        ],
+      },
+      { claim: 'Priset har fördubblats.', supported: false, pointers: [] },
+    ],
+    markedClaims: 1,
     ...overrides,
   };
 }

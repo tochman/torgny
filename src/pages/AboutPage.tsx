@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { CONTACT_EMAIL } from '../app/contact';
+import { EDITORIAL_LINE_PATH } from '../app/navigation';
 import { CONTENT_ORIGINS } from '../domain/article';
+import { EDITORIAL_LINE, type EditorialLine } from '../domain/editorialLine';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
 
@@ -10,9 +12,10 @@ const LINK =
 
 /**
  * Route `/om-torgny` (US-0110): what Torgny is, how content is labelled, and how to get in
- * touch. The texts are approved by the product owner (FR3.2).
+ * touch. The texts are approved by the product owner (FR3.2). The link to the editorial line is
+ * shown when that too is approved (drafts FR1.1, FR1.4).
  */
-export function AboutPage() {
+export function AboutPage({ line = EDITORIAL_LINE }: { line?: EditorialLine }) {
   const t = useT();
   useDocumentMeta({
     title: `${t('about.title')} – Torgny`,
@@ -35,6 +38,11 @@ export function AboutPage() {
         </h1>
         <p className="m-0 max-w-160 text-lg font-medium lg:text-xl">{t('about.outlook')}</p>
         <p className="m-0 max-w-160 text-lg font-medium">{t('about.languages')}</p>
+        {line.approvedOn && (
+          <Link to={EDITORIAL_LINE_PATH} className={LINK} data-testid="about-editorial-line-link">
+            {t('about.editorialLine')}
+          </Link>
+        )}
       </header>
       <section aria-labelledby="about-labels" className="flex max-w-160 flex-col gap-3.5">
         <h2 id="about-labels" className={HEADING}>
