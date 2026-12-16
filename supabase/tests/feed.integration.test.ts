@@ -266,7 +266,7 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
       outcome: 'done',
     });
     expect((await askAsReader({ action: 'get', slug })).article).toMatchObject({
-      format: 'editorial',
+      format: 'analysis',
       origin: 'editorial',
       provenance: {
         ai: { line_version: TEST_LINE.version },

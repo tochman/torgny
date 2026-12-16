@@ -155,7 +155,7 @@ describe('Article page', () => {
     cy.get('[data-testid="opinion-statement"]')
       .should('contain', 'Torgnys åsikt')
       .and('contain', 'Skriven med hjälp av AI');
-    cy.get('[data-testid="built-on-sources"]').should('contain', 'Ledaren är skriven med hjälp av AI').and('contain', '0123456789abcdef');
+    cy.get('[data-testid="built-on-sources"]').should('contain', 'Artikeln är skriven med hjälp av AI').and('contain', '0123456789abcdef');
     // Holds both before and after the product owner has approved the line.
     if (EDITORIAL_LINE.approvedOn) {
       cy.get('[data-testid="editorial-line-link"]').click();

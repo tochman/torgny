@@ -6,7 +6,7 @@
 
 > External political analysis from Riksdagsmonitor and EU Parliament Monitor. Source identity, supporting references and provenance must be retained. The European Parliament MCP Server is a separate data and tool layer.
 
-**Stories:** US-0701, US-0702, US-0703, US-0704, US-0705, US-0706, US-0707, US-0708, US-0709, US-0710, US-0711, US-0712
+**Stories:** US-0701, US-0702, US-0703, US-0704, US-0705, US-0706, US-0707, US-0708, US-0709, US-0710, US-0711, US-0712, US-0713
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -18,7 +18,7 @@ Decided by the product owner on 2026-12-16:
 2. **US-0707, then US-0709:** compare new versions of an analysis, then handle source problems and corrections. They matter as soon as analyses are published and the source corrects or withdraws one.
 3. **US-0711, then US-0712:** Torgny's own social-liberal analysis, then the independent review of each draft. US-0711 was built at the same time as the first step and deployed on 2026-12-16 (pull requests 22 and 23), with the editorial line approved. Editors can start drafts when the key to the AI service is set in Supabase. What is left to build is US-0712.
 
-US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no place in this order yet.
+US-0702 (EU Parliament Monitor), US-0708 (currency of an analysis) and US-0713 (change the attitudes to the parties in the tool) have no place in this order yet.
 
 ## User Stories
 
@@ -207,7 +207,7 @@ US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no pl
 - As an **editor**, in order to **offer readers Torgny's social-liberal reading of what happens in the Riksdag**, I would like to **have a draft written from a Riksdagsmonitor analysis and its evidence**.
 
 - **Epic:** EPIC-07
-- **Status:** Deployed 2026-12-16. The product owner has approved the editorial line and confirmed that Riksdagsmonitor is their own service, so its analyses may be used. Drafts can be started when the key to the AI service is set in Supabase. Not met: the criteria on fair presentation and on the party matrix are written into the instructions, but no real draft has been written to judge them by.
+- **Status:** Deployed 2026-12-16. The product owner has approved the editorial line and confirmed that Riksdagsmonitor is their own service, so its analyses may be used. The first piece was written and published the same day. Not met: the criteria on fair presentation and on the party matrix are written into the instructions, but nobody has judged the first piece by them.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -217,7 +217,7 @@ US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no pl
   - [ ] **Business:** The strongest argument of each opposing party or position is presented fairly before it is answered. No opponent is made to look foolish.
   - [x] **Business:** Opinion is written as Torgny's view and is never presented as a finding of Riksdagsmonitor.
   - [ ] **Business:** A matrix with Torgny's attitude to each Swedish political party guides the opinion in the draft: tone, emphasis and judgement. It never changes facts, and the criteria above on evidence and fair presentation apply to every party, whatever its attitude in the matrix.
-  - [x] **User experience:** The attitudes to the parties are part of the written editorial line, which readers can read. A perspective piece is marked as Torgny's opinion and links to the editorial line.
+  - [x] **User experience:** The attitudes to the parties are internal and are not published for now. A perspective piece is marked as Torgny's opinion and links to the editorial line.
   - [x] **Technical/product behaviour:** The draft is saved with origin editorial and status draft, with provenance naming the Riksdagsmonitor analysis, its version and a link. It is distinguishable from the source analysis itself (US-0703).
   - [x] **Business:** A draft is never published without an editorial decision (US-0704).
   - [x] **Technical/product behaviour:** The tokens and cost of each draft are recorded, and a draft that would exceed the configured budget is not started.
@@ -227,6 +227,8 @@ US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no pl
   Decided by the product owner on 2026-12-16:
   - An editor asks for a draft with a button on the analysis, and only when the analysis is selected. Nothing else starts one.
   - Until the independent review (US-0712) is built, an editor may publish a draft after reading it.
+  - After the first piece: the attitudes to the parties are not published for now. They still guide the writer, and the published editorial line says that the AI also follows internal guidelines. Editing them in the tool is US-0713.
+  - After the first piece: a piece that Claude writes is an "Analys" and not a "Ledare". It keeps the attitude and the marks "Torgnys åsikt" and "Skriven med hjälp av AI".
   - Claude proposes the editorial line from the About page and the party matrix. The product owner changes and approves it before it is used or published.
   - M and KD are neutral leaning negative. The rest of the matrix is the example of 2026-12-15.
   - A published piece says that it is written with the help of AI.
@@ -251,6 +253,27 @@ US-0702 (EU Parliament Monitor) and US-0708 (currency of an analysis) have no pl
   - [ ] A draft with an A finding cannot be published until an editor has recorded a decision on that finding.
   - [ ] **Technical/product behaviour:** Publishing records the editor who approved the piece, so that editorial responsibility is identifiable.
 - **Dependencies:** US-0704, US-0711
+
+**US-0713: Change Torgny's attitude to the parties in the editor tool** 📋 Planned
+
+- As an **editor**, in order to **keep Torgny's attitude to each party up to date without a developer**, I would like to **see and change the attitudes in the editor tool, without any effect on articles that are already written**.
+
+- **Epic:** EPIC-07
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **User experience:** Given a signed-in editor, when they open the page for the attitudes, then they see the current attitude to each party in the Riksdag, and who changed it last and when.
+  - [ ] **User experience:** Given a changed attitude, when the editor saves it, then it applies from the next draft, without a new release of the site.
+  - [ ] **Business:** Given articles and drafts that are already written, when an attitude is changed, then their text, publication and labels stay exactly as they are. Nothing is rewritten or flagged because of the change.
+  - [ ] **Technical/product behaviour:** Each change makes a new version, and earlier versions are kept. An editor can see which version a piece was written from.
+  - [ ] **Technical/product behaviour:** Given a draft that is being written, when an attitude is changed, then that draft is finished with the version it was started with.
+  - [ ] **Business:** The attitudes are not published. Only editors can read them: not readers, not through the public API, and not in the site's files or the public source code.
+  - [ ] **User experience:** Given that somebody else has changed the attitudes since the page was opened, when the editor saves, then nothing is written over without the editor being told.
+- **Notes:** Asked for by the product owner on 2026-12-16. Until this is built, the attitudes stand in `supabase/functions/_shared/partyAttitudes.ts` and a change takes a release.
+  - Open: may every editor change the attitudes, or only the product owner?
+  - Open: should the rest of the editorial line, which readers see, also be changed in the tool?
+- **Dependencies:** US-0711
 
 
 ## Outstanding product decisions

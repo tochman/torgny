@@ -87,7 +87,7 @@ To change it later, run `update editorial.sources set coverage_area = 'europa' w
 
 ### Drafts written with AI
 
-An editor can ask Claude to write a "Ledare" from a selected analysis. The tool calls the function `write-draft`, which answers at once and writes in the background. The result is an ordinary article with the status draft, linked to the analysis. Nothing else starts a draft, and only an editor can publish one.
+An editor can ask Claude to write an "Analys" from a selected analysis. The tool calls the function `write-draft`, which answers at once and writes in the background. The result is an ordinary article with the status draft, linked to the analysis. Nothing else starts a draft, and only an editor can publish one.
 
 | Table | What it holds |
 |---|---|
@@ -108,7 +108,7 @@ An attempt that is not finished within 8 minutes counts as failed. When the anal
 
 **Before the first draft,** two things must be in place. Until then the tool says which one is missing, and everything else works as before.
 
-1. The product owner has approved the editorial line in `functions/_shared/editorialLine.ts`. Fill in the date as `approvedOn` and release. The same text is then shown to readers at `/redaktionell-linje` and read by the writer. A changed text needs a new `version` and a new approval.
+1. The product owner has approved the editorial line in `functions/_shared/editorialLine.ts`. Fill in the date as `approvedOn` and release. The same text is then shown to readers at `/redaktionell-linje` and read by the writer. The writer also reads the attitudes to the parties in `functions/_shared/partyAttitudes.ts`, which are internal and never shown on the site. A changed text needs a new `version` and a new approval.
 2. The key to Anthropic is set. Create an account and a key at Anthropic, and add the key as `ANTHROPIC_API_KEY` in the Supabase dashboard under **Edge Functions → Secrets**. It takes effect without a release. Never write it in a file in the project. To stop all drafts, remove the key there.
 
 **Change the budget** in the SQL editor. It applies from the next draft:
@@ -177,6 +177,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 - `20261218090000_analysis_review.sql`: decisions on analyses, marks on addresses that no longer work, and publishing an analysis unchanged. It adds the column `articles.provenance` and makes `contributor_id` optional for `external_analysis` only. Every answer keeps its fields and gets new ones, and no published row is changed, so the site and functions that are live before the release keep working.
 - `20261219090000_perspective_drafts.sql`: drafts written with AI. It adds the tables `editorial.draft_runs` and `editorial.draft_budget` and the functions for the writer and the tool. Every answer keeps its fields and gets new ones, and no published row is changed, so the site and functions that are live before the release keep working.
 - `20261220090000_analysis_languages.sql`: the link between the two languages of an analysis, and the coverage area of a source. It adds the column `editorial.sources.coverage_area`, with Sweden for Riksdagsmonitor, and puts the id of the analysis in `articles.provenance`, also on external analyses that are already published. Nothing else on them changes. The site and functions that are live before the release do not read the id, so they keep working, and it can stay in place after a rollback.
+- `20261221090000_drafts_as_analysis.sql`: a piece by Claude gets the format `analysis` instead of `editorial`, also those that were written before.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 

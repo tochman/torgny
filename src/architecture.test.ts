@@ -24,8 +24,12 @@ describe('architecture: resource pattern (FR3.3, FR3.4)', () => {
     expect(
       findForbiddenImports("import { getSupabaseClient } from '../resources/supabaseClient';"),
     ).toHaveLength(1);
-    expect(findForbiddenImports("const m = await import('../resources/supabaseClient');")).toHaveLength(1);
-    expect(findForbiddenImports("import { useArticle } from '../resources/useArticle';")).toEqual([]);
+    expect(
+      findForbiddenImports("const m = await import('../resources/supabaseClient');"),
+    ).toHaveLength(1);
+    expect(findForbiddenImports("import { useArticle } from '../resources/useArticle';")).toEqual(
+      [],
+    );
   });
 
   it('scans the application sources', () => {
@@ -67,6 +71,13 @@ describe('architecture: the editor tool is loaded on demand', () => {
     const users = Object.entries(sources)
       .filter(([path]) => path !== './architecture.test.ts')
       .filter(([, source]) => /@anthropic-ai|claudeWriter|draftHandler/.test(source))
+      .map(([path]) => path);
+    expect(users).toEqual([]);
+  });
+
+  it('nothing in the site imports the attitudes to the parties, which are internal (drafts FR1.2)', () => {
+    const users = Object.entries(sources)
+      .filter(([, source]) => /(?:from|import\()\s*['"][^'"]*partyAttitudes/.test(source))
       .map(([path]) => path);
     expect(users).toEqual([]);
   });

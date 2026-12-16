@@ -78,7 +78,7 @@ const built: BuiltOnAnalysis = {
 
 describe('a piece that is written with the help of AI (drafts FR5)', () => {
   const piece = makeArticle({
-    format: 'editorial',
+    format: 'analysis',
     provenance: { writtenWithAi: true, builtOn: [built] },
   });
 
@@ -99,7 +99,7 @@ describe('a piece that is written with the help of AI (drafts FR5)', () => {
     renderWithProviders(<ArticleView article={piece} />);
     const sources = screen.getByTestId('built-on-sources');
     expect(sources).toHaveTextContent(
-      'Ledaren är skriven med hjälp av AI, utifrån analys från andra källor. Åsikterna är Torgnys och inte källornas:',
+      'Artikeln är skriven med hjälp av AI, utifrån analys från andra källor. Åsikterna är Torgnys och inte källornas:',
     );
     expect(sources).toHaveTextContent('Riksdagsmonitor, version a1b2c3d4e5f60718');
     expect(sources).not.toHaveTextContent('utanför redaktionen');

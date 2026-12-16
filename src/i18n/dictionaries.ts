@@ -122,12 +122,12 @@ export const sv = {
   'sources.builtOnSponsored':
     'Artikeln bygger på analys som är skriven med AI utanför redaktionen:',
   'sources.builtOnSource': '{source}, version {version}',
-  // A "Ledare" that the job has written from an analysis (US-0711).
+  // An "Analys" that the job has written from a received analysis (US-0711).
   'sources.opinion': 'Torgnys åsikt',
   'sources.withAi': 'Skriven med hjälp av AI',
   'sources.readLine': 'Läs Torgnys redaktionella linje',
   'sources.builtOnWithAi':
-    'Ledaren är skriven med hjälp av AI, utifrån analys från andra källor. Åsikterna är Torgnys och inte källornas:',
+    'Artikeln är skriven med hjälp av AI, utifrån analys från andra källor. Åsikterna är Torgnys och inte källornas:',
   'analysis.table': 'Tabell {number}, kan rullas i sidled',
 
   // Neutral on purpose: the articles are chosen by topic and contributor, not recommended (FR1.5).
@@ -326,7 +326,7 @@ export const en: Dictionary = {
   'sources.withAi': 'Written with the help of AI',
   'sources.readLine': 'Read Torgny’s editorial line',
   'sources.builtOnWithAi':
-    'This editorial is written with the help of AI, from analysis by other sources. The opinions are Torgny’s and not the sources’:',
+    'This article is written with the help of AI, from analysis by other sources. The opinions are Torgny’s and not the sources’:',
   'analysis.table': 'Table {number}, can be scrolled sideways',
 
   'related.title': 'Read on',
