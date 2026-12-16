@@ -106,7 +106,7 @@ npm run test:e2e:ci
 
 ### Continuous integration and deployment
 
-`.github/workflows/ci.yml` runs lint, type check, unit tests with coverage, the build, Cypress and the pgTAP database tests on every pull request and every push to `main`. A push to `main` that passes all of them applies the database migrations, deploys the `articles` edge function to the hosted Supabase project, and deploys the frontend to Netlify. The deploy job runs in the GitHub `production` environment, where you can add required reviewers.
+`.github/workflows/ci.yml` runs lint, type check, unit tests with coverage, the build, Cypress and the pgTAP database tests on every pull request and every push to `main`. A push that only changes `.thadeus/` is skipped. A push to `main` that passes all of them applies the database migrations, deploys the `articles` edge function to the hosted Supabase project, and deploys the frontend to Netlify. The deploy job runs in the GitHub `production` environment, where you can add required reviewers.
 
 Set these GitHub Actions secrets (repository or `production` environment):
 
