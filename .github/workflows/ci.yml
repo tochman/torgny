@@ -205,6 +205,13 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      # The image service takes images from Torgny's own storage only, whose address is not in the code.
+      - name: Write the Supabase project in netlify.toml
+        run: |
+          sed -i "s/SUPABASE_PROJECT_REF/$SUPABASE_PROJECT_REF/" netlify.toml
+          grep -qF "https://$SUPABASE_PROJECT_REF\.supabase\.co/" netlify.toml
+        env:
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       - name: Deploy to Netlify
         id: netlify
         run: |
@@ -248,8 +255,45 @@ jobs:
           # Related content of the newest article, whichever that is.
           check '{"action":"list"}'
           slug=$(jq -r '.articles[0].slug // empty' answer.json)
+          # As it is written in HTML.
+          headline=$(jq -r '.articles[0].headline // empty | @html' answer.json)
           if [ -n "$slug" ]; then
             check "{\"action\":\"related\",\"slug\":\"$slug\"}"
+          fi
+
+          # What a shared link shows is in the first answer, without JavaScript (US-0111).
+          fail() { echo "::error::$1"; exit 1; }
+          page() {
+            curl --fail --silent --show-error --max-time 15 --retry 5 --retry-delay 5 --retry-all-errors \
+              --dump-header headers.txt --output page.html "$SITE_URL$1"
+          }
+          # The content of one Open Graph tag; "&" is "&amp;" in HTML.
+          og() { sed -n "s|.*<meta property=\"og:$1\" content=\"\([^\"]*\)\".*|\1|p" page.html | sed 's/&amp;/\&/g'; }
+          check_image() {
+            image=$(og image)
+            result=$(curl --silent --show-error --output image.jpg --write-out '%{http_code} %{content_type}' \
+              --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors "$image") || result="no answer"
+            echo "preview image $image: $result"
+            [ "$result" = "200 image/jpeg" ] || fail "The preview image of $1 is not a JPEG that can be fetched ($result)"
+          }
+
+          page /
+          [ -n "$(og title)" ] || fail "The home page has no preview title: the edge function did not run"
+          [ "$(og url)" = "$SITE_URL/" ] || fail "The home page has the wrong preview address: $(og url)"
+          # With GET: the edge function does not answer HEAD.
+          grep -qi '^x-frame-options: DENY' headers.txt || fail "The home page is sent without X-Frame-Options"
+          check_image "the home page"
+
+          if [ -n "$slug" ]; then
+            # Three times: an article that is slow once is sent with the general preview.
+            found=false
+            for attempt in 1 2 3; do
+              page "/articles/$slug"
+              if grep -qF -- "$headline" page.html; then found=true; break; fi
+              echo "no headline in /articles/$slug (attempt $attempt)"; sleep 5
+            done
+            $found || fail "/articles/$slug has no preview with its headline"
+            check_image "/articles/$slug"
           fi
 
           # The editor tool shows its sign-in form in a real browser (NFR9).

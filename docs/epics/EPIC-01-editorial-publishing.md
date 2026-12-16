@@ -6,7 +6,7 @@
 
 > Editorial content, the reader-facing publication experience and language versions. Editorial articles must be distinguishable from contributor submissions, external political analyses and sponsored material.
 
-**Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106, US-0107, US-0108, US-0109, US-0110
+**Stories:** US-0101, US-0102, US-0103, US-0104, US-0105, US-0106, US-0107, US-0108, US-0109, US-0110, US-0111
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -184,6 +184,28 @@
 - **Moved:** the link from the About page to the publisher information to US-1012.
 - **Dependencies:** US-1007, US-1012
 
+**US-0111: Show a preview when a link is shared** ✅ Done
+
+- As a **reader**, in order to **let the people I share with see what a link is about before they open it**, I would like to **have links to Torgny shown with a title, summary and image on Facebook and other social platforms**.
+
+- **Epic:** EPIC-01
+- **Status:** Done 2026-12-16, not yet deployed. The server writes the title, description and image into the first HTML. The platforms (the third criterion) are checked by hand after the deploy.
+- **Priority:** High (product owner, 2026-12-15)
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [x] **Business:** A shared article link shows the article's own headline, standfirst and lead image, without text or logo added to the image, and identifies Torgny as the publication.
+  - [x] **Business:** Sponsored material, external political analyses and contributor articles are labelled as such in the preview title, in the article's language and with the same words as on the site (for example "Sponsrat" / "Sponsored"), so that the preview does not present them as Torgny's editorial articles.
+  - [ ] **User experience:** Previews work on Facebook, Messenger, WhatsApp, LinkedIn, X, Bluesky, Slack and iMessage.
+  - [x] **User experience:** The preview is in the language of the shared article, with å, ä and ö shown correctly.
+  - [x] **User experience:** The home page, sections, contributor profiles and the About page also have a preview with their own title and description.
+  - [x] **User experience:** A page without an image of its own uses a common Torgny preview image that follows the [visual identity](../design/visual-identity.md): the white wordmark on a dark background, with signal orange (`#FF8200`) used sparingly as a graphic accent.
+  - [x] **Technical/product behaviour:** The title, description, image, address, language and content type are in the first HTML response from the server, and can be read without running JavaScript.
+  - [x] **Technical/product behaviour:** The preview image has a full public address, a format and size the platforms accept, and stated dimensions and alt text.
+  - [x] **Technical/product behaviour:** The preview uses the page's canonical address, so that the same article shared with different tracking parameters is treated as one page.
+  - [x] **Technical/product behaviour:** When an article's headline, standfirst or image is changed and published, newly fetched previews show the new version. Previews already stored by a platform may remain until that platform fetches the page again.
+  - [x] A draft, unpublished or unknown address never reveals a headline, summary or image from the article. Text from an article cannot break or add to the page's HTML. If the article data cannot be fetched, the page still opens for readers and the preview falls back to the general Torgny title, description and image.
+- **Dependencies:** US-0101, US-0102. US-0206 (contributors share their work) builds on this story. US-0109 can later supply the processed image.
+
 ## Outstanding product decisions
 
   - [ ] Should an article's translation become marked as needing review whenever the original changes materially?
@@ -192,5 +214,8 @@
   - [ ] US-0109: Should the processed image be fixed pixels, or should the motif stay a layer drawn by the site so it can follow later design changes?
   - [ ] US-0109: Should the edge function detect faces automatically to keep shapes off them, or should the editor mark the subject?
   - [ ] US-0109: Which image sizes, formats and storage limits apply?
+  - [x] US-0111: Should the preview image be the lead image as it is, or the image with the Torgny logo and the headline added? **Decided 2026-12-15:** the lead image as it is.
+  - [x] US-0111: What should the common Torgny preview image look like? **Decided 2026-12-15:** as described in the [visual identity](../design/visual-identity.md).
+  - [x] US-0111: How should sponsored material, external analyses and contributor articles be labelled in a preview: in the title, in the summary or in the image? **Decided 2026-12-15:** in the title.
   - [x] US-0110: How should the editorial outlook be worded publicly? The product direction says "social-liberal". **Decided 2026-12-15:** "Torgny är ett socialliberalt nätmagasin om politik, idéer och Europa. Vi tror på individens frihet, en stark demokrati och ett öppet Europa. Våra ledare har en hållning, och vi ger plats åt dem som tycker annorlunda." The English text says the same.
   - [x] US-0110: Which people (editors, founders) are presented on the page? **Decided 2026-12-15:** nobody by name for now. The page describes the magazine and links to the contributors page.

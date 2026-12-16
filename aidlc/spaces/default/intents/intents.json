@@ -48,6 +48,14 @@
     "request": "949427ce"
   },
   {
+    "uuid": "01a27b12-5f71-70a1-8a38-579d7abb38c1",
+    "slug": "link-previews",
+    "dirName": "261215-link-previews",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "6aefabc4"
+  },
+  {
     "uuid": "01a27b74-b78a-7f99-8dca-c577dbfc9faf",
     "slug": "analysis-review-provenan",
     "dirName": "261215-analysis-review-provenan",

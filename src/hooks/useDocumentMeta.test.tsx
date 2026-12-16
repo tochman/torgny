@@ -77,4 +77,30 @@ describe('useDocumentMeta', () => {
     unmount();
     expect(document.documentElement).toHaveAttribute('lang', 'en');
   });
+
+  it('leaves nothing of the first page from the server on the next one (US-0111)', () => {
+    document.head.innerHTML = `<title>Första – Torgny</title>
+      <meta name="description" content="Första" data-preview />
+      <link rel="canonical" href="https://torgny.example/articles/forsta" data-preview />
+      <meta property="og:title" content="Sponsrat: Första" data-preview />
+      <meta property="og:image" content="https://torgny.example/a.jpg" data-preview />`;
+
+    const first = renderHook(() =>
+      useDocumentMeta({ title: 'Första – Torgny', ogTitle: 'Sponsrat: Första' }),
+    );
+    const ogTitles = () =>
+      [...document.head.querySelectorAll('meta[property="og:title"]')].map((tag) =>
+        tag.getAttribute('content'),
+      );
+    expect(ogTitles()).toEqual(['Sponsrat: Första']);
+    expect(document.head.querySelector('meta[property="og:image"]')).not.toBeNull();
+
+    first.unmount();
+    expect(document.title).toBe('Torgny');
+    expect(document.head.innerHTML).not.toMatch(/Första|forsta|a\.jpg/);
+
+    renderHook(() => useDocumentMeta({ title: 'Andra – Torgny' }));
+    expect(document.title).toBe('Andra – Torgny');
+    expect(ogTitles()).toEqual(['Andra – Torgny']);
+  });
 });

@@ -1,0 +1,60 @@
+<!doctype html>
+<!--
+  Source of public/images/link-preview.jpg, the image of every shared page that has none of its own
+  (US-0111 FR4.2). Rendered at 1200 x 630 with headless Chrome; the commands are in README.md.
+  The wordmark stays inside the middle 630 pixels, so a platform that crops to a square keeps it whole.
+-->
+<html lang="sv">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Torgny link preview</title>
+    <style>
+      body {
+        margin: 0;
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        background: #111111;
+        position: relative;
+      }
+      svg,
+      img {
+        position: absolute;
+        display: block;
+      }
+      svg {
+        inset: 0;
+      }
+      img {
+        width: 500px;
+        left: 350px;
+        top: 253px;
+        filter: url(#smooth);
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="1200" height="630" viewBox="0 0 1200 630" aria-hidden="true">
+      <defs>
+        <!-- Halftone: dots that shrink towards the middle. -->
+        <pattern id="dots" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(24)">
+          <circle cx="7" cy="7" r="3.2" fill="#ffffff" />
+        </pattern>
+        <linearGradient id="fade" x1="0" y1="1" x2="0.75" y2="0.35">
+          <stop offset="0" stop-color="#ffffff" stop-opacity="0.2" />
+          <stop offset="0.6" stop-color="#ffffff" stop-opacity="0" />
+        </linearGradient>
+        <mask id="fade-mask"><rect width="480" height="630" fill="url(#fade)" /></mask>
+      </defs>
+      <rect width="480" height="630" fill="url(#dots)" mask="url(#fade-mask)" />
+      <!-- The angle of the slash in the wordmark. -->
+      <path d="M1262 0 H1356 L1072 630 H978 Z" fill="#ff8200" />
+      <!-- The wordmark's outline is made of small steps that show at this size: round them off. -->
+      <filter id="smooth" x="-5%" y="-10%" width="110%" height="120%" color-interpolation-filters="sRGB">
+        <feGaussianBlur stdDeviation="2" />
+        <feComponentTransfer><feFuncA type="linear" slope="5" intercept="-2" /></feComponentTransfer>
+      </filter>
+    </svg>
+    <img src="torgny-wordmark.svg" alt="" />
+  </body>
+</html>

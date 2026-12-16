@@ -104,6 +104,23 @@ VITE_SUPABASE_URL=http://localhost:54321 VITE_SUPABASE_ANON_KEY=placeholder npm 
 npm run test:e2e:ci
 ```
 
+### Link previews
+
+A shared link shows a title, a description and an image on Facebook and other platforms, which do not run JavaScript. A Netlify edge function therefore writes them into the first HTML of every public page.
+
+- **Code:** `src/preview/linkPreview.ts` chooses the texts and the image and writes the tags. `src/preview/edge.ts` is the function itself. If an article cannot be fetched within 1.5 seconds, the page is sent with the general preview.
+- **Build:** `npm run build` also bundles the function into `netlify/edge-functions/link-preview.js` (`vite.edge.config.ts`), with the same `VITE_*` values as the site. `npm run preview` does not run it.
+- **Images:** Netlify's image service makes a 1200 x 630 JPEG of the article's image. `[images]` in `netlify.toml` limits it to Torgny's storage; `ci.yml` writes the Supabase project's id there before the deploy.
+- **Common image:** `public/images/link-preview.jpg` is drawn from `assets/design/link-preview.html`. After a change (macOS):
+
+  ```bash
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless=new --hide-scrollbars --force-device-scale-factor=1 \
+    --window-size=1200,630 --screenshot="$PWD/link-preview.png" "file://$PWD/assets/design/link-preview.html"
+  sips -s format jpeg -s formatOptions 88 link-preview.png --out public/images/link-preview.jpg && rm link-preview.png
+  ```
+
+- **Rollback:** publish the previous deploy under Deploys in Netlify. The edge function belongs to the deploy, so it goes back too, and the database is not involved. Then revert the commit, or the next push to `main` deploys the function again.
+
 ### Continuous integration and deployment
 
 `.github/workflows/ci.yml` runs lint, type check, unit tests with coverage, the build, Cypress and the pgTAP database tests on every pull request and every push to `main`. A push that only changes `.thadeus/` is skipped. A push to `main` that passes all of them applies the database migrations, deploys the `articles` edge function to the hosted Supabase project, and deploys the frontend to Netlify. The deploy job runs in the GitHub `production` environment, where you can add required reviewers.

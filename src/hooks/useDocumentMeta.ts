@@ -1,12 +1,12 @@
 // Sets document metadata for a page and restores the previous values on unmount (FR1.4).
 import { useEffect } from 'react';
-import type { Language } from '../domain/article';
 
-/** `og:locale` for a page whose content has its own language. */
-export const OG_LOCALES: Record<Language, string> = { sv: 'sv_SE', en: 'en_GB' };
+export { OG_LOCALES } from '../preview/linkPreview';
 
 export interface DocumentMeta {
   title: string;
+  /** The title when the page is shared, if it is not the same (US-0111). */
+  ogTitle?: string;
   /**
    * Page language. Pages leave it out: `<html lang>` follows the interface language,
    * set by LanguageProvider (Implement the Torgny design, FR5.3).
@@ -80,8 +80,20 @@ function canonicalLink(href: string | undefined): Restore {
   );
 }
 
+/**
+ * Removes what the server wrote for the first page (src/preview/linkPreview.ts). It must not stay
+ * when the reader goes on: the browser's share button would then share the first page's address.
+ */
+function removeServerTags(): void {
+  const tags = document.head.querySelectorAll('[data-preview]');
+  if (tags.length === 0) return;
+  tags.forEach((tag) => tag.remove());
+  // As in index.html, until the next page sets its own.
+  document.title = 'Torgny';
+}
+
 export function useDocumentMeta(meta: DocumentMeta): void {
-  const { title, lang, description, canonicalUrl, ogLocale, robots } = meta;
+  const { title, ogTitle = title, lang, description, canonicalUrl, ogLocale, robots } = meta;
 
   useEffect(() => {
     const html = document.documentElement;
@@ -95,7 +107,7 @@ export function useDocumentMeta(meta: DocumentMeta): void {
       metaByName('description', description),
       metaByName('robots', robots),
       canonicalLink(canonicalUrl),
-      metaByProperty('og:title', title),
+      metaByProperty('og:title', ogTitle),
       metaByProperty('og:description', description),
       metaByProperty('og:locale', ogLocale),
       metaByProperty('og:url', canonicalUrl),
@@ -104,9 +116,10 @@ export function useDocumentMeta(meta: DocumentMeta): void {
     return () => {
       for (const restore of restorers.reverse()) restore();
       document.title = previousTitle;
+      removeServerTags();
       if (lang === undefined) return;
       if (previousLang === null) html.removeAttribute('lang');
       else html.setAttribute('lang', previousLang);
     };
-  }, [title, lang, description, canonicalUrl, ogLocale, robots]);
+  }, [title, ogTitle, lang, description, canonicalUrl, ogLocale, robots]);
 }
