@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+    # A push with nothing but usage statistics is neither tested nor deployed.
+    paths-ignore: ['.thadeus/**']
 
 concurrency:
   group: ci-${{ github.ref }}
