@@ -158,6 +158,7 @@ export interface OpposingPair {
 /** The homepage slots; a slot without published content is null (FR6.2, FR6.3). */
 export interface HomeSlots {
   lead: ArticleSummary | null;
+  editorial: ArticleSummary | null;
   bigQuestion: ArticleSummary | null;
   opposing: OpposingPair | null;
   notice: ArticleSummary | null;
@@ -538,6 +539,7 @@ export function toHomeSlots(input: unknown): HomeSlots {
   const row = asRow(input, 'Home');
   return {
     lead: nullable(row.lead, toArticleSummary),
+    editorial: nullable(row.editorial, toArticleSummary),
     bigQuestion: nullable(row.big_question, toArticleSummary),
     opposing: toOpposingPair(row.opposing),
     notice: nullable(row.notice, toArticleSummary),
