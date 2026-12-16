@@ -184,12 +184,12 @@
 - **Moved:** the link from the About page to the publisher information to US-1012.
 - **Dependencies:** US-1007, US-1012
 
-**US-0111: Show a preview when a link is shared** ✅ Done
+**US-0111: Show a preview when a link is shared** 🚀 Deployed
 
 - As a **reader**, in order to **let the people I share with see what a link is about before they open it**, I would like to **have links to Torgny shown with a title, summary and image on Facebook and other social platforms**.
 
 - **Epic:** EPIC-01
-- **Status:** Done 2026-12-16, not yet deployed. The server writes the title, description and image into the first HTML. The platforms (the third criterion) are checked by hand after the deploy.
+- **Status:** Deployed 2026-12-16. The server writes the title, description and image into the first HTML. How the platforms show it (the third criterion) is still to be checked by hand.
 - **Priority:** High (product owner, 2026-12-15)
 - **Complexity:** TBD
 - **Acceptance Criteria:**
