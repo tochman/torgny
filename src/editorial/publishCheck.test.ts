@@ -36,6 +36,16 @@ describe('what stops a publication (FR5.3, FR7.1), the same cases as in the data
   });
 });
 
+it('does not check what comes from the source when an analysis is published (review FR4.3, FR4.5)', () => {
+  const content = makeContent({ headline: '', body: '![](/a.webp)', contributorId: '' });
+  expect(publishProblems(content)).not.toEqual([]);
+  expect(publishProblems(content, true)).toEqual([]);
+  expect(publishProblems(makeContent({ sections: [] }), true)).toEqual([
+    { field: 'sections', reason: 'missing', detail: undefined },
+  ]);
+  expect(imagesWithoutCredit(content, true)).toBe(0);
+});
+
 it('counts images without a photo credit, which do not stop anything (FR5.3)', () => {
   const body = '![a](/a.webp) Text | Foto: X\n\n![b](/b.webp) Text\n\nEtt stycke';
   expect(imagesWithoutCredit(makeContent({ body }))).toBe(1);

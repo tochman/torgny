@@ -5,12 +5,14 @@ import {
   type CoverageArea,
   type Format,
   type Language,
+  type Provenance,
   type Section,
   isContentOrigin,
   isCoverageArea,
   isFormat,
   isLanguage,
   isSection,
+  toProvenance,
 } from '../domain/article';
 
 /** The fields that an editor writes (FR3.1). */
@@ -71,6 +73,12 @@ export interface EditorialArticle {
   /** When and by whom the published or scheduled version was published or scheduled. */
   releasedAt?: string;
   releasedBy?: string;
+  /** Publishes this version of an analysis unchanged (review FR4.3). Missing for all other articles. */
+  analysis?: { id: string; version: string; sourceName: string };
+  /** The sources as readers would see them if the article were published now (review FR5.4, FR6.1). */
+  provenance?: Provenance;
+  /** They are not the ones that readers see, or will see, as it is now (review FR6.2). */
+  sourcesChanged: boolean;
 }
 
 /** One row in the article list (FR2.1). */
@@ -185,6 +193,16 @@ function choice<T extends string>(row: Row, name: string, guard: (v: unknown) =>
 export const optional = (row: Row, name: string): string | undefined =>
   field(row, name) || undefined;
 
+function toPublishedAnalysis(value: unknown): EditorialArticle['analysis'] {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'analysis');
+  return {
+    id: check(row, 'id', isString),
+    version: check(row, 'version', isString),
+    sourceName: check(row, 'source_name', isString),
+  };
+}
+
 export function toEditorialArticle(value: unknown): EditorialArticle {
   const row = asRow(value, 'article');
   return {
@@ -217,6 +235,9 @@ export function toEditorialArticle(value: unknown): EditorialArticle {
     savedBy: optional(row, 'saved_by'),
     releasedAt: optional(row, 'released_at'),
     releasedBy: optional(row, 'released_by'),
+    analysis: toPublishedAnalysis(row.analysis),
+    provenance: toProvenance(row.provenance),
+    sourcesChanged: row.sources_changed === true,
   };
 }
 
@@ -298,7 +319,7 @@ export function toContributorRow(content: ContributorContent, slug: string): Row
   };
 }
 
-function toProblems(value: unknown): Problem[] {
+export function toProblems(value: unknown): Problem[] {
   if (!Array.isArray(value)) throw new InvalidAnswerError('problems');
   return value.map((item) => {
     const row = asRow(item, 'problems');

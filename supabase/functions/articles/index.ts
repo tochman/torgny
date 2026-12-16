@@ -23,11 +23,12 @@ const corsHeaders = {
 const ARTICLE_COLUMNS =
   'id, slug, language, origin, status, format, sections, coverage_area, topic, contributor_id, ' +
   'paired_article_id, headline, standfirst, body, lead_image_url, lead_image_alt, lead_image_credit, ' +
-  'published_at, updated_at';
+  'provenance, published_at, updated_at';
 const CONTRIBUTOR_REF_COLUMNS = 'slug, name, role, portrait_url, portrait_alt';
 const SUMMARY_COLUMNS =
   'id, slug, language, origin, format, sections, coverage_area, topic, paired_article_id, headline, standfirst, ' +
-  `body_word_count, lead_image_url, lead_image_alt, published_at, contributor:contributors(${CONTRIBUTOR_REF_COLUMNS})`;
+  'body_word_count, lead_image_url, lead_image_alt, published_at, source_name:provenance->analysis->>source, ' +
+  `contributor:contributors(${CONTRIBUTOR_REF_COLUMNS})`;
 const CONTRIBUTOR_COLUMNS = `id, ${CONTRIBUTOR_REF_COLUMNS}, language, bio, topics`;
 const AD_COLUMNS = 'id, sponsor_name, headline, body, image_url, image_alt, link_url, published_at';
 
@@ -96,6 +97,7 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
       if (filter.language) query = query.eq('language', filter.language);
       if (filter.contributorId) query = query.eq('contributor_id', filter.contributorId);
       if (filter.origin) query = query.eq('origin', filter.origin);
+      if (filter.excludeOrigin) query = query.neq('origin', filter.excludeOrigin);
       const { data, error, count } = await query
         .order('published_at', { ascending: false })
         .order('id', { ascending: true })

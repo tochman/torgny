@@ -3,11 +3,11 @@ import {
   type AnalysisBlock,
   type AnalysisInline,
   codeIn,
-  isSafeAddress,
   parseAnalysisInline,
   parseAnalysisText,
-} from './analysisText';
-import { useTexts } from './texts';
+} from '../domain/analysisText';
+import { isSafeAddress } from '../domain/article';
+import { useT } from '../i18n/language';
 
 const LINK_CLASS = 'break-words underline decoration-accent decoration-2 underline-offset-3';
 
@@ -17,7 +17,7 @@ export function OutsideLink({
   testId,
   children,
 }: {
-  href: string | null;
+  href: string | null | undefined;
   testId: string;
   children: ReactNode;
 }) {
@@ -54,16 +54,29 @@ function InlineText({ text }: { text: string }) {
   return <Parts parts={parseAnalysisInline(text)} />;
 }
 
-function Block({ block, tableName }: { block: AnalysisBlock; tableName: string }) {
+const HEADING_CLASSES = [
+  'm-0 mt-4 font-sans text-3xl font-black',
+  'm-0 mt-1.5 font-sans text-xl font-extrabold',
+  'm-0 font-sans text-lg font-extrabold',
+] as const;
+
+interface BlockProps {
+  block: AnalysisBlock;
+  headingLevel: 2 | 3;
+  tableName: string;
+}
+
+function Block({ block, headingLevel, tableName }: BlockProps) {
   switch (block.kind) {
     case 'heading': {
-      // The page has the title and "The analysis" above these.
-      const text = <InlineText text={block.text} />;
-      if (block.level <= 2)
-        return <h3 className="m-0 mt-4 font-sans text-3xl font-black">{text}</h3>;
-      if (block.level === 3)
-        return <h4 className="m-0 mt-1.5 font-sans text-xl font-extrabold">{text}</h4>;
-      return <h5 className="m-0 font-sans text-lg font-extrabold">{text}</h5>;
+      // Three steps are enough to read by: # and ## are the first, #### to ###### the last.
+      const step = block.level <= 2 ? 0 : block.level === 3 ? 1 : 2;
+      const Heading = `h${headingLevel + step}` as 'h2' | 'h3' | 'h4' | 'h5';
+      return (
+        <Heading className={HEADING_CLASSES[step]}>
+          <InlineText text={block.text} />
+        </Heading>
+      );
     }
     case 'list': {
       const items = block.items.map((item, index) => (
@@ -136,8 +149,15 @@ function Block({ block, tableName }: { block: AnalysisBlock; tableName: string }
 }
 
 /** The text of an analysis. It comes from another site: HTML in it is shown as text (FR5.5). */
-export function AnalysisText({ body }: { body: string }) {
-  const { text } = useTexts();
+export function AnalysisText({
+  body,
+  headingLevel,
+}: {
+  body: string;
+  /** The level of the text's first headings: the one after the heading that stands above the text. */
+  headingLevel: 2 | 3;
+}) {
+  const t = useT();
   const blocks = parseAnalysisText(body);
   return (
     <div className="article-body flex min-w-0 flex-col gap-4" data-testid="analysis-text">
@@ -145,7 +165,8 @@ export function AnalysisText({ body }: { body: string }) {
         <Block
           key={index}
           block={block}
-          tableName={text('analysis.table', {
+          headingLevel={headingLevel}
+          tableName={t('analysis.table', {
             number: blocks.slice(0, index + 1).filter(({ kind }) => kind === 'table').length,
           })}
         />

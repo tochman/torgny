@@ -9,7 +9,7 @@ import {
   saveArticle,
 } from '../resources/editorialResource';
 import { AnalysisLinks } from './AnalysisLinks';
-import { DetailFields, TextFields, type ArticleFieldsProps } from './ArticleFields';
+import { DetailFields, ReceivedText, TextFields, type ArticleFieldsProps } from './ArticleFields';
 import { ArticlePreview } from './ArticlePreview';
 import {
   type ArticleContent,
@@ -147,6 +147,14 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
   useEffect(() => {
     if (!startedNew.current) void fetchArticle();
   }, [fetchArticle]);
+
+  /** Gets how the sources stand after a changed link. What is written is not touched (review FR6.2). */
+  const refreshSources = async () => {
+    const result = await run(getEditorialArticle(id));
+    if (!result.ok || !result.data) return;
+    const { provenance, sourcesChanged } = result.data;
+    setStored((before) => before && { ...before, provenance, sourcesChanged });
+  };
 
   const load = () => {
     setLoading(true);
@@ -317,6 +325,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
       change({ contributorId: contributor.id });
     },
     articles,
+    analysis: stored?.analysis,
   };
   const person = (name?: string) => name ?? text('edit.unknownPerson');
   const saveState: TextKey = saving
@@ -335,6 +344,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
           contributors={contributors}
           articles={articles}
           publishedAt={stored?.publishedAt}
+          provenance={stored?.provenance}
           onBack={() => {
             flushSync(() => setPreviewing(false));
             previewButton.current?.focus();
@@ -384,7 +394,11 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
         </div>
 
         <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_21rem] lg:grid-cols-[minmax(0,1fr)_25rem]">
-          <TextFields {...fields} />
+          {stored?.analysis ? (
+            <ReceivedText content={content} analysis={stored.analysis} />
+          ) : (
+            <TextFields {...fields} />
+          )}
           <div className="flex min-w-0 flex-col gap-7">
             <PublishPanel
               article={stored}
@@ -400,7 +414,13 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
               onWorking={setPublishing}
             />
             <DetailFields {...fields} />
-            {stored && <AnalysisLinks articleId={stored.id} />}
+            {stored && (
+              <AnalysisLinks
+                articleId={stored.id}
+                isAnalysis={stored.analysis !== undefined}
+                onLinked={() => void refreshSources()}
+              />
+            )}
             {stored && (
               <div
                 className="flex flex-col gap-1 text-meta font-medium text-text-muted"

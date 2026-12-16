@@ -1,6 +1,7 @@
 // Article page (FR7) end to end against the stubbed `articles` function.
 
 const LEAD = 'europas-energipolitik-kraver-nya-prioriteringar';
+const EXTERNAL = 'ledamoter-fragar-om-varmen';
 const EN_SLUG = 'liberal-democracy-needs-better-arguments';
 
 /** Related content is loaded when the reader nears the end of the article (NFR3). */
@@ -95,6 +96,30 @@ describe('Article page', () => {
     cy.get('[data-testid="article-lead-image"]').should('not.exist');
   });
 
+  it('shows an external analysis with its source, its sources and no contributor (US-0704 FR5, US-0703 FR3)', () => {
+    cy.visit(`/articles/${EXTERNAL}`);
+    cy.get('[data-testid="analysis-statement"]').should('contain', 'Riksdagsmonitor').and('contain', 'AI');
+    cy.get('[data-testid="article-source"]').should('contain', 'Riksdagsmonitor');
+    cy.get('[data-testid="article-contributor-link"]').should('not.exist');
+    cy.get('[data-testid="author-box"]').should('not.exist');
+    cy.get('h1').should('have.length', 1);
+    cy.get('[data-testid="article-body"]').should('contain', '<script>window.hacked = true</script>');
+    cy.get('[data-testid="article-body"] script').should('not.exist');
+    cy.window().should('not.have.property', 'hacked');
+    cy.get('[data-testid="source-reference"]').then(($items) => {
+      expect([...$items].map((item) => item.dataset.state)).to.deep.equal(['available', 'missing', 'unusable', 'unavailable']);
+    });
+    cy.get('[data-testid="source-reference-link"]').should('have.length', 1);
+    cy.get('[data-testid="analysis-sources"]').should('contain', '0123456789abcdef');
+  });
+
+  it('names the analysis that an own article builds on (US-0703 FR6)', () => {
+    cy.visit('/articles/karnkraften-ar-en-europeisk-fraga');
+    cy.get('[data-testid="built-on-sources"]').should('contain', 'Ledamöter frågar om värmen').and('contain', 'Riksdagsmonitor');
+    cy.get('[data-testid="article-contributor-link"]').should('exist');
+    cy.checkSeriousA11y();
+  });
+
   it('shows the not-found page for unknown and draft slugs (FR7.6)', () => {
     for (const slug of ['finns-inte', 'utkast-som-inte-far-synas']) {
       cy.visit(`/articles/${slug}`);
@@ -141,6 +166,18 @@ describe('Article page', () => {
       readToTheEnd();
       cy.get('[data-testid="related-content"]').should('exist');
       cy.assertNoHorizontalScroll();
+    });
+
+    it(`shows an external analysis at ${width} px, accessible in both languages (US-0704 NFR3)`, () => {
+      cy.viewport(width, height);
+      cy.visit(`/articles/${EXTERNAL}`);
+      for (const language of ['en', 'sv']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.get('[data-testid="analysis-sources"]').scrollIntoView().should('be.visible');
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
+      }
     });
   }
 });

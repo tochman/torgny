@@ -24,6 +24,7 @@ export interface EditorialStub {
   saveAsSomebodyElse: (id: string) => void;
 }
 
+const VERSION = '0123456789abcdef';
 const NOW = '2026-12-15T12:00:00+00:00';
 
 const FIRST_ARTICLE: Row = {
@@ -104,10 +105,14 @@ const languageVersion = (title: string) => ({
 const ANALYSIS_CONTENT: Row = {
   changedOn: '2026-12-15',
   covers: { start: '2026-12-07', end: '2026-12-11' },
-  languages: { sv: languageVersion('På svenska'), en: languageVersion('In English') },
+  languages: {
+    sv: languageVersion(ANALYSIS.title_sv as string),
+    en: languageVersion(ANALYSIS.title_en as string),
+  },
   documents: [
     { id: 'HD1', title: 'Värmen i norr', url: 'https://data.riksdagen.se/dokument/HD1' },
     { id: 'HD2', title: null, url: null },
+    { id: 'HD3', title: 'Elnätet', url: 'http://unsafe.example.org/HD3' },
   ],
   evidence: {
     status: 'available',
@@ -165,6 +170,54 @@ Cypress.Commands.add('stubEditorial', () => {
   };
 
   const analyses = [ANALYSIS, WITHDRAWN_ANALYSIS];
+  /** What the editors have decided and marked, the latest decision first (US-0704). */
+  const decisions: { analysis: unknown; row: Row }[] = [];
+  const marks: { analysis: unknown; address: unknown }[] = [];
+  const decisionsOn = (id: unknown) =>
+    decisions.filter(({ analysis }) => analysis === id).map(({ row }) => row);
+  const publishing = (id: unknown) =>
+    [...articles.values()].filter((row) => (row.analysis as Row | null)?.id === id);
+  /** As the list shows it. */
+  const summary = (row: Row): Row => ({
+    ...row,
+    decision: decisionsOn(row.id)[0]?.decision ?? null,
+    published: publishing(row.id).some(({ state }) => state === 'published'),
+  });
+  const analysisPage = (id: unknown): Row | null => {
+    const row = analyses.find((item) => item.id === id);
+    if (!row) return null;
+    const isWithdrawn = row === WITHDRAWN_ANALYSIS;
+    return {
+      ...summary(row),
+      version: VERSION,
+      content: ANALYSIS_CONTENT,
+      changes: [
+        {
+          on: '2026-12-15',
+          kind: isWithdrawn ? 'withdrawn' : 'corrected',
+          reason: 'En siffra var fel.',
+        },
+      ],
+      decisions: decisionsOn(id),
+      marks: marks
+        .filter(({ analysis }) => analysis === id)
+        .map(({ address }) => ({ address, marked_by: EDITOR.name, marked_at: NOW })),
+      articles: links
+        .filter(({ analysis }) => analysis === row.id)
+        .map((link) => {
+          const article = articles.get(link.article);
+          const published = article?.analysis as Row | null | undefined;
+          return {
+            id: link.article,
+            headline: article?.headline,
+            state: article?.state,
+            flagged: isFlagged(link),
+            language: published ? article?.language : null,
+            version: published?.version ?? null,
+          };
+        }),
+    };
+  };
   /** The links of every article, the newest first. */
   const links: { article: string; analysis: string; handled: boolean }[] = [];
   const isFlagged = (link: (typeof links)[number]) =>
@@ -194,7 +247,7 @@ Cypress.Commands.add('stubEditorial', () => {
           failure_detail: null,
         },
       ],
-      analyses,
+      analyses: analyses.map(summary),
       failures: [
         {
           source_name: 'Riksdagsmonitor',
@@ -205,30 +258,68 @@ Cypress.Commands.add('stubEditorial', () => {
         },
       ],
     }),
-    editorial_analysis: (args) => {
-      const row = analyses.find(({ id }) => id === args.p_id);
-      if (!row) return null;
-      const isWithdrawn = row === WITHDRAWN_ANALYSIS;
-      return {
-        ...row,
-        version: '0123456789abcdef',
-        content: ANALYSIS_CONTENT,
-        changes: [
-          {
-            on: '2026-12-15',
-            kind: isWithdrawn ? 'withdrawn' : 'corrected',
-            reason: 'En siffra var fel.',
+    editorial_analysis: (args) => analysisPage(args.p_id),
+    editorial_decide: (args) => {
+      decisions.unshift({
+        analysis: args.p_analysis,
+        row: {
+          version: args.p_version,
+          decision: args.p_decision,
+          note: args.p_note,
+          decided_by: EDITOR.name,
+          decided_at: NOW,
+        },
+      });
+      return { outcome: 'done', analysis: analysisPage(args.p_analysis) };
+    },
+    editorial_mark_reference: (args) => {
+      const place = marks.findIndex(
+        (mark) => mark.analysis === args.p_analysis && mark.address === args.p_address,
+      );
+      if (args.p_unavailable && place < 0)
+        marks.push({ analysis: args.p_analysis, address: args.p_address });
+      if (!args.p_unavailable && place >= 0) marks.splice(place, 1);
+      return { outcome: 'done', analysis: analysisPage(args.p_analysis) };
+    },
+    editorial_prepare_analysis: (args) => {
+      const id = args.p_id as string;
+      const language = args.p_language as 'sv' | 'en';
+      const version = languageVersion(ANALYSIS[`title_${language}`] as string);
+      articles.set(id, {
+        ...FIRST_ARTICLE,
+        id,
+        state: 'draft',
+        published_at: null,
+        slug: args.p_slug,
+        slug_locked: false,
+        released_at: null,
+        released_by: null,
+        language,
+        headline: version.title,
+        standfirst: version.summary,
+        body: version.body,
+        sections: [],
+        contributor_id: null,
+        origin: 'external_analysis',
+        lead_image_url: null,
+        lead_image_alt: null,
+        analysis: { id: args.p_analysis, version: args.p_version, source_name: 'Riksdagsmonitor' },
+        provenance: {
+          analysis: {
+            source: 'Riksdagsmonitor',
+            page_url: version.pageUrl,
+            published_on: '2026-12-14',
+            changed_on: '2026-12-15',
+            covers: ANALYSIS_CONTENT.covers,
+            version: args.p_version,
+            documents: [{ id: 'HD2', title: null, url: null, state: 'missing' }],
+            finding_sources: [],
           },
-        ],
-        articles: links
-          .filter(({ analysis }) => analysis === row.id)
-          .map((link) => ({
-            id: link.article,
-            headline: articles.get(link.article)?.headline,
-            state: articles.get(link.article)?.state,
-            flagged: isFlagged(link),
-          })),
-      };
+        },
+        sources_changed: false,
+      });
+      links.unshift({ article: id, analysis: args.p_analysis as string, handled: false });
+      return { outcome: 'done', id };
     },
     editorial_article_analyses: (args) => linked(args.p_article),
     editorial_link_analysis: (args) => {
@@ -256,7 +347,10 @@ Cypress.Commands.add('stubEditorial', () => {
       [...articles.values()].reverse().map((row) => ({
         ...row,
         flagged: links.some((link) => link.article === row.id && isFlagged(link)),
-        contributor_name: contributors.find(({ id }) => id === row.contributor_id)?.name ?? null,
+        contributor_name:
+          contributors.find(({ id }) => id === row.contributor_id)?.name ??
+          (row.analysis as Row | null)?.source_name ??
+          null,
         changed_at: row.saved_at,
       })),
     editorial_get: (args) => articles.get(args.p_id as string) ?? null,

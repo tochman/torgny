@@ -71,6 +71,7 @@ export function makeEditorialArticle(
     createdBy: 'Anna',
     savedAt: '2026-12-01T09:00:00Z',
     savedBy: 'Anna',
+    sourcesChanged: false,
     ...overrides,
   };
 }
@@ -118,6 +119,7 @@ export function makeAnalysisSummary(overrides: Partial<AnalysisSummary> = {}): A
     publishedOn: '2026-12-15',
     receivedAt: '2026-12-15T16:00:00Z',
     status: 'new',
+    published: false,
     ...overrides,
   };
 }
@@ -146,6 +148,8 @@ export function makeAnalysis(overrides: Partial<Analysis> = {}): Analysis {
     specialists: null,
     changes: [],
     articles: [],
+    decisions: [],
+    marks: [],
     ...overrides,
   };
 }

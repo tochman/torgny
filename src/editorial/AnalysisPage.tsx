@@ -3,27 +3,38 @@ import { Link } from 'react-router-dom';
 import { LANGUAGES, type Language, ok } from '../domain/article';
 import { useLanguage } from '../i18n/language';
 import { getAnalysis } from '../resources/editorialResource';
+import { AnalysisText, OutsideLink } from '../components/AnalysisText';
+import { AnalysisDecision } from './AnalysisDecision';
 import { AnalysisFacts, FlagLabel } from './AnalysisParts';
-import { AnalysisText, OutsideLink } from './AnalysisText';
+import { AnalysisPublishing } from './AnalysisPublishing';
+import { Reference, ReferenceCount } from './AnalysisReferences';
 import { type Analysis, type Specialist, other, titleIn } from './analysisModel';
 import { ANALYSES_PATH, articlePath } from './paths';
 import { useTexts } from './texts';
-import { LoadError, Loading, Message, PageTitle } from './ui';
+import { Button, LoadError, Loading, Message, PageTitle } from './ui';
 import { useLoaded } from './useLoaded';
 
 function Section({
   title,
   testId,
+  titleId,
   children,
 }: {
   title: string;
   testId: string;
+  /** For a section that a button leads to. */
+  titleId?: string;
   children: ReactNode;
 }) {
-  const id = useId();
+  const ownId = useId();
+  const id = titleId ?? ownId;
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3" data-testid={testId}>
-      <h2 id={id} className="m-0 border-t-2 border-ink pt-3 text-2xl font-black">
+      <h2
+        id={id}
+        tabIndex={titleId ? -1 : undefined}
+        className="m-0 border-t-2 border-ink pt-3 text-2xl font-black"
+      >
         {title}
       </h2>
       {children}
@@ -31,6 +42,7 @@ function Section({
   );
 }
 
+const DECISION_ID = 'decision-title';
 const LIST_CLASS = 'm-0 flex list-none flex-col gap-2.5 p-0 text-base font-medium';
 
 /** Chooses the text's language, where there are two. Says so when there is only one (FR5.3). */
@@ -70,7 +82,15 @@ function LanguageChoice({
 }
 
 /** What one of the source's specialists found. In the source's own words, which are English. */
-function SpecialistNotes({ specialist }: { specialist: Specialist }) {
+function SpecialistNotes({
+  specialist,
+  analysis,
+  onChanged,
+}: {
+  specialist: Specialist;
+  analysis: Analysis;
+  onChanged: (analysis: Analysis) => void;
+}) {
   const { text } = useTexts();
   return (
     <div
@@ -97,11 +117,16 @@ function SpecialistNotes({ specialist }: { specialist: Specialist }) {
               <ul className="m-0 mt-1.5 flex list-none flex-col gap-1.5 p-0 text-meta">
                 {finding.evidence.map((item, place) => (
                   <li key={place} data-testid="finding-source">
-                    {text('analysis.source')}{' '}
-                    <OutsideLink href={item.url} testId="finding-link">
-                      {item.source}
-                    </OutsideLink>
-                    {item.excerpt && <q className="ml-1.5">{item.excerpt}</q>}
+                    <span className="sr-only">{text('analysis.source')} </span>
+                    <Reference
+                      analysis={analysis}
+                      name={item.source}
+                      address={item.url}
+                      linkTestId="finding-link"
+                      onChanged={onChanged}
+                    >
+                      {item.excerpt && <q className="ml-1.5">{item.excerpt}</q>}
+                    </Reference>
                   </li>
                 ))}
               </ul>
@@ -159,7 +184,13 @@ function Facts({ analysis }: { analysis: Analysis }) {
   );
 }
 
-function AnalysisView({ analysis }: { analysis: Analysis }) {
+interface AnalysisViewProps {
+  analysis: Analysis;
+  onChanged: (analysis: Analysis) => void;
+  onReload: () => void;
+}
+
+function AnalysisView({ analysis, onChanged, onReload }: AnalysisViewProps) {
   const { text } = useTexts();
   const { language: interfaceLanguage, formatDate } = useLanguage();
   const [choice, setChoice] = useState<Language | null>(null);
@@ -167,6 +198,8 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
   const chosen = analysis.languages[wanted]?.body ? wanted : other(wanted);
   const shown = analysis.languages[chosen];
   const title = titleIn(analysis.title, chosen);
+  // Those that publish the analysis itself are under "Publish on Torgny".
+  const buildingOn = analysis.articles.filter((article) => !article.language);
   const withdrawal = analysis.changes.filter((change) => change.kind === 'withdrawn').at(-1);
 
   return (
@@ -200,6 +233,10 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
       <div className="flex flex-col gap-2 bg-surface-muted p-4.5" data-testid="analysis-origin">
         <p className="m-0 text-md font-bold">
           {text('analysis.madeWithAi', { source: analysis.sourceName })}
+          {/* Said only while it is true (review FR2.4). */}
+          {analysis.decision !== 'selected' && !analysis.published && (
+            <span data-testid="analysis-not-approved"> {text('analysis.notApproved')}</span>
+          )}
         </p>
         {shown && (
           <p className="m-0 text-base font-bold">
@@ -210,12 +247,25 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
         )}
       </div>
 
+      <Button
+        onClick={() => document.getElementById(DECISION_ID)?.focus()}
+        testId="to-decision"
+        className="self-start"
+      >
+        {text('decision.goTo')}
+      </Button>
+
+      <Section title={text('references.title')} testId="analysis-quality">
+        <p className="m-0 text-base font-medium">{text('references.text')}</p>
+        <ReferenceCount analysis={analysis} />
+      </Section>
+
       <LanguageChoice analysis={analysis} chosen={chosen} onChoose={setChoice} />
 
       <Section title={text('analysis.text')} testId="analysis-body">
         <div lang={chosen} className="flex min-w-0 flex-col gap-4">
           {shown?.summary && <p className="m-0 text-ingress font-medium">{shown.summary}</p>}
-          {shown?.body && <AnalysisText body={shown.body} />}
+          {shown?.body && <AnalysisText body={shown.body} headingLevel={3} />}
         </div>
       </Section>
 
@@ -235,11 +285,11 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
       )}
 
       <Section title={text('analysis.articles')} testId="analysis-articles">
-        {analysis.articles.length === 0 ? (
+        {buildingOn.length === 0 ? (
           <p className="m-0 text-base font-medium">{text('analysis.noArticles')}</p>
         ) : (
           <ul className={LIST_CLASS}>
-            {analysis.articles.map((article) => (
+            {buildingOn.map((article) => (
               <li key={article.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <Link
                   to={articlePath(article.id)}
@@ -261,11 +311,19 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
           <p className="m-0 text-base font-medium">{text('analysis.noDocuments')}</p>
         ) : (
           <ul className={LIST_CLASS}>
-            {analysis.documents.map((document) => (
-              <li key={document.id} className="break-words">
-                <OutsideLink href={document.url} testId="document-link">
-                  {document.title ? `${document.title} (${document.id})` : document.id}
-                </OutsideLink>
+            {analysis.documents.map((document, index) => (
+              <li key={index}>
+                <Reference
+                  analysis={analysis}
+                  name={
+                    document.title && document.id
+                      ? `${document.title} (${document.id})`
+                      : (document.title ?? document.id)
+                  }
+                  address={document.url}
+                  linkTestId="document-link"
+                  onChanged={onChanged}
+                />
               </li>
             ))}
           </ul>
@@ -279,8 +337,21 @@ function AnalysisView({ analysis }: { analysis: Analysis }) {
           })}
         </p>
         {analysis.specialists?.map((specialist, index) => (
-          <SpecialistNotes key={index} specialist={specialist} />
+          <SpecialistNotes
+            key={index}
+            specialist={specialist}
+            analysis={analysis}
+            onChanged={onChanged}
+          />
         ))}
+      </Section>
+
+      <Section title={text('decision.title')} testId="analysis-decide" titleId={DECISION_ID}>
+        <AnalysisDecision analysis={analysis} onChanged={onChanged} onReload={onReload} />
+      </Section>
+
+      <Section title={text('publishing.title')} testId="analysis-publishing">
+        <AnalysisPublishing analysis={analysis} onReload={onReload} />
       </Section>
 
       <Section title={text('analysis.about')} testId="analysis-about">
@@ -297,7 +368,10 @@ export function AnalysisPage({ id }: { id: string }) {
     const result = await getAnalysis(id);
     return result.ok ? ok(result.data ?? ('not_found' as const)) : result;
   }, [id]);
-  const { data, error, reload } = useLoaded(request);
+  const { data: loaded, error, reload } = useLoaded(request);
+  /** What the last change answered. It is newer than `after`, but not than what is loaded later. */
+  const [changed, setChanged] = useState<{ after: typeof loaded; analysis: Analysis } | null>(null);
+  const data = changed && changed.after === loaded ? changed.analysis : loaded;
   return (
     <div className="flex flex-col gap-5">
       <Link to={ANALYSES_PATH} className="self-start text-base font-bold" data-testid="to-analyses">
@@ -310,7 +384,13 @@ export function AnalysisPage({ id }: { id: string }) {
           {text('analysis.notFound')}
         </Message>
       )}
-      {data && data !== 'not_found' && <AnalysisView analysis={data} />}
+      {data && data !== 'not_found' && (
+        <AnalysisView
+          analysis={data}
+          onChanged={(analysis) => setChanged({ after: loaded, analysis })}
+          onReload={reload}
+        />
+      )}
     </div>
   );
 }

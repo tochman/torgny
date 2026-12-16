@@ -2,6 +2,7 @@
 // in either shape breaks the tests that depend on it.
 import type {
   Ad,
+  AnalysisProvenance,
   Article,
   ArticleSummary,
   Contributor,
@@ -166,6 +167,37 @@ export function makeArticle(overrides: Partial<Article> = {}): Article {
     contributor: makeContributor(),
     ...overrides,
   };
+}
+
+/** Where an external analysis comes from, with a reference in each of the four states. */
+export function makeAnalysisProvenance(
+  overrides: Partial<AnalysisProvenance> = {},
+): AnalysisProvenance {
+  return {
+    source: 'Riksdagsmonitor',
+    pageUrl: 'https://example.org/analys',
+    publishedOn: '2026-12-14',
+    changedOn: '2026-12-15',
+    covers: { start: '2026-12-01', end: '2026-12-13' },
+    version: 'a1b2c3d4e5f60718',
+    documents: [
+      { name: 'HD10458', title: 'Om elpriset', url: 'https://example.org/HD10458', state: 'available' },
+      { name: 'HD10459', state: 'missing' },
+      { state: 'unusable' },
+    ],
+    findingSources: [{ name: 'SCB', state: 'unavailable' }],
+    ...overrides,
+  };
+}
+
+/** An external analysis that Torgny has published unchanged: no contributor, only a source. */
+export function makeExternalArticle(overrides: Partial<Article> = {}): Article {
+  return makeArticle({
+    origin: 'external_analysis',
+    contributor: undefined,
+    provenance: { analysis: makeAnalysisProvenance() },
+    ...overrides,
+  });
 }
 
 export function makeAd(overrides: Partial<Ad> = {}): Ad {

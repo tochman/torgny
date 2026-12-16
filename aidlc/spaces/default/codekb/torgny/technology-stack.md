@@ -6,9 +6,9 @@ Versions are those locked in `package-lock.json` unless noted.
 
 | Technology | Version | Used for |
 |---|---|---|
-| TypeScript | 6.0.3, strict with `noUncheckedIndexedAccess` | Site, editor tool, function, tests |
+| TypeScript | 6.0.3, strict with `noUncheckedIndexedAccess` | Site, editor tool, functions, tests |
 | Node.js | 22 (`>=22 <23`) | Build, tests, stub server |
-| Deno | 2, in the Supabase edge runtime | Edge function |
+| Deno | 2, in the Supabase edge runtime | Edge functions |
 | PostgreSQL | 17 | Database, and the editor tool's backend in SQL and PL/pgSQL |
 | SQL | | Migrations, seed, pgTAP tests |
 
@@ -25,18 +25,22 @@ Versions are those locked in `package-lock.json` unless noted.
 | Fontsource Source Serif 4 | 5.3.2 | Article text |
 | Vite, `@vitejs/plugin-react` | 8.4.3, 6.3.1 | Development server and build |
 
-No library for forms or text editing is in use. The editor's text field is a plain one with formatting buttons of its own, and images are scaled in the browser without a library.
+No library for forms, text editing or Markdown is in use. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, and images are scaled in the browser without a library.
 
 ## Backend
 
 | Technology | Version | Used for |
 |---|---|---|
-| Supabase | CLI 3.6.0, pinned in CI | Database, edge function, local stack |
+| Supabase | CLI 3.6.0, pinned in CI | Database, edge functions, local stack |
 | Supabase Auth | | Sign-in for editors, with e-mail and password |
 | Supabase Storage | | The bucket `images` for uploaded article images |
-| `@supabase/supabase-js` | major version 2, from `supabase/functions/articles/deno.json` | Database queries in the function |
+| `@supabase/supabase-js` | major version 2, from each function's `deno.json` | Database queries in the functions |
+| `pg_cron` | from Supabase | The job `feed-read`, at 17 minutes past every hour |
+| `pg_net` | from Supabase | The database's call to the function `feed` |
+| Supabase Vault | from Supabase | The key and address of that call |
+| Web Crypto | in Deno | Checking HMAC-SHA256 signatures |
 
-Not in use: `pg_cron`, `pg_net`, Supabase Vault, queues, and secrets of our own in edge functions. Whether the live project offers the extensions cannot be seen in the repository.
+Not in use: queues, and database triggers on anything but `updated_at`.
 
 ## Quality tools
 
@@ -57,7 +61,7 @@ Not in use: `pg_cron`, `pg_net`, Supabase Vault, queues, and secrets of our own 
 | Service | Used for |
 |---|---|
 | Netlify | Static site, through `netlify-cli` 26.2.0 pinned in CI |
-| Supabase | Database, sign-in, file storage and edge function |
+| Supabase | Database, sign-in, file storage, edge functions and the hourly job |
 | GitHub Actions | Checks, deploy, monitoring every 15 minutes |
 | GitHub Issues | Monitoring alerts, labelled `monitor-alert` |
 
@@ -68,12 +72,15 @@ Values are never in the repository.
 | Name | Where it is used |
 |---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, sign-up check, smoke test, monitor |
-| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function by Supabase |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function `articles` by Supabase |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the function `feed` by Supabase |
+| `FEED_SECRET_<SOURCE ID>`, such as `FEED_SECRET_RIKSDAGSMONITOR` | The secret shared with a source, at least 32 characters. Set by hand in Supabase. |
+| `feed_read_key`, `feed_address` | In Vault. A migration makes the key, and the deploy sets the address. |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | Deploy |
 | `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` | Deploy |
 | `ARTICLES_STUB_PORT` | Local stub server |
 
-In the deploy, each secret is given to the single steps that need it, never to the whole job (`ci.yml:130-134`).
+In the deploy, each secret is given to the single steps that need it, never to the whole job.
 
 ### Settings for the local stack
 
@@ -83,7 +90,7 @@ From `supabase/config.jsonc`. CI does not push this file, so the hosted project 
 |---|---|
 | Schemas open to the API | `public` and `graphql_public`, not `editorial` |
 | Most rows in one API answer | 1000 |
-| JWT check per function | Not set, so the platform's default applies |
+| JWT check per function | Off for `feed`. Not set for `articles`, so the platform's default applies. |
 | Function secrets and Vault | Commented-out examples only |
 | Sign-up | Closed. The deploy also checks that it is closed in the hosted project. |
 | E-mail confirmation | Off |
