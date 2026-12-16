@@ -36,7 +36,7 @@ function ArticleRow({ item }: { item: ArticleListItem }) {
       <Link
         to={articlePath(item.id)}
         lang={item.language}
-        className="self-start text-2xl font-black break-words underline decoration-accent decoration-2 underline-offset-4"
+        className="max-w-full self-start text-2xl font-black break-words underline decoration-accent decoration-2 underline-offset-4"
         data-testid="article-row-link"
       >
         {item.headline}

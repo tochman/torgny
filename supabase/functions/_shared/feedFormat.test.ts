@@ -127,11 +127,63 @@ describe("an analysis's file (FR2.4, FR3.2)", () => {
       'languages.sv.body',
       { languages: { sv: { title: 'T', pageUrl: 'https://x.se', body: 'a\0b' } } },
     ],
-    ['documents[1].id', { documents: [{ id: 'A' }, {}] }],
+    ['documents', { documents: {} }],
     ['evidence.specialists', { evidence: { status: 'available' } }],
     ['changes[0].kind', { changes: [{ on: '2026-12-16', kind: 'other', reason: 'R' }] }],
   ])('refuses a file with a wrong %s, and names only the field', (field, changes) => {
     expect(faultOf(file(changes))).toBe(field);
+  });
+
+  it('keeps a malformed document as it was supplied, and fills in nothing (review FR3.1, FR3.5)', () => {
+    const documents = [
+      { id: 'HD10445', title: null, url: 'javascript:alert(1)' },
+      { id: 42, title: ['a'], url: { href: 'https://example.org' } },
+      {},
+      { id: ' ', title: 'a\0b', url: ' www.riksdagen.se' },
+      'HD10446',
+      ['HD10447'],
+      null,
+    ];
+    expect(readAnalysis(file({ documents })).documents).toEqual([
+      { id: 'HD10445', title: null, url: 'javascript:alert(1)' },
+      { id: '42', title: '["a"]', url: '{"href":"https://example.org"}' },
+      { id: '', title: null, url: null },
+      { id: '', title: 'a\uFFFDb', url: ' www.riksdagen.se' },
+      { id: '', title: null, url: 'HD10446' },
+      { id: '', title: null, url: '["HD10447"]' },
+      { id: '', title: null, url: null },
+    ]);
+  });
+
+  it('keeps a malformed source behind a finding in the same way (review FR3.1)', () => {
+    const given = file();
+    const [specialist] = given.evidence.specialists;
+    const evidence = [{ url: 'ftp://example.org' }, { source: 'SCB', url: 7 }, 'SOU 2026:1'];
+    const read = readAnalysis(
+      file({
+        evidence: {
+          status: 'available',
+          specialists: [
+            { ...specialist, findings: [{ statement: 'S', confidence: 'low', evidence }] },
+          ],
+        },
+      }),
+    );
+    expect(read.evidence).toMatchObject({
+      specialists: [
+        {
+          findings: [
+            {
+              evidence: [
+                { source: '', excerpt: null, url: 'ftp://example.org' },
+                { source: 'SCB', excerpt: null, url: '7' },
+                { source: '', excerpt: null, url: 'SOU 2026:1' },
+              ],
+            },
+          ],
+        },
+      ],
+    });
   });
 
   it.each([null, [], 'text'])('refuses a file that is no analysis at all: %j', (content) => {

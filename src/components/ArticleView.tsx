@@ -4,7 +4,9 @@ import { type BodyBlock, type Inline, parseArticleBody, parseInline } from '../d
 import { readingTimeMinutes } from '../domain/article';
 import { useLanguage } from '../i18n/language';
 import { articleCount } from '../lib/text';
+import { AnalysisText } from './AnalysisText';
 import { ArticleLabels } from './ArticleLabels';
+import { AnalysisSources, AnalysisStatement, BuiltOnSources } from './ArticleSources';
 import { ContentLabel } from './ContentLabel';
 import { TreatedImage } from './TreatedImage';
 
@@ -128,8 +130,9 @@ function Hero({ article }: { article: ViewedArticle }) {
             </span>
           )}
         </div>
+        {/* Breaks anywhere: one long word from a source must not widen the page (review NFR3). */}
         <h1
-          className="m-0 text-lead-sm font-black tracking-headline lg:text-article"
+          className="m-0 text-lead-sm font-black tracking-headline wrap-anywhere lg:text-article"
           data-testid="article-headline"
         >
           {article.headline}
@@ -137,7 +140,7 @@ function Hero({ article }: { article: ViewedArticle }) {
         <span aria-hidden="true" className="h-1.5 w-16 bg-accent" />
         {article.standfirst && (
           <p
-            className="m-0 max-w-125 text-lg font-medium md:text-ingress"
+            className="m-0 max-w-125 text-lg font-medium wrap-anywhere md:text-ingress"
             data-testid="article-standfirst"
           >
             {article.standfirst}
@@ -170,6 +173,7 @@ function Hero({ article }: { article: ViewedArticle }) {
 function Byline({ article }: { article: ViewedArticle }) {
   const { t, language, formatDate } = useLanguage();
   const { contributor } = article;
+  const source = article.provenance?.analysis?.source;
   return (
     <div
       lang={language}
@@ -191,6 +195,12 @@ function Byline({ article }: { article: ViewedArticle }) {
             {contributor.name}
           </Link>
           <span className="text-meta font-medium text-text-muted">{contributor.role}</span>
+        </span>
+      )}
+      {/* The author of an external analysis is its source, which is no contributor (review FR4.5). */}
+      {!contributor && source && (
+        <span className="grow text-lg font-extrabold break-words" data-testid="article-source">
+          {source}
         </span>
       )}
       {article.publishedAt && (
@@ -289,17 +299,30 @@ export interface ArticleViewProps {
 
 /** One article (FR7.1–FR7.5). Optional parts render only when present. */
 export function ArticleView({ article }: ArticleViewProps) {
+  const { analysis, builtOn } = article.provenance ?? {};
   return (
     <article lang={article.language} data-testid="article">
       <Hero article={article} />
       <div className="mx-auto flex max-w-reading flex-col gap-7 px-4 pt-8 pb-16 md:px-0">
         <Byline article={article} />
         <PairLink article={article} />
-        <div className="article-body flex flex-col gap-5.5" data-testid="article-body">
-          {parseArticleBody(article.body).map((block, index) => (
-            <Block key={index} block={block} />
-          ))}
-        </div>
+        {analysis && <AnalysisStatement analysis={analysis} />}
+        {analysis ? (
+          // Written for another site, with its own marks (review FR4.4).
+          <div data-testid="article-body">
+            <AnalysisText body={article.body} headingLevel={2} />
+          </div>
+        ) : (
+          <div className="article-body flex flex-col gap-5.5" data-testid="article-body">
+            {parseArticleBody(article.body).map((block, index) => (
+              <Block key={index} block={block} />
+            ))}
+          </div>
+        )}
+        {analysis && <AnalysisSources analysis={analysis} language={article.language} />}
+        {builtOn && builtOn.length > 0 && (
+          <BuiltOnSources analyses={builtOn} origin={article.origin} />
+        )}
         {article.contributor && <AuthorBox contributor={article.contributor} />}
       </div>
     </article>

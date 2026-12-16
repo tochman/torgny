@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { isSafeAddress, parseAnalysisInline, parseAnalysisText } from './analysisText';
+import { isSafeAddress } from './article';
+import { parseAnalysisInline, parseAnalysisText, plainAnalysisText } from './analysisText';
 
 describe('the text of an analysis (FR5.5)', () => {
   it('reads headings that stand right above their text, as the source writes them', () => {
@@ -71,6 +72,11 @@ describe('the text of an analysis (FR5.5)', () => {
       { kind: 'code', text: 'dok_id' },
       ' <b onclick="x()">html</b>',
     ]);
+  });
+
+  it('gives the running text without marks, for a description (review FR4.4)', () => {
+    const body = '# Titel\n**En** [länk](#a) och `kod`.\n\n| a | b |\n|---|---|\n\n- Punkt';
+    expect(plainAnalysisText(body)).toBe('En länk och kod. Punkt');
   });
 
   it('reads an empty text, and a long and hostile one without stopping', () => {

@@ -2,15 +2,15 @@
 
 ## Purpose
 
-Torgny is an online magazine about politics, ideas and Europe, for readers in Swedish and English. The long-term product adds contributor publishing, debate, political analysis feeds, membership and advertising. What exists today is the public reading site and an editor tool.
+Torgny is an online magazine about politics, ideas and Europe, for readers in Swedish and English. The long-term product adds contributor publishing, debate, published political analyses, membership and advertising. What exists today is the public reading site, an editor tool, and the automatic receipt of analyses from Riksdagsmonitor.
 
 ## Who uses it today
 
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change and take down articles, and to add and change contributors. Every editor can do everything. |
-| Administrator of Supabase | Add and remove editors, enter ads, recover old texts, and change anything directly in the database |
+| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change and take down articles, to add and change contributors, and to read received analyses and link them to articles. Every editor can do everything. |
+| Administrator of Supabase | Add and remove editors, enter ads, recover old texts, add sources and their secrets, and change anything directly in the database |
 
 Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet.
 
@@ -26,10 +26,11 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - An interface in Swedish or English, remembered on the device. Articles always stay in the language they were written in.
 - Torgny's own image look, applied automatically to ordinary photos.
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article.
+- Analyses from Riksdagsmonitor: received when the source announces them, or at the hourly read. Editors can list, search and read them with their documents, evidence and corrections, and link them to articles. If a source withdraws an analysis, the articles linked to it are flagged.
 
 Nothing on the site is marked as coming soon. Features that do not exist are not shown.
 
-Nothing is received from Riksdagsmonitor or EU Parliament Monitor yet.
+The list of analyses stays empty until Riksdagsmonitor's own feed is live. Nothing is received from EU Parliament Monitor.
 
 ## Business terms
 
@@ -42,7 +43,12 @@ Nothing is received from Riksdagsmonitor or EU Parliament Monitor yet.
 | Topic | One optional free-text subject per article, compared exactly as written |
 | Origin | Where the content comes from: editorial, contributor, external analysis or sponsored. Shown to readers as a label; on cards, editorial pieces have none. |
 | External analysis | Political analysis made with AI outside Torgny's editorial team. The label exists, but no such article can be made in the tool. |
-| Source analysis | An analysis as it was received from a source such as Riksdagsmonitor, before any editorial decision. Planned in US-0710; stored nowhere today. |
+| Source | Another site that Torgny receives analyses from. Riksdagsmonitor is the only one. |
+| Source analysis | An analysis as it was received from a source, before any editorial decision. Only editors can see it. |
+| Version | One state of a source analysis. The source names it, and Torgny keeps every version. |
+| Status of an analysis | What the source has done: new, corrected or withdrawn. It says nothing about what Torgny thinks of the analysis. |
+| Evidence | What the source's AI specialists found, how sure they were, and which sources they cite |
+| Link | An editor's note that an article builds on an analysis. Readers do not see it. |
 | Contributor | A writer or a desk, with one language for the profile text. Editorial pieces belong to the desk "Torgnys redaktion". A contributor is not a user account. |
 | Editor | A person with an account who has been added by an administrator. An account alone gives no access. |
 | Opposing pair | Two opinion pieces that answer the same question differently |
@@ -62,6 +68,10 @@ Nothing is received from Riksdagsmonitor or EU Parliament Monitor yet.
 - Every article has one language and one contributor. Two language versions of the same article are not connected.
 - An ad always shows the advertising label and its sponsor, and links over https.
 - The site does not track readers.
+- Receiving, correcting or withdrawing an analysis never changes or publishes an article.
+- Only analyses with a text in Swedish or English are received.
+- What a source did not give is shown as not given. Nothing is filled in.
+- A received analysis is never deleted, and neither are its earlier versions.
 
 ## Where the plans live
 
@@ -69,20 +79,33 @@ Nothing is received from Riksdagsmonitor or EU Parliament Monitor yet.
 
 | Status on 2026-12-15 | Stories |
 |---|---|
-| Deployed | US-0101, US-0102, US-0105, US-0110, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0901 |
+| Deployed | US-0101, US-0102, US-0105, US-0110, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0701, US-0710, US-0901 |
 | In progress, partly live | US-0401 (accounts and sign-in), US-0605 (roles), US-0609 (versions) |
-| In progress, nothing live yet | US-0701 and US-0710 (analyses from Riksdagsmonitor) |
+| In progress, just started | US-0703 (provenance and evidence), US-0704 (editorial review of an analysis) |
 
 Everything else is a planned draft that has not been reviewed. Corrections (US-0108, US-0607), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 
-### Analyses from Riksdagsmonitor
+### Analyses from other sites
 
-US-0710 receives and stores them, and US-0701 shows them to editors with their status. Receiving never publishes anything. The stories around them are planned: provenance for readers (US-0703), the editorial decision (US-0704), comparing versions (US-0707), source problems (US-0709), and Torgny's own perspective drafts (US-0711, US-0712).
+Receiving (US-0710) and showing them to editors (US-0701) are live. One part of US-0710 is not met: cited votes are not stored, because the source's feed does not list them.
 
-Decided by the product owner on 2026-12-14: perspective pieces are written in Torgny, and Riksdagsmonitor publishes only its neutral analysis.
+Two steps are missing between a received analysis and a reader:
+
+- **The editorial decision (US-0704)**: an editor must be able to hold, select, reject or ask for further review. No decision of any kind can be recorded today.
+- **Provenance for readers (US-0703)**: a published analysis must name its source system and give its references. Readers see only the general label today.
+
+Planned after that: language versions (US-0705), comparing versions (US-0707), how current an analysis is (US-0708), source problems (US-0709), and Torgny's own perspective drafts (US-0711, US-0712).
+
+Decided by the product owner:
+
+- 2026-12-14: perspective pieces are written in Torgny, and Riksdagsmonitor publishes only its neutral analysis.
+- 2026-12-15: a correct notification that is repeated within five minutes is accepted and changes nothing. Later it is refused as too old.
 
 Still open:
 
-- Two criteria in US-0710 disagree on a notification that arrives twice: it "changes nothing", and it is "refused".
-- The feed on Riksdagsmonitor's side (its US-0210) is not finished, so its format is not settled.
-- Undecided for the product: what information about a source is required, which analyses a person must review, what a withdrawal should lead to, and how AI-made text is labelled.
+- Whether every analysis needs manual approval. US-0704 requires an answer before release.
+- What information about a source is required before an analysis can be published.
+- Which kinds of analysis a person must review, and who is qualified to.
+- What a new version or a withdrawal should lead to for a published piece.
+- Whether AI-made text gets a label of its own, with what wording and where.
+- What to do when a cited source cannot be opened or turns out to be wrong.

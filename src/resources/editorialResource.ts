@@ -1,16 +1,23 @@
 // The editor tool's data: sign-in, articles, contributors and images (editor tool FR1 to FR8).
 // Every outcome is a typed Result. Failures are logged with their status and code only: never an
 // article's text, an e-mail address or a password, and so never an error's message (NFR8).
-import { type Result, err, ok } from '../domain/article';
+import { type Language, type Result, err, ok } from '../domain/article';
 import {
   type AnalysesOverview,
   type Analysis,
+  type DecideOutcome,
+  type Decision,
   type LinkOutcome,
   type LinkedAnalysis,
+  type MarkOutcome,
+  type PrepareOutcome,
   toAnalysesOverview,
   toAnalysis,
+  toDecideOutcome,
   toLinkOutcome,
   toLinkedAnalyses,
+  toMarkOutcome,
+  toPrepareOutcome,
 } from '../editorial/analysisModel';
 import {
   type ArticleContent,
@@ -237,6 +244,46 @@ export function getAnalysis(id: string): Answer<Analysis | null> {
   return call('editorial_analysis', { p_id: id }, (value) =>
     value === null ? null : toAnalysis(value),
   );
+}
+
+/** Records a decision on the version that the editor has read (review FR1). */
+export function decideOnAnalysis(
+  { id, version }: Pick<Analysis, 'id' | 'version'>,
+  decision: Decision,
+  note: string,
+): Answer<DecideOutcome> {
+  const args = { p_analysis: id, p_version: version, p_decision: decision, p_note: note || null };
+  return call('editorial_decide', args, toDecideOutcome);
+}
+
+/** Marks an address in an analysis as unavailable, or removes the mark (review FR3.4). */
+export function markReference(
+  analysisId: string,
+  address: string,
+  unavailable: boolean,
+): Answer<MarkOutcome> {
+  const args = { p_analysis: analysisId, p_address: address, p_unavailable: unavailable };
+  return call('editorial_mark_reference', args, toMarkOutcome);
+}
+
+export interface PrepareRequest {
+  analysis: Pick<Analysis, 'id' | 'version'>;
+  language: Language;
+  /** For a new article. Trying again with the same one cannot make two. */
+  articleId: string;
+  slug: string;
+}
+
+/** Makes the article that publishes a selected analysis unchanged (review FR4.1). Not public yet. */
+export function prepareAnalysis(request: PrepareRequest): Answer<PrepareOutcome> {
+  const args = {
+    p_analysis: request.analysis.id,
+    p_version: request.analysis.version,
+    p_language: request.language,
+    p_id: request.articleId,
+    p_slug: request.slug,
+  };
+  return call('editorial_prepare_analysis', args, toPrepareOutcome);
 }
 
 /** The analyses that an article builds on. */

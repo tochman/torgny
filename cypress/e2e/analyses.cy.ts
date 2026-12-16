@@ -1,4 +1,4 @@
-// Analyses from other sites in the editor tool (US-0701, US-0710): what only a real browser can
+// Analyses from other sites in the editor tool (US-0701, US-0710, US-0704): what only a real browser can
 // show. Receiving them is tested in supabase/functions/_shared/ and supabase/tests/.
 import type { EditorialStub } from '../support/editorialStub.ts';
 
@@ -93,6 +93,48 @@ describe('Analyses in the editor tool', () => {
     });
   });
 
+  it('goes from a decision to a published analysis, with the source as its author (US-0704 FR1, FR3, FR4)', () => {
+    open('/redaktion/analyser/b0000000-0000-4000-8000-000000000001');
+    get('analysis-not-approved').should('be.visible');
+    get('reference-count').should('contain.text', 'Utan adress från källan1');
+    // Both the document and the source behind the finding have the same address.
+    get('mark-reference').should('have.length', 2).first().click();
+    get('reference-state').should('contain.text', 'Markerad som otillgänglig av Anna Ek');
+    get('mark-reference').first().should('have.text', 'Ta bort markeringen');
+
+    // The button moves the keyboard's place to the decision (NFR3).
+    get('to-decision').click();
+    cy.focused().should('have.text', 'Torgnys beslut');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'name', 'decision');
+    get('decide-selected').check();
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'data-testid', 'decision-note').type('Bra underlag');
+    get('decide').click();
+    get('decision-record').should('contain.text', 'Bra underlag');
+    get('analysis-not-approved').should('not.exist');
+
+    get('prepare-sv').click();
+    get('received-text').should('contain.text', 'togs emot från Riksdagsmonitor');
+    get('edit-headline').should('not.exist');
+    get('publish-choose-time').should('not.exist');
+    get('edit-section-politik').check();
+    get('preview').click();
+    get('analysis-statement').should('contain.text', 'Riksdagsmonitor');
+    get('analysis-sources').should('contain.text', 'HD2');
+    get('preview-back').click();
+    get('publish-now').click();
+    get('publish-message').should('have.text', 'Artikeln är publicerad.');
+
+    get('to-analysis').click();
+    get('analysis-is-published').should('be.visible');
+    get('publishing-article').should('have.length', 1);
+    get('prepare-sv').should('not.exist');
+    get('to-analyses').click();
+    get('analyses-decision').select('selected');
+    get('analysis-row').should('have.length', 1);
+  });
+
   for (const [width, height] of [
     [320, 640],
     [834, 1112],
@@ -120,8 +162,24 @@ describe('Analyses in the editor tool', () => {
       get('analysis-withdrawn').should('be.visible');
       check();
 
+      get('nav-analyses').click();
+      get('analysis-row-link').first().click();
+      get('mark-reference').first().click();
+      get('decide-rejected').check();
+      get('decide').click();
+      get('field-error').should('be.visible');
+      check();
+      get('decide-selected').check();
+      get('decide').click();
+      get('prepare-sv').click();
+      get('received-text').should('be.visible');
+      check();
+      get('preview').click();
+      check();
+      get('preview-back').click();
+
       get('nav-articles').click();
-      get('article-row-link').click();
+      get('article-row-link').last().click();
       get('add-link').click();
       get('choose-analysis').should('have.length', 2);
       check();

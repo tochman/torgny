@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeContent, makeEditorialContributor, makeListItem } from '../test/editorialFactories';
+import { makeAnalysisProvenance } from '../test/factories';
 import { renderWithProviders } from '../test/render';
 import { ArticlePreview, type ArticlePreviewProps } from './ArticlePreview';
 import { EMPTY_CONTENT } from './model';
@@ -45,6 +46,15 @@ describe('the preview (FR6)', () => {
     expect(screen.getByTestId('article-date')).toHaveTextContent('24 december 2026');
     expect(screen.getByTestId('article-pair-link')).toHaveAttribute('href', '/articles/andra');
     expect(screen.getByRole('img', { name: 'En bild' })).toBeInTheDocument();
+  });
+
+  it('shows the sources as readers will see them (review FR5, FR6.1)', () => {
+    show({
+      content: makeContent({ origin: 'external_analysis', contributorId: '' }),
+      provenance: { analysis: makeAnalysisProvenance() },
+    });
+    expect(screen.getByTestId('analysis-statement')).toHaveTextContent('Riksdagsmonitor');
+    expect(screen.getByTestId('analysis-sources')).toBeInTheDocument();
   });
 
   it('leaves out everything that is missing, or that the site cannot show (FR6.1)', () => {

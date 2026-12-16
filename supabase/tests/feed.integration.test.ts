@@ -3,18 +3,23 @@
 // Run by `npm run test:integration` after `supabase start`, in the "Database tests" job in CI.
 //
 // The logic runs here and not in the function's own process, so that the fake source can stand in
-// for its fetch. The last test calls the real function as well.
+// for its fetch. The last test calls the real function as well, and what readers get comes from the
+// real `articles` function (US-0703, US-0704).
 import { execFileSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { createClient } from '@supabase/supabase-js';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { EMPTY_CONTENT } from '../../src/editorial/model';
 import {
+  decideOnAnalysis,
   getAnalysis,
+  getEditorialArticle,
   handleWithdrawal,
   linkAnalysis,
   listAnalyses,
   listEditorialArticles,
+  prepareAnalysis,
+  publishArticle,
   saveArticle,
   signIn,
   signOut,
@@ -87,6 +92,7 @@ const file = (version: string, changes: Record<string, unknown> = {}) => ({
 describe('from a notification to what an editor sees, with a real Supabase', () => {
   let around: FeedSurroundings;
   let functionAddress: string;
+  let askAsReader: (request: Record<string, unknown>) => Promise<Record<string, unknown>>;
 
   /** Sends a signed notification, as a source does, and waits until it has been dealt with. */
   async function notify(event: string, version: string, secret = SECRET): Promise<number> {
@@ -117,6 +123,15 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
     functionAddress = `${local.url}/functions/v1/feed`;
     vi.stubEnv('VITE_SUPABASE_URL', local.url);
     vi.stubEnv('VITE_SUPABASE_ANON_KEY', local.publicKey);
+    askAsReader = async (request) => {
+      const response = await fetch(`${local.url}/functions/v1/articles`, {
+        method: 'POST',
+        headers: { apikey: local.publicKey, Authorization: `Bearer ${local.publicKey}` },
+        body: JSON.stringify(request),
+      });
+      expect(response.status, JSON.stringify(request)).toBe(200);
+      return (await response.json()) as Record<string, unknown>;
+    };
     const admin = createClient(local.url, local.adminKey, noSession);
     const { error } = await admin.auth.admin.createUser({ ...editor, email_confirm: true });
     if (error) throw error;
@@ -150,6 +165,44 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
     expect(analysis?.title).toEqual({ sv: 'Hela kedjan', en: null });
   });
 
+  it('reaches readers with its source, after a decision (review FR1, FR4, FR5)', async () => {
+    const analysis = data(await getAnalysis((await listed())?.id ?? ''));
+    if (!analysis) throw new Error('The analysis was not stored.');
+    const id = randomUUID();
+    const slug = `publicerad-${run}`;
+    const prepare = async () =>
+      data(await prepareAnalysis({ analysis, language: 'sv', articleId: id, slug }));
+    expect(await prepare()).toMatchObject({ outcome: 'not_selected' });
+    data(await decideOnAnalysis(analysis, 'selected', 'Bara för redaktionen'));
+    expect(await prepare()).toMatchObject({ outcome: 'done', id });
+
+    const draft = data(await getEditorialArticle(id));
+    if (!draft) throw new Error('The article was not made.');
+    const content = { ...draft.content, sections: ['politik' as const] };
+    const saved = data(
+      await saveArticle({ id, revision: draft.revision, content, slugProposed: false }),
+    );
+    if (saved.outcome !== 'saved') throw new Error(`Not saved: ${saved.outcome}`);
+    expect(data(await publishArticle(id, saved.article.revision, 'publish'))).toMatchObject({
+      outcome: 'done',
+    });
+
+    const read = await askAsReader({ action: 'get', slug });
+    expect(read.article).toMatchObject({
+      body: '## Text',
+      contributor: null,
+      provenance: { analysis: { source: 'Testkälla', version: V1 } },
+    });
+    expect(JSON.stringify(read)).not.toMatch(/Bara för redaktionen|Test Editor/);
+    const inLists = expect.arrayContaining([
+      expect.objectContaining({ slug, source_name: 'Testkälla', contributor: null }),
+    ]);
+    expect((await askAsReader({ action: 'list' })).articles).toEqual(inLists);
+    expect((await askAsReader({ action: 'list', q: 'Testkälla' })).articles).toEqual(inLists);
+    const { home } = await askAsReader({ action: 'home' });
+    expect((home as { lead: { slug: string } | null }).lead?.slug).not.toBe(slug);
+  });
+
   it('flags a linked article when the source withdraws, until it is handled (FR3.4, FR6)', async () => {
     const analysis = await listed();
     if (!analysis) throw new Error('The analysis was not stored.');
@@ -169,7 +222,8 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
     expect(await notify('withdrawn', V2)).toBe(202);
     expect(await isFlagged()).toBe(true);
     const read = data(await getAnalysis(analysis.id));
-    expect(read).toMatchObject({ status: 'withdrawn', articles: [{ id: article, flagged: true }] });
+    expect(read?.status).toBe('withdrawn');
+    expect(read?.articles.find((item) => item.id === article)?.flagged).toBe(true);
     expect(read?.languages.sv?.body).toBe('## Text');
     expect(read?.changes.at(-1)?.reason).toBe('Fel källa');
 

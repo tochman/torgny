@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AnalysisText } from '../components/AnalysisText';
 import {
   COVERAGE_AREAS,
   FORMATS,
@@ -11,7 +13,14 @@ import { BodyField } from './BodyField';
 import { ContributorDialog } from './ContributorDialog';
 import { fieldId, useFieldErrors } from './fieldProblems';
 import { ImageUpload } from './ImageUpload';
-import type { ArticleContent, ArticleListItem, EditorialContributor, Problem } from './model';
+import type {
+  ArticleContent,
+  ArticleListItem,
+  EditorialArticle,
+  EditorialContributor,
+  Problem,
+} from './model';
+import { analysisPath } from './paths';
 import { useTexts } from './texts';
 import {
   Button,
@@ -77,6 +86,44 @@ export interface ArticleFieldsProps {
   onContributorSaved: (contributor: EditorialContributor) => void;
   /** The articles that can be the other side. */
   articles: ArticleListItem[];
+  /** The article publishes this analysis unchanged. Missing for all others. */
+  analysis?: EditorialArticle['analysis'];
+}
+
+/** The text of an analysis, to read: it is published as it was received (review FR4.3). */
+export function ReceivedText({
+  content,
+  analysis,
+}: {
+  content: ArticleContent;
+  analysis: NonNullable<EditorialArticle['analysis']>;
+}) {
+  const { text } = useTexts();
+  return (
+    <section
+      aria-label={text('edit.text')}
+      className="flex min-w-0 flex-col gap-5"
+      data-testid="received-text"
+    >
+      <div
+        id={fieldId('analysis')}
+        tabIndex={-1}
+        className="flex flex-col gap-2 bg-surface-muted p-4.5 text-base font-bold"
+      >
+        <p className="m-0">{text('edit.received', { source: analysis.sourceName })}</p>
+        <Link to={analysisPath(analysis.id)} className="self-start" data-testid="to-analysis">
+          {text('edit.receivedLink')}
+        </Link>
+      </div>
+      <div lang={content.language || undefined} className="flex min-w-0 flex-col gap-4">
+        <h2 className="m-0 text-4xl font-black wrap-anywhere">{content.headline}</h2>
+        {content.standfirst && (
+          <p className="m-0 text-ingress font-medium break-words">{content.standfirst}</p>
+        )}
+        <AnalysisText body={content.body} headingLevel={3} />
+      </div>
+    </section>
+  );
 }
 
 /** Headline, standfirst and text. */
@@ -131,6 +178,7 @@ export function DetailFields({
   contributorsFailed,
   onContributorSaved,
   articles,
+  analysis,
 }: ArticleFieldsProps) {
   const t = useT();
   const { text } = useTexts();
@@ -138,43 +186,49 @@ export function DetailFields({
   const [addingContributor, setAddingContributor] = useState(false);
   const sectionErrors = errorsOf('sections');
   const isProtected = !EDITOR_ORIGINS.includes(content.origin);
+  // Language, author and format come with the analysis (review FR4.3, FR4.5).
+  const isOwn = analysis === undefined;
 
   return (
     <section aria-label={text('edit.details')} className="flex flex-col gap-5">
-      <ChoiceField
-        label={text('edit.language')}
-        name="language"
-        errors={errorsOf('language')}
-        value={content.language}
-        options={LANGUAGES.map((value) => ({ value, label: t(`language.${value}`) }))}
-        empty={text('edit.chooseLanguage')}
-        onChoose={(language) => onChange({ language })}
-        testId="edit-language"
-      />
-      <div className="flex flex-col gap-2.5">
-        <ChoiceField
-          label={text('edit.contributor')}
-          name="contributor_id"
-          errors={errorsOf('contributor_id')}
-          value={content.contributorId}
-          options={contributors.map(({ id, name }) => ({ value: id, label: name }))}
-          empty={text('edit.chooseContributor')}
-          onChoose={(contributorId) => onChange({ contributorId })}
-          testId="edit-contributor"
-        />
-        {contributorsFailed && (
-          <Message kind="error" testId="contributors-failed">
-            {text('edit.contributorsFailed')}
-          </Message>
-        )}
-        <Button
-          onClick={() => setAddingContributor(true)}
-          testId="add-contributor"
-          className="self-start"
-        >
-          {text('edit.newContributor')}
-        </Button>
-      </div>
+      {isOwn && (
+        <>
+          <ChoiceField
+            label={text('edit.language')}
+            name="language"
+            errors={errorsOf('language')}
+            value={content.language}
+            options={LANGUAGES.map((value) => ({ value, label: t(`language.${value}`) }))}
+            empty={text('edit.chooseLanguage')}
+            onChoose={(language) => onChange({ language })}
+            testId="edit-language"
+          />
+          <div className="flex flex-col gap-2.5">
+            <ChoiceField
+              label={text('edit.contributor')}
+              name="contributor_id"
+              errors={errorsOf('contributor_id')}
+              value={content.contributorId}
+              options={contributors.map(({ id, name }) => ({ value: id, label: name }))}
+              empty={text('edit.chooseContributor')}
+              onChoose={(contributorId) => onChange({ contributorId })}
+              testId="edit-contributor"
+            />
+            {contributorsFailed && (
+              <Message kind="error" testId="contributors-failed">
+                {text('edit.contributorsFailed')}
+              </Message>
+            )}
+            <Button
+              onClick={() => setAddingContributor(true)}
+              testId="add-contributor"
+              className="self-start"
+            >
+              {text('edit.newContributor')}
+            </Button>
+          </div>
+        </>
+      )}
       <fieldset
         id={fieldId('sections')}
         tabIndex={-1}
@@ -203,21 +257,23 @@ export function DetailFields({
         <FieldErrors id="sections-error" errors={sectionErrors} />
         <span className="text-meta font-medium text-text-muted">{text('edit.sectionsHint')}</span>
       </fieldset>
-      <ChoiceField
-        label={text('edit.format')}
-        name="format"
-        value={content.format}
-        options={FORMATS.map((value) => ({ value, label: t(`format.${value}`) }))}
-        // The other side belongs to the format, so another format has none.
-        onChoose={(format) =>
-          format &&
-          onChange({
-            format,
-            pairedArticleId: format === 'opposing_view' ? content.pairedArticleId : '',
-          })
-        }
-        testId="edit-format"
-      />
+      {isOwn && (
+        <ChoiceField
+          label={text('edit.format')}
+          name="format"
+          value={content.format}
+          options={FORMATS.map((value) => ({ value, label: t(`format.${value}`) }))}
+          // The other side belongs to the format, so another format has none.
+          onChoose={(format) =>
+            format &&
+            onChange({
+              format,
+              pairedArticleId: format === 'opposing_view' ? content.pairedArticleId : '',
+            })
+          }
+          testId="edit-format"
+        />
+      )}
       {content.format === 'opposing_view' && (
         <ChoiceField
           label={text('edit.pair')}

@@ -156,7 +156,7 @@ select pg_temp.become('anna');
 select is(
   pg_temp.listed('2026-12-15-a') - 'id' - 'received_at',
   '{"external_id": "2026-12-15-a", "source_name": "Testkälla", "type": "interpellations", "title_sv": "Titel a",
-    "title_en": null, "published_on": "2026-12-15", "status": "new", "withdrawn_at": null}',
+    "title_en": null, "published_on": "2026-12-15", "status": "new", "withdrawn_at": null, "decision": null, "published": false}',
   'FR4.1, FR4.2: an editor sees it as new, with nothing filled in for the missing language'
 );
 

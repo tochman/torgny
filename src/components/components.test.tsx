@@ -254,6 +254,18 @@ describe('ArticleCard (FR6.5)', () => {
     },
   );
 
+  it('names the source of an external analysis where the author stands (review FR4.5, FR5.5)', () => {
+    stubReducedMotion(false);
+    const article = makeSummary({
+      origin: 'external_analysis',
+      contributor: undefined,
+      sourceName: 'Riksdagsmonitor',
+    });
+    renderWithProviders(<ArticleCard article={article} />);
+    expect(screen.getByTestId('article-meta')).toHaveTextContent('Riksdagsmonitor');
+    expect(screen.getByTestId('origin-label')).toHaveTextContent('Extern analys');
+  });
+
   it('leaves out the labels of an editorial article in an unknown format (FR1.2, FR2.2)', () => {
     stubReducedMotion(false);
     renderWithProviders(

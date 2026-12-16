@@ -107,6 +107,7 @@ describe('writing an article (FR3)', () => {
     resource.linkAnalysis.mockImplementation(() =>
       answered({ outcome: 'done', analyses: [makeLinkedAnalysis()] }),
     );
+    resource.getEditorialArticle.mockImplementation(() => answered(makeEditorialArticle()));
     openNew();
     await userEvent.type(screen.getByLabelText('Rubrik'), 'Ny');
     expect(screen.queryByTestId('analysis-links')).not.toBeInTheDocument();
@@ -350,6 +351,55 @@ describe('writing an article (FR3)', () => {
     await userEvent.click(screen.getByTestId('preview-back'));
     expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik osparad');
     expect(screen.getByTestId('preview')).toHaveFocus();
+  });
+
+  it('shows an external analysis to read, and saves only the choices around it (review FR4.3, FR4.6)', async () => {
+    resource.getEditorialArticle.mockImplementation(() =>
+      answered(
+        makeEditorialArticle(
+          { analysis: { id: 'n-1', version: 'v', sourceName: 'Riksdagsmonitor' } },
+          {
+            origin: 'external_analysis',
+            contributorId: '',
+            body: '## Vad som hände\n\n| A |\n|---|\n| 1 |',
+          },
+        ),
+      ),
+    );
+    renderAsEditor(<ArticleEditPage id="a-1" isNew={false} />);
+    const received = within(await screen.findByTestId('received-text'));
+    expect(received.getByText(/togs emot från Riksdagsmonitor/)).toBeInTheDocument();
+    expect(received.getByRole('heading', { name: 'Vad som hände' })).toBeInTheDocument();
+    expect(received.getByRole('table')).toBeInTheDocument();
+    expect(received.getByRole('link', { name: 'Till analysen och beslutet' })).toHaveAttribute(
+      'href',
+      '/redaktion/analyser/n-1',
+    );
+    expect(received.queryByRole('textbox')).not.toBeInTheDocument();
+    for (const label of ['Rubrik', 'Språk', 'Skribent', 'Format']) {
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    }
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Debatt' }));
+    await save();
+    expect(sent().content.sections).toContain('debatt');
+    expect(state()).not.toHaveTextContent('Ej sparade');
+  });
+
+  it('learns that the sources have changed without touching what is written (review FR6.2)', async () => {
+    const stored = makeEditorialArticle({
+      state: 'published',
+      publishedAt: '2026-12-01T07:00:00Z',
+    });
+    resource.listArticleAnalyses.mockImplementation(() => answered([makeLinkedAnalysis()]));
+    resource.linkAnalysis.mockImplementation(() => answered({ outcome: 'done', analyses: [] }));
+    await openStored(stored);
+    await userEvent.type(screen.getByLabelText('Rubrik'), ' osparad');
+    resource.getEditorialArticle.mockImplementation(() =>
+      answered({ ...stored, sourcesChanged: true }),
+    );
+    await userEvent.click(await screen.findByTestId('remove-link'));
+    expect(await screen.findByTestId('sources-changed')).toBeInTheDocument();
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik osparad');
   });
 
   it('says when the article does not exist or cannot be loaded', async () => {

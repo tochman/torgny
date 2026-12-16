@@ -4,16 +4,17 @@
 
 ### System Overview
 
-Torgny is a single-page React application on Netlify with a Supabase backend. It has two parts that share a build and a database:
+Torgny is a single-page React application on Netlify with a Supabase backend. It has three parts that share a database:
 
 - The public site reads all its content through one Supabase edge function, `articles`.
 - The editor tool at `/redaktion` signs editors in with Supabase Auth and calls database functions directly. It is the only way to write content, apart from direct database access and migrations.
+- A second edge function, `feed`, receives analyses from other sites and stores them where only the editor tool can show them. The database starts an hourly read of each source.
 
-Nothing receives data from another system, and nothing runs on a schedule except the monitor.
+A received analysis never becomes an article by itself, and nothing in the system can turn it into one.
 
 ### Architectural Style
 
-Serverless client and API: static files, one function, one managed database with sign-in and file storage (`netlify.toml`, `supabase/functions/articles/index.ts`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
+Serverless client and API: static files, two functions, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
 
 ### Component Relationships
 
@@ -33,12 +34,17 @@ flowchart LR
   EdRes --> Img[(Image storage)]
   Rpc --> Work[(Private schema editorial)]
   Rpc -->|publish| Db
+  Source[Riksdagsmonitor] -->|signed notification| Feed[Feed edge function]
+  Cron[Hourly job in the database] --> Feed
+  Feed -->|fetches index and analyses| Source
+  Feed --> FeedRpc[Database functions feed_*]
+  FeedRpc --> Work
   Stub[Cypress and Lighthouse stubs] --> Handler
   Admin[Administrator] -->|SQL editor and migrations| Db
   Admin -->|adds and removes editors| Work
 ```
 
-Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The editor's browser runs the editor tool, which uses the editorial resource. That signs in with Supabase Auth, uploads images to storage, and calls the `editorial_*` database functions. These keep working versions in the private schema `editorial` and write to the public tables when something is published. The Cypress and Lighthouse stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations, and adds and removes editors there.
+Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The editor's browser runs the editor tool, which uses the editorial resource. That signs in with Supabase Auth, uploads images to storage, and calls the `editorial_*` database functions. These keep working versions in the private schema `editorial` and write to the public tables when something is published. Riksdagsmonitor sends signed notifications to the feed edge function, and an hourly job in the database calls the same function. The function fetches from the source and stores through the `feed_*` database functions, in the private schema. The Cypress and Lighthouse stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations, and adds and removes editors there.
 
 ### Data Flow
 
@@ -54,25 +60,53 @@ Editing:
 
 1. A page in `src/editorial/` calls `src/resources/editorialResource.ts` through the session's `run`.
 2. The resource calls a database function with the editor's own sign-in. The function first checks that the caller is an editor right now.
-3. The answer is one JSON value, checked by `src/editorial/model.ts`. Outcomes such as a conflict or a list of problems are normal answers, not errors.
+3. The answer is one JSON value, checked by `src/editorial/model.ts` or `analysisModel.ts`. Outcomes such as a conflict or a list of problems are normal answers, not errors.
 4. Publishing copies the working version to `public.articles`, where readers get it.
 
+Receiving an analysis:
+
+1. A source announces an id and a version, or the hourly read finds a version in the source's index that Torgny does not have.
+2. The function fetches the analysis from the address configured for that source. An address in a notification is never used.
+3. `feedFormat.ts` checks every field. What Torgny does not know is dropped. The first wrong field refuses the whole analysis, which is then recorded as a failure.
+4. `feed_store` adds the version. Earlier versions stay. The analysis itself holds which version is current and which is the latest with text.
+
 The browser stores the interface language and, for an editor, the session.
+
+### Where Provenance Stops
+
+This is the ground that US-0703 and US-0704 build on. The choices are for later stages.
+
+| Step | What it knows about the source |
+|---|---|
+| `editorial.analysis_versions` | Everything the source gave, for each version (fields in `api-documentation.md`) |
+| `editorial_analysis` and the tool's page | The latest version with text, the latest list of changes, and the linked articles. Not the earlier versions, when each arrived, or the id of a version without text. |
+| `editorial.article_analyses` | That an article builds on an analysis, who linked it and when. Not which version. |
+| Publishing (`publish_problems`, `release`) | Nothing. Links and withdrawals are not looked at. |
+| `public.articles`, the `articles` function, the article page | Only the origin, shown as a general label |
+
+Facts that shape the design:
+
+- **Decision**: there is no place for one. The status is computed from what the source did. `article_events` cannot be reused, because every event belongs to an article.
+- **Version**: a decision or a reader's source line that does not name a version becomes unclear when the source corrects the analysis.
+- **Link and publication**: a link changes at once, outside the article's revision. Provenance read live from it would change for readers without anybody publishing. Copying it at publication, as `release` does with the text, avoids that.
+- **Reach**: the `articles` function uses the anon key and cannot read `editorial`. What readers shall see must be in a public table or come through a function made for it.
+- **External analysis as an article**: the tool may not set that origin. An article needs a contributor, and article text has no tables or lower headings, which analyses use.
+- **One bad reference**: it refuses the analysis at receipt, so an editor never gets to judge it.
 
 ### Access Model
 
 | Layer | What it does today |
 |---|---|
 | Public pages | Always send the public anon key (`src/resources/supabaseClient.ts`) |
-| Edge function | Uses the anon key and ignores who is calling (`articles/index.ts:41-49`) |
+| Function `articles` | Uses the anon key and ignores who is calling (`articles/index.ts`) |
+| Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It is the only code that uses the service role key. |
 | Public tables | Row level security on `articles`, `contributors` and `ads`. Select policies are the same for `anon` and `authenticated`. No write policy exists. |
 | Schema `editorial` | Not exposed by the API. No role has rights on its tables, not even `service_role`, and row level security is on without policies. |
 | Database functions `editorial_*` | Run with the owner's rights. Only `authenticated` may call them, and each checks the caller against `editorial.editors` and `auth.users` at every request. |
+| Database functions `feed_*` | Run with the owner's rights. Only `service_role` may call them. |
 | Image storage | Anyone can open an image by its address. Only editors can add one, and nobody can list, replace or delete through the API. |
 
 There is one role, editor. An account that is not an editor sees what every reader sees. A removed editor is refused at the next request, although the token is valid for up to an hour. Accounts are created by an administrator, and a release stops if public sign-up is open.
-
-No code uses the service role key.
 
 ### Key Design Decisions
 
@@ -81,13 +115,17 @@ No code uses the service role key.
 | Only `src/resources/` may import Supabase, enforced by ESLint and `src/architecture.test.ts` | The backend can change behind one folder |
 | Public pages use `functions-js`; only the editor tool uses the full `supabase-js` | Readers never load code for sign-in or storage. A test checks this. |
 | The editor tool is loaded on demand, with its own texts and styles | Readers do not pay for it, and it can fail while the site works. The monitor checks it separately. |
-| The handler has no Deno or Supabase imports | It is unit tested in Node and reused by both stubs, so tests follow the real contract |
-| The edge function uses the public anon key, and row level security filters published rows; queries filter again | A mistake in a query does not expose drafts |
+| The handlers have no Deno or Supabase imports | They are unit tested in Node. The article handler is also reused by both stubs, so tests follow the real contract. |
+| The `articles` function uses the public anon key, and row level security filters published rows; queries filter again | A mistake in a query does not expose drafts |
 | The tool calls database functions directly, not an edge function | Each save or publication is one transaction, and the rules are in one place |
-| Working versions live in a private schema, apart from what readers see | Drafts cannot leak through the API. Changes to a published article wait until they are published. |
+| Working versions and received analyses live in a private schema, apart from what readers see | Neither can leak through the API. Changes to a published article wait until they are published. |
 | A scheduled article is a published row with a future date | Nothing has to run at that moment; the read policy shows it when the time comes |
 | Every save carries the revision it started from | Nobody overwrites somebody else's text |
-| The labels for sponsored and external content are out of the editors' reach | A future feed must set `external_analysis` in the database. The tool cannot. |
+| The labels for sponsored and external content are out of the editors' reach | No function can set `external_analysis`, so an external analysis cannot be published through the tool |
+| A source is a row in `editorial.sources` and a secret named after it | Another source needs configuration, not code |
+| Content is fetched only from the source's configured address, without redirects | A forged or changed notification cannot make Torgny read from elsewhere |
+| Versions of an analysis are only added | Nothing that the source once said is lost. A rejection or a hold can be recorded without touching the analysis. |
+| A withdrawal flags the linked articles and does nothing more | An editor decides what happens to a published piece |
 | Mappers reject unknown values, except an unknown format on the public site, which is left out | Bad data is never shown, but one bad row can still fail the whole response |
 | Search and filter options are database functions that run with the caller's rights | Read policies also apply there |
 | The search text is a generated column | It is always up to date, but every role that saves articles must be allowed to run `search_words` |
@@ -96,25 +134,15 @@ No code uses the service role key.
 | Homepage slots are chosen by newest item per format; the ad is the newest one that is active | No manual curation exists. Publishing or unpublishing changes the homepage at once. |
 | Images are styled in the browser | Ordinary photos can be used; every visit repeats the work |
 
-### What a feed from another system meets
-
-This is the ground that US-0710 and US-0701 build on. The choices are for later stages.
-
-- **Receiving**: a second edge function can follow the `articles` pattern: a thin entry file and a tested handler in `_shared/`. A sender without a Supabase key gets in only if the platform's JWT check is off for that function. The function's own signature check is then the only guard.
-- **Storing**: the private schema fits, since received analyses must not be public. No role can write there, so receiving needs its own database function, open to the service role only. `article_events` cannot be reused, because every event belongs to an article.
-- **Showing**: a new `editorial_*` function and a page in the tool, built like the article list.
-- **Scheduling**: two ways are open, `pg_cron` with `pg_net` in the database, or a GitHub workflow like the monitor's. The first needs extensions and a stored key that the project does not have today. The second can run late and depends on GitHub.
-- **Withdrawal**: no link exists between an article and a source, so there is nothing to flag when a source withdraws an analysis.
-- **More sources**: US-0710 requires that EU Parliament Monitor can be added with configuration only. Source names and settings therefore cannot be fixed in the code.
-
 ### Improvement Opportunities
 
+- Nothing carries provenance from an analysis to a published article, and no editorial decision is recorded. These are US-0703 and US-0704.
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
 - Language versions of an article are not linked, and addresses do not carry the interface language.
 - Page metadata is set by JavaScript, so link previews that do not run it see only the defaults in `index.html`.
 - Copies of published versions are kept, but only an administrator can read them. Drafts have no history.
 - Ads can only be entered directly in the database.
-- There is no way to set secrets for edge functions from the repository, and no staging environment to try a new integration in.
+- Secrets for the feed function are set by hand, and there is no staging environment to try a new source in.
 
 Details and locations are in `code-quality-assessment.md`.
 
@@ -211,7 +239,37 @@ sequenceDiagram
   F-->>T: Done, with the new state
 ```
 
-Text fallback: the editor signs in, and the tool asks for the editor's name. An account that is not an editor gets nothing and sees a page that says so. Saving stores a working version in the private schema, unless somebody else has saved meanwhile. Publishing checks the article, keeps a copy of the version and writes the text and date to the table that readers see. Every function repeats the check that the caller is an editor. If the session ends, the tool keeps the text and asks for a new sign-in.
+Text fallback: the editor signs in, and the tool asks for the editor's name. An account that is not an editor gets nothing and sees a page that says so. Saving stores a working version in the private schema, unless somebody else has saved meanwhile. Publishing checks the article, keeps a copy of the version and writes the text and date to the table that readers see. Linked analyses are not part of the check. Every function repeats the check that the caller is an editor. If the session ends, the tool keeps the text and asks for a new sign-in.
+
+### Receiving an analysis
+
+```mermaid
+sequenceDiagram
+  participant S as Source system
+  participant F as Feed function
+  participant D as Database functions
+  participant C as Hourly job
+  participant E as Editor tool
+  S->>F: Notification with id and version, signed
+  F->>F: Check source, secret, time and signature
+  alt Something is wrong
+    F-->>S: 401 refused
+  else Correct
+    F-->>S: 202
+    F->>S: Fetch the analysis from the configured address
+    S-->>F: The analysis
+    F->>D: feed_store, or feed_fail with the reason
+  end
+  C->>F: Read the sources, with the key from Vault
+  F->>S: Fetch the index
+  F->>D: feed_known and feed_read_done
+  F->>S: Fetch versions that are missing, at most 25
+  F->>D: feed_store or feed_fail for each
+  E->>D: editorial_analyses and editorial_analysis
+  D-->>E: Analyses, sources and failures
+```
+
+Text fallback: a source sends a signed notification with an id and a version. The function checks the source, its secret, the time and the signature. A wrong one is refused with 401. A correct one is answered at once with 202, and the analysis is then fetched from the configured address and stored, or recorded as failed with the reason. Every hour, a job in the database calls the same function with a key from Vault. The function fetches each source's index and at most 25 versions that Torgny lacks. An analysis that failed is tried again at the next read. Editors see the analyses, the state of each source and the failures in the tool.
 
 ### Life of an article
 
@@ -243,12 +301,13 @@ flowchart TD
   LH --> Guard
   DBT --> Guard
   Guard --> Mig[Apply migrations]
-  Mig --> Func[Deploy function]
-  Func --> Site[Build and deploy site]
+  Mig --> Func[Deploy functions articles and feed]
+  Func --> Addr[Tell the database where the feed function is]
+  Addr --> Site[Build and deploy site]
   Site --> Smoke[Smoke test]
-  Monitor[Monitor every 15 minutes] --> Live[Live site, editor sign-in form and function]
+  Monitor[Monitor every 15 minutes] --> Live[Live site, editor sign-in form and functions]
 ```
 
-Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys the function, then the site, and runs a smoke test, which also checks that the editorial list is refused without sign-in. Separately, a monitor probes the live site, the editor tool's sign-in form and the function every 15 minutes.
+Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys both functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in and that the feed function refuses an unsigned notification. Separately, a monitor probes the live site, the editor tool's sign-in form and both functions every 15 minutes.
 
-There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format or origin. A rollback starts with the site, then the function; migrations stay.
+There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. A rollback starts with the site, then the functions; migrations stay.

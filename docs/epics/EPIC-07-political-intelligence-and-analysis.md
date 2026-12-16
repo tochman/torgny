@@ -44,36 +44,41 @@
   - [ ] The analysis source is identified as EU Parliament Monitor. The European Parliament MCP Server is not displayed as the author or publisher of the analysis.
 - **Dependencies:** TBD
 
-**US-0703: Preserve provenance and evidence** 📋 Planned
+**US-0703: Preserve provenance and evidence** ✅ Done
 
 - As an **editor or reader**, in order to **assess where an analysis's claims come from**, I would like to **see its origin and supporting sources**.
 
 - **Epic:** EPIC-07
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-16. Not released yet.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Externally generated analysis remains distinguishable from Torgny's own journalism and contributor content.
-  - [ ] **User experience:** Published analysis identifies its source system and provides available source references.
-  - [ ] **Technical/product behaviour:** Source identifiers, document links, timestamps and other available provenance metadata are retained.
-  - [ ] **Technical/product behaviour:** Missing source information is not fabricated or presented as verified.
-  - [ ] Every displayed reference corresponds to metadata actually supplied or independently added during review. A missing, malformed or unavailable reference is identified as such and is not fabricated.
+  - [x] **Business:** Externally generated analysis remains distinguishable from Torgny's own journalism and contributor content.
+  - [x] **User experience:** Published analysis identifies its source system and provides available source references.
+  - [x] **Technical/product behaviour:** Source identifiers, document links, timestamps and other available provenance metadata are retained.
+  - [x] **Technical/product behaviour:** Missing source information is not fabricated or presented as verified.
+  - [x] Every displayed reference corresponds to metadata actually supplied or independently added during review. A missing, malformed or unavailable reference is identified as such and is not fabricated.
 - **Dependencies:** TBD
 
-**US-0704: Review an external analysis before publication** 📋 Planned
+**US-0704: Review an external analysis before publication** ✅ Done
 
 - As an **editor**, in order to **ensure that Torgny can apply appropriate editorial standards**, I would like to **assess an external analysis before publishing it**.
 
 - **Epic:** EPIC-07
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-16. Not released yet.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Editors can inspect the analysis, its references and available quality information.
-  - [ ] **Business:** Editorial selection is distinct from the source system's generation of the analysis.
-  - [ ] **Technical/product behaviour:** An analysis can be held, selected, rejected or marked for further review.
-  - [ ] **Business:** Whether every analysis requires manual approval remains a policy decision to resolve before release.
-  - [ ] An analysis cannot be published merely because it was received. The editorial decision and any required review status are visible, and rejection or hold does not delete the source record.
+  - [x] **User experience:** Editors can inspect the analysis, its references and available quality information.
+  - [x] **Business:** Editorial selection is distinct from the source system's generation of the analysis.
+  - [x] **Technical/product behaviour:** An analysis can be held, selected, rejected or marked for further review.
+  - [x] **Business:** Whether every analysis requires manual approval remains a policy decision to resolve before release.
+  - [x] An analysis cannot be published merely because it was received. The editorial decision and any required review status are visible, and rejection or hold does not delete the source record.
+- **Notes:** Decided by the product owner on 2026-12-15:
+  - Every analysis needs a recorded decision by an editor before it can be published. Any editor can decide, and the same editor may publish.
+  - A decision applies to the version that the editor read. A new version needs a new decision before it can be published. What is already published stays as it is.
+  - A published analysis says before the text that it is written with AI by Riksdagsmonitor, and that an editor at Torgny has chosen to publish it.
+  - This story publishes the analysis unchanged, with its source, and records the decisions. The AI-written perspective comes next, in US-0711.
 - **Dependencies:** TBD
 
 **US-0705: Publish an analysis in one or both languages** 📋 Planned
@@ -195,11 +200,14 @@
   - [ ] **Technical/product behaviour:** Every factual claim in the draft cites a `dok_id` or vote from the source record. The draft adds no facts that the source record does not support.
   - [ ] **Business:** The strongest argument of each opposing party or position is presented fairly before it is answered. No opponent is made to look foolish.
   - [ ] **Business:** Opinion is written as Torgny's view and is never presented as a finding of Riksdagsmonitor.
+  - [ ] **Business:** A matrix with Torgny's attitude to each Swedish political party guides the opinion in the draft: tone, emphasis and judgement. It never changes facts, and the criteria above on evidence and fair presentation apply to every party, whatever its attitude in the matrix.
+  - [ ] **User experience:** The attitudes to the parties are part of the written editorial line, which readers can read. A perspective piece is marked as Torgny's opinion and links to the editorial line.
   - [ ] **Technical/product behaviour:** The draft is saved with origin editorial and status draft, with provenance naming the Riksdagsmonitor analysis, its version and a link. It is distinguishable from the source analysis itself (US-0703).
   - [ ] **Business:** A draft is never published without an editorial decision (US-0704).
   - [ ] **Technical/product behaviour:** The tokens and cost of each draft are recorded, and a draft that would exceed the configured budget is not started.
   - [ ] When the source analysis gets a new version, every draft and published article built on it is flagged for review (US-0707) and is not rewritten automatically.
 - **Notes:** Decided by the product owner on 2026-12-14: perspective pieces are written in Torgny, never in Riksdagsmonitor, which publishes only its neutral analysis. A perspective piece is Torgny's editorial content built on an external source, not an external analysis.
+  Decided by the product owner on 2026-12-15: an AI agent writes the piece, guided by the party matrix above. The example given was SD very negative, C negative, S neutral leaning negative, L negative, V neutral and MP neutral. M and KD are not set. The final matrix is settled when the editorial line is written. The story follows US-0703 and US-0704.
 - **Dependencies:** US-0703, US-0704, US-0710
 
 **US-0712: Review a perspective draft before an editor decides** 📋 Planned
@@ -224,9 +232,9 @@
 ## Outstanding product decisions
 
   - [ ] What minimum source metadata is required before an analysis can be considered for publication?
-  - [ ] Which analysis types require mandatory human review, and who is qualified to perform it?
-  - [ ] How should an analysis be treated when its source system republishes or retracts it?
-  - [ ] Should Torgny display an explicit AI-generated label and, if so, what wording and placement should be used?
+  - [x] Which analysis types require mandatory human review, and who is qualified to perform it? **Decided 2026-12-15:** every analysis needs a recorded decision by an editor before it can be published. Any editor can decide, and the same editor may publish (US-0704).
+  - [ ] How should an analysis be treated when its source system republishes or retracts it? **Partly decided 2026-12-15:** a decision applies to the version that the editor read. A new version needs a new decision before it can be published, and what is already published stays as it is (US-0704). Still open: how editors compare versions (US-0707), and what readers are told after a correction or a withdrawal (US-0709).
+  - [x] Should Torgny display an explicit AI-generated label and, if so, what wording and placement should be used? **Decided 2026-12-15:** yes, on every published external analysis. It says before the text that the analysis is written with AI by Riksdagsmonitor and that an editor at Torgny has chosen to publish it (US-0704). Perspective pieces are a question of their own, below.
   - [ ] Who writes and owns the editorial line document that describes Torgny's social-liberal outlook for US-0711?
   - [ ] Is a perspective piece labelled as AI-generated, or does named editorial responsibility cover it? From 2 August 2026, Article 50(4) of the AI Act requires a disclosure for AI-generated text that informs the public on matters of public interest, unless it has been under human review and someone holds editorial responsibility; the Commission's guidelines read that exception narrowly.
   - [ ] Which Riksdagsmonitor analysis types get a perspective piece, and how many per day or week?
