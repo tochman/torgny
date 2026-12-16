@@ -1163,3 +1163,326 @@
 **Person Reply**: committa l√§nkf√∂rhandsvisningarna p√• den nya grenen feature/link-previews, pusha den till GitHub och √∂ppna ett utkast till pull request mot main
 
 ---
+
+## Human Turn
+**Timestamp**: 2026-12-16T02:34:37Z
+**Event**: HUMAN_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: person
+**Source**: typed
+**Message Id**: 15e4dd6b
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-16T02:35:21Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a1587ed33331ba6f3
+**Message**: yes, open a separate pull request for it
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T02:35:58Z
+**Event**: HUMAN_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: person
+**Source**: typed
+**Message Id**: 77beb0ff
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-16T02:36:21Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a3e2c115a21e4f91c
+**Message**: merge pull request 16 when CI is green
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T02:36:52Z
+**Event**: HUMAN_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: person
+**Source**: typed
+**Message Id**: 0498f7c1
+
+---
+
+## Workflow Unparked
+**Timestamp**: 2026-12-16T02:37:02Z
+**Event**: WORKFLOW_UNPARKED
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-16T02:37:32Z
+**Event**: HOST_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:38:03Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/construction/build-and-test/test-results.md
+**Context**: construction > build-and-test > test-results.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:38:12Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/construction/build-and-test/build-and-test-summary.md
+**Context**: construction > build-and-test > build-and-test-summary.md
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-16T02:38:14Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/construction/build-and-test/build-instructions.md
+**Context**: construction > build-and-test > build-instructions.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T02:38:20Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: build-and-test
+**Next Stage**: deployment-pipeline
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261215-link-previews/construction/build-and-test/build-instructions.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/construction/build-and-test/build-and-test-summary.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/construction/build-and-test/test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/construction/build-and-test/cross-unit-traceability.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261215-link-previews/construction/build-and-test/build-instructions.md=not-run
+**Open Decisions**: 0
+**Question Id**: 30dca04e
+**Question Type**: gate
+**Question Chat**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Question Shows**: sha256:48e5e3603c4844f93b4254237431b5b25197dbef2ddb51d3f9b0ff1a7ba1774f
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-16T02:39:42Z
+**Event**: HOST_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T02:39:55Z
+**Event**: HUMAN_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: b1d3d850
+**Open Questions**: 30dca04e
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T02:39:55Z
+**Event**: QUESTION_REPLIED
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Question**: Build and Test complete for the link previews: CI is green on pull request 15, and two checks remain that can only run on the live site. How would you like to proceed?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T02:39:59Z
+**Event**: GATE_APPROVED
+**Stage**: build-and-test
+**User Input**: Approve
+**Person Reply**: we need to ake sure that erges like chore: sync .thadeus don't trigger agent runs on github\nyes, open a separate pull request for it\nmerge pull request 16 when CI is green and finish off intent link-previews\nApprove
+**Message Id**: b1d3d850
+**Message Ids**: 15e4dd6b,77beb0ff,0498f7c1,b1d3d850
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T02:39:59Z
+**Event**: STAGE_COMPLETED
+**Stage**: build-and-test
+**Validation Basis**: {"graphContract":"sha256:1aed809bd5f1f235d6ab1b1495c41997dd8cc201478d4991c474c4f1638a2b55","inputs":[{"artifact":"code-generation-plan","contentHash":"sha256:f078b6057f97b55468d4c7a3dcfcd37fe564932e844e1d8d611e024594f61c76","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:a5d5d6a7bf67c7a4d3c01e102eee746134177082920c03352a6555e0b2eea11c"},{"artifact":"code-summary","contentHash":"sha256:408009e7876b56c67d2a2c39cbe46ecc8d1526bb4afff62958d8884603fecbfa","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:dedfa69f70a84c7058b1ec426149a8a45f92a309f70e0d38087e15575eb90aa5"},{"artifact":"unit-test-instructions","contentHash":"sha256:52afc2a2c685db9224fa3692d4e8955e6d4d96c720272a35b7714eecdbfc34cb","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:2324528883f407025b956f2e8ba79c9f394142d4abbb2856cca2a2badbfb8243"}],"outputs":[{"artifact":"build-and-test-summary","contentHash":"sha256:a3511e018899b11a151b5543a0a2a509be53a373ff478aabb00a3943e5b0c2ea","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:873b6f29c61b550c42684bf486da85740c6ad9fea67f7a1b08e47b23a735cf4a"},{"artifact":"build-instructions","contentHash":"sha256:041ff04e83946523d6ba0cc741fecbe72dec7de22431fbddcf40e0407bbf4c5b","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:05a26d7876b316fe4cc7b6200a099166aff9dda0acf7684245737a5bc12ecb8b"},{"artifact":"build-test-results","contentHash":"sha256:48c907ef8f5a0092f8def0f366f1f78da60b3d7e71c241298983b05ed3a8bddf","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:6af180727a768bd9680aacafa21e9d9885ba388e9f42b6354f9cccf20a5fac72"},{"artifact":"cross-unit-traceability","contentHash":"sha256:db6b200d9fe63da79f32bc21a1d58ba51c9f99be38cad57b69c6bdf109ea9f8c","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:c9834ab0dcc1a46dddcda9cea3883b7351cbb40fbd78b4d8eec5518e9f6b0f09"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Build and Test approved by gate
+**Tokens In**: 110
+**Tokens Out**: 36920
+**Cache Read**: 10090855
+**Cache Write**: 459843
+**Cost USD**: 6.44
+**By Model**: opus-5-5=6.44
+**By Agent**: main=6.44
+**Tokens By Model**: opus-5-5=110/36.9k/10.1M/459.8k
+**Tokens By Agent**: main=110/36.9k/10.1M/459.8k
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-16T02:39:59Z
+**Event**: PHASE_COMPLETED
+**From phase**: construction
+**To phase**: operation
+**Stages completed**: 7
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-16T02:39:59Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: construction → operation
+
+---
+
+## Phase Start
+**Timestamp**: 2026-12-16T02:39:59Z
+**Event**: PHASE_STARTED
+**Phase**: operation
+**Scope**: express
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-16T02:39:59Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-pipeline
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:40:41Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/cd-config.md
+**Context**: operation > deployment-pipeline > cd-config.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:40:47Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/deployment-strategy.md
+**Context**: operation > deployment-pipeline > deployment-strategy.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:40:54Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/rollback-runbook.md
+**Context**: operation > deployment-pipeline > rollback-runbook.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-16T02:40:57Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/deployment-pipeline-questions.md
+**Context**: operation > deployment-pipeline > deployment-pipeline-questions.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-16T02:40:59Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: deployment-pipeline
+**Next Stage**: deployment-execution
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/cd-config.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/deployment-strategy.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/rollback-runbook.md=not-run; required-sections@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/deployment-pipeline-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/cd-config.md=not-run
+**Open Decisions**: 0
+**Question Id**: 47389ef6
+**Question Type**: gate
+**Question Chat**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Question Shows**: sha256:d9b18ff5480481e902007c0d6578d3fe0aa60f3d2d586411a0c14e3abc29af51
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-16T02:41:14Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261215-link-previews/operation/deployment-pipeline/deployment-strategy.md
+**Context**: operation > deployment-pipeline > deployment-strategy.md
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-16T02:41:23Z
+**Event**: HUMAN_TURN
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: 32646e61
+**Open Questions**: 47389ef6
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-16T02:41:23Z
+**Event**: QUESTION_REPLIED
+**Session**: 1a86e365-aa3e-4147-ba79-1e0897bdfce7
+**Question**: Deployment Pipeline complete. Approving also means I merge pull request 15 to main once CI is green, which deploys the link previews to the live site. How would you like to proceed?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-16T02:41:27Z
+**Event**: GATE_APPROVED
+**Stage**: deployment-pipeline
+**User Input**: Approve
+**Person Reply**: Approve
+**Message Id**: 32646e61
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-16T02:41:27Z
+**Event**: STAGE_COMPLETED
+**Stage**: deployment-pipeline
+**Validation Basis**: {"graphContract":"sha256:df6962deab365ec2f79f186c672b0f382b3fff1ebf396ae0771425695c8f11eb","inputs":[{"artifact":"ci-config","contentHash":"sha256:7edf6674e5c6147f1e2ef2075aa470744208c1ada456f1cdbb18db94e30c5b23","instanceCount":1,"presentCount":0,"producer":"ci-pipeline","required":true,"structureHash":"sha256:89d11f38170ba9cb908fbb52285a0e17295172cf055ee88a4f9439eccaa8ea56"},{"artifact":"cicd-pipeline","contentHash":"sha256:9d44b84e81adc0f08a64468f1065678571dc13977dd1056c6b4e28db1a43ad07","instanceCount":1,"presentCount":0,"producer":"infrastructure-design","required":true,"structureHash":"sha256:bc75330903527f57234d9d09aebfe205df82cc24f2959dbfeca635c799af93b9"},{"artifact":"infrastructure-specification","contentHash":"sha256:ada5d6d351a2e15a67e94f362f6a9e3dde17f337c221ee5c89a47b98d51e5cbe","instanceCount":1,"presentCount":0,"producer":"infrastructure-design","required":true,"structureHash":"sha256:3ab5c34727c21d8a2967b2c562cf5538a426126e6c324970d0e34de168703a43"},{"artifact":"quality-gates","contentHash":"sha256:92cdc1086eb08f29a030b3a9c32491bcda879dc6132842b0cbfa9717cf242f22","instanceCount":1,"presentCount":0,"producer":"ci-pipeline","required":true,"structureHash":"sha256:a1b33220b24389f135e68c0d23ffd8176ca28cbf1ed5feef71127d9bc248b43c"}],"outputs":[{"artifact":"cd-config","contentHash":"sha256:df60a5884b3e162ccb93d0cd4ad24ab058657edf1d25663b3b4a88c80f73083a","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:ef4c987de68a1580052c8dcd6a269d59e2845922b6cbadc79e687c4d1217b6e1"},{"artifact":"deployment-pipeline-questions","contentHash":"sha256:6831e28adcfa186bb17efd11a47cedba1d2252c71d4a2ffba00ee2ba2b784a38","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:efe6aab220f669cc6c5de2a7e524ceab738e75f56efa20749eb2b8b47bb23fb0"},{"artifact":"deployment-strategy","contentHash":"sha256:0412abbee779f1b5bcff55c85f7ad859290d5f7a3a8e0ec44f929deb112f9a0d","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:2a9ad35f00554c97a1de4652194a94dbe93af0583e44c7dcadb584d9daa51e31"},{"artifact":"rollback-runbook","contentHash":"sha256:c38543c1303f64f0a04a2a48f6f68dc61f982ea624527947f2a4b85dc69b4018","instanceCount":1,"presentCount":1,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:ff85145e9e1c0a75c11caad92f67705fce9dcb6469b861b74efc7848d93ad9bb"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Deployment Pipeline approved by gate
+**Tokens In**: 16
+**Tokens Out**: 6015
+**Cache Read**: 2328782
+**Cache Write**: 38006
+**Cost USD**: 0.89
+**By Model**: opus-5-5=0.89
+**By Agent**: main=0.89
+**Tokens By Model**: opus-5-5=16/6k/2.3M/38k
+**Tokens By Agent**: main=16/6k/2.3M/38k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-16T02:41:27Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-execution
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---

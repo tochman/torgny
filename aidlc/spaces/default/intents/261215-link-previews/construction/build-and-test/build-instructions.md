@@ -3,7 +3,6 @@
 ## Förutsättningar
 
 - Node 22.22.2 eller senare i 22-serien.
-- En disk som skiljer på stora och små bokstäver, som i CI. På en vanlig Mac-disk krockar `src/editorial/AnalysisText.tsx` och `src/editorial/analysisText.ts`, och typkontroll, bygge och 12 enhetstester faller.
 - Docker, bara för databastesterna. Den här datorn har det inte, så de körs i CI.
 
 ## Installera

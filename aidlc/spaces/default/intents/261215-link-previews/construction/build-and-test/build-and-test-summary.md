@@ -1,10 +1,10 @@
 # Build and test summary
 
-Bygget fungerar och alla enhetstester går igenom. Ett webbläsartest faller på Mac men går igenom i CI på `main`. Ändringarna behöver köras i CI innan testläget är helt klart.
+Bygget fungerar och alla tester går igenom i CI, efter sammanslagningen med `main`. Två mål kan bara provas på den publicerade sajten och är därför inte bekräftade än.
 
 ## Test types
 
-Enhetstester, webbläsartester med tillgänglighetskontroll, Lighthouse och ett prov i Netlifys lokala server. Teststrategin är Minimal, så det finns inga extra instruktionsfiler. Hela projektet ska ha minst 80 % radtäckning.
+Enhetstester, webbläsartester med tillgänglighetskontroll, Lighthouse, databastester och ett prov i Netlifys lokala server. Teststrategin är Minimal, så det finns inga extra instruktionsfiler. Hela projektet ska ha minst 80 % radtäckning.
 
 ## Target Verification Matrix
 
@@ -16,19 +16,19 @@ Enhetstester, webbläsartester med tillgänglighetskontroll, Lighthouse och ett 
 | NFR3 | requirements.md | `/redaktion` orörd, okänd artikel ger 200 och `id="root"` | Så är det | `edge.test.ts`, lokala servern | build-and-test | Met |
 | NFR4 | requirements.md | Publiceringen kontrollerar titel, adress och bild | Kontrollen är byggd och provad lokalt, inte i drift | `ci.yml` | deployment-execution | Unverified |
 | NFR5 | requirements.md | Orsak loggas, aldrig innehåll | Så är det | `linkPreview.test.ts` i Node | build-and-test | Met |
-| Täckning | `vitest.config.ts` | Minst 80 % av raderna | 96,51 % | `npm run test:coverage` | build-and-test | Met |
-| Sidhastighet | `lighthouserc.json` | Högst 2 500 ms och 0,1 | Högst 2 473 ms och 0,001 (median) | Lighthouse i Chrome, utan funktionen | build-and-test | Met |
-| Befintliga tester | Testing Contract | Alla går igenom | 696 av 696 enhetstester, 101 av 102 Cypress-tester på Mac | `test-results.md` | build-and-test | Unverified |
+| Täckning | `vitest.config.ts` | Minst 80 % av raderna | 96,65 % | `vitest run --coverage`, hela projektet | build-and-test | Met |
+| Sidhastighet | `lighthouserc.json` | Högst 2 500 ms och 0,1 | Inom gränserna på alla tre sidorna | Lighthouse i Chrome i CI, utan funktionen | build-and-test | Met |
+| Befintliga tester | Testing Contract | Alla går igenom | 762 enhetstester, 109 Cypress-tester, 310 databastester och 7 integrationstester, alla godkända | CI-körning 49702631926 | build-and-test | Met |
 | CI före merge | Testing Contract | Testerna körs i CI före merge | Planen har inget CI-steg. Projektets egen CI körs på varje pull request | - | - | N/A |
 
 ## Readiness
 
 - **Bygge:** klart.
-- **Tester:** klara när CI har kört ändringarna.
-- **Publicering:** inte förrän CI är grön.
+- **Tester:** klara. CI är grön på pull request 15.
+- **Publicering:** klar att publicera. NFR2 i drift och NFR4 provas av publiceringen själv.
 
 ## Known points
 
-- `main` på GitHub ligger 21 commits före den här datorn.
-- Pull request 14, "Review and publish external analyses, with their sources", ändrar också `ArticlePage.tsx`, `article.ts` och `dictionaries.ts`. Den som mergas sist behöver anpassas. Den flyttar även de två filerna vars namn krockar på Mac.
+- Sammanslagningen med pull request 14 ändrade en sak i koden: beskrivningen av en extern analys läses med samma tolk som på artikelsidan. Ett test är tillagt.
+- Dokumentationen i `codekb` är den från `main`. Funktionen för förhandsvisningar är inte beskriven där än.
 - En merge till `main` publicerar direkt till den riktiga sajten.
