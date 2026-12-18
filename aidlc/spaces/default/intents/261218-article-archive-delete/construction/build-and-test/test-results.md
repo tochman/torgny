@@ -14,7 +14,14 @@ Run on 2026-12-18, on this machine (macOS, Node 22.14 with the local zstd shim).
 | `npm run typecheck` | 0 | No errors (app and Cypress) |
 | `npm run test:coverage` (full unit suite) | 0 | 58 files, **963 tests passed**, 0 failed, 0 skipped |
 | Scoped command from `unit-test-instructions.md` (4 files) | 0 | 115 tests passed (run during Code Generation; included in the full run above) |
-| `supabase test db` (pgTAP, includes the new `article_archive.test.sql` with 28 tests, and `editor_tool.test.sql`) | not run | No Docker on this machine. Runs in CI on a pull request. |
+| `supabase test db` (pgTAP; includes the new `article_archive.test.sql` with 28 tests, and `editor_tool.test.sql`), in CI on pull request #27 | 0 | **All pass.** Run 50261676639. |
+
+### Database test history (CI)
+
+1. Run 50260745491 failed 1 of 104 in `editor_tool.test.sql`. Test 33, "FR5: there is no rule for listing, replacing or deleting images", expected only the insert rule on storage images. The new delete and select rules are deliberate, and they apply only to files that a permanent delete lists. The fix, commit efbd128, updates that test to expect DELETE, INSERT and SELECT. `article_archive.test.sql` tests what those rules allow.
+2. Run 50261676639 passed all database tests.
+
+In the same CI runs, lint, type check, unit tests and build passed, and so did Core Web Vitals. Run 50261676639 also passed the Cypress end-to-end tests (existing specs, in Chrome; no new spec covers archive or delete). Deploy was skipped, because it was a pull request.
 
 ## Coverage
 
@@ -31,4 +38,4 @@ The editor tool's page tests (list, edit page, publish panel) ran in Node with j
 
 ## Failures
 
-None in the commands that ran. The database tests have not run yet; see the matrix in `build-and-test-summary.md`.
+None left. The only failure was test 33 in `editor_tool.test.sql`, in the first CI run, and it is fixed (see above).

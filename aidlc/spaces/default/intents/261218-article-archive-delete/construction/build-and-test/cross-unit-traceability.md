@@ -35,4 +35,4 @@
 
 **Uncovered:** none. No requirement is handed off.
 
-**Note:** the database requirements are built and tested in `supabase/tests/article_archive.test.sql`, but those tests have not run yet (target T5 in `build-and-test-summary.md`).
+**Note:** the database requirements are built and tested in `supabase/tests/article_archive.test.sql`, and those tests pass in CI on pull request #27 (target T5 in `build-and-test-summary.md`).
