@@ -11,6 +11,19 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
 import { useHome } from '../resources/useArticle';
 
+/**
+ * The lower row has one column per card, so that it is always full width. Two per row on tablets,
+ * where a last card on its own takes the whole row. Five cards are 3 + 2 on laptops, all in a row
+ * above that. Written out in full: Tailwind only sees whole class names.
+ */
+const LOWER_COLUMNS: Record<number, string> = {
+  1: 'lg:grid-cols-1',
+  2: '',
+  3: 'lg:grid-cols-3',
+  4: 'lg:grid-cols-4',
+  5: 'lg:grid-cols-6 lg:*:col-span-2 lg:[&>*:nth-last-child(-n+2)]:col-span-3 xl:grid-cols-5 xl:*:col-span-1 xl:[&>*:nth-last-child(-n+2)]:col-span-1',
+};
+
 function isEmpty(home: HomeSlots): boolean {
   return Object.values(home).every((slot) => slot === null);
 }
@@ -22,13 +35,18 @@ function HomeModules({ home }: { home: HomeSlots }) {
   const lower = [
     home.editorial && <NewsCard key="editorial" article={home.editorial} testId="editorial-card" />,
     home.notice && <NewsCard key="notice" article={home.notice} testId="notice-card" />,
-    home.euMonitor && <NewsCard key="eu-monitor" article={home.euMonitor} testId="eu-monitor-card" />,
+    home.euMonitor && (
+      <NewsCard key="eu-monitor" article={home.euMonitor} testId="eu-monitor-card" />
+    ),
     home.contributor && <ContributorCard key="contributor" contributor={home.contributor} />,
     home.ad && <AdCard key="ad" ad={home.ad} />,
   ].filter(Boolean);
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-3 pb-4 md:gap-4 md:px-6 md:pt-4 md:pb-6" data-testid="home-modules">
+    <div
+      className="mx-auto flex max-w-page flex-col gap-3 pb-4 md:gap-4 md:px-6 md:pt-4 md:pb-6"
+      data-testid="home-modules"
+    >
       {!home.lead && <h1 className="sr-only">{t('home.heading')}</h1>}
       {(home.lead || hasAside) && (
         <div
@@ -44,7 +62,12 @@ function HomeModules({ home }: { home: HomeSlots }) {
         </div>
       )}
       {lower.length > 0 && (
-        <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">{lower}</div>
+        <div
+          className={`flex flex-col gap-3 md:grid md:grid-cols-2 md:gap-4 md:max-lg:[&>*:last-child:nth-child(odd)]:col-span-2 ${LOWER_COLUMNS[lower.length]}`}
+          data-testid="home-lower"
+        >
+          {lower}
+        </div>
       )}
     </div>
   );

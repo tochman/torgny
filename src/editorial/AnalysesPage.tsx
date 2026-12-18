@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useLanguage } from '../i18n/language';
 import { listAnalyses } from '../resources/editorialResource';
 import { AnalysisFacts } from './AnalysisParts';
@@ -11,9 +11,9 @@ import {
   type FetchFailure,
   titleIn,
 } from './analysisModel';
-import { analysisPath } from './paths';
+import { analysisPath, lastListSearch } from './paths';
 import { useTexts } from './texts';
-import { Button, Field, LoadError, Loading, Message, PageTitle, inputClass } from './ui';
+import { Button, Field, ListPage, LoadError, Loading, Message, inputClass } from './ui';
 import { useLoaded } from './useLoaded';
 
 const PAGE_SIZE = 50;
@@ -114,6 +114,12 @@ export function AnalysesPage() {
   const status = ANALYSIS_STATUSES.find((name) => name === params.get('status'));
   const decision = DECISION_CHOICES.find((name) => name === params.get('decision'));
   const [limit, setLimit] = useState(PAGE_SIZE);
+  const { search: address } = useLocation();
+
+  // The way back from an analysis returns to this view (US-0613 FR1.4).
+  useEffect(() => {
+    lastListSearch.analyses = address;
+  }, [address]);
 
   const choose = (name: string, value: string) => {
     setLimit(PAGE_SIZE);
@@ -140,25 +146,41 @@ export function AnalysesPage() {
   // Said only while it is true of every one of them (review FR2.4).
   const noneApproved = analyses.every((item) => item.decision !== 'selected' && !item.published);
 
+  const count = data && (
+    <p
+      role="status"
+      className="m-0 text-meta font-semibold text-text-meta"
+      data-testid="analyses-count"
+    >
+      {matching.length > 0
+        ? text('list.count', { shown: shown.length, total: matching.length })
+        : text(analyses.length === 0 ? 'analyses.empty' : 'analyses.noMatch')}
+    </p>
+  );
+
+  const intro = data && (
+    <>
+      <p className="m-0 max-w-reading text-md font-medium" data-testid="analyses-intro">
+        {text(noneApproved ? 'analyses.notApproved' : 'analyses.made')}
+      </p>
+      <div className="flex flex-col gap-2">
+        {data.sources.map((source) => (
+          <SourceState key={source.id} source={source} now={openedAt} />
+        ))}
+      </div>
+      <Failures failures={data.failures} />
+    </>
+  );
+
+  // The same layout as the article list (US-0613 FR4.1).
   return (
-    <div className="flex flex-col gap-6">
-      <PageTitle>{text('analyses.title')}</PageTitle>
-      {data && (
-        <p className="m-0 max-w-reading text-md font-medium" data-testid="analyses-intro">
-          {text(noneApproved ? 'analyses.notApproved' : 'analyses.made')}
-        </p>
-      )}
-      {error && <LoadError title="analyses.failed" error={error} onRetry={reload} />}
-      {!data && !error && <Loading />}
-      {data && (
-        <>
-          <div className="flex flex-col gap-2">
-            {data.sources.map((source) => (
-              <SourceState key={source.id} source={source} now={openedAt} />
-            ))}
-          </div>
-          <Failures failures={data.failures} />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ListPage
+      title={text('analyses.title')}
+      count={count}
+      intro={intro}
+      filters={
+        data && (
+          <>
             <Field label={text('analyses.search')}>
               {(control) => (
                 <input
@@ -207,17 +229,15 @@ export function AnalysesPage() {
                 </select>
               )}
             </Field>
-          </div>
-          <p
-            role="status"
-            className="m-0 text-meta font-semibold text-text-meta"
-            data-testid="analyses-count"
-          >
-            {matching.length > 0
-              ? text('list.count', { shown: shown.length, total: matching.length })
-              : text(analyses.length === 0 ? 'analyses.empty' : 'analyses.noMatch')}
-          </p>
-          <ul className="m-0 list-none border-t-2 border-border p-0 empty:hidden">
+          </>
+        )
+      }
+    >
+      {error && <LoadError title="analyses.failed" error={error} onRetry={reload} />}
+      {!data && !error && <Loading />}
+      {data && (
+        <>
+          <ul className="m-0 list-none border border-border bg-paper px-4 py-0 empty:hidden">
             {shown.map((analysis) => (
               <AnalysisRow key={analysis.id} analysis={analysis} />
             ))}
@@ -233,6 +253,6 @@ export function AnalysesPage() {
           )}
         </>
       )}
-    </div>
+    </ListPage>
   );
 }

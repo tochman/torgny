@@ -28,6 +28,7 @@ import {
   NEW_ARTICLE,
   PEOPLE_PATH,
   type PlaceState,
+  articlePath,
 } from './paths';
 import { SessionProvider } from './session';
 import type { Session } from './sessionContext';
@@ -49,6 +50,8 @@ function Frame({ session, children }: { session: Session | null; children: React
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>
     `flex min-h-11 items-center text-base font-bold text-paper decoration-accent decoration-3 underline-offset-8 hover:underline ${isActive ? 'underline' : 'no-underline'}`;
+  // An article is part of the articles, so the menu marks them there too (US-0613 FR1.2).
+  const onArticles = pathname === LIST_PATH || pathname.startsWith(`${LIST_PATH}/artiklar/`);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -74,19 +77,35 @@ function Frame({ session, children }: { session: Session | null; children: React
           </span>
           {session && (
             <nav aria-label={text('tool.menu')} className="flex flex-wrap gap-x-5">
-              <NavLink to={LIST_PATH} end className={linkClass} data-testid="nav-articles">
+              <Link
+                to={LIST_PATH}
+                aria-current={onArticles ? 'page' : undefined}
+                className={linkClass({ isActive: onArticles })}
+                data-testid="nav-articles"
+              >
                 {text('list.title')}
+              </Link>
+              <NavLink to={ANALYSES_PATH} className={linkClass} data-testid="nav-analyses">
+                {text('analyses.title')}
               </NavLink>
               <NavLink to={PEOPLE_PATH} className={linkClass} data-testid="nav-contributors">
                 {text('people.title')}
-              </NavLink>
-              <NavLink to={ANALYSES_PATH} className={linkClass} data-testid="nav-analyses">
-                {text('analyses.title')}
               </NavLink>
               <NavLink to={ATTITUDES_PATH} className={linkClass} data-testid="nav-attitudes">
                 {text('attitudes.menu')}
               </NavLink>
             </nav>
+          )}
+          {session && (
+            // On every page, so that a new article never needs a detour (US-0613 FR1.3).
+            <Link
+              to={articlePath(NEW_ARTICLE)}
+              className="inline-flex min-h-11 items-center bg-accent px-4 text-base font-extrabold text-ink no-underline decoration-ink decoration-3 underline-offset-4 hover:underline"
+              data-testid="new-article"
+            >
+              <span aria-hidden="true">+&nbsp;</span>
+              {text('list.new')}
+            </Link>
           )}
           <div className="ml-auto flex flex-wrap items-center gap-x-5 gap-y-1">
             <Link

@@ -34,6 +34,7 @@ const resource = vi.hoisted(() => ({
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const { ArticleEditPage } = await import('./ArticleEditPage');
+const { lastListSearch } = await import('./paths');
 
 interface Sent {
   id: string;
@@ -67,6 +68,9 @@ const state = () => screen.getByTestId('save-state');
 describe('writing an article (FR3)', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    // Which sections are open is remembered on this computer (US-0613 FR3.4).
+    window.localStorage.clear();
+    lastListSearch.articles = '';
     resource.listArticleAnalyses.mockImplementation(() => answered([]));
     resource.listEditorialContributors.mockImplementation(() =>
       answered([
@@ -118,6 +122,7 @@ describe('writing an article (FR3)', () => {
     await userEvent.type(screen.getByLabelText('Rubrik'), 'Ny');
     expect(screen.queryByTestId('analysis-links')).not.toBeInTheDocument();
     await save();
+    await userEvent.click(await screen.findByTestId('section-sources-toggle'));
     await userEvent.click(await screen.findByTestId('add-link'));
     await userEvent.type(screen.getByLabelText('Rubrik'), 'are');
     await userEvent.click(await screen.findByTestId('choose-analysis'));
@@ -409,6 +414,7 @@ describe('writing an article (FR3)', () => {
     resource.reviewDraft.mockImplementation(() =>
       answered({ outcome: 'done', article: { ...written, draft: makeWrittenDraft() } }),
     );
+    await userEvent.click(screen.getByTestId('section-ai-toggle'));
     await userEvent.click(screen.getByTestId('draft-review'));
     await waitFor(() => expect(screen.queryByTestId('draft-flag')).not.toBeInTheDocument());
     expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik osparad');
@@ -426,6 +432,7 @@ describe('writing an article (FR3)', () => {
     resource.getEditorialArticle.mockImplementation(() =>
       answered({ ...stored, sourcesChanged: true }),
     );
+    await userEvent.click(screen.getByTestId('section-sources-toggle'));
     await userEvent.click(await screen.findByTestId('remove-link'));
     expect(await screen.findByTestId('sources-changed')).toBeInTheDocument();
     expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik osparad');
@@ -439,6 +446,117 @@ describe('writing an article (FR3)', () => {
     expect(await screen.findByTestId('article-not-found')).toHaveTextContent(
       'Artikeln finns inte.',
     );
+  });
+
+  describe('the side column (US-0613 FR3)', () => {
+    const before = (first: HTMLElement, second: HTMLElement) =>
+      Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    it('has Publishing first with Save and Preview, the sections, and archive apart at the bottom (FR3.2, FR3.5, FR3.6)', async () => {
+      await openStored(makeEditorialArticle({ draft: makeWrittenDraft() }));
+      const publishing = screen.getByTestId('publish-panel');
+      expect(within(publishing).getByTestId('save')).toBeInTheDocument();
+      expect(within(publishing).getByTestId('preview')).toBeInTheDocument();
+      expect(within(publishing).getByTestId('publish-now')).toBeInTheDocument();
+      const order = [
+        publishing,
+        screen.getByTestId('section-details'),
+        screen.getByTestId('section-ai'),
+        screen.getByTestId('section-sources'),
+        screen.getByTestId('section-history'),
+        screen.getByTestId('archive-section'),
+      ];
+      order.slice(1).forEach((next, index) => {
+        const previous = order[index];
+        expect(previous && before(previous, next)).toBe(true);
+      });
+      // Publishing cannot be closed.
+      expect(within(publishing).queryByRole('button', { expanded: false })).toBeNull();
+    });
+
+    it('starts AI draft and Source analysis closed, each with a line that says what is inside (FR3.3)', async () => {
+      resource.listArticleAnalyses.mockImplementation(() =>
+        answered([makeLinkedAnalysis(), makeLinkedAnalysis({ id: 'n-2', flagged: true })]),
+      );
+      await openStored(makeEditorialArticle({ draft: makeWrittenDraft() }));
+      const ai = screen.getByRole('button', { name: /AI-utkast/ });
+      expect(ai).toHaveAttribute('aria-expanded', 'false');
+      expect(ai).toHaveTextContent('Skrivet med AI från Riksdagsmonitor, ej granskat');
+      expect(screen.getByTestId('draft-panel')).not.toBeVisible();
+      const sources = screen.getByRole('button', { name: /Källanalys/ });
+      expect(sources).toHaveAttribute('aria-expanded', 'false');
+      expect(await screen.findByTestId('section-sources-summary')).toHaveTextContent(
+        'Analyser: 2, flaggade: 1',
+      );
+      expect(screen.getByRole('button', { name: /Detaljer/ })).toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      expect(screen.getByTestId('section-details-summary')).toHaveTextContent(
+        'Ledare · Svenska · Bart Ketling',
+      );
+    });
+
+    it('opens and closes a section, and remembers it for the next article (FR3.4)', async () => {
+      await openStored(makeEditorialArticle({ draft: makeWrittenDraft() }));
+      await userEvent.click(screen.getByTestId('section-ai-toggle'));
+      expect(screen.getByTestId('section-ai-toggle')).toHaveAttribute('aria-expanded', 'true');
+      expect(screen.getByTestId('draft-panel')).toBeVisible();
+      await userEvent.click(screen.getByTestId('section-details-toggle'));
+      expect(screen.getByLabelText('Ämne')).not.toBeVisible();
+      expect(window.localStorage.getItem('torgny.editor.section.ai')).toBe('open');
+      expect(window.localStorage.getItem('torgny.editor.section.details')).toBe('closed');
+    });
+
+    it('uses what was remembered on the next article (FR3.4)', async () => {
+      window.localStorage.setItem('torgny.editor.section.ai', 'open');
+      await openStored(makeEditorialArticle({ draft: makeWrittenDraft() }));
+      expect(screen.getByTestId('section-ai-toggle')).toHaveAttribute('aria-expanded', 'true');
+    });
+
+    it('still opens and closes when this computer stores nothing (FR3.4)', async () => {
+      const blocked = vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+        throw new Error('blocked');
+      });
+      const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+        throw new Error('full');
+      });
+      await openStored(makeEditorialArticle({ draft: makeWrittenDraft() }));
+      const toggle = screen.getByTestId('section-ai-toggle');
+      expect(toggle).toHaveAttribute('aria-expanded', 'false');
+      await userEvent.click(toggle);
+      expect(toggle).toHaveAttribute('aria-expanded', 'true');
+      blocked.mockRestore();
+      full.mockRestore();
+    });
+
+    it('opens a closed section when a problem points into it', async () => {
+      window.localStorage.setItem('torgny.editor.section.details', 'closed');
+      resource.saveArticle.mockImplementation(() =>
+        answered({ outcome: 'problems', problems: [{ field: 'topic', reason: 'too_long' }] }),
+      );
+      await openStored();
+      expect(screen.getByTestId('section-details-toggle')).toHaveAttribute(
+        'aria-expanded',
+        'false',
+      );
+      await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+      await save();
+      await waitFor(() =>
+        expect(screen.getByTestId('section-details-toggle')).toHaveAttribute(
+          'aria-expanded',
+          'true',
+        ),
+      );
+      expect(screen.getByLabelText('Ämne')).toBeVisible();
+    });
+
+    it('leads back to the list as it was left, search and filters included (FR1.4)', async () => {
+      lastListSearch.articles = '?q=eu&status=draft';
+      await openStored();
+      expect(screen.getByTestId('to-list')).toHaveAttribute('href', '/redaktion?q=eu&status=draft');
+      expect(screen.getByTestId('to-list')).toHaveAccessibleName('Till artiklarna');
+    });
   });
 
   describe('an archived article (US-0612)', () => {

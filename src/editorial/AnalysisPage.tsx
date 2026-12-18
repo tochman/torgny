@@ -10,7 +10,7 @@ import { AnalysisFacts, FlagLabel } from './AnalysisParts';
 import { AnalysisPublishing } from './AnalysisPublishing';
 import { Reference, ReferenceCount } from './AnalysisReferences';
 import { type Analysis, type Specialist, other, titleIn } from './analysisModel';
-import { ANALYSES_PATH, articlePath } from './paths';
+import { ANALYSES_PATH, articlePath, lastListSearch } from './paths';
 import { useTexts } from './texts';
 import { Button, LoadError, Loading, Message, PageTitle } from './ui';
 import { useLoaded } from './useLoaded';
@@ -384,7 +384,13 @@ export function AnalysisPage({ id }: { id: string }) {
   const data = changed && changed.after === loaded ? changed.analysis : loaded;
   return (
     <div className="flex flex-col gap-5">
-      <Link to={ANALYSES_PATH} className="self-start text-base font-bold" data-testid="to-analyses">
+      {/* Back to the list as the editor left it, search and filters included (US-0613 FR1.4). */}
+      <Link
+        to={`${ANALYSES_PATH}${lastListSearch.analyses}`}
+        className="self-start text-base font-bold"
+        data-testid="to-analyses"
+      >
+        <span aria-hidden="true">←&nbsp;</span>
         {text('analysis.back')}
       </Link>
       {error && <LoadError title="analysis.failed" error={error} onRetry={reload} />}

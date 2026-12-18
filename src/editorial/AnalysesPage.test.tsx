@@ -8,6 +8,7 @@ import type { AnalysesOverview } from './analysisModel';
 const listAnalyses = vi.hoisted(() => vi.fn());
 vi.mock('../resources/editorialResource', () => ({ listAnalyses }));
 const { AnalysesPage } = await import('./AnalysesPage');
+const { lastListSearch } = await import('./paths');
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
 const source = (overrides: Partial<AnalysesOverview['sources'][number]> = {}) => ({
@@ -41,6 +42,19 @@ const titles = () => screen.queryAllByTestId('analysis-row-link').map((link) => 
 
 describe('the list of analyses (FR4)', () => {
   beforeEach(() => listAnalyses.mockReset());
+
+  it('uses the same page layout as the article list, and remembers its filters for the way back (US-0613 FR4.1, FR1.4)', async () => {
+    listAnalyses.mockImplementation(() =>
+      answered({ sources: [source()], analyses: ANALYSES, failures: [] }),
+    );
+    renderAsEditor(<AnalysesPage />, { path: '/redaktion/analyser?status=withdrawn' });
+    await screen.findAllByTestId('analysis-row');
+    const bar = within(screen.getByTestId('filter-bar'));
+    expect(bar.getByTestId('analyses-search')).toBeInTheDocument();
+    expect(bar.getByTestId('analyses-status')).toHaveValue('withdrawn');
+    expect(titles()).toEqual(['Skolan']);
+    expect(lastListSearch.analyses).toBe('?status=withdrawn');
+  });
 
   it('shows title, type, source, date and status, in the given order (FR4.1, FR4.2)', async () => {
     show();

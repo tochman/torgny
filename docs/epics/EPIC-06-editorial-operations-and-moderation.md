@@ -216,23 +216,23 @@
 - **Dependencies:** US-0603, US-0605 (roles), US-0609 (versions), US-0211, and the open question "Content lifecycle and retention".
 
 
-**US-0613: Review and redesign the editor tool** 📋 Planned
+**US-0613: Review and redesign the editor tool** ✅ Done
 
 - As an **editor**, in order to **write, review and publish articles quickly and without mistakes**, I would like **the editor tool to be reviewed as a whole and redesigned where it no longer serves the way I work**.
 - **Epic:** EPIC-06
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-18 (pull request #28). Decided: the product owner walks through their tasks; all of it is built in one piece of work after a clickable mockup is approved; laptop and desktop only; the "Measured" criterion is dropped.
 - **Context:** The editor tool has grown story by story: the article list and editor (US-0603), contributors, source analyses and their review, AI drafts, party attitudes, and now archive and delete (US-0612). Each part was added where it fit at the time, so the tool has never been looked at as one whole.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Review first:** Before anything is changed, the tool is reviewed with the editors who use it: their most common tasks, where they get stuck, and what they work around. The findings are written down with a proposed redesign, and the product owner approves the redesign before it is built.
-  - [ ] **Navigation:** An editor can reach every part of the tool (articles, analyses, contributors, party attitudes) from one consistent menu, and always sees where they are.
-  - [ ] **Article list:** An editor can find an article by headline, state, language, format, contributor and date, and sees at a glance what needs attention (unpublished changes, flagged sources, AI drafts to review, scheduled items).
-  - [ ] **Article editor:** The fields, the preview, the publish actions and the source and AI information are arranged so that the most common tasks need the fewest steps, and actions that remove or publish content are clearly separated from ordinary editing.
-  - [ ] **Consistency:** Buttons, confirmations, messages, states and labels look and behave the same way across all pages.
-  - [ ] **Accessibility:** The redesigned tool meets WCAG 2.1 AA: it can be used with the keyboard alone and with a screen reader, and contrast and focus are visible.
-  - [ ] **Nothing lost:** Every task the tool supports today can still be done after the redesign, and the database rules on who may do what are unchanged.
-  - [ ] **Measured:** The tasks found in the review take fewer steps or less time after the redesign, compared with before.
+  - [x] **Review first:** Before anything is changed, the tool is reviewed with the editors who use it: their most common tasks, where they get stuck, and what they work around. The findings are written down with a proposed redesign, and the product owner approves the redesign before it is built.
+  - [x] **Navigation:** An editor can reach every part of the tool (articles, analyses, contributors, party attitudes) from one consistent menu, and always sees where they are.
+  - [x] **Article list:** An editor can find an article by headline, state, language, format, contributor and date, and sees at a glance what needs attention (unpublished changes, flagged sources, AI drafts to review, scheduled items).
+  - [x] **Article editor:** The fields, the preview, the publish actions and the source and AI information are arranged so that the most common tasks need the fewest steps, and actions that remove or publish content are clearly separated from ordinary editing.
+  - [x] **Consistency:** Buttons, confirmations, messages, states and labels look and behave the same way across all pages.
+  - [x] **Accessibility:** The redesigned tool meets WCAG 2.1 AA: it can be used with the keyboard alone and with a screen reader, and contrast and focus are visible.
+  - [x] **Nothing lost:** Every task the tool supports today can still be done after the redesign, and the database rules on who may do what are unchanged.
+  - ~~**Measured:** The tasks found in the review take fewer steps or less time after the redesign, compared with before.~~ Dropped by the product owner, 2026-12-18.
 - **Dependencies:** US-0603, US-0612, US-0605
 
 ## Decisions
