@@ -8,6 +8,20 @@
 [build.environment]
   NODE_VERSION = "22"
 
+# The site has one address (US-0001). Netlify does not send its own address on to the primary
+# domain by itself. Deploy previews have their own addresses and are not touched.
+[[redirects]]
+  from = "https://torgny.netlify.app/*"
+  to = "https://torgnymagasin.se/:splat"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "http://torgny.netlify.app/*"
+  to = "https://torgnymagasin.se/:splat"
+  status = 301
+  force = true
+
 # Single-page app: every route is served by index.html (unknown slugs render
 # the in-app not-found page with a noindex tag).
 [[redirects]]

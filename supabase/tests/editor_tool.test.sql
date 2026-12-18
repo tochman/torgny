@@ -218,9 +218,9 @@ select results_eq(
   'FR5.2: images have public addresses, and only JPEG and WebP of at most 5 MB are stored'
 );
 select results_eq(
-  $$ select cmd from pg_policies where schemaname = 'storage' and tablename = 'objects' and (qual ~ 'images' or with_check ~ 'images') $$,
-  $$ values ('INSERT') $$,
-  'FR5: there is no rule for listing, replacing or deleting images'
+  $$ select cmd from pg_policies where schemaname = 'storage' and tablename = 'objects' and (qual ~ 'images' or with_check ~ 'images') order by cmd $$,
+  $$ values ('DELETE'), ('INSERT'), ('SELECT') $$,
+  'FR5: there is no rule for replacing images; reading and deleting are only for files listed by a permanent delete (US-0612, article_archive.test.sql)'
 );
 
 -- The articles that were there before the tool -----------------------------------------------------
