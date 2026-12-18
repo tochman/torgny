@@ -125,4 +125,25 @@ describe('images in the text (FR4.1, FR5.1)', () => {
       { kind: 'figure', src: '/a.webp', alt: 'En (bild)', credit: 'Foto: X' },
     ]);
   });
+
+  it('links the credit of an image from Commons to its page there (commons FR3.4)', () => {
+    const sourceUrl = 'https://commons.wikimedia.org/wiki/File:A_(b).jpg';
+    const edit = insertImage('', { start: 0, end: 0 }, { ...image, caption: '', credit: 'Foto: [X]', sourceUrl });
+    expect(edit.insert).toContain('| [Foto: X](https://commons.wikimedia.org/wiki/File:A_%28b%29.jpg)');
+    expect(parseArticleBody(edit.insert)).toEqual([
+      {
+        kind: 'figure',
+        src: '/a.webp',
+        alt: 'En (bild)',
+        credit: 'Foto: X',
+        creditUrl: 'https://commons.wikimedia.org/wiki/File:A_%28b%29.jpg',
+      },
+    ]);
+  });
+
+  it('reads a credit written before as it always has, also one that looks like another link (commons NFR7)', () => {
+    expect(parseArticleBody('![A](/a.webp) Text | [Foto: X](https://example.org/x)')).toEqual([
+      { kind: 'figure', src: '/a.webp', alt: 'A', caption: 'Text', credit: '[Foto: X](https://example.org/x)' },
+    ]);
+  });
 });

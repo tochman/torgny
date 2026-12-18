@@ -10,6 +10,7 @@ import {
 } from '../domain/article';
 import { useT } from '../i18n/language';
 import { BodyField } from './BodyField';
+import { CommonsSearch } from './CommonsSearch';
 import { ContributorDialog } from './ContributorDialog';
 import { fieldId, useFieldErrors } from './fieldProblems';
 import { ImageUpload } from './ImageUpload';
@@ -18,6 +19,7 @@ import type {
   ArticleListItem,
   EditorialArticle,
   EditorialContributor,
+  NoHelp,
   Problem,
 } from './model';
 import { analysisPath } from './paths';
@@ -90,6 +92,8 @@ export interface ArticleFieldsProps {
   analysis?: EditorialArticle['analysis'];
   /** The job wrote it, and readers are told that it is Torgny's opinion: format and label are locked. */
   isWrittenDraft: boolean;
+  /** The saved article, which search words for images are suggested from. Missing before the first save. */
+  articleId?: string;
 }
 
 /** What an editor can see but not change. A problem with the field leads here. */
@@ -146,7 +150,7 @@ export function ReceivedText({
 }
 
 /** Headline, standfirst and text. */
-export function TextFields({ content, onChange, problems }: ArticleFieldsProps) {
+export function TextFields({ content, onChange, problems, articleId }: ArticleFieldsProps) {
   const { text } = useTexts();
   const errorsOf = useFieldErrors(problems);
   const language = content.language || undefined;
@@ -182,6 +186,7 @@ export function TextFields({ content, onChange, problems }: ArticleFieldsProps) 
         onChange={(body) => onChange({ body })}
         language={language}
         errors={errorsOf('body')}
+        articleId={articleId}
       />
     </section>
   );
@@ -199,11 +204,14 @@ export function DetailFields({
   articles,
   analysis,
   isWrittenDraft,
+  articleId,
 }: ArticleFieldsProps) {
   const t = useT();
   const { text } = useTexts();
   const errorsOf = useFieldErrors(problems);
   const [addingContributor, setAddingContributor] = useState(false);
+  const [searchingCommons, setSearchingCommons] = useState(false);
+  const [altNote, setAltNote] = useState<NoHelp | undefined>();
   const sectionErrors = errorsOf('sections');
   const isProtected = isWrittenDraft || !EDITOR_ORIGINS.includes(content.origin);
   // Language, author and format come with the analysis (review FR4.3, FR4.5).
@@ -374,10 +382,18 @@ export function DetailFields({
         label={text('edit.leadImage')}
         name="lead_image_url"
         url={content.leadImageUrl}
-        onChange={(leadImageUrl) => onChange({ leadImageUrl })}
+        // Another image, or none, has no page on Commons (commons FR3.2).
+        onChange={(leadImageUrl) => onChange({ leadImageUrl, leadImageSourceUrl: '' })}
         errors={errorsOf('lead_image_url')}
         testId="lead-image"
       />
+      <Button
+        onClick={() => setSearchingCommons(true)}
+        testId="lead-image-commons"
+        className="self-start"
+      >
+        {text('commons.open')}
+      </Button>
       {content.leadImageUrl && (
         <>
           <Field
@@ -396,6 +412,11 @@ export function DetailFields({
               />
             )}
           </Field>
+          {altNote && (
+            <Message kind="info" testId="lead-image-alt-note">
+              {`${text(`commons.noHelp.${altNote}`)} ${text('commons.ownAlt')}`}
+            </Message>
+          )}
           <Field
             label={text('edit.leadImageCredit')}
             name="lead_image_credit"
@@ -412,7 +433,46 @@ export function DetailFields({
               />
             )}
           </Field>
+          {content.leadImageSourceUrl && (
+            <div className="flex flex-col gap-1.5">
+              <span className="text-base font-extrabold">{text('edit.leadImageSource')}</span>
+              <a
+                href={content.leadImageSourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-base font-medium break-all underline"
+                data-testid="edit-lead-image-source"
+              >
+                {content.leadImageSourceUrl}
+              </a>
+              <Button
+                onClick={() => onChange({ leadImageSourceUrl: '' })}
+                testId="edit-lead-image-source-remove"
+                className="self-start"
+              >
+                {text('edit.leadImageSourceRemove')}
+              </Button>
+            </div>
+          )}
         </>
+      )}
+      {searchingCommons && (
+        <CommonsSearch
+          articleId={articleId}
+          language={content.language}
+          onClose={() => setSearchingCommons(false)}
+          onPick={({ url, alt, credit, sourceUrl, noHelp }) => {
+            setSearchingCommons(false);
+            setAltNote(noHelp);
+            onChange({
+              leadImageUrl: url,
+              // The old alt text describes another image.
+              leadImageAlt: alt,
+              leadImageCredit: credit,
+              leadImageSourceUrl: sourceUrl,
+            });
+          }}
+        />
       )}
       {addingContributor && (
         <ContributorDialog

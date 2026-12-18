@@ -16,9 +16,11 @@ import {
   toggleInline,
   toggleLines,
 } from './formatting';
+import { CommonsSearch } from './CommonsSearch';
 import { ImageUpload } from './ImageUpload';
+import type { NoHelp } from './model';
 import { useTexts } from './texts';
-import { Button, Field, inputClass, textareaClass } from './ui';
+import { Button, Field, Message, inputClass, textareaClass } from './ui';
 
 /**
  * Changes the text as if the editor had typed it, so that the browser's undo works. The old
@@ -106,13 +108,19 @@ function LinkDialog({ link, onInsert, onClose }: LinkDialogProps) {
 function ImageDialog({
   onInsert,
   onClose,
+  articleId,
+  language,
 }: {
   onInsert: (image: ImageDetails) => void;
   onClose: () => void;
+  articleId?: string;
+  language?: string;
 }) {
   const { text } = useTexts();
   const [image, setImage] = useState<ImageDetails>({ url: '', alt: '', caption: '', credit: '' });
   const [checked, setChecked] = useState(false);
+  const [searchingCommons, setSearchingCommons] = useState(false);
+  const [altNote, setAltNote] = useState<NoHelp | undefined>();
   const change = (part: Partial<ImageDetails>) => setImage((now) => ({ ...now, ...part }));
 
   const submit = (event: FormEvent) => {
@@ -127,10 +135,18 @@ function ImageDialog({
         <ImageUpload
           label={text('image.file')}
           url={image.url}
-          onChange={(url) => change({ url })}
+          // An uploaded file has no page on Commons (commons FR3.4).
+          onChange={(url) => change({ url, sourceUrl: undefined })}
           errors={checked && !image.url ? [text('image.missing')] : []}
           testId="image-file"
         />
+        <Button
+          onClick={() => setSearchingCommons(true)}
+          testId="image-commons"
+          className="self-start"
+        >
+          {text('commons.open')}
+        </Button>
         <Field
           label={text('image.alt')}
           hint={text('edit.altHint')}
@@ -146,6 +162,11 @@ function ImageDialog({
             />
           )}
         </Field>
+        {altNote && (
+          <Message kind="info" testId="image-alt-note">
+            {`${text(`commons.noHelp.${altNote}`)} ${text('commons.ownAlt')}`}
+          </Message>
+        )}
         <Field label={text('image.caption')}>
           {(control) => (
             <input
@@ -177,6 +198,18 @@ function ImageDialog({
           </Button>
         </div>
       </form>
+      {searchingCommons && (
+        <CommonsSearch
+          articleId={articleId}
+          language={language === 'sv' || language === 'en' ? language : ''}
+          onClose={() => setSearchingCommons(false)}
+          onPick={({ url, alt, credit, sourceUrl, noHelp }) => {
+            setSearchingCommons(false);
+            setAltNote(noHelp);
+            change({ url, alt, credit, sourceUrl });
+          }}
+        />
+      )}
     </Dialog>
   );
 }
@@ -206,10 +239,12 @@ export interface BodyFieldProps {
   /** The article's language, for the browser's spelling check. */
   language?: string;
   errors: string[];
+  /** The saved article, which search words for images are suggested from (commons FR4.1). */
+  articleId?: string;
 }
 
 /** The article's text with its formatting buttons (FR4.1). */
-export function BodyField({ value, onChange, language, errors }: BodyFieldProps) {
+export function BodyField({ value, onChange, language, errors, articleId }: BodyFieldProps) {
   const { text } = useTexts();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -293,6 +328,8 @@ export function BodyField({ value, onChange, language, errors }: BodyFieldProps)
       )}
       {dialog?.name === 'image' && (
         <ImageDialog
+          articleId={articleId}
+          language={language}
           onClose={() => setDialog(null)}
           onInsert={(image) => insert((v) => insertImage(v, dialog.selection, image))}
         />

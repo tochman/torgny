@@ -72,6 +72,13 @@ describe('toArticle', () => {
     expect(article.pair).toEqual({ slug: 'ja', headline: 'Ja', contributorName: 'Erik Lund' });
   });
 
+  it('maps the Commons page of the lead image, and nothing that is not on Commons (commons FR3.3)', () => {
+    const page = 'https://commons.wikimedia.org/wiki/File:A.jpg';
+    expect(toArticle(makeArticleRow({ lead_image_source_url: page })).leadImageSourceUrl).toBe(page);
+    expect(toArticle(makeArticleRow({ lead_image_source_url: 'javascript:alert(1)' }))).not.toHaveProperty('leadImageSourceUrl');
+    expect(toArticle(makeArticleRow())).not.toHaveProperty('leadImageSourceUrl');
+  });
+
   it('maps the same analysis in the other language, and works with an answer without that field (languages FR1.1, NFR3)', () => {
     const other = { slug: 'the-heat', headline: 'The heat', language: 'en' };
     expect(toArticle(makeArticleRow({ language_version: other })).languageVersion).toEqual(other);

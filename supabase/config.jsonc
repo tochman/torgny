@@ -478,6 +478,11 @@
     // caller is before it does anything else (functions/_shared/draftHandler.ts).
     "write-draft": {
       "verify_jwt": false
+    },
+    // As write-draft: the function asks Supabase Auth who the caller is, and the database whether the
+    // caller is an editor, before it does anything else (functions/_shared/commonsHandler.ts).
+    "commons-images": {
+      "verify_jwt": false
     }
   },
 

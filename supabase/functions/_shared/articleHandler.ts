@@ -94,6 +94,8 @@ export interface ArticleRow {
   lead_image_url: string | null;
   lead_image_alt: string | null;
   lead_image_credit: string | null;
+  /** The lead image's page on Wikimedia Commons (US-0614 FR3.3). Missing in rows made before it. */
+  lead_image_source_url?: string | null;
   provenance: ProvenanceRow | null;
   published_at: string | null;
   updated_at: string;

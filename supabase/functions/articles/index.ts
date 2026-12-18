@@ -24,7 +24,7 @@ const corsHeaders = {
 const ARTICLE_COLUMNS =
   'id, slug, language, origin, status, format, sections, coverage_area, topic, contributor_id, ' +
   'paired_article_id, headline, standfirst, body, lead_image_url, lead_image_alt, lead_image_credit, ' +
-  'provenance, published_at, updated_at';
+  'lead_image_source_url, provenance, published_at, updated_at';
 const CONTRIBUTOR_REF_COLUMNS = 'slug, name, role, portrait_url, portrait_alt';
 const SUMMARY_COLUMNS =
   'id, slug, language, origin, format, sections, coverage_area, topic, paired_article_id, headline, standfirst, ' +
