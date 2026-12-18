@@ -2426,3 +2426,102 @@
 **Answer Mode**: guide (reused from requirements-analysis)
 
 ---
+
+## Session Compacted
+**Timestamp**: 2026-12-18T12:16:51Z
+**Event**: SESSION_COMPACTED
+**Current Stage**: deployment-pipeline
+**State Validity**: valid
+
+---
+
+## Stage Skip
+**Timestamp**: 2026-12-18T12:17:01Z
+**Event**: STAGE_SKIPPED
+**Stage**: deployment-pipeline
+**Reason**: The existing CI pipeline (.github/workflows/ci.yml) already deploys on a merge to main; this work only added the commons-images function to its deploy step, done and tested in Code Generation. No CD pipeline needs creating or significant change.
+**Skip Kind**: conditional-runtime
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-18T12:17:01Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-execution
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-18T12:17:15Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/deployment-execution-questions.md
+**Context**: operation > deployment-execution > deployment-execution-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-18T12:17:17Z
+**Event**: DECISION_RECORDED
+**Stage**: deployment-execution
+**Decision**: Q1: When to merge PR #29 and deploy US-0614 (with a database migration and the new commons-images function)?
+**Options**: A. Now,B. Later,X. Other
+**Question Id**: 39c5c9c4
+**Question Type**: stage-question
+**Question Chat**: 2a698bef-38fd-416e-888d-d586f0ba23a8
+**Question Shows**: sha256:9754dce687491a1ff00063378087ce784a6bafb0c4006028af71c23d813180b0
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-18T12:17:19Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a42bb9a0273bf6ac1
+**Message**: <summary>\n1. Primary Request and Intent:\n   The user ran `/aidlc --resume` to continue the AI-DLC workflow for intent `261218-commons-image-search` (US-0614, "Find a lead image on Wikimedia Commons").
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-18T12:22:52Z
+**Event**: HUMAN_TURN
+**Session**: 2a698bef-38fd-416e-888d-d586f0ba23a8
+**Origin**: person
+**Source**: picker
+**Picked**: ["Now"]
+**Message Id**: 2c5038bd
+**Open Questions**: 39c5c9c4
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/deployment-execution-questions.md","entries":{"Q1":"0ad1b35c2152f400"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-18T12:22:53Z
+**Event**: QUESTION_REPLIED
+**Session**: 2a698bef-38fd-416e-888d-d586f0ba23a8
+**Question**: [Release] Merging pull request #29 into main deploys US-0614 to production. That includes a database migration, which only adds a new column, table and functions, and the new commons-images server function. All CI checks pass. When should it go out?
+**Reply**: Now
+**Options**: ["Now","Later"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-18T12:22:55Z
+**Event**: QUESTION_ANSWERED
+**Stage**: deployment-execution
+**Details**: Q1: A. Now
+**Person Reply**: Now
+**Message Id**: 2c5038bd
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-18T12:22:58Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/deployment-execution-questions.md
+**Context**: operation > deployment-execution > deployment-execution-questions.md
+
+---
