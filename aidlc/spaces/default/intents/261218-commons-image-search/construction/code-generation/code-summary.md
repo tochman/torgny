@@ -31,6 +31,10 @@
 - **PNG files are converted in the browser.** The `images` bucket takes only JPEG and WebP, and the server cannot re-encode a PNG without a new dependency. For a PNG, the server still fetches and checks the file and returns it. The tool then converts it with the existing `prepareImage` and uploads it with `uploadImage`. JPEG and WebP files are stored by the server, as planned.
 - The function's settings went into `supabase/config.jsonc`, not `config.toml`, because that is the file the project uses.
 
+## Loop-back 1 (from Build and Test)
+
+pgTAP test 16 in `supabase/tests/commons_images.test.sql` read `editorial.draft_cost()` in the same statement that booked the AI help run. Because the function is `stable`, it read the statement's starting snapshot and returned 0. The test now reads the cost in a statement of its own (plan Step 7). The test file is the only change.
+
 ## Test coverage
 
 | Command | Result |

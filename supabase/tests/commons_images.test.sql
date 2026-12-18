@@ -136,13 +136,13 @@ select is(
 );
 reset role;
 create temporary table started as
-  select (public.image_help_start(pg_temp.person('anna'), 'alt', 'claude-haiku-5-5', 0.5) ->> 'id')::uuid as id,
-    editorial.draft_cost() as booked;
-select public.image_help_finish((select id from started), 100, 20, 0.00002);
+  select (public.image_help_start(pg_temp.person('anna'), 'alt', 'claude-haiku-5-5', 0.5) ->> 'id')::uuid as id;
+-- Read in its own statement: draft_cost() is stable, so in the booking statement it would not see the new run.
 select is(
-  (select booked from started), 0.5::numeric,
+  editorial.draft_cost(), 0.5::numeric,
   'NFR4: while it runs, its highest cost counts as the cost of drafts'
 );
+select public.image_help_finish((select id from started), 100, 20, 0.00002);
 select is(editorial.draft_cost(), 0.00002::numeric, 'NFR4: and afterwards what it cost');
 
 select * from finish();

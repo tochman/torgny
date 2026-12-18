@@ -51,6 +51,11 @@ Branch: `us-0614-commons-images`. No new npm dependency. Database and function t
    - The existing suites stay green.
    - Update `supabase/README.md` with the new function.
 
+7. ✅ **Fix pgTAP test 16** (`supabase/tests/commons_images.test.sql`) [NFR4], loop-back 1 from Build and Test
+   - Read `editorial.draft_cost()` in its own statement, after `image_help_start` and before `image_help_finish`.
+   - Today it is read in the same statement that books the run, so the `stable` function sees the statement's starting snapshot and returns 0.
+   - No production code changes.
+
 ## Not done
 
 Other image sources. AI picking an image. Images attached automatically to AI drafts.

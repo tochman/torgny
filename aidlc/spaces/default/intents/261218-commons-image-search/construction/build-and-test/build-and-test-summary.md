@@ -22,13 +22,14 @@ The test strategy is Minimal, so this stage writes no extra test-instruction fil
 | TC-strategy | Testing Contract `strategy_volume` | One test per requirement, at least one happy-path test per component | All Vitest tests pass. The pgTAP tests for FR3.2 and NFR4 are not run yet. | test-results.md | build-and-test | Unverified |
 | TC-suite-green | Testing Contract `scope_floor` | The existing suite stays green | 1063 of 1063 pass | test-results.md | build-and-test | Met |
 | TC-coverage-80 | `vitest.config.ts`, org Testing Posture | at least 80% of lines | 95.9% | `npm run test:coverage`, exit 0 | build-and-test | Met |
-| TC-db-pgtap | unit-test-instructions.md, project rule | pgTAP passes | not run | CI job `Database tests (pgTAP)` on a pull request | build-and-test (via CI on a pull request) | Unverified |
+| TC-db-pgtap | unit-test-instructions.md, project rule | pgTAP passes | `commons_images.test.sql`: 16 of 17 pass; test 16 fails (have 0, want 0.5) | CI run 50289900271, job `Database tests (pgTAP)` | build-and-test (via CI on a pull request) | Not Met |
 | TC-ci-before-merge | Testing Contract | not present for express | the plan runs no CI Pipeline | aidlc-state.md | N/A | N/A |
 
 ## Readiness
 
 - **Build-ready:** yes.
-- **Test-ready:** not yet. The pgTAP tests have to run in CI on a pull request.
+- **Test-ready:** no. In CI on PR #29, one pgTAP test fails: test 16 in `commons_images.test.sql`. The test reads the cost in the same statement that books it, so it sees 0. The migration itself is fine. See test-results.md.
+- **Passed in CI:** lint, unit tests, build, Cypress end-to-end tests (in a real browser) and Lighthouse.
 - **Deployment-ready:** no, until pgTAP passes.
 
 ## Known limitations
