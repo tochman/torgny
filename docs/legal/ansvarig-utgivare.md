@@ -90,7 +90,7 @@ The certificate is valid for **ten years**. Renewal can be applied for from one 
 | **Contributor publishing** (US-0201) | Direct publication without approval conflicts with the publisher's right to decide over all content. Editorial approval before publication is the safer choice. |
 | **Comments and debate** (EPIC-03) | Comments that are not pre-moderated are not protected, and must be clearly separated from the rest of the page. |
 | **Hosting** | The database is in Stockholm, but the site is served by Netlify. Ask Mediemyndigheten whether this counts as originating from Sweden before paying. |
-| **Domain** | Settle the permanent domain first; changing the registered name costs 2,000 kr. |
+| **Domain** | Decided 2026-12-18: torgnymagasin.se (US-0001). Changing the registered name costs 2,000 kr. |
 | **Content history** | The six-month documentation rule needs an archive of published versions. |
 
 ## Required with or without a certificate
@@ -113,7 +113,7 @@ YGL is reissued with amendments (SFS 2026:1903). Comparing the two versions, the
 - [ ] Will Torgny apply?
 - [ ] Who will be ansvarig utgivare, and will there be a deputy?
 - [ ] Which legal entity is the operator?
-- [ ] What is the permanent domain?
+- [x] What is the permanent domain? torgnymagasin.se, decided 2026-12-18.
 
 ## Sources
 

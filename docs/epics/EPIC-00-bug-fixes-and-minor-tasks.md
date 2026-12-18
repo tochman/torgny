@@ -14,12 +14,12 @@
 
 No feature stories are preallocated to EPIC-00. Record eligible defects and minor tasks here using the intake rule below.
 
-**US-0001: Serve the site on a custom domain** 📋 Planned
+**US-0001: Serve the site on a custom domain** 🚧 In progress
 
 - As a **reader**, in order to **recognise and trust Torgny as a publication**, I would like to **reach the site at its own domain instead of torgny.netlify.app**.
 
 - **Epic:** EPIC-00
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-18. The domain is torgnymagasin.se. Missing: adding it in Netlify, DNS, and moving the uptime check once the domain answers.
 - **Context:** The site is only served at `torgny.netlify.app`. The publishing certificate (see [ansvarig-utgivare](../legal/ansvarig-utgivare.md)) registers the domain, and changing it afterwards costs 2,000 kr, so the permanent domain has to be chosen first.
 - **Priority:** TBD
 - **Complexity:** TBD

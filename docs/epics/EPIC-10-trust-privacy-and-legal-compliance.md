@@ -248,7 +248,7 @@
 - [ ] Who is responsible for approving policy text and changes, and who will provide legal review?
 - [ ] US-1007: Which contact addresses will be used, and who answers them?
 - [ ] US-1012: Will Torgny apply for an utgivningsbevis, and who will be ansvarig utgivare?
-- [ ] US-1012: Which permanent domain will be registered?
+- [x] US-1012: Which permanent domain will be registered? torgnymagasin.se, decided 2026-12-18 (US-0001).
 - [ ] US-1012: Does the current hosting (site on Netlify, database in Stockholm) meet the requirement that transmissions originate from Sweden?
 
 ## Scope boundaries
