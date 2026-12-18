@@ -9,10 +9,10 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change and take down articles, to add and change contributors, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do everything. |
-| Administrator of Supabase | Add and remove editors, enter ads, recover old texts, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
+| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change and take down articles, to add and change contributors, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
+| Administrator of Supabase | Add and remove editors, give and take away the right to change the attitudes, enter ads, recover old texts, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
 
-Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet.
+Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet. There is no administrator role inside the tool; "administrator" means somebody with access to Supabase.
 
 ## What works today
 
@@ -26,9 +26,11 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address. It links to the page with the editorial line, `/redaktionell-linje`.
 - An interface in Swedish or English, remembered on the device. Articles always stay in the language they were written in.
 - Torgny's own image look, applied automatically to ordinary photos.
+- Link previews: shared links to articles and contributors show their title, text and image.
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article.
 - Analyses from Riksdagsmonitor: received when the source announces them, or at the hourly read. Editors can list, search and read them with their documents, evidence and corrections, record decisions, mark addresses that no longer work, publish a selected analysis unchanged, and link analyses to articles. If a source withdraws an analysis, the articles linked to it are flagged.
 - Perspective pieces: an editor asks for a draft from a selected analysis, in Swedish or English. Claude writes it in the background. The editor sees every factual claim with what it rests on, changes the text and decides whether to publish. A new version of the analysis flags the piece.
+- Attitudes to the parties in the tool, at `/redaktion/partier` (US-0713): every editor sees every version with who saved it; an editor with the right saves a new one, which applies from the next draft.
 
 Nothing on the site is marked as coming soon. Features that do not exist are not shown.
 
@@ -55,24 +57,24 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Link | An editor's note that an article builds on an analysis. Readers see it when the article is published after that. |
 | Perspective piece | Torgny's own opinion, drafted with AI from one version of an analysis and published by an editor (US-0711). It has the format analysis and the origin editorial. |
 | Editorial line | The approved text with Torgny's outlook, which guides perspective pieces. Readers see it. It has a version number and names no party. |
-| Attitudes to the parties | How Torgny leans towards each party in the Riksdag. The writer gets them, and neither readers nor editors see them in the product. They stand in the code, in `supabase/functions/_shared/partyAttitudes.ts`; US-0713 moves them to the editor tool. |
+| Attitudes to the parties | How Torgny leans towards each of the eight parties in the Riksdag, on a seven-step scale. Stored in the database with a version of their own, saved by editors with the right to do it, and given to the writer. Readers never see them. |
 | Claim | A fact in a draft, with the documents and findings it rests on. One without support is marked for the editor. |
 | Budget | The highest cost of drafts in a calendar month, 10 US dollars today |
 | Contributor | A writer or a desk, with one language for the profile text. Editorial pieces belong to the desk "Torgnys redaktion". A contributor is not a user account. |
 | Editor | A person with an account who has been added by an administrator. An account alone gives no access. |
 | Opposing pair | Two opinion pieces that answer the same question differently |
 | Working version | The text that editors see and change. Readers see the published version until the changes are published. |
-| Draft, scheduled, published | The states of an article. A published article can also have changes that are not published. Unpublishing means going back to draft. |
+| Draft, scheduled, published | The states of an article. A published article can also have changes that are not published. Unpublishing means going back to draft. There is no archived state yet (US-0612). |
 
 ## Business rules in force
 
 - Only published articles whose time has come can be read by the public, and only published ads within their start and end time.
 - A published article needs a date and at least one section. An article with a future date is scheduled and becomes public by itself.
 - The tool also requires a headline, text, language, contributor, valid links and images, and alt text for every image. A missing photo credit is only pointed out.
-- An article's address is locked from its first publication.
+- An article's address is locked from its first publication, and no two articles share an address, in the working versions or among the published ones.
 - Editors can neither set nor remove the labels for sponsored articles and external analyses. The second comes by itself when an analysis is prepared for publication.
 - A copy of every published version is kept, with who published it and when.
-- Articles, contributors and images cannot be deleted in the tool.
+- Articles, contributors and images cannot be deleted in the tool, and nothing in the database deletes them.
 - Only an opposing view can be paired, and never with itself.
 - Every article has one language, and one contributor unless it is an external analysis. The two languages of an external analysis link to each other. Two language versions of Torgny's own articles are not connected.
 - An ad always shows the advertising label and its sponsor, and links over https.
@@ -94,17 +96,35 @@ For perspective pieces:
 - It cannot be scheduled before its first publication, and not be published for the first time when its analysis is withdrawn.
 - The attitudes are never mentioned in the text, and the strongest argument of those it disagrees with is presented fairly.
 
+For the attitudes to the parties:
+
+- Every editor may see them. Only an editor whom an administrator has given the right may change them, and removing an editor takes the right away.
+- Every save is a new version; nothing is changed or removed. A draft records the version it got, and a change applies from the next draft.
+
 An article that an editor has written can build on any analysis, also one that is undecided, rejected or withdrawn. No rule stops its publication.
+
+## Archive and delete (US-0612)
+
+In progress since 2026-12-18. Decided by the product owner on 2026-12-18:
+
+- Every editor can edit, archive and restore every article, as today.
+- An administrator role comes into the tool (part of US-0605). Only an administrator can delete permanently, and only an article that is archived.
+- The address of an archived article shows the ordinary not-found page. It does not reveal that the article existed.
+- An archived article is kept until an administrator deletes it.
+- Contributors have no accounts yet, so their rules wait for US-0201.
+
+What the code offers today, and what it lacks, is in `architecture.md` under "Archive and Delete: Where It Fits".
 
 ## Where the plans live
 
 `docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions.
 
-| Status on 2026-12-16 | Stories |
+| Status on 2026-12-18 | Stories |
 |---|---|
-| Deployed | US-0101, US-0102, US-0105, US-0110, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0901 |
+| Deployed (as of the scan of 2026-12-16) | US-0101, US-0102, US-0105, US-0110, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0901 |
+| Built since | US-0713 (attitudes in the tool; migration `20261222090000_party_attitudes.sql`, page `AttitudesPage.tsx`). Its deploy status was not checked in this scan. |
 | In progress, partly live | US-0401 (accounts and sign-in), US-0605 (roles), US-0609 (versions) |
-| In progress, just started | US-0713 (editors see and change the attitudes to the parties) |
+| In progress, just started | US-0612 (archive and delete), US-0001 (own domain) |
 
 Everything else is a planned draft that has not been reviewed. Corrections (US-0108, US-0607), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 
@@ -128,14 +148,10 @@ Decided by the product owner:
 - 2026-12-16: the attitudes to the parties are internal. They were taken out of the public line, which is why it has a version 2.
 - 2026-12-16: a perspective piece is an analysis and not an editorial.
 
-### Attitudes in the editor tool
-
-US-0713 asks that editors can see and change the attitude to each party in the tool, with a record of who changed what and when. A change shall apply from the next draft, and the values shall no longer stand in the public source code. Today a change means a change of code, a new version of the line and a release.
-
 ### Still open
 
-- Whether every editor may change the attitudes to the parties, or the product owner alone (US-0713). There is only one role.
 - Whether the rest of the editorial line shall be changed in the tool too (US-0713).
 - What information about a source is required before an analysis can be published.
 - How editors compare versions, and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.
+- Retention periods and legal hold for archived articles (open question "Content lifecycle and retention").

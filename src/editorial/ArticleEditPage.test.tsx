@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   makeAnalysisSummary,
@@ -21,6 +22,9 @@ const resource = vi.hoisted(() => ({
   publishArticle: vi.fn(),
   unpublishArticle: vi.fn(),
   discardChanges: vi.fn(),
+  archiveArticle: vi.fn(),
+  restoreArticle: vi.fn(),
+  deleteArticle: vi.fn(),
   uploadImage: vi.fn(),
   listAnalyses: vi.fn(),
   listArticleAnalyses: vi.fn(),
@@ -435,5 +439,84 @@ describe('writing an article (FR3)', () => {
     expect(await screen.findByTestId('article-not-found')).toHaveTextContent(
       'Artikeln finns inte.',
     );
+  });
+
+  describe('an archived article (US-0612)', () => {
+    const archived = (overrides: Partial<EditorialArticle> = {}) =>
+      makeEditorialArticle({ revision: 5, archived: true, ...overrides });
+
+    it('is read-only, without save or publish, and can be restored (FR2.2, FR2.3)', async () => {
+      await openStored(archived());
+      expect(screen.getByTestId('archived-banner')).toHaveTextContent('Artikeln är arkiverad.');
+      expect(screen.getByLabelText('Rubrik')).toBeDisabled();
+      expect(screen.queryByTestId('save')).toBeNull();
+      expect(screen.queryByTestId('publish-panel')).toBeNull();
+      expect(screen.queryByTestId('article-delete')).toBeNull();
+
+      resource.restoreArticle.mockImplementation(() =>
+        answered({ outcome: 'done', article: makeEditorialArticle({ revision: 6 }) }),
+      );
+      await userEvent.click(screen.getByTestId('article-restore'));
+      const dialog = screen.getByTestId('confirm-dialog');
+      expect(dialog).toHaveTextContent('Artikeln blir ett opublicerat utkast med samma adress.');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Återställ' }));
+
+      expect(resource.restoreArticle).toHaveBeenCalledWith('a-1', 5, '');
+      await waitFor(() => expect(screen.queryByTestId('archived-banner')).toBeNull());
+      expect(screen.getByLabelText('Rubrik')).toBeEnabled();
+      expect(screen.getByTestId('save')).toBeInTheDocument();
+    });
+
+    it('offers permanent delete to an administrator only, and asks first, naming the headline (FR3.3, FR4.2)', async () => {
+      resource.listEditorialArticles.mockImplementation(() => answered([]));
+      resource.deleteArticle.mockImplementation(() =>
+        answered({ outcome: 'done', imagesLeft: true }),
+      );
+      resource.getEditorialArticle.mockImplementation(() =>
+        answered(archived({ mayDelete: true })),
+      );
+      const { ArticleListPage } = await import('./ArticleListPage');
+      renderAsEditor(
+        <Routes>
+          <Route
+            path="/redaktion/artiklar/a-1"
+            element={<ArticleEditPage id="a-1" isNew={false} />}
+          />
+          <Route path="/redaktion" element={<ArticleListPage />} />
+        </Routes>,
+        { path: '/redaktion/artiklar/a-1' },
+      );
+
+      await userEvent.click(await screen.findByTestId('article-delete'));
+      const dialog = screen.getByTestId('confirm-dialog');
+      expect(dialog).toHaveTextContent('”En rubrik” raderas för alltid');
+      await userEvent.click(within(dialog).getByRole('button', { name: 'Avbryt' }));
+      expect(resource.deleteArticle).not.toHaveBeenCalled();
+
+      await userEvent.click(screen.getByTestId('article-delete'));
+      const asked = screen.getByTestId('confirm-dialog');
+      await userEvent.type(within(asked).getByLabelText('Anledning (frivillig)'), 'Felpublicerad');
+      await userEvent.click(within(asked).getByRole('button', { name: 'Radera permanent' }));
+      expect(resource.deleteArticle).toHaveBeenCalledWith('a-1', 5, 'Felpublicerad');
+      // Back at the list, which says that some images are left (NFR2).
+      expect(await screen.findByTestId('list-deleted')).toHaveTextContent(
+        'några bilder kunde inte tas bort',
+      );
+    });
+
+    it('says so when the database refuses the delete (FR4.1)', async () => {
+      resource.deleteArticle.mockImplementation(() => answered({ outcome: 'not_allowed' }));
+      await openStored(archived({ mayDelete: true }));
+      await userEvent.click(screen.getByTestId('article-delete'));
+      await userEvent.click(
+        within(screen.getByTestId('confirm-dialog')).getByRole('button', {
+          name: 'Radera permanent',
+        }),
+      );
+      expect(await screen.findByTestId('archived-message')).toHaveTextContent(
+        'Bara en administratör kan radera artiklar permanent.',
+      );
+      expect(screen.getByTestId('archived-panel')).toBeInTheDocument();
+    });
   });
 });

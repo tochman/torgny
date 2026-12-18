@@ -1,6 +1,6 @@
 import { type KeyboardEvent, type ReactNode, useId, useLayoutEffect, useRef } from 'react';
 import { useTexts } from './texts';
-import { Button } from './ui';
+import { Button, Field, inputClass } from './ui';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
@@ -93,6 +93,8 @@ export interface ConfirmDialogProps {
   confirmLabel: string;
   onConfirm: () => void;
   onCancel: () => void;
+  /** More to fill in before confirming, such as a reason. */
+  children?: ReactNode;
 }
 
 /** Asks before something that readers notice, or that takes away text (FR7.6, FR7.8). */
@@ -102,11 +104,13 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   onCancel,
+  children,
 }: ConfirmDialogProps) {
   const { text: t } = useTexts();
   return (
     <Dialog title={title} onClose={onCancel} testId="confirm-dialog">
       <p className="m-0 text-md font-medium">{text}</p>
+      {children}
       <div className="flex flex-wrap gap-3">
         <Button onClick={onCancel} testId="confirm-cancel">
           {t('tool.cancel')}
@@ -116,5 +120,30 @@ export function ConfirmDialog({
         </Button>
       </div>
     </Dialog>
+  );
+}
+
+/** The optional reason for archiving, restoring or deleting an article (US-0612 FR1.5, FR2.4, FR4.8). */
+export function ReasonField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { text } = useTexts();
+  return (
+    <Field label={text('archive.reason')}>
+      {(control) => (
+        <input
+          {...control}
+          value={value}
+          maxLength={1000}
+          onChange={(event) => onChange(event.target.value)}
+          className={inputClass}
+          data-testid="removal-reason"
+        />
+      )}
+    </Field>
   );
 }

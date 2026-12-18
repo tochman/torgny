@@ -12,4 +12,6 @@ export const articlePath = (id: string) => `/redaktion/artiklar/${id}`;
 /** Sent along when only the address changes, not the page. */
 export interface PlaceState {
   keepPlace?: boolean;
+  /** An article was just deleted for good; "images_left": some of its files remain (US-0612 NFR2). */
+  deleted?: 'done' | 'images_left';
 }

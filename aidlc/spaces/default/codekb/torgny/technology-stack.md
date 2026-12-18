@@ -1,6 +1,6 @@
 # Technology Stack
 
-Versions are those locked in `package-lock.json` unless noted.
+Versions are those locked in `package-lock.json` unless noted. They were not re-read in the scan of 2026-12-18, which looked at the editor tool, the article tables and functions and the public read paths.
 
 ## Languages and runtimes
 
@@ -33,7 +33,7 @@ No library for forms, text editing or Markdown is in use. The editor's text fiel
 |---|---|---|
 | Supabase | CLI 3.6.0, pinned in CI | Database, edge functions, local stack |
 | Supabase Auth | | Sign-in for editors, with e-mail and password |
-| Supabase Storage | | The bucket `images` for uploaded article images |
+| Supabase Storage | | The public bucket `images` for uploaded article images: JPEG and WebP, at most 5 MB. Editors may only add; there is no policy to list, replace or delete. |
 | `@supabase/supabase-js` | major version 2, from each function's `deno.json` | Database queries in the functions |
 | `pg_cron` | from Supabase | The job `feed-read`, at 17 minutes past every hour. The only scheduled job. |
 | `pg_net` | from Supabase | The database's call to the function `feed` |
@@ -41,8 +41,11 @@ No library for forms, text editing or Markdown is in use. The editor's text fiel
 | Web Crypto | in Deno | Checking HMAC-SHA256 signatures |
 | `@anthropic-ai/sdk` | 1.21.0 locked for tests; major version 1 in `write-draft/deno.json` | Having drafts written |
 | Claude Opus 5.5 (`claude-opus-5-5`) | chosen in `claudeWriter.ts` | Perspective pieces. At most 20,000 tokens in an answer and 340 seconds. |
+| Netlify Edge Functions and Image CDN | | Link previews (`src/preview/edge.ts`) and the preview image through `/.netlify/images` |
 
 Not in use: queues, and database triggers on anything but `updated_at`. Tokens and costs of drafts are recorded in `editorial.draft_runs`. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
+
+Platform knowledge, not checked in this repository: in Supabase, a file in Storage is removed through the Storage API (or `supabase-js` `storage.remove`); deleting its row in `storage.objects` with SQL leaves the stored file behind. A hard delete of images must therefore go through the API, with a role that a delete policy allows, or the service role.
 
 ## Quality tools
 
@@ -73,7 +76,7 @@ Values are never in the repository.
 
 | Name | Where it is used |
 |---|---|
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, sign-up check, smoke test, monitor |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, link preview bundle, sign-up check, smoke test, monitor |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function `articles` by Supabase |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the functions `feed` and `write-draft` by Supabase |
 | `ANTHROPIC_API_KEY` | Read by `write-draft`. Set by hand in Supabase, under Edge Functions, Secrets. Without it no draft can be asked for. |

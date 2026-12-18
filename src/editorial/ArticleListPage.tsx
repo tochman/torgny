@@ -1,21 +1,25 @@
 import { useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useT } from '../i18n/language';
 import { listEditorialArticles } from '../resources/editorialResource';
 import { AiLabel, FlagLabel } from './AnalysisParts';
 import type { ArticleListItem } from './model';
-import { NEW_ARTICLE, articlePath } from './paths';
+import { NEW_ARTICLE, type PlaceState, articlePath } from './paths';
 import { useTexts } from './texts';
-import { Button, Field, LoadError, Loading, PageTitle, inputClass } from './ui';
+import { Button, Field, LoadError, Loading, Message, PageTitle, inputClass } from './ui';
 import { useLoaded } from './useLoaded';
 
 const PAGE_SIZE = 50;
 
-/** The states an editor can look for (FR2.2, FR2.3). "changes": published, with unpublished changes. */
-const FILTERS = ['draft', 'scheduled', 'published', 'changes'] as const;
+/**
+ * The states an editor can look for (FR2.2, FR2.3). "changes": published, with unpublished changes.
+ * "archived": only shown when chosen (US-0612 FR2.1).
+ */
+const FILTERS = ['draft', 'scheduled', 'published', 'changes', 'archived'] as const;
 type Filter = (typeof FILTERS)[number];
 
-function filterOf({ state, hasChanges }: ArticleListItem): Filter {
+function filterOf({ state, hasChanges, archived }: ArticleListItem): Filter {
+  if (archived) return 'archived';
   return state === 'published' && hasChanges ? 'changes' : state;
 }
 
@@ -24,6 +28,7 @@ const STATE_LOOK: Record<Filter, string> = {
   scheduled: 'border-2 border-ink bg-surface-muted text-ink',
   published: 'border-2 border-ink bg-ink text-paper',
   changes: 'border-2 border-accent bg-accent text-ink',
+  archived: 'border-2 border-dashed border-ink bg-surface-muted text-ink',
 };
 
 function ArticleRow({ item }: { item: ArticleListItem }) {
@@ -44,9 +49,9 @@ function ArticleRow({ item }: { item: ArticleListItem }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-meta font-semibold text-text-meta">
         <span
           className={`px-2 py-0.5 font-extrabold ${STATE_LOOK[filter]}`}
-          data-testid="article-row-state"
+          data-testid={item.archived ? 'article-row-archived' : 'article-row-state'}
         >
-          {item.state === 'scheduled'
+          {item.state === 'scheduled' && !item.archived
             ? text(scheduledText, { time: moment(item.publishedAt ?? '') })
             : text(`state.${filter}`)}
         </span>
@@ -66,6 +71,8 @@ export function ArticleListPage() {
   const { data: articles, error, reload } = useLoaded(listEditorialArticles);
   // In the address, so that the choice is still there when the editor comes back from an article.
   const [params, setParams] = useSearchParams();
+  // Set by the article's page after a permanent delete (US-0612 FR4.2, NFR2).
+  const deleted = (useLocation().state as PlaceState | null)?.deleted;
   const search = params.get('q') ?? '';
   const filter = FILTERS.find((name) => name === params.get('status'));
   const [limit, setLimit] = useState(PAGE_SIZE);
@@ -86,7 +93,7 @@ export function ArticleListPage() {
   const wanted = search.trim().toLocaleLowerCase('sv');
   const matching = (articles ?? []).filter(
     (item) =>
-      (!filter || filterOf(item) === filter) &&
+      (filter ? filterOf(item) === filter : !item.archived) &&
       item.headline.toLocaleLowerCase('sv').includes(wanted),
   );
   const shown = matching.slice(0, limit);
@@ -128,13 +135,18 @@ export function ArticleListPage() {
               <option value="">{text('list.allStates')}</option>
               {FILTERS.map((name) => (
                 <option key={name} value={name}>
-                  {text(`state.${name}`)}
+                  {text(name === 'archived' ? 'list.archived' : `state.${name}`)}
                 </option>
               ))}
             </select>
           )}
         </Field>
       </div>
+      {deleted && (
+        <Message kind={deleted === 'done' ? 'info' : 'error'} testId="list-deleted">
+          {text(deleted === 'done' ? 'list.deleted' : 'list.deletedImagesLeft')}
+        </Message>
+      )}
       {error && <LoadError title="list.failed" error={error} onRetry={reload} />}
       {!articles && !error && <Loading />}
       {articles && (

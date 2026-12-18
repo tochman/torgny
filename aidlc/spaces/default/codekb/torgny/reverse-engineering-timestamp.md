@@ -2,32 +2,53 @@
 
 ## Run Record
 
-- Date: 2026-12-16T12:13:31Z
-- Commit: d66acdebd4e5beb21b049ba1b091d0c81d567650
+- Date: 2026-12-18T08:03:50Z
+- Commit: f50b69d6307ee75ffaa7a86148097c72c02fdd9b
+- Intent: article-archive-delete
 
-Focused scan for attitudes to the parties in the editor tool (US-0713): how the editorial line and the attitudes reach the writer, how the private schema and the tool's functions are protected, how a save finds out that somebody else has changed something, how a page is added to the tool, and which tests count or list. It updates the scan at commit 58bbb20 and adds what US-0705, US-0706 and US-0711 changed since then. Text about areas outside the analyzed paths is kept from the earlier scans, except where the code now says otherwise. Project files were read only; nothing was run.
+Focused scan for archiving and deleting articles (US-0612): how articles are stored in the two tables, their states and constraints, how an editor is identified and how a right beyond being an editor works (the precedent from US-0713), what refers to an article and would stop a delete, how images and addresses are tied to an article, and every public read path that must hide an article. It updates the store from the scan at commit d66acde (intent party-attitudes) and records what US-0713 changed since then, in `20261222090000_party_attitudes.sql`. That store's verified coverage could not be re-checked and is kept below as shallow. Text about areas outside the analyzed paths is kept from the earlier scans, except where the code now says otherwise. Project files were read only; nothing was run.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: party-attitudes
-fingerprint: 2dfaa5b72832ccfab00c503ee96975df2d21b036
+intent: article-archive-delete
+fingerprint: c59fee07859575e675c19a2afeb42fe00d57e864
 analyzed:
+  paths:
+    - supabase/migrations/20261214130000_create_articles.sql
+    - supabase/migrations/20261215090000_content_model.sql
+    - supabase/migrations/20261215120000_finish_partial_stories.sql
+    - supabase/migrations/20261215150000_reader_discovery.sql
+    - supabase/migrations/20261216090000_editor_tool.sql
+    - supabase/migrations/20261222090000_party_attitudes.sql
+    - supabase/functions/articles/index.ts
+    - src/preview/linkPreview.ts
+    - src/preview/edge.ts
+    - src/pages/ArticlePage.tsx
+    - src/resources/editorialResource.ts
+    - src/editorial/ArticleListPage.tsx
+  components:
+    - Articles edge function
+    - Link previews
+    - Database schema
+    - Editorial schema and functions
+    - Party attitudes schema and functions
+shallow:
   paths:
     - supabase/functions/_shared/editorialLine.ts
     - supabase/functions/_shared/partyAttitudes.ts
     - supabase/functions/_shared/draftPrompt.ts
     - supabase/functions/_shared/draftHandler.ts
     - supabase/functions/write-draft/
-    - supabase/migrations/20261216090000_editor_tool.sql
     - supabase/migrations/20261219090000_perspective_drafts.sql
     - supabase/migrations/20261220090000_analysis_languages.sql
     - supabase/migrations/20261221090000_drafts_as_analysis.sql
     - supabase/tests/editor_tool.test.sql
     - supabase/tests/perspective_drafts.test.sql
     - supabase/tests/analysis_languages.test.sql
+    - supabase/tests/party_attitudes.test.sql
     - src/editorial/EditorialApp.tsx
     - src/editorial/paths.ts
     - src/editorial/useLoaded.ts
@@ -44,26 +65,19 @@ analyzed:
     - src/editorial/AnalysisDraft.tsx
     - src/editorial/ArticleEditPage.tsx
     - src/editorial/model.ts
-    - src/resources/editorialResource.ts
+    - src/editorial/attitudesModel.ts
+    - src/editorial/ArticleListPage.test.tsx
+    - src/editorial/PublishPanel.test.tsx
     - src/resources/editorialClient.ts
     - src/domain/editorialLine.ts
     - src/pages/EditorialLinePage.tsx
     - src/architecture.test.ts
-  components:
-    - Write-draft edge function
-    - Editorial line and party attitudes
-    - Draft schema and functions
-    - Editorial schema and functions
-shallow:
-  paths:
-    - supabase/migrations/20261215090000_content_model.sql
-    - supabase/migrations/20261215120000_finish_partial_stories.sql
-    - supabase/migrations/20261215150000_reader_discovery.sql
+    - src/preview/edge.test.ts
+    - supabase/migrations/20261215090100_sample_content.sql
     - supabase/migrations/20261217090000_source_analyses.sql
     - supabase/migrations/20261218090000_analysis_review.sql
     - supabase/functions/_shared/feedFormat.ts
     - supabase/functions/_shared/articleHandler.ts
-    - supabase/functions/articles/index.ts
     - supabase/tests/analysis_review.test.sql
     - supabase/tests/reader_discovery.test.sql
     - supabase/tests/feed.integration.test.ts
@@ -76,7 +90,6 @@ shallow:
     - src/components/ArticleCard.tsx
     - src/components/ArticleLabels.tsx
     - src/hooks/useArticleFilters.ts
-    - src/pages/ArticlePage.tsx
     - src/pages/SectionPage.tsx
     - src/pages/SectionPage.test.tsx
     - src/pages/SearchPage.tsx
@@ -87,7 +100,6 @@ shallow:
     - src/editorial/AnalysisParts.tsx
     - src/editorial/analysisModel.ts
     - src/editorial/ArticleFields.tsx
-    - src/editorial/ArticleListPage.tsx
     - src/editorial/ArticlePreview.tsx
     - src/editorial/publishCheck.ts
     - docs/epics/EPIC-01-editorial-publishing.md
@@ -97,7 +109,6 @@ shallow:
     - ./
     - supabase/
     - supabase/functions/_shared/feedFormat.test.ts
-    - supabase/migrations/20261214130000_create_articles.sql
     - src/app/
     - src/pages/
     - src/components/

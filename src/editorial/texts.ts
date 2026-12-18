@@ -127,6 +127,38 @@ const sv = {
   'conflict.load': 'Ladda den nyare versionen',
   'conflict.confirm': 'Det du har skrivit här ersätts av den nyare versionen. Vill du fortsätta?',
 
+  'list.archived': 'Arkiverade',
+  'state.archived': 'Arkiverad',
+  'list.deleted': 'Artikeln är raderad permanent.',
+  'list.deletedImagesLeft':
+    'Artikeln är raderad permanent, men några bilder kunde inte tas bort. De kan bara nås med sin exakta adress.',
+  'archive.button': 'Arkivera',
+  'archive.title': 'Arkivera artikeln?',
+  'archive.text':
+    'Artikeln flyttas till Arkiverade och kan inte ändras eller publiceras förrän den återställs. Inget försvinner.',
+  'archive.textLive':
+    'Artikeln är publicerad. Den tas bort från webbplatsen direkt, och adressen visar sidan som inte finns. Inget försvinner, och den kan återställas.',
+  'archive.textScheduled':
+    'Artikeln är schemalagd. Den publiceras inte, utan flyttas till Arkiverade. Inget försvinner, och den kan återställas.',
+  'archive.reason': 'Anledning (frivillig)',
+  'archive.failed': 'Artikeln arkiverades inte. Försök igen.',
+  'archive.already': 'Artikeln var redan arkiverad.',
+  'archived.banner':
+    'Artikeln är arkiverad. Den syns inte för läsarna och kan inte ändras eller publiceras. Återställ den för att arbeta med den igen.',
+  'archived.title': 'Arkiverad',
+  'restore.button': 'Återställ',
+  'restore.title': 'Återställ artikeln?',
+  'restore.text':
+    'Artikeln blir ett opublicerat utkast med samma adress. Läsarna ser den först när den publiceras igen.',
+  'restore.notArchived': 'Artikeln är inte arkiverad längre. Ladda om sidan.',
+  'delete.button': 'Radera permanent',
+  'delete.title': 'Radera artikeln permanent?',
+  'delete.text':
+    '”{headline}” raderas för alltid, med alla publicerade versioner och kopplingar till analyser. Bilder som inget annat använder raderas också. Det går inte att ångra.',
+  'delete.notAllowed': 'Bara en administratör kan radera artiklar permanent.',
+  'delete.notArchived': 'Artikeln måste vara arkiverad innan den kan raderas.',
+  'removal.failed': 'Det gick inte. Artikeln är som förut. Försök igen.',
+
   'format.group': 'Formatering',
   'format.heading': 'Mellanrubrik',
   'format.quote': 'Citat',
@@ -677,6 +709,38 @@ const en: Record<TextKey, string> = {
   'conflict.copyFailed': 'The text could not be copied. Select and copy it in the text field.',
   'conflict.load': 'Load the newer version',
   'conflict.confirm': 'What you have written here is replaced by the newer version. Continue?',
+
+  'list.archived': 'Archived',
+  'state.archived': 'Archived',
+  'list.deleted': 'The article is permanently deleted.',
+  'list.deletedImagesLeft':
+    'The article is permanently deleted, but some images could not be removed. They can only be reached by their exact address.',
+  'archive.button': 'Archive',
+  'archive.title': 'Archive the article?',
+  'archive.text':
+    'The article moves to Archived and cannot be changed or published until it is restored. Nothing is lost.',
+  'archive.textLive':
+    'The article is published. It is taken off the website at once, and its address shows the not-found page. Nothing is lost, and it can be restored.',
+  'archive.textScheduled':
+    'The article is scheduled. It will not be published, and moves to Archived. Nothing is lost, and it can be restored.',
+  'archive.reason': 'Reason (optional)',
+  'archive.failed': 'The article was not archived. Try again.',
+  'archive.already': 'The article was already archived.',
+  'archived.banner':
+    'The article is archived. Readers cannot see it, and it cannot be changed or published. Restore it to work on it again.',
+  'archived.title': 'Archived',
+  'restore.button': 'Restore',
+  'restore.title': 'Restore the article?',
+  'restore.text':
+    'The article becomes an unpublished draft at the same address. Readers see it only when it is published again.',
+  'restore.notArchived': 'The article is no longer archived. Reload the page.',
+  'delete.button': 'Delete permanently',
+  'delete.title': 'Delete the article permanently?',
+  'delete.text':
+    '“{headline}” is deleted for good, with every published version and its links to analyses. Images that nothing else uses are deleted too. This cannot be undone.',
+  'delete.notAllowed': 'Only an administrator can delete articles permanently.',
+  'delete.notArchived': 'The article must be archived before it can be deleted.',
+  'removal.failed': 'That did not work. The article is as before. Try again.',
 
   'format.group': 'Formatting',
   'format.heading': 'Subheading',

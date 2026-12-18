@@ -11,8 +11,10 @@ const auth = {
   onAuthStateChange: vi.fn(),
 };
 const upload = vi.fn();
+const remove = vi.fn();
 const bucket = {
   upload,
+  remove,
   getPublicUrl: (name: string) => ({
     data: { publicUrl: `https://storage.example.org/images/${name}` },
   }),
@@ -118,6 +120,98 @@ describe('editorialResource', () => {
       ['editorial_unpublish', { p_id: 'a-1', p_revision: 2 }],
       ['editorial_discard', { p_id: 'a-1', p_revision: 2 }],
     ]);
+  });
+
+  describe('archive, restore and permanent delete (US-0612)', () => {
+    it('archives and restores with the revision and an optional reason, and reads the article (FR1, FR2.3)', async () => {
+      rpc.mockResolvedValue(
+        answer({
+          outcome: 'done',
+          article: makeEditorialRow({ archived: true, may_delete: true }),
+        }),
+      );
+      expect(await resource.archiveArticle('a-1', 2, 'Inaktuell')).toMatchObject({
+        ok: true,
+        data: { outcome: 'done', article: { archived: true, mayDelete: true } },
+      });
+      await resource.restoreArticle('a-1', 3);
+      expect(rpc.mock.calls).toEqual([
+        ['editorial_archive', { p_id: 'a-1', p_revision: 2, p_reason: 'Inaktuell' }],
+        ['editorial_restore', { p_id: 'a-1', p_revision: 3, p_reason: null }],
+      ]);
+    });
+
+    it('reads an article from a database without the mark as not archived, and not deletable (NFR4)', async () => {
+      rpc.mockResolvedValueOnce(answer(makeEditorialRow()));
+      expect(await resource.getEditorialArticle('a-1')).toMatchObject({
+        data: { archived: false, mayDelete: false },
+      });
+    });
+
+    it.each([
+      [{ outcome: 'already_archived' }, resource.archiveArticle],
+      [{ outcome: 'not_archived' }, resource.restoreArticle],
+    ])('reads the outcome %o', async (row, send) => {
+      rpc.mockResolvedValue(answer(row));
+      expect(await send('a-1', 2)).toEqual({ ok: true, data: row });
+    });
+
+    it('deletes, then removes the images that nothing else uses (FR4.6)', async () => {
+      rpc.mockResolvedValue(answer({ outcome: 'done', images: ['x.jpg', 'y.webp'] }));
+      remove.mockResolvedValue({ data: [], error: null });
+      expect(await resource.deleteArticle('a-1', 4, 'Felpublicerad')).toEqual({
+        ok: true,
+        data: { outcome: 'done', imagesLeft: false },
+      });
+      expect(rpc).toHaveBeenCalledWith('editorial_delete', {
+        p_id: 'a-1',
+        p_revision: 4,
+        p_reason: 'Felpublicerad',
+      });
+      expect(from).toHaveBeenCalledWith('images');
+      expect(remove).toHaveBeenCalledWith(['x.jpg', 'y.webp']);
+    });
+
+    it('removes nothing when there are no images', async () => {
+      rpc.mockResolvedValue(answer({ outcome: 'done', images: [] }));
+      expect(await resource.deleteArticle('a-1', 4)).toEqual({
+        ok: true,
+        data: { outcome: 'done', imagesLeft: false },
+      });
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('still counts the article as deleted when the images cannot be removed, and says so (NFR2)', async () => {
+      rpc.mockResolvedValue(answer({ outcome: 'done', images: ['x.jpg'] }));
+      remove.mockResolvedValueOnce({ data: null, error: { status: 403, statusCode: '403' } });
+      expect(await resource.deleteArticle('a-1', 4)).toEqual({
+        ok: true,
+        data: { outcome: 'done', imagesLeft: true },
+      });
+      remove.mockRejectedValueOnce(new Error('x'));
+      expect(await resource.deleteArticle('a-1', 4)).toEqual({
+        ok: true,
+        data: { outcome: 'done', imagesLeft: true },
+      });
+      expect(JSON.stringify(logged.mock.calls)).toContain(
+        'image removal failed (status 403, code 403)',
+      );
+    });
+
+    it('reads "not allowed" as an outcome, not as no access, and removes nothing (FR4.1)', async () => {
+      rpc.mockResolvedValue(answer({ outcome: 'not_allowed' }));
+      expect(await resource.deleteArticle('a-1', 4)).toEqual({
+        ok: true,
+        data: { outcome: 'not_allowed' },
+      });
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('refuses a delete answer in the wrong form', async () => {
+      rpc.mockResolvedValue(answer({ outcome: 'done', images: [1] }));
+      expect(await resource.deleteArticle('a-1', 4)).toEqual({ ok: false, error: 'invalid_data' });
+      expect(remove).not.toHaveBeenCalled();
+    });
   });
 
   it('reads an article, a missing article and the lists', async () => {
