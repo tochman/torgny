@@ -235,6 +235,25 @@
   - ~~**Measured:** The tasks found in the review take fewer steps or less time after the redesign, compared with before.~~ Dropped by the product owner, 2026-12-18.
 - **Dependencies:** US-0603, US-0612, US-0605
 
+**US-0614: Find a lead image on Wikimedia Commons** 📋 Planned
+
+- As an **editor**, in order to **give articles, AI drafts included, a fitting and lawful lead image without hunting for one elsewhere**, I would like **to search Wikimedia Commons from the editor tool and use the image I pick, with its credit filled in for me**.
+- **Epic:** EPIC-06
+- **Status:** Draft — investigated 2026-12-18. First the plain search with licence handling, then AI help as a second step.
+- **Context:** An article has one lead image (address, alt text, credit), uploaded by hand to Torgny's storage. The public site and its link previews only serve images from that storage. Wikimedia Commons holds only freely licensed files, and its API returns each file's licence, author, source and whether attribution is required. Wikipedia's own local files can be non-free and are not searched.
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Search:** From the lead image field an editor can search Wikimedia Commons by words and sees about 12 results as thumbnails, each with its licence and author.
+  - [ ] **Use an image:** When the editor picks a result, the file is copied into Torgny's image storage and set as the lead image; the article never links to Wikimedia for the image itself.
+  - [ ] **Credit and licence:** The credit is filled in from the file's data (author, licence name, "via Wikimedia Commons", with links to the source and the licence) and shown with the image on the public page. An image whose licence is not free, or whose author or licence cannot be read, cannot be picked.
+  - [ ] **Errors:** When Commons is busy or does not answer, the editor sees a clear message and can try again; nothing in the article changes.
+  - [ ] **Editor decides:** Only a signed-in editor can search and pick; the tool never sets an image by itself.
+  - [ ] **Good citizen:** Calls to Commons go through Torgny's server with an identifying User-Agent and few requests, as Wikimedia asks.
+  - [ ] **AI help (second step):** AI suggests search words from the headline and lead, which the editor can change, and writes a Swedish alt text for the picked image, which the editor can edit. Its cost counts against the monthly AI budget.
+  - [ ] **Accessibility:** The search dialog works with the keyboard and a screen reader (WCAG 2.1 AA).
+- **Dependencies:** US-0603, US-0613
+
 ## Decisions
 
 Made 2026-12-15, with the editor tool:
