@@ -1,12 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import {
-  archiveArticle,
   discardChanges,
   getEditorialArticle,
   publishArticle,
   unpublishArticle,
 } from '../resources/editorialResource';
-import { ConfirmDialog, ReasonField } from './Dialog';
+import { ConfirmDialog } from './Dialog';
 import { useFieldErrors } from './fieldProblems';
 import {
   type ArticleContent,
@@ -21,7 +20,7 @@ import { imagesWithoutCredit, publishProblems } from './publishCheck';
 import { useSession } from './sessionContext';
 import { fromSwedishTime, toSwedishTime } from './stockholmTime';
 import { type TextKey, useTexts } from './texts';
-import { Button, Field, Message, inputClass } from './ui';
+import { Button, Field, Message, StateBadge, inputClass } from './ui';
 
 export interface PublishPanelProps {
   /** The article as it is stored; null before the first save. */
@@ -37,19 +36,21 @@ export interface PublishPanelProps {
   onProblems: (problems: Problem[]) => void;
   onConflict: (conflict: Conflict) => void;
   onWorking: (working: boolean) => void;
+  /** Save and Preview, which sit here beside Publish (US-0613 FR3.5). */
+  actions?: ReactNode;
 }
 
 type Ask = {
   title: TextKey;
   text: TextKey;
   confirm: TextKey;
-  /** `reason`: what was written in the reason field, when there is one. */
-  action: (reason: string) => Promise<void>;
-  /** Asks for an optional reason too (US-0612 FR1.5). */
-  withReason?: boolean;
+  action: () => Promise<void>;
 } | null;
 
-/** Publishing, scheduling, changes, discarding and unpublishing (FR7). */
+/**
+ * Publishing, scheduling, changes, discarding and unpublishing (FR7), with Save and Preview: always
+ * open at the top of the side column (US-0613 FR3.5). Archiving is apart, at the bottom (FR3.6).
+ */
 export function PublishPanel({
   article,
   content,
@@ -60,6 +61,7 @@ export function PublishPanel({
   onProblems,
   onConflict,
   onWorking,
+  actions,
 }: PublishPanelProps) {
   const { text, moment } = useTexts();
   const { run } = useSession();
@@ -68,7 +70,6 @@ export function PublishPanel({
   const [time, setTime] = useState<{ date: string; time: string } | null>(null);
   const [timeProblem, setTimeProblem] = useState<string | null>(null);
   const [ask, setAsk] = useState<Ask>(null);
-  const [reason, setReason] = useState('');
   const errorsOf = useFieldErrors(
     timeProblem ? [{ field: 'publish_at', reason: timeProblem }] : [],
   );
@@ -203,48 +204,18 @@ export function PublishPanel({
   const unpublish = (stored: EditorialArticle, done: TextKey) =>
     work(() => send(stored, unpublishArticle(stored.id, stored.revision), done));
 
-  /**
-   * Saves what is written, then archives exactly that. A public article is taken off the site in the
-   * same step (US-0612 FR1). The page then shows the article as archived.
-   */
-  const archive = (stored: EditorialArticle, why: string) =>
-    work(async () => {
-      const current = hasUnsaved ? await save() : stored;
-      if (!current) return;
-      const result = await run(archiveArticle(current.id, current.revision, why.trim()));
-      if (!result.ok) return setMessage({ kind: 'error', key: 'archive.failed' });
-      const answer = result.data;
-      switch (answer.outcome) {
-        case 'done':
-          return onChanged(answer.article, true);
-        case 'conflict':
-          return onConflict(answer);
-        case 'already_archived': {
-          const now = await run(getEditorialArticle(current.id));
-          if (now.ok && now.data) onChanged(now.data, true);
-          return setMessage({ kind: 'info', key: 'archive.already' });
-        }
-        default:
-          return setMessage({ kind: 'error', key: 'archive.failed' });
-      }
-    });
-
-  const archiveText: TextKey =
-    state === 'published'
-      ? 'archive.textLive'
-      : state === 'scheduled'
-        ? 'archive.textScheduled'
-        : 'archive.text';
-
   return (
     <section
       aria-labelledby="publish-title"
-      className="flex flex-col gap-4 border-2 border-ink p-4.5"
+      className="flex flex-col gap-4 border-2 border-ink bg-paper p-4.5"
       data-testid="publish-panel"
     >
-      <h2 id="publish-title" ref={titleRef} tabIndex={-1} className="m-0 text-2xl font-black">
-        {text('publish.title')}
-      </h2>
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
+        <h2 id="publish-title" ref={titleRef} tabIndex={-1} className="m-0 text-2xl font-black">
+          {text('publish.title')}
+        </h2>
+        <StateBadge state={state} testId="publish-badge" />
+      </div>
       <div className="flex flex-col gap-1.5 text-base font-medium" data-testid="publish-state">
         <p className="m-0">
           {state === 'draft'
@@ -324,6 +295,8 @@ export function PublishPanel({
           </Button>
         )}
       </div>
+
+      {actions}
 
       {state !== 'published' && time && (
         <div className="flex flex-col gap-3.5" data-testid="publish-time-form">
@@ -426,27 +399,6 @@ export function PublishPanel({
         </div>
       )}
 
-      {article && (
-        <div className="flex flex-wrap gap-2.5 border-t-2 border-border pt-4">
-          <Button
-            disabled={disabled}
-            onClick={() => {
-              setReason('');
-              setAsk({
-                title: 'archive.title',
-                text: archiveText,
-                confirm: 'archive.button',
-                action: (why) => archive(article, why),
-                withReason: true,
-              });
-            }}
-            testId="publish-archive"
-          >
-            {text('archive.button')}
-          </Button>
-        </div>
-      )}
-
       {working && (
         <Message kind="info" testId="publish-working">
           {text('publish.working')}
@@ -463,10 +415,8 @@ export function PublishPanel({
           text={text(ask.text)}
           confirmLabel={text(ask.confirm)}
           onCancel={() => setAsk(null)}
-          onConfirm={() => void ask.action(reason)}
-        >
-          {ask.withReason && <ReasonField value={reason} onChange={setReason} />}
-        </ConfirmDialog>
+          onConfirm={() => void ask.action()}
+        />
       )}
     </section>
   );

@@ -81,6 +81,36 @@ describe('signing in to the editor tool (FR1)', () => {
     expect(resource.getAnalysis).toHaveBeenCalledWith('n-1');
   });
 
+  it('marks Articles in the menu on an article too, and the other parts on theirs (US-0613 FR1.1, FR1.2)', async () => {
+    resource.hasSession.mockResolvedValue(true);
+    openTool('/redaktion/artiklar/a-1');
+    await screen.findByTestId('edit-headline');
+    const menu = within(screen.getByRole('navigation', { name: 'Redaktionens meny' }));
+    expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Artiklar',
+      'Analyser',
+      'Skribenter',
+      'Partier',
+    ]);
+    expect(screen.getByTestId('nav-articles')).toHaveAttribute('aria-current', 'page');
+    await userEvent.click(screen.getByTestId('nav-analyses'));
+    expect(screen.getByTestId('nav-analyses')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('nav-articles')).not.toHaveAttribute('aria-current');
+  });
+
+  it('starts a new article from the top bar on every page (US-0613 FR1.3)', async () => {
+    resource.hasSession.mockResolvedValue(true);
+    openTool('/redaktion/skribenter');
+    const start = await screen.findByTestId('new-article');
+    expect(start).toHaveAttribute('href', '/redaktion/artiklar/ny');
+    expect(start).toHaveAccessibleName('Ny artikel');
+    await userEvent.click(start);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Ny artikel' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('nav-articles')).toHaveAttribute('aria-current', 'page');
+  });
+
   it('shows only the form to a visitor, whatever the address (FR1.1)', async () => {
     openTool('/redaktion/artiklar/a-1');
     expect(await screen.findByRole('heading', { level: 1, name: 'Logga in' })).toBeInTheDocument();

@@ -9,6 +9,13 @@ export const analysisPath = (id: string) => `${ANALYSES_PATH}/${id}`;
 export const NEW_ARTICLE = 'ny';
 export const articlePath = (id: string) => `/redaktion/artiklar/${id}`;
 
+/**
+ * The search and filters that the lists were last shown with, such as "?q=eu&status=draft", so that
+ * the way back from an article or an analysis returns to the same view (US-0613 FR1.4). Kept for as
+ * long as the tool is open.
+ */
+export const lastListSearch = { articles: '', analyses: '' };
+
 /** Sent along when only the address changes, not the page. */
 export interface PlaceState {
   keepPlace?: boolean;

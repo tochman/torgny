@@ -216,11 +216,11 @@
 - **Dependencies:** US-0603, US-0605 (roles), US-0609 (versions), US-0211, and the open question "Content lifecycle and retention".
 
 
-**US-0613: Review and redesign the editor tool** 📋 Planned
+**US-0613: Review and redesign the editor tool** 🚧 In progress
 
 - As an **editor**, in order to **write, review and publish articles quickly and without mistakes**, I would like **the editor tool to be reviewed as a whole and redesigned where it no longer serves the way I work**.
 - **Epic:** EPIC-06
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress 2026-12-18. Decided: the product owner walks through their tasks; all of it is built in one piece of work after a clickable mockup is approved; laptop and desktop only; the "Measured" criterion is dropped.
 - **Context:** The editor tool has grown story by story: the article list and editor (US-0603), contributors, source analyses and their review, AI drafts, party attitudes, and now archive and delete (US-0612). Each part was added where it fit at the time, so the tool has never been looked at as one whole.
 - **Priority:** TBD
 - **Complexity:** TBD
@@ -232,7 +232,7 @@
   - [ ] **Consistency:** Buttons, confirmations, messages, states and labels look and behave the same way across all pages.
   - [ ] **Accessibility:** The redesigned tool meets WCAG 2.1 AA: it can be used with the keyboard alone and with a screen reader, and contrast and focus are visible.
   - [ ] **Nothing lost:** Every task the tool supports today can still be done after the redesign, and the database rules on who may do what are unchanged.
-  - [ ] **Measured:** The tasks found in the review take fewer steps or less time after the redesign, compared with before.
+  - ~~**Measured:** The tasks found in the review take fewer steps or less time after the redesign, compared with before.~~ Dropped by the product owner, 2026-12-18.
 - **Dependencies:** US-0603, US-0612, US-0605
 
 ## Decisions

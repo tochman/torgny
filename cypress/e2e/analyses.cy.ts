@@ -64,6 +64,8 @@ describe('Analyses in the editor tool', () => {
   it('links an article to an analysis and handles its withdrawal (FR6)', () => {
     open(FIRST_ARTICLE);
     get('edit-headline').type(' nu');
+    // Source analysis starts closed, and stays open once opened (US-0613 FR3.3, FR3.4).
+    get('section-sources-toggle').click();
     get('add-link').click();
     cy.focused().should('have.attr', 'data-testid', 'chooser-search').type('skolan');
     get('choose-analysis').should('have.length', 1).click();
@@ -167,6 +169,9 @@ describe('Analyses in the editor tool', () => {
     get('draft-cost').should('contain.text', '0,42 av 10,00');
 
     get('draft-article').click();
+    // AI draft and Source analysis start closed, and stay open once opened (US-0613 FR3.3, FR3.4).
+    get('section-ai-toggle').should('have.attr', 'aria-expanded', 'false').click();
+    get('section-sources-toggle').click();
     get('claim').first().should('contain.text', 'Saknar stöd i analysen');
     get('claims-marked').should('contain.text', '1');
     get('edit-format-protected').should('contain.text', 'Analys');
@@ -256,6 +261,7 @@ describe('Analyses in the editor tool', () => {
 
       get('nav-articles').click();
       get('article-row-link').last().click();
+      get('section-sources-toggle').click();
       get('add-link').click();
       get('choose-analysis').should('have.length', 2);
       check();
@@ -282,6 +288,7 @@ describe('Analyses in the editor tool', () => {
       check();
       cy.then(() => stub.changeAnalysis());
       get('draft-article').click();
+      get('section-ai-toggle').click();
       get('draft-flag').should('be.visible');
       check();
       get('preview').click();

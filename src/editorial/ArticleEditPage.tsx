@@ -10,7 +10,10 @@ import {
   restoreArticle,
   saveArticle,
 } from '../resources/editorialResource';
+import { useT } from '../i18n/language';
 import { AnalysisLinks } from './AnalysisLinks';
+import type { LinkedAnalysis } from './analysisModel';
+import { ArchiveSection } from './ArchiveSection';
 import { DetailFields, ReceivedText, TextFields, type ArticleFieldsProps } from './ArticleFields';
 import { AiLabel } from './AnalysisParts';
 import { ArticlePreview } from './ArticlePreview';
@@ -26,12 +29,21 @@ import {
   type Problem,
   sameContent,
 } from './model';
-import { LIST_PATH, type PlaceState, articlePath } from './paths';
+import { LIST_PATH, type PlaceState, articlePath, lastListSearch } from './paths';
 import { PublishPanel } from './PublishPanel';
 import { useSession } from './sessionContext';
 import { proposeSlug } from './slug';
 import { type TextKey, useTexts } from './texts';
-import { Button, LoadError, Loading, Message, PageTitle, ProblemList } from './ui';
+import {
+  Button,
+  Collapsible,
+  LoadError,
+  Loading,
+  Message,
+  PageTitle,
+  ProblemList,
+  StateBadge,
+} from './ui';
 import { useUnsavedWarning } from './unsaved';
 
 const slugFor = (headline: string) => proposeSlug(headline, 'artikel');
@@ -167,7 +179,7 @@ function ArchivedPanel({
   return (
     <section
       aria-labelledby="archived-title"
-      className="flex flex-col gap-4 border-2 border-ink p-4.5"
+      className="flex flex-col gap-4 border-2 border-dashed border-status-note p-4.5"
       data-testid="archived-panel"
     >
       <h2 id="archived-title" className="m-0 text-2xl font-black">
@@ -225,6 +237,7 @@ export interface ArticleEditPageProps {
 
 /** Writes, previews and publishes one article (FR3 to FR7). */
 export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
+  const t = useT();
   const { text, moment } = useTexts();
   const { run } = useSession();
   const navigate = useNavigate();
@@ -399,6 +412,14 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     }
   };
 
+  /** How many analyses the article builds on, for the line under "Source analysis" (US-0613 FR3.3). */
+  const [links, setLinks] = useState<{ count: number; flagged: number } | null>(null);
+  const showLinks = useCallback(
+    (linked: LinkedAnalysis[]) =>
+      setLinks({ count: linked.length, flagged: linked.filter((item) => item.flagged).length }),
+    [],
+  );
+
   const busy = saving || publishing;
   const saveRef = useRef<() => void>(() => undefined);
   useEffect(() => {
@@ -422,6 +443,18 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     if (problems.length > 0) problemsRef.current?.scrollIntoView?.({ block: 'nearest' });
   }, [problems]);
 
+  // Back to the list as the editor left it, search and filters included (US-0613 FR1.4).
+  const backLink = (
+    <Link
+      to={`${LIST_PATH}${lastListSearch.articles}`}
+      className="self-start text-base font-bold"
+      data-testid="to-list"
+    >
+      <span aria-hidden="true">←&nbsp;</span>
+      {text('tool.back')}
+    </Link>
+  );
+
   if (loading) return <Loading />;
   if (loadError) {
     return (
@@ -433,9 +466,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
         ) : (
           <LoadError title="edit.failed" error={loadError} onRetry={load} />
         )}
-        <Link to={LIST_PATH} className="self-start text-base font-bold" data-testid="to-list">
-          {text('tool.back')}
-        </Link>
+        {backLink}
       </div>
     );
   }
@@ -468,6 +499,57 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
         ? 'edit.saved'
         : 'edit.notSavedYet';
 
+  /** Save and Preview, beside Publish at the top of the side column (US-0613 FR3.5). */
+  const publishActions = (
+    <div className="flex flex-wrap items-center gap-2.5 border-t-2 border-border pt-4">
+      <span
+        role="status"
+        className={`px-2.5 py-1 text-base font-extrabold ${hasUnsaved ? 'bg-accent text-ink' : 'bg-surface-muted text-ink'}`}
+        data-testid="save-state"
+      >
+        {text(saveState)}
+      </span>
+      {/* Not disabled while saving: that would take the keyboard's place on the page. */}
+      {!archived && (
+        <Button
+          aria-disabled={busy}
+          onClick={() => {
+            if (!busy) void save();
+          }}
+          testId="save"
+        >
+          {text(saving ? 'edit.saving' : 'edit.save')}
+        </Button>
+      )}
+      <Button ref={previewButton} onClick={() => setPreviewing(true)} testId="preview">
+        {text('edit.preview')}
+      </Button>
+    </div>
+  );
+
+  // The lines under the sections' headings, which say what is inside (US-0613 FR3.3).
+  const contributorName = contributors.find(({ id: its }) => its === content.contributorId)?.name;
+  const detailsSummary = [
+    t(`format.${content.format}`),
+    content.language ? t(`language.${content.language}`) : '',
+    contributorName ?? '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const draft = stored?.draft;
+  const draftSummary =
+    draft &&
+    text(
+      draft.flagged
+        ? 'section.aiFlagged'
+        : stored.state === 'draft'
+          ? 'section.aiNotReviewed'
+          : 'section.aiDone',
+      { source: draft.analysis.sourceName },
+    );
+  // A problem may point into a closed section: it opens, so that the problem leads to its field.
+  const hasProblems = problems.length > 0;
+
   return (
     <>
       {previewing && (
@@ -485,33 +567,9 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
       )}
       {/* Stays on the page during the preview, so that the text can still be undone afterwards. */}
       <div hidden={previewing} className={previewing ? '' : 'flex flex-col gap-6'}>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+        <div className="flex flex-col gap-3">
+          {backLink}
           <PageTitle>{text(stored ? 'edit.title' : 'edit.newTitle')}</PageTitle>
-          <div className="ml-auto flex flex-wrap items-center gap-2.5">
-            <span
-              role="status"
-              className={`px-2.5 py-1 text-base font-extrabold ${hasUnsaved ? 'bg-accent text-ink' : 'bg-surface-muted text-ink'}`}
-              data-testid="save-state"
-            >
-              {text(saveState)}
-            </span>
-            <Button ref={previewButton} onClick={() => setPreviewing(true)} testId="preview">
-              {text('edit.preview')}
-            </Button>
-            {/* Not disabled while saving: that would take the keyboard's place on the page. */}
-            {!archived && (
-              <Button
-                look="primary"
-                aria-disabled={busy}
-                onClick={() => {
-                  if (!busy) void save();
-                }}
-                testId="save"
-              >
-                {text(saving ? 'edit.saving' : 'edit.save')}
-              </Button>
-            )}
-          </div>
         </div>
 
         <div ref={problemsRef} className="flex flex-col gap-3 empty:hidden">
@@ -541,8 +599,125 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
               <TextFields {...fields} />
             )}
           </fieldset>
-          <div className="flex min-w-0 flex-col gap-7">
-            {stored && archived ? (
+          {/* Stretched to the text's height, so that Publishing can stay in view (US-0613 FR3.7). */}
+          <div className="flex min-w-0 flex-col gap-4 self-stretch">
+            <div className="z-10 bg-paper lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto">
+              {archived ? (
+                <section
+                  aria-labelledby="publish-title"
+                  className="flex flex-col gap-4 border-2 border-ink bg-paper p-4.5"
+                  data-testid="publish-archived"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2.5">
+                    <h2 id="publish-title" className="m-0 text-2xl font-black">
+                      {text('publish.title')}
+                    </h2>
+                    <StateBadge state="archived" testId="publish-badge" />
+                  </div>
+                  {publishActions}
+                </section>
+              ) : (
+                <PublishPanel
+                  article={stored}
+                  content={content}
+                  hasUnsaved={hasUnsaved}
+                  busy={busy}
+                  save={save}
+                  onChanged={(article, replaceText) =>
+                    replaceText ? show(article) : accept(article, stored?.content ?? content)
+                  }
+                  onProblems={setProblems}
+                  onConflict={setConflict}
+                  onWorking={setPublishing}
+                  actions={publishActions}
+                />
+              )}
+            </div>
+            <Collapsible
+              name="details"
+              title={text('section.details')}
+              summary={detailsSummary}
+              openNow={hasProblems}
+              testId="section-details"
+            >
+              <fieldset disabled={archived} className="contents">
+                <DetailFields {...fields} />
+              </fieldset>
+            </Collapsible>
+            {stored?.draft && (
+              <Collapsible
+                name="ai"
+                title={text('section.ai')}
+                summary={draftSummary}
+                defaultOpen={false}
+                openNow={hasProblems}
+                testId="section-ai"
+              >
+                <fieldset disabled={archived} className="contents">
+                  <DraftPanel
+                    articleId={stored.id}
+                    draft={stored.draft}
+                    language={content.language || undefined}
+                    onReviewed={showSources}
+                    onReload={() => void refreshSources()}
+                  />
+                </fieldset>
+              </Collapsible>
+            )}
+            {stored && !archived && (
+              <Collapsible
+                name="sources"
+                title={text('section.sources')}
+                summary={links ? text('section.sourcesSummary', links) : undefined}
+                defaultOpen={false}
+                testId="section-sources"
+              >
+                <AnalysisLinks
+                  articleId={stored.id}
+                  isAnalysis={stored.analysis !== undefined}
+                  originId={stored.draft?.analysis.id}
+                  onLinked={() => void refreshSources()}
+                  onLoaded={showLinks}
+                />
+              </Collapsible>
+            )}
+            {stored && (
+              <Collapsible
+                name="history"
+                title={text('section.history')}
+                summary={text('section.historySummary', { time: moment(stored.savedAt) })}
+                testId="section-history"
+              >
+                <div
+                  className="flex flex-col gap-1 text-meta font-medium text-text-muted"
+                  data-testid="article-record"
+                >
+                  <span>
+                    {text('edit.created', {
+                      time: moment(stored.createdAt),
+                      name: person(stored.createdBy),
+                    })}{' '}
+                    {stored.draft && <AiLabel testId="article-ai" />}
+                  </span>
+                  <span>
+                    {text('edit.lastSaved', {
+                      time: moment(stored.savedAt),
+                      name: person(stored.savedBy),
+                    })}
+                  </span>
+                  {stored.releasedAt && (
+                    <span>
+                      {text('edit.released', {
+                        time: moment(stored.releasedAt),
+                        name: person(stored.releasedBy),
+                      })}
+                    </span>
+                  )}
+                </div>
+              </Collapsible>
+            )}
+            {/* Apart from the ordinary actions, at the bottom (US-0613 FR3.6). */}
+            {stored && archived && (
               <ArchivedPanel
                 article={stored}
                 onRestored={show}
@@ -552,68 +727,17 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
                   void navigate(LIST_PATH, { state });
                 }}
               />
-            ) : (
-              <PublishPanel
+            )}
+            {stored && !archived && (
+              <ArchiveSection
                 article={stored}
-                content={content}
                 hasUnsaved={hasUnsaved}
                 busy={busy}
                 save={save}
-                onChanged={(article, replaceText) =>
-                  replaceText ? show(article) : accept(article, stored?.content ?? content)
-                }
-                onProblems={setProblems}
+                onChanged={show}
                 onConflict={setConflict}
                 onWorking={setPublishing}
               />
-            )}
-            <fieldset disabled={archived} className="contents">
-              {stored?.draft && (
-                <DraftPanel
-                  articleId={stored.id}
-                  draft={stored.draft}
-                  language={content.language || undefined}
-                  onReviewed={showSources}
-                  onReload={() => void refreshSources()}
-                />
-              )}
-              <DetailFields {...fields} />
-              {stored && !archived && (
-                <AnalysisLinks
-                  articleId={stored.id}
-                  isAnalysis={stored.analysis !== undefined}
-                  originId={stored.draft?.analysis.id}
-                  onLinked={() => void refreshSources()}
-                />
-              )}
-            </fieldset>
-            {stored && (
-              <div
-                className="flex flex-col gap-1 text-meta font-medium text-text-muted"
-                data-testid="article-record"
-              >
-                <span>
-                  {text('edit.created', {
-                    time: moment(stored.createdAt),
-                    name: person(stored.createdBy),
-                  })}{' '}
-                  {stored.draft && <AiLabel testId="article-ai" />}
-                </span>
-                <span>
-                  {text('edit.lastSaved', {
-                    time: moment(stored.savedAt),
-                    name: person(stored.savedBy),
-                  })}
-                </span>
-                {stored.releasedAt && (
-                  <span>
-                    {text('edit.released', {
-                      time: moment(stored.releasedAt),
-                      name: person(stored.releasedBy),
-                    })}
-                  </span>
-                )}
-              </div>
             )}
           </div>
         </div>

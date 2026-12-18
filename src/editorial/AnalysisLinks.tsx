@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useLanguage } from '../i18n/language';
 import {
@@ -198,13 +198,21 @@ export interface AnalysisLinksProps {
   originId?: string;
   /** A link was added or removed, so readers may have other sources than these (review FR6.2). */
   onLinked: () => void;
+  /** The linked analyses as they are now, for the line under the section's heading (US-0613 FR3.3). */
+  onLoaded?: (linked: LinkedAnalysis[]) => void;
 }
 
 /**
  * Which analyses a saved article builds on (FR6). Every change is stored at once, beside the
  * article: what is written, its revision and its publication are not touched.
  */
-export function AnalysisLinks({ articleId, isAnalysis, originId, onLinked }: AnalysisLinksProps) {
+export function AnalysisLinks({
+  articleId,
+  isAnalysis,
+  originId,
+  onLinked,
+  onLoaded,
+}: AnalysisLinksProps) {
   const { text } = useTexts();
   const { run } = useSession();
   const request = useCallback(() => listArticleAnalyses(articleId), [articleId]);
@@ -216,6 +224,9 @@ export function AnalysisLinks({ articleId, isAnalysis, originId, onLinked }: Ana
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; key: TextKey } | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const linked = changed ?? data;
+  useEffect(() => {
+    if (linked) onLoaded?.(linked);
+  }, [linked, onLoaded]);
 
   const send = async (change: ReturnType<typeof linkAnalysis>, done: TextKey) => {
     setMessage(null);
@@ -240,12 +251,13 @@ export function AnalysisLinks({ articleId, isAnalysis, originId, onLinked }: Ana
   return (
     <section
       aria-labelledby="links-title"
-      className="flex flex-col gap-4 border-2 border-ink p-4.5"
+      className="flex flex-col gap-4"
       data-testid="analysis-links"
     >
-      <h2 id="links-title" ref={titleRef} tabIndex={-1} className="m-0 text-2xl font-black">
+      {/* Inside the "Source analysis" section. */}
+      <h3 id="links-title" ref={titleRef} tabIndex={-1} className="m-0 text-lg font-black">
         {text(isAnalysis ? 'links.publishedTitle' : 'links.title')}
-      </h2>
+      </h3>
       <p className="m-0 text-meta font-medium">
         {text(isAnalysis ? 'links.publishedText' : 'links.text')}
       </p>

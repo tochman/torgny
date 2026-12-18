@@ -25,6 +25,38 @@ describe('contributors (FR8)', () => {
     );
   });
 
+  it('finds one by name, with the search in the address (US-0613 FR4.2)', async () => {
+    resource.listEditorialContributors.mockImplementation(() =>
+      answered([
+        bart,
+        makeEditorialContributor({ id: 'c-2', name: 'Erik Lund' }),
+        makeEditorialContributor({ id: 'c-3', name: 'Torgnys redaktion' }),
+      ]),
+    );
+    renderAsEditor(<ContributorsPage />, { path: '/redaktion/skribenter?q=lund' });
+    const names = async () =>
+      (await screen.findAllByTestId('contributor-row')).map(
+        (row) => row.querySelector('strong')?.textContent,
+      );
+    expect(await names()).toEqual(['Erik Lund']);
+    expect(screen.getByLabelText('Sök namn')).toHaveValue('lund');
+
+    await userEvent.clear(screen.getByLabelText('Sök namn'));
+    expect(await names()).toHaveLength(3);
+    await userEvent.type(screen.getByLabelText('Sök namn'), 'TORGNY');
+    expect(await names()).toEqual(['Torgnys redaktion']);
+    await userEvent.type(screen.getByLabelText('Sök namn'), 'x');
+    expect(screen.getByTestId('people-no-match')).toHaveTextContent('Ingen skribent stämmer');
+    expect(screen.queryByTestId('contributor-row')).not.toBeInTheDocument();
+  });
+
+  it('uses the same page layout as the article list (US-0613 FR4.1)', async () => {
+    renderAsEditor(<ContributorsPage />);
+    expect(screen.getByRole('heading', { level: 1, name: 'Skribenter' })).toBeInTheDocument();
+    expect(within(screen.getByTestId('filter-bar')).getByLabelText('Sök namn')).toBeInTheDocument();
+    expect(await screen.findAllByTestId('contributor-row')).toHaveLength(1);
+  });
+
   it('adds one, after saying that it is public at once (FR8.1, FR8.2)', async () => {
     renderAsEditor(<ContributorsPage />);
     await userEvent.click(screen.getByTestId('contributor-add'));

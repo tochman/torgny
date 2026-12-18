@@ -18,10 +18,10 @@ import { type TextKey, useTexts } from './texts';
 import {
   Button,
   Field,
+  ListPage,
   LoadError,
   Loading,
   Message,
-  PageTitle,
   ProblemList,
   inputClass,
 } from './ui';
@@ -161,159 +161,165 @@ export function AttitudesPage() {
   else if (hasUnsaved) saveState = 'edit.unsaved';
   else if (!newest) saveState = 'edit.notSavedYet';
 
+  // The same page layout as the lists; eight parties need no search (US-0613 FR4.1).
   return (
-    <div className="flex max-w-200 flex-col gap-6">
-      <PageTitle>{text('attitudes.title')}</PageTitle>
-      <div className="flex flex-col gap-2 text-md font-medium">
-        <p className="m-0">{text('attitudes.text')}</p>
-        <p className="m-0" data-testid="attitudes-internal">
-          {text('attitudes.internal')}
-        </p>
-      </div>
-      {error && <LoadError title="attitudes.failed" error={error} onRetry={reload} />}
-      {!data && !error && <Loading />}
-      {data && (
-        <>
-          <section aria-labelledby="attitudes-now" className="flex flex-col gap-4.5">
-            <h2
-              id="attitudes-now"
-              ref={titleRef}
-              tabIndex={-1}
-              className="m-0 text-2xl font-black"
-              data-testid="attitudes-now"
-            >
-              {text('attitudes.now')}
-            </h2>
-            {newest ? (
-              <p className="m-0 text-base font-semibold" data-testid="attitudes-last">
-                {by(newest)}
-              </p>
-            ) : (
-              <p className="m-0 text-base font-semibold" data-testid="attitudes-none">
-                {text('attitudes.none')}
-              </p>
-            )}
-            {!data.mayChange && (
-              <p className="m-0 text-base font-medium" data-testid="attitudes-changers">
-                {data.changers.length > 0
-                  ? text('attitudes.readOnly', { names: names(data.changers) })
-                  : text('attitudes.nobody')}
-              </p>
-            )}
-            {data.mayChange && (
-              <div className="grid gap-x-8 gap-y-4.5 sm:grid-cols-2">
-                {PARTIES.map((party) => (
-                  <Field
-                    key={party}
-                    label={PARTY_NAMES[language][party]}
-                    name={fieldOf(party)}
-                    errors={errorsOf(fieldOf(party))}
-                  >
-                    {(control) => (
-                      <select
-                        {...control}
-                        value={choices[party]}
-                        onChange={(event) => choose(party, event.target.value)}
-                        className={inputClass}
-                        data-testid={`attitude-${party}`}
-                      >
-                        {!newest && <option value="">{text('attitudes.choose')}</option>}
-                        {ATTITUDE_STEPS.map((step) => (
-                          <option key={step} value={step}>
-                            {STEP_WORDS[language][step]}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </Field>
-                ))}
-              </div>
-            )}
-            {!data.mayChange && newest && (
-              <AttitudeList attitudes={newest.attitudes} testId="attitudes-read" />
-            )}
-            {failure && (
-              <Message kind="error" testId="attitudes-failure">
-                {text(failure)}
-              </Message>
-            )}
-            {conflict && (
-              <Message kind="error" testId="attitudes-conflict">
-                <p className="m-0 mb-1.5 text-lg font-black">{text('attitudes.conflictTitle')}</p>
-                <p className="m-0 mb-3">
-                  {text('attitudes.conflictText', {
-                    name: conflict.changedBy ?? text('conflict.somebody'),
-                    time: moment(conflict.changedAt),
-                  })}
+    <div className="max-w-200">
+      <ListPage
+        title={text('attitudes.title')}
+        intro={
+          <div className="flex flex-col gap-2 text-md font-medium">
+            <p className="m-0">{text('attitudes.text')}</p>
+            <p className="m-0" data-testid="attitudes-internal">
+              {text('attitudes.internal')}
+            </p>
+          </div>
+        }
+      >
+        {error && <LoadError title="attitudes.failed" error={error} onRetry={reload} />}
+        {!data && !error && <Loading />}
+        {data && (
+          <>
+            <section aria-labelledby="attitudes-now" className="flex flex-col gap-4.5">
+              <h2
+                id="attitudes-now"
+                ref={titleRef}
+                tabIndex={-1}
+                className="m-0 text-2xl font-black"
+                data-testid="attitudes-now"
+              >
+                {text('attitudes.now')}
+              </h2>
+              {newest ? (
+                <p className="m-0 text-base font-semibold" data-testid="attitudes-last">
+                  {by(newest)}
                 </p>
-                <Button
-                  aria-disabled={working !== null}
-                  onClick={() => {
-                    if (!working) void loadNewer();
-                  }}
-                  testId="attitudes-load"
-                >
-                  {text('conflict.load')}
-                </Button>
-              </Message>
-            )}
-            {data.mayChange && (
-              <>
-                <ProblemList problems={named} />
-                <div className="flex flex-wrap items-center gap-2.5">
-                  {/* Not disabled while saving: that would take the keyboard's place on the page. */}
+              ) : (
+                <p className="m-0 text-base font-semibold" data-testid="attitudes-none">
+                  {text('attitudes.none')}
+                </p>
+              )}
+              {!data.mayChange && (
+                <p className="m-0 text-base font-medium" data-testid="attitudes-changers">
+                  {data.changers.length > 0
+                    ? text('attitudes.readOnly', { names: names(data.changers) })
+                    : text('attitudes.nobody')}
+                </p>
+              )}
+              {data.mayChange && (
+                <div className="grid gap-x-8 gap-y-4.5 sm:grid-cols-2">
+                  {PARTIES.map((party) => (
+                    <Field
+                      key={party}
+                      label={PARTY_NAMES[language][party]}
+                      name={fieldOf(party)}
+                      errors={errorsOf(fieldOf(party))}
+                    >
+                      {(control) => (
+                        <select
+                          {...control}
+                          value={choices[party]}
+                          onChange={(event) => choose(party, event.target.value)}
+                          className={inputClass}
+                          data-testid={`attitude-${party}`}
+                        >
+                          {!newest && <option value="">{text('attitudes.choose')}</option>}
+                          {ATTITUDE_STEPS.map((step) => (
+                            <option key={step} value={step}>
+                              {STEP_WORDS[language][step]}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </Field>
+                  ))}
+                </div>
+              )}
+              {!data.mayChange && newest && (
+                <AttitudeList attitudes={newest.attitudes} testId="attitudes-read" />
+              )}
+              {failure && (
+                <Message kind="error" testId="attitudes-failure">
+                  {text(failure)}
+                </Message>
+              )}
+              {conflict && (
+                <Message kind="error" testId="attitudes-conflict">
+                  <p className="m-0 mb-1.5 text-lg font-black">{text('attitudes.conflictTitle')}</p>
+                  <p className="m-0 mb-3">
+                    {text('attitudes.conflictText', {
+                      name: conflict.changedBy ?? text('conflict.somebody'),
+                      time: moment(conflict.changedAt),
+                    })}
+                  </p>
                   <Button
-                    look="primary"
                     aria-disabled={working !== null}
                     onClick={() => {
-                      if (!working) void save();
+                      if (!working) void loadNewer();
                     }}
-                    testId="attitudes-save"
+                    testId="attitudes-load"
                   >
-                    {text(working === 'saving' ? 'edit.saving' : 'edit.save')}
+                    {text('conflict.load')}
                   </Button>
-                  <span
-                    role="status"
-                    className={`px-2.5 py-1 text-base font-extrabold text-ink ${hasUnsaved ? 'bg-accent' : 'bg-surface-muted'}`}
-                    data-testid="attitudes-state"
-                  >
-                    {text(saveState)}
-                  </span>
-                </div>
-              </>
-            )}
-          </section>
-          <section aria-labelledby="attitudes-earlier" className="flex flex-col gap-3">
-            <h2 id="attitudes-earlier" className="m-0 text-2xl font-black">
-              {text('attitudes.earlier')}
-            </h2>
-            {earlier.length === 0 && (
-              <p className="m-0 text-base font-medium">{text('attitudes.noEarlier')}</p>
-            )}
-            {earlier.map(
-              (version) =>
-                version && (
-                  <details
-                    key={version.version}
-                    className="border-b-2 border-border pb-3"
-                    data-testid="attitudes-version"
-                  >
-                    <summary
-                      className="min-h-11 cursor-pointer py-2.5 text-base font-bold"
-                      data-testid={`attitudes-version-${version.version}`}
+                </Message>
+              )}
+              {data.mayChange && (
+                <>
+                  <ProblemList problems={named} />
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {/* Not disabled while saving: that would take the keyboard's place on the page. */}
+                    <Button
+                      look="primary"
+                      aria-disabled={working !== null}
+                      onClick={() => {
+                        if (!working) void save();
+                      }}
+                      testId="attitudes-save"
                     >
-                      {by(version)}
-                    </summary>
-                    <AttitudeList
-                      attitudes={version.attitudes}
-                      testId={`attitudes-of-${version.version}`}
-                    />
-                  </details>
-                ),
-            )}
-          </section>
-        </>
-      )}
+                      {text(working === 'saving' ? 'edit.saving' : 'edit.save')}
+                    </Button>
+                    <span
+                      role="status"
+                      className={`px-2.5 py-1 text-base font-extrabold text-ink ${hasUnsaved ? 'bg-accent' : 'bg-surface-muted'}`}
+                      data-testid="attitudes-state"
+                    >
+                      {text(saveState)}
+                    </span>
+                  </div>
+                </>
+              )}
+            </section>
+            <section aria-labelledby="attitudes-earlier" className="flex flex-col gap-3">
+              <h2 id="attitudes-earlier" className="m-0 text-2xl font-black">
+                {text('attitudes.earlier')}
+              </h2>
+              {earlier.length === 0 && (
+                <p className="m-0 text-base font-medium">{text('attitudes.noEarlier')}</p>
+              )}
+              {earlier.map(
+                (version) =>
+                  version && (
+                    <details
+                      key={version.version}
+                      className="border-b-2 border-border pb-3"
+                      data-testid="attitudes-version"
+                    >
+                      <summary
+                        className="min-h-11 cursor-pointer py-2.5 text-base font-bold"
+                        data-testid={`attitudes-version-${version.version}`}
+                      >
+                        {by(version)}
+                      </summary>
+                      <AttitudeList
+                        attitudes={version.attitudes}
+                        testId={`attitudes-of-${version.version}`}
+                      />
+                    </details>
+                  ),
+              )}
+            </section>
+          </>
+        )}
+      </ListPage>
     </div>
   );
 }

@@ -2089,3 +2089,17 @@
 **Tokens By Agent**: main=374/94.1k/46.4M/549.6k; aidlc-developer-agent=258/183k/29.2M/662.3k
 
 ---
+
+## Question Asked
+**Timestamp**: 2026-12-18T09:34:27Z
+**Event**: QUESTION_ASKED
+**Question Id**: a0ac7adc
+**Question Type**: compose-offer
+**Question Chat**: c9f0595f-b094-4bf3-9b1d-802d92a34671
+**Question Shows**: sha256:217293c99dbc5926e357cc245bdfd97c6ca9746702330c005aabb927b112ba79
+**Stage**: observability-setup
+**Options**: ["Tailor a plan to this task","The bugfix plan","The classic plan","The enterprise plan","The express plan","The feature plan","The infra plan","The mvp plan","The poc plan","The refactor plan","The security-patch plan","The workshop plan"]
+**State Digest**: bec85861905ee669e514e5725948bd65888f52de2d26e10e9ee9ac8dd52bbbf6
+**Question Text SHA-256**: c3c7b393f5e61914f4e146b7485dc10748f70596f761034f954be10c8a22ee37
+
+---

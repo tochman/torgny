@@ -121,13 +121,13 @@ export function DraftPanel({ articleId, draft, language, onReviewed, onReload }:
   return (
     <section
       aria-labelledby={fieldId('analysis')}
-      className="flex flex-col gap-4 border-2 border-ink p-4.5"
+      className="flex flex-col gap-4"
       data-testid="draft-panel"
     >
-      {/* What stops a publication because of the analysis leads here. */}
-      <h2 id={fieldId('analysis')} ref={titleRef} tabIndex={-1} className="m-0 text-2xl font-black">
+      {/* What stops a publication because of the analysis leads here. Inside the "AI draft" section. */}
+      <h3 id={fieldId('analysis')} ref={titleRef} tabIndex={-1} className="m-0 text-lg font-black">
         {text('draft.panelTitle')}
-      </h2>
+      </h3>
       <div className="flex flex-col items-start gap-2 text-base font-medium">
         <AiLabel testId="draft-panel-ai" />
         <p className="m-0">{text('draft.panelText', { source })}</p>
@@ -165,7 +165,7 @@ export function DraftPanel({ articleId, draft, language, onReviewed, onReload }:
           {text(message.key)}
         </Message>
       )}
-      <h3 className="m-0 text-lg font-extrabold">{text('draft.claims')}</h3>
+      <h4 className="m-0 text-lg font-extrabold">{text('draft.claims')}</h4>
       <p className="m-0 text-meta font-medium">{text('draft.claimsText')}</p>
       {ordered.length === 0 ? (
         <p className="m-0 text-base font-semibold">{text('draft.noClaims')}</p>

@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeListItem } from '../test/editorialFactories';
@@ -7,6 +7,7 @@ import { answered, failed, renderAsEditor } from '../test/editorialRender';
 const listEditorialArticles = vi.hoisted(() => vi.fn());
 vi.mock('../resources/editorialResource', () => ({ listEditorialArticles }));
 const { ArticleListPage } = await import('./ArticleListPage');
+const { lastListSearch } = await import('./paths');
 
 const ARTICLES = [
   makeListItem({
@@ -37,23 +38,112 @@ describe('the article list (FR2)', () => {
     listEditorialArticles.mockImplementation(() => answered(ARTICLES));
   });
 
-  it('shows headline, author, language, state and the last change, in the given order (FR2.1, FR2.2)', async () => {
+  it('shows headline, format, language, author, the last change and state, in the given order (FR2.1, FR2.2)', async () => {
     renderAsEditor(<ArticleListPage />);
     const rows = await screen.findAllByTestId('article-row');
     expect(headlines()).toEqual(['Ett utkast', 'Snart ute', 'Ute nu', 'Ändrad efteråt']);
     expect(rows[0]).toHaveTextContent(
-      /Utkast.*Ingen skribent.*Inget språk.*Ändrad 1 december 2026 kl\. 10:00/,
+      /Ledare.*Inget språk.*Ingen skribent.*Ändrad 1 december 2026 kl\. 10:00.*Utkast/,
     );
+    // When it is scheduled is a label of its own (US-0613 FR2.3).
     expect(rows[1]).toHaveTextContent(
-      /Schemalagd till 24 december 2026 kl\. 15:00.*Bart Ketling.*Svenska/,
+      /Publiceras 24 december 2026 kl\. 15:00.*Svenska.*Bart Ketling.*Schemalagd/,
     );
-    expect(rows[2]).toHaveTextContent('Publicerad');
-    expect(rows[3]).toHaveTextContent('Publicerad, med ändringar');
+    const states = screen.getAllByTestId('article-row-state');
+    expect(states[2]).toHaveTextContent('Publicerad');
+    expect(states[3]).toHaveTextContent('Publicerad');
+    expect(states[3]).not.toHaveTextContent('ändringar');
+    // Only the changed one has the label.
+    expect(screen.getAllByTestId('article-row-changes')).toHaveLength(1);
+    expect(rows[3]).toHaveTextContent('Opublicerade ändringar');
     expect(screen.getByRole('link', { name: 'Ute nu' })).toHaveAttribute(
       'href',
       '/redaktion/artiklar/c',
     );
-    expect(screen.getByTestId('new-article')).toHaveAttribute('href', '/redaktion/artiklar/ny');
+  });
+
+  it('puts the most recently changed first (US-0613 FR2.4)', async () => {
+    listEditorialArticles.mockImplementation(() =>
+      answered([
+        makeListItem({ id: 'o', headline: 'Äldst', changedAt: '2026-11-01T09:00:00Z' }),
+        makeListItem({ id: 'n', headline: 'Nyast', changedAt: '2026-12-10T09:00:00Z' }),
+        makeListItem({ id: 'm', headline: 'Mitten', changedAt: '2026-12-01T09:00:00Z' }),
+      ]),
+    );
+    renderAsEditor(<ArticleListPage />);
+    await screen.findAllByTestId('article-row');
+    expect(headlines()).toEqual(['Nyast', 'Mitten', 'Äldst']);
+  });
+
+  it('filters by language, format and contributor, combined, in the address (US-0613 FR2.2, FR2.5)', async () => {
+    listEditorialArticles.mockImplementation(() =>
+      answered([
+        makeListItem({ id: '1', headline: 'Svensk ledare' }),
+        makeListItem({ id: '2', headline: 'Engelsk ledare', language: 'en' }),
+        makeListItem({ id: '3', headline: 'Svensk analys', format: 'analysis' }),
+        makeListItem({ id: '4', headline: 'Eriks ledare', contributorName: 'Erik Lund' }),
+      ]),
+    );
+    renderAsEditor(<ArticleListPage />, { path: '/redaktion?lang=sv' });
+    await screen.findAllByTestId('article-row');
+    expect(headlines()).toEqual(['Svensk ledare', 'Svensk analys', 'Eriks ledare']);
+    await userEvent.selectOptions(screen.getByTestId('list-format'), 'editorial');
+    expect(headlines()).toEqual(['Svensk ledare', 'Eriks ledare']);
+    await userEvent.selectOptions(screen.getByTestId('list-contributor'), 'Erik Lund');
+    expect(headlines()).toEqual(['Eriks ledare']);
+    // Only the contributors that the list has are offered, in order.
+    expect(
+      within(screen.getByTestId('list-contributor'))
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['Alla skribenter', 'Bart Ketling', 'Erik Lund']);
+  });
+
+  it('labels what needs attention, and shows only those when asked (US-0613 FR2.3)', async () => {
+    listEditorialArticles.mockImplementation(() =>
+      answered([
+        makeListItem({ id: 'q', headline: 'Lugnt' }),
+        makeListItem({ id: 'w', headline: 'AI-utkastet', writtenWithAi: true }),
+        makeListItem({
+          id: 'p',
+          headline: 'AI och publicerad',
+          writtenWithAi: true,
+          state: 'published',
+        }),
+        makeListItem({ id: 'f', headline: 'Flaggad', state: 'published', flagged: true }),
+        makeListItem({ id: 'c', headline: 'Ändrad', state: 'published', hasChanges: true }),
+      ]),
+    );
+    renderAsEditor(<ArticleListPage />);
+    const rows = await screen.findAllByTestId('article-row');
+    expect(rows[1]).toHaveTextContent('AI-utkast, ej granskat');
+    // Published: no longer a draft to review, but still marked as written with AI.
+    expect(rows[2]).toHaveTextContent('Skriven med hjälp av AI');
+    expect(rows[2]).not.toHaveTextContent('ej granskat');
+    expect(rows[3]).toHaveTextContent('Analys återkallad');
+    expect(rows[4]).toHaveTextContent('Opublicerade ändringar');
+
+    const toggle = screen.getByTestId('list-attention');
+    expect(toggle).toHaveTextContent('Behöver åtgärd (3)');
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    expect(headlines()).toEqual(['AI-utkastet', 'Flaggad', 'Ändrad']);
+  });
+
+  it('offers to clear the filters when nothing matches (US-0613 FR2.6)', async () => {
+    renderAsEditor(<ArticleListPage />, { path: '/redaktion?q=finns-inte&lang=en' });
+    expect(await screen.findByTestId('list-count')).toHaveTextContent('Inga artiklar stämmer');
+    await userEvent.click(screen.getByTestId('list-clear'));
+    expect(headlines()).toHaveLength(4);
+    expect(screen.getByTestId('list-search')).toHaveValue('');
+    expect(screen.queryByTestId('list-clear')).not.toBeInTheDocument();
+  });
+
+  it('remembers its search and filters for the way back from an article (US-0613 FR1.4)', async () => {
+    renderAsEditor(<ArticleListPage />, { path: '/redaktion?q=ute&status=published' });
+    await screen.findAllByTestId('article-row');
+    expect(lastListSearch.articles).toBe('?q=ute&status=published');
   });
 
   it.each([
@@ -114,8 +204,10 @@ describe('the article list (FR2)', () => {
     );
     renderAsEditor(<ArticleListPage />);
     const rows = await screen.findAllByTestId('article-row');
-    expect(rows[0]).not.toHaveTextContent('med hjälp av AI');
-    expect(rows[1]).toHaveTextContent('Skriven med hjälp av AI');
+    expect(rows[0]).not.toHaveTextContent('AI');
+    // A draft that the job wrote, not yet reviewed and published (US-0613 FR2.3).
+    expect(screen.getByTestId('article-row-ai')).toHaveTextContent('AI-utkast, ej granskat');
+    expect(rows[1]).toContainElement(screen.getByTestId('article-row-ai'));
     expect(rows[1]).toHaveTextContent('Analys ändrad eller återkallad');
   });
 
