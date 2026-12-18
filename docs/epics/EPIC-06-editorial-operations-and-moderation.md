@@ -189,11 +189,11 @@
   - [ ] Restrictions do not silently remove unrelated account access or paid entitlements.
 - **Dependencies:** US-0604, US-0605, US-0608
 
-**US-0612: Create, edit, archive and delete articles with role-based restrictions** ✅ Done
+**US-0612: Create, edit, archive and delete articles with role-based restrictions** 🚀 Deployed
 
 - As a **publication administrator**, in order to **keep control over who can change or remove what Torgny has published**, I would like to **restrict who may create, edit, archive and permanently delete an article, and keep archiving separate from deleting**.
 - **Epic:** EPIC-06
-- **Status:** Done 2026-12-18 (pull request #27). Archive, restore, permanent delete, the administrator right and the record are built. The contributor rules wait for US-0201, and comments (EPIC-03) do not exist yet.
+- **Status:** Deployed 2026-12-18 (pull request #27). Archive, restore, permanent delete, the administrator right and the record are built. The contributor rules wait for US-0201, and comments (EPIC-03) do not exist yet.
 - **Context:** Today every editor can create, change, publish and unpublish every article, and nothing can be deleted (see Decisions below). This story adds limits on who may edit, and two ways to remove an article: archive (soft delete, reversible) and hard delete (permanent).
 - **Priority:** TBD
 - **Complexity:** TBD
