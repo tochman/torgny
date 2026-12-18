@@ -2525,3 +2525,150 @@
 **Context**: operation > deployment-execution > deployment-execution-questions.md
 
 ---
+
+## Artifact Created
+**Timestamp**: 2026-12-18T12:36:32Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/deployment-log.md
+**Context**: operation > deployment-execution > deployment-log.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-18T12:36:36Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/smoke-test-results.md
+**Context**: operation > deployment-execution > smoke-test-results.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-18T12:36:39Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/health-check-report.md
+**Context**: operation > deployment-execution > health-check-report.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-18T12:36:51Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: deployment-execution
+**Next Stage**: observability-setup
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/deployment-log.md=not-run; required-sections@aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/smoke-test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/health-check-report.md=not-run; required-sections@aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/deployment-execution-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/deployment-log.md=not-run
+**Open Decisions**: 0
+**Question Id**: 1a6c9382
+**Question Type**: gate
+**Question Chat**: 2a698bef-38fd-416e-888d-d586f0ba23a8
+**Question Shows**: sha256:33b139cce591b88c885d684443acfced887e2d5cf360dbb962ddbb8c597d6a52
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-18T12:47:33Z
+**Event**: HUMAN_TURN
+**Session**: 2a698bef-38fd-416e-888d-d586f0ba23a8
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: 5ed1a4ac
+**Open Questions**: 39c5c9c4, 1a6c9382
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261218-commons-image-search/operation/deployment-execution/deployment-execution-questions.md","entries":{"Q1":"0ad1b35c2152f400"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-18T12:47:33Z
+**Event**: QUESTION_REPLIED
+**Session**: 2a698bef-38fd-416e-888d-d586f0ba23a8
+**Question**: Deployment Execution complete. How would you like to proceed?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-18T12:47:36Z
+**Event**: GATE_APPROVED
+**Stage**: deployment-execution
+**User Input**: Approve
+**Person Reply**: Approve
+**Message Id**: 5ed1a4ac
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-18T12:47:36Z
+**Event**: STAGE_COMPLETED
+**Stage**: deployment-execution
+**Validation Basis**: {"graphContract":"sha256:9324fac9ed5362e892b6f0c448c7cd3701eec134e2e24178d842efc36efe955a","inputs":[{"artifact":"build-test-results","contentHash":"sha256:128b92eac25bf8890274b84c168fa09baea5e92662966e0eea2e3415ca6d8013","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:206d727b44b0fc8a64455f83cccf1d8931c559a2d4aa6048a24420641b888892"},{"artifact":"cd-config","contentHash":"sha256:f6e7c662cf00d15cde29253c6bea20ca3366eee21f54004385d1a83d6e51f1e8","instanceCount":1,"presentCount":0,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:362b36b449eb2ec4d3ff8e6a331620b6a4dc9f19d2382135cb6404468c8a46fd"},{"artifact":"deployment-strategy","contentHash":"sha256:64a601fa7428a88bad10804559f095d21f74ee2e1d5b07dec4ea612fd605e71b","instanceCount":1,"presentCount":0,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:87cdde4bf5299257cb27d66f6a8d54b283f72955ddd63542a205897ebcaa6a96"},{"artifact":"environment-inventory","contentHash":"sha256:2aef001d1f96f7ea601e5eb7d391d8f5d2c3a77efe28c3e3654f6592af0f7400","instanceCount":1,"presentCount":0,"producer":"environment-provisioning","required":true,"structureHash":"sha256:52f8eb5f11ef6fea9943353896f410790dfcb4ec9cd38a6c5bc0a8b4dbe6dd65"}],"outputs":[{"artifact":"deployment-execution-questions","contentHash":"sha256:5c8fe841dbc3e6fac7740df3ae0b075aad9f067c7bc6ad8844748c86a31d726f","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:6c65f9dde26f36db592f90187068b59f38a530c2504b3587c4bb2305cc8db40b"},{"artifact":"deployment-log","contentHash":"sha256:efccdf822a8352b0187632eb1afcf50febc3c509f350af95c0ab6191743b5c3f","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:caf59dea0b697f1ed72d8934d3e97eb7f3ff993b176bf4c571d8321220bf21cb"},{"artifact":"health-check-report","contentHash":"sha256:bcdac050414f5d4aa656c6eabbac73d9c5c017f4ca0e74fba2e41bc19dda4471","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:9d9eb72308769a2091a0ab13020a210fa363ff0e063a75c5100c8fa9a48b5856"},{"artifact":"smoke-test-results","contentHash":"sha256:dbf98d05a0752d4c4e3d1e33fc57a090bd2bd416a76a04e57e52cff26d0d7edd","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:ddbacaceec876832701d0662b0821c576f1260b27396346beeb60443aa888e28"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Deployment Execution approved by gate
+**Tokens In**: 40
+**Tokens Out**: 7915
+**Cache Read**: 7038185
+**Cache Write**: 23823
+**Cost USD**: 1.76
+**By Model**: opus-5-5=1.76
+**By Agent**: main=1.76
+**Tokens By Model**: opus-5-5=40/7.9k/7M/23.8k
+**Tokens By Agent**: main=40/7.9k/7M/23.8k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-18T12:47:36Z
+**Event**: STAGE_STARTED
+**Stage**: observability-setup
+**Agent**: aidlc-operations-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Stage Skip
+**Timestamp**: 2026-12-18T12:47:48Z
+**Event**: STAGE_SKIPPED
+**Stage**: observability-setup
+**Reason**: No monitoring needs configuring: the new commons-images function is covered by the Supabase function logs and invocation metrics that every existing function already uses, and its AI cost is tracked in editorial.image_help_runs through draft_cost(). The points to watch are listed in the deployment health check report. Earlier intents on this project skipped this stage for the same reason.
+**Skip Kind**: conditional-runtime
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-18T12:47:48Z
+**Event**: PHASE_COMPLETED
+**From phase**: operation
+**To phase**: (end)
+**Stages completed**: 7
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-18T12:47:48Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: operation → end
+
+---
+
+## Workflow Completion
+**Timestamp**: 2026-12-18T12:47:48Z
+**Event**: WORKFLOW_COMPLETED
+**Scope**: express
+**Details**: Scope: express, final stage observability-setup skipped
+**Reason**: No monitoring needs configuring: the new commons-images function is covered by the Supabase function logs and invocation metrics that every existing function already uses, and its AI cost is tracked in editorial.image_help_runs through draft_cost(). The points to watch are listed in the deployment health check report. Earlier intents on this project skipped this stage for the same reason.
+**Tokens In**: 524
+**Tokens Out**: 188446
+**Cache Read**: 68373947
+**Cache Write**: 803620
+**Cost USD**: 22.57
+**By Model**: opus-5-5=22.57
+**By Agent**: main=11.95; aidlc-developer-agent=10.62
+**Tokens By Model**: opus-5-5=524/188.4k/68.4M/803.6k
+**Tokens By Agent**: main=284/66.2k/38.4M/368.1k; aidlc-developer-agent=240/122.2k/30M/435.5k
+
+---

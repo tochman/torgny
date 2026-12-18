@@ -235,11 +235,11 @@
   - ~~**Measured:** The tasks found in the review take fewer steps or less time after the redesign, compared with before.~~ Dropped by the product owner, 2026-12-18.
 - **Dependencies:** US-0603, US-0612, US-0605
 
-**US-0614: Find a lead image on Wikimedia Commons** ✅ Done
+**US-0614: Find a lead image on Wikimedia Commons** 🚀 Deployed
 
 - As an **editor**, in order to **give articles, AI drafts included, a fitting and lawful lead image without hunting for one elsewhere**, I would like **to search Wikimedia Commons from the editor tool and use the image I pick, with its credit filled in for me**.
 - **Epic:** EPIC-06
-- **Status:** Done 2026-12-18 (PR #29). Decided: the search runs through a new Supabase function; the credit stays plain text plus a link to the Commons page; public domain, CC0, CC BY and CC BY-SA can be picked; offered for the lead image and body images; the plain search and AI help are built together.
+- **Status:** Deployed 2026-12-18 (PR #29). Decided: the search runs through a new Supabase function; the credit stays plain text plus a link to the Commons page; public domain, CC0, CC BY and CC BY-SA can be picked; offered for the lead image and body images; the plain search and AI help are built together.
 - **Context:** An article has one lead image (address, alt text, credit), uploaded by hand to Torgny's storage. The public site and its link previews only serve images from that storage. Wikimedia Commons holds only freely licensed files, and its API returns each file's licence, author, source and whether attribution is required. Wikipedia's own local files can be non-free and are not searched.
 - **Priority:** TBD
 - **Complexity:** TBD
