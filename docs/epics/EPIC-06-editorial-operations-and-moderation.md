@@ -189,11 +189,11 @@
   - [ ] Restrictions do not silently remove unrelated account access or paid entitlements.
 - **Dependencies:** US-0604, US-0605, US-0608
 
-**US-0612: Create, edit, archive and delete articles with role-based restrictions** 🚧 In progress
+**US-0612: Create, edit, archive and delete articles with role-based restrictions** ✅ Done
 
 - As a **publication administrator**, in order to **keep control over who can change or remove what Torgny has published**, I would like to **restrict who may create, edit, archive and permanently delete an article, and keep archiving separate from deleting**.
 - **Epic:** EPIC-06
-- **Status:** In progress since 2026-12-18.
+- **Status:** Done 2026-12-18 (pull request #27). Archive, restore, permanent delete, the administrator right and the record are built. The contributor rules wait for US-0201, and comments (EPIC-03) do not exist yet.
 - **Context:** Today every editor can create, change, publish and unpublish every article, and nothing can be deleted (see Decisions below). This story adds limits on who may edit, and two ways to remove an article: archive (soft delete, reversible) and hard delete (permanent).
 - **Priority:** TBD
 - **Complexity:** TBD
@@ -201,11 +201,11 @@
   - [ ] **Create:** Editors can create an article. Contributors create only their own (US-0201).
   - [ ] **Read:** Editors can see every article in the tool, including archived ones. Readers see only published articles. A contributor sees only their own drafts and archived articles.
   - [ ] **Edit:** An editor can edit any article that is not archived. A contributor can edit only their own article, and only within what US-0211 allows. Every other attempt is refused by the server, not just hidden in the interface.
-  - [ ] **Archive (soft delete):** An editor can archive an article. An archived article disappears from the public site, search, lists, feeds and link previews, and its address shows the not-found page. Its text, versions, images and history are kept.
-  - [ ] **Restore:** An editor can restore an archived article. It comes back as unpublished, with the same address, and is published again only when someone publishes it.
-  - [ ] **Hard delete:** Only an administrator can delete an article permanently, and only an article that is already archived. The tool asks for explicit confirmation naming the article. The text, its versions and the images used only by that article are removed, and the address is not reused by another article.
-  - [ ] **Archive vs delete:** The tool presents archiving as the normal way to remove an article, and keeps permanent deletion as a separate, clearly marked administrator action.
-  - [ ] **Audit:** Every archive, restore and hard delete records who did it, when and why. The record remains after a hard delete.
+  - [x] **Archive (soft delete):** An editor can archive an article. An archived article disappears from the public site, search, lists, feeds and link previews, and its address shows the not-found page. Its text, versions, images and history are kept.
+  - [x] **Restore:** An editor can restore an archived article. It comes back as unpublished, with the same address, and is published again only when someone publishes it.
+  - [x] **Hard delete:** Only an administrator can delete an article permanently, and only an article that is already archived. The tool asks for explicit confirmation naming the article. The text, its versions and the images used only by that article are removed, and the address is not reused by another article.
+  - [x] **Archive vs delete:** The tool presents archiving as the normal way to remove an article, and keeps permanent deletion as a separate, clearly marked administrator action.
+  - [x] **Audit:** Every archive, restore and hard delete records who did it, when and why. The record remains after a hard delete.
   - [ ] **Related content:** Archiving or deleting an article handles its language versions (US-0103), comments (EPIC-03) and saved copies (US-0106) consistently, without broken links or errors for readers.
 - **Decided 2026-12-18:**
   - Every editor can edit, archive and restore every article, as today.
@@ -249,7 +249,7 @@ Made 2026-12-15, with the editor tool:
 - Sponsored articles and external analyses keep their label, and the tool cannot set it. (US-0904)
 - Publishing requires alt text for every image. A missing photo credit is pointed out but does not stop the publication.
 - A copy of every published version is kept. An administrator can recover a text from it; the tool does not show the copies.
-- Articles, contributors and images cannot be deleted in the tool. Unpublishing is enough in this version.
+- Contributors cannot be deleted in the tool. Articles can be archived by every editor and permanently deleted by an administrator (US-0612, decided 2026-12-18); images go with a deleted article when nothing else uses them.
 - An uploaded image has a public address that is hard to guess, also before the article is published. The text of a draft is never public.
 
 ## Outstanding product decisions
