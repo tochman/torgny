@@ -33,4 +33,4 @@
 
 Notes:
 - NFR5 (keyboard use, screen-reader labels, focus returning to where it was) was checked in jsdom, a DOM emulator, not in a real browser.
-- The database side of FR3.2 and NFR4 is tested by pgTAP, which has not run yet. See test-results.md.
+- The database side of FR3.2 and NFR4 is tested by pgTAP, which passes in CI run 50291474967 on PR #29.
