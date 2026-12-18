@@ -4,6 +4,8 @@
 //   "> Citat"                                     pull quote
 //   "- Punkt" or "1. Punkt", one per line         list
 //   "![alt](/images/x.webp) Bildtext | Foto: X"   figure with caption and credit
+//   "… | [Foto: X](https://commons.wikimedia.org/wiki/File:X.jpg)"
+//                                                 the same, with the credit linked to Commons
 //   anything else                                 paragraph
 // Marks inside a text: **bold**, *italics* and [text](address).
 // Everything that is not a known mark, HTML included, is shown as written.
@@ -13,7 +15,15 @@ export type BodyBlock =
   | { kind: 'heading'; text: string }
   | { kind: 'quote'; text: string }
   | { kind: 'list'; ordered: boolean; start: number; items: string[] }
-  | { kind: 'figure'; src: string; alt: string; caption?: string; credit?: string };
+  | {
+      kind: 'figure';
+      src: string;
+      alt: string;
+      caption?: string;
+      credit?: string;
+      /** The image's page on Wikimedia Commons, which the credit links to (commons FR3.4). */
+      creditUrl?: string;
+    };
 
 export type Inline =
   | string
@@ -22,6 +32,13 @@ export type Inline =
   | { kind: 'link'; href: string; children: Inline[] };
 
 const FIGURE = /^!\[([^\]]*)\]\((\/[^\s)]+|https:\/\/[^\s)]+)\)\s*(.*)$/s;
+/** A credit that is a link to the image's page on Wikimedia Commons, and nothing else (commons FR3.4). */
+const COMMONS_CREDIT = /^\[([^[\]]+)\]\((https:\/\/commons\.wikimedia\.org\/[^\s()"<>\\]+)\)$/;
+
+/** An image's page on Wikimedia Commons, which a credit may link to (commons FR3.3, FR3.4). */
+export function isCommonsPage(address: string): boolean {
+  return /^https:\/\/commons\.wikimedia\.org\/[^\s"<>\\]+$/.test(address);
+}
 const LIST_ITEM = /^(?:-|(\d{1,3})\.) +(.*)$/s;
 
 function toFigure(block: string): BodyBlock | null {
@@ -31,7 +48,14 @@ function toFigure(block: string): BodyBlock | null {
   const [caption, credit] = rest.split('|').map((part) => part.trim());
   const figure: BodyBlock = { kind: 'figure', src, alt: alt.trim() };
   if (caption) figure.caption = caption;
-  if (credit) figure.credit = credit;
+  const linked = credit ? COMMONS_CREDIT.exec(credit) : null;
+  if (linked) {
+    const [, label = '', address = ''] = linked;
+    figure.credit = label.trim();
+    figure.creditUrl = address;
+  } else if (credit) {
+    figure.credit = credit;
+  }
   return figure;
 }
 

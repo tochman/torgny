@@ -186,14 +186,27 @@ export interface ImageDetails {
   alt: string;
   caption: string;
   credit: string;
+  /** The image's page on Wikimedia Commons, which the credit links to (commons FR3.4). */
+  sourceUrl?: string;
 }
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+/** A character that would end a link or a figure early, as a code. */
+const percent = (character: string) =>
+  `%${character.charCodeAt(0).toString(16).toUpperCase().padStart(2, '0')}`;
 
-/** Puts an image in a block of its own: before the block if the cursor is at its start, else after it. */
+/**
+ * Puts an image in a block of its own: before the block if the cursor is at its start, else after it.
+ * A credit with a Commons page is written as a link, "| [Foto: …](https://commons.wikimedia.org/…)";
+ * every credit written before reads as it did (commons FR3.4).
+ */
 export function insertImage(text: string, selected: Selection, image: ImageDetails): TextEdit {
   const caption = oneLine(image.caption.replaceAll('|', '/'));
-  const credit = oneLine(image.credit.replaceAll('|', '/'));
+  const plainCredit = oneLine(image.credit.replaceAll('|', '/'));
+  const credit =
+    plainCredit && image.sourceUrl
+      ? `[${plainCredit.replace(/[[\]]/g, '')}](${image.sourceUrl.replace(/[()|\s]/g, percent)})`
+      : plainCredit;
   const alt = oneLine(image.alt.replace(/\[/g, '(').replace(/\]/g, ')'));
   const figure = [`![${alt}](${image.url})`, caption, credit && `| ${credit}`]
     .filter(Boolean)

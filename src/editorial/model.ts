@@ -32,6 +32,8 @@ export interface ArticleContent {
   leadImageUrl: string;
   leadImageAlt: string;
   leadImageCredit: string;
+  /** The lead image's page on Wikimedia Commons; empty for an uploaded image (commons FR3.2). */
+  leadImageSourceUrl: string;
 }
 
 export const EMPTY_CONTENT: ArticleContent = {
@@ -50,6 +52,7 @@ export const EMPTY_CONTENT: ArticleContent = {
   leadImageUrl: '',
   leadImageAlt: '',
   leadImageCredit: '',
+  leadImageSourceUrl: '',
 };
 
 /** What readers see of an article right now (FR2.2). */
@@ -327,6 +330,9 @@ export function toEditorialArticle(value: unknown): EditorialArticle {
       leadImageUrl: field(row, 'lead_image_url'),
       leadImageAlt: field(row, 'lead_image_alt'),
       leadImageCredit: field(row, 'lead_image_credit'),
+      // Not there until the database has been updated (commons NFR7).
+      leadImageSourceUrl:
+        row.lead_image_source_url == null ? '' : field(row, 'lead_image_source_url'),
     },
     createdAt: check(row, 'created_at', isString),
     createdBy: optional(row, 'created_by'),
@@ -363,7 +369,120 @@ export function toArticleRow(content: ArticleContent, slugProposed: boolean): Ro
     lead_image_url: content.leadImageUrl || null,
     lead_image_alt: content.leadImageAlt || null,
     lead_image_credit: content.leadImageCredit || null,
+    lead_image_source_url: content.leadImageSourceUrl || null,
   };
+}
+
+// Images from Wikimedia Commons (US-0614) ----------------------------------------------------------
+
+/** One search result (commons FR1.2, FR1.4). Without author or licence it cannot be picked. */
+export interface CommonsResult {
+  title: string;
+  thumbUrl: string;
+  pageUrl: string;
+  author?: string;
+  licence?: string;
+  available: boolean;
+}
+
+/** Why a search or a pick gave nothing (commons FR5). */
+export type CommonsFailure =
+  'busy' | 'not_found' | 'not_free' | 'not_allowed' | 'too_large' | 'not_stored';
+const COMMONS_FAILURES: readonly string[] = [
+  'busy',
+  'not_found',
+  'not_free',
+  'not_allowed',
+  'too_large',
+  'not_stored',
+];
+
+/** Why there was no AI help (commons FR4.4). */
+export type NoHelp = 'not_set_up' | 'budget' | 'ai_failed';
+const NO_HELP: readonly string[] = ['not_set_up', 'budget', 'ai_failed'];
+const isNoHelp = (value: unknown): value is NoHelp => NO_HELP.includes(value as string);
+
+export type CommonsSearchOutcome =
+  { outcome: 'found'; results: CommonsResult[]; next: number | null } | { outcome: CommonsFailure };
+
+/**
+ * A picked file, with its stored address, or a PNG in base64 that the tool draws again and stores
+ * as an uploaded file (commons FR2.1).
+ */
+export type CommonsPick =
+  | {
+      outcome: 'picked';
+      url?: string;
+      png?: string;
+      credit: string;
+      sourceUrl: string;
+      alt?: string;
+      noHelp?: NoHelp;
+    }
+  | { outcome: CommonsFailure };
+
+export type CommonsWords =
+  { outcome: 'suggested'; words: string[] } | { outcome: 'no_help'; reason: NoHelp };
+
+const startsWith =
+  (prefix: string) =>
+  (value: unknown): value is string =>
+    typeof value === 'string' && value.startsWith(prefix);
+const isUploadAddress = startsWith('https://upload.wikimedia.org/');
+const isCommonsPage = startsWith('https://commons.wikimedia.org/');
+
+function commonsFailure(row: Row): { outcome: CommonsFailure } {
+  const outcome = check(row, 'outcome', isString);
+  if (!COMMONS_FAILURES.includes(outcome)) throw new InvalidAnswerError('outcome');
+  return { outcome: outcome as CommonsFailure };
+}
+
+export function toCommonsSearch(value: unknown): CommonsSearchOutcome {
+  const row = asRow(value, 'answer');
+  if (row.outcome !== 'found') return commonsFailure(row);
+  if (!Array.isArray(row.results)) throw new InvalidAnswerError('results');
+  const next = row.next === null ? null : check(row, 'next', isNumber);
+  return {
+    outcome: 'found',
+    next,
+    results: row.results.map((item) => {
+      const result = asRow(item, 'results');
+      return {
+        title: check(result, 'title', isString),
+        thumbUrl: check(result, 'thumbUrl', isUploadAddress),
+        pageUrl: check(result, 'pageUrl', isCommonsPage),
+        author: optional(result, 'author'),
+        licence: optional(result, 'licence'),
+        available: check(result, 'available', isBoolean),
+      };
+    }),
+  };
+}
+
+export function toCommonsPick(value: unknown): CommonsPick {
+  const row = asRow(value, 'answer');
+  if (row.outcome !== 'picked') return commonsFailure(row);
+  const url = row.url == null ? undefined : check(row, 'url', startsWith('https://'));
+  const png = row.png == null ? undefined : check(row, 'png', isString);
+  if (!url === !png) throw new InvalidAnswerError('url');
+  return {
+    outcome: 'picked',
+    url,
+    png,
+    credit: check(row, 'credit', isString),
+    sourceUrl: check(row, 'sourceUrl', isCommonsPage),
+    alt: optional(row, 'alt'),
+    noHelp: row.noHelp == null ? undefined : check(row, 'noHelp', isNoHelp),
+  };
+}
+
+export function toCommonsWords(value: unknown): CommonsWords {
+  const row = asRow(value, 'answer');
+  if (row.outcome === 'suggested')
+    return { outcome: 'suggested', words: check(row, 'words', isStrings) };
+  if (row.outcome === 'no_help')
+    return { outcome: 'no_help', reason: check(row, 'reason', isNoHelp) };
+  throw new InvalidAnswerError('outcome');
 }
 
 export function toArticleList(value: unknown): ArticleListItem[] {

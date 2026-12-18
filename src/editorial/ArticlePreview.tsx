@@ -28,6 +28,7 @@ function toViewed(
     leadImageUrl: image(content.leadImageUrl),
     leadImageAlt: optional(content.leadImageAlt),
     leadImageCredit: optional(content.leadImageCredit),
+    leadImageSourceUrl: optional(content.leadImageSourceUrl),
     publishedAt,
     provenance,
     contributor: contributor && {

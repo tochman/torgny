@@ -1,5 +1,6 @@
 // Domain types and validating mappers for Torgny content (FR2, FR7.2, NFR6).
 // No framework or Supabase imports here.
+import { isCommonsPage } from './articleBody';
 
 export const LANGUAGES = ['sv', 'en'] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -141,6 +142,8 @@ export interface Article {
   leadImageUrl?: string;
   leadImageAlt?: string;
   leadImageCredit?: string;
+  /** The lead image's page on Wikimedia Commons, which its credit links to (commons FR3.3). */
+  leadImageSourceUrl?: string;
   publishedAt: string;
   updatedAt: string;
   /** Left out only for an external analysis, whose author is its source (review FR4.5). */
@@ -292,6 +295,12 @@ function optionalUrl(row: Row, key: string): string | undefined {
     throw new InvalidArticleDataError(`Field "${key}" must be a site path or an https URL.`);
   }
   return value;
+}
+
+/** Only a page on Wikimedia Commons. Anything else is left out: the credit is then plain text. */
+function commonsPage(row: Row, key: string): string | undefined {
+  const value = optionalString(row, key);
+  return value !== undefined && isCommonsPage(value) ? value : undefined;
 }
 
 function oneOf<T extends string>(row: Row, key: string, guard: (v: unknown) => v is T): T {
@@ -517,6 +526,7 @@ export function toArticle(input: unknown): Article {
     leadImageUrl: optionalUrl(row, 'lead_image_url'),
     leadImageAlt: optionalString(row, 'lead_image_alt'),
     leadImageCredit: optionalString(row, 'lead_image_credit'),
+    leadImageSourceUrl: commonsPage(row, 'lead_image_source_url'),
     contributor:
       isExternal && (row.contributor === null || row.contributor === undefined)
         ? undefined
