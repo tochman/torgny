@@ -160,13 +160,35 @@ left join auth.users u on u.id = e.user_id
 where e.removed_at is null;
 ```
 
-Run `remove_editor` with that address, or `update editorial.editors set removed_at = now(), may_change_attitudes = false where user_id = '...';`.
+Run `remove_editor` with that address, or `update editorial.editors set removed_at = now(), may_change_attitudes = false, is_admin = false where user_id = '...';`.
 
 A forgotten password is also reset under **Authentication → Users**. Public sign-up must be closed in the live project (**Authentication → Sign In / Providers → Allow new users to sign up**); `config.jsonc` only sets it locally. An account that is not an editor can do nothing in the tool, also if sign-up is open.
 
+### Archive and delete articles
+
+Every editor can archive an article in the tool, and restore it. An archived article is taken off the site at once, its address answers like an unknown one, and nothing in it can be changed until it is restored. It comes back as an unpublished draft at the same address.
+
+Only an administrator can delete an archived article permanently. That removes its text, every kept published version and its links to analyses, and the image files that nothing else uses. It cannot be undone, and its address is never given to another article. **Give an editor the administrator right** in the SQL editor. With `false` instead of `true` it is taken away. It is also taken away when the editor is removed:
+
+```sql
+select editorial.allow_admin('namn@example.org', true);
+```
+
+Every archive, restore and delete is recorded, also after the article is gone, with who did it, when, the address, the headline and the reason if one was given:
+
+```sql
+select r.at, r.action, r.slug, r.headline, e.name, r.reason
+from editorial.article_removals r
+join editorial.editors e on e.user_id = r.actor
+order by r.id desc
+limit 20;
+```
+
+If the tool said that some images could not be removed, their names are in `editorial.image_deletions`. Delete those files under **Storage → images**.
+
 ### Recover a text
 
-Every published version is kept. This shows them, the newest first:
+Every published version is kept, until the article is deleted permanently. This shows them, the newest first:
 
 ```sql
 select e.at, e.action, e.content ->> 'headline' as headline, e.content ->> 'body' as body

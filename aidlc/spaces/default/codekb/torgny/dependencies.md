@@ -27,6 +27,9 @@ flowchart TD
   Tool --> Hooks
   Tool --> I18n
   Tool --> Lib
+  Preview[src/preview] --> Domain
+  Preview --> I18n
+  Pages -->|article title and text| Preview
   Fn[supabase/functions/articles] --> Shared[supabase/functions/_shared]
   Feed[supabase/functions/feed] --> Shared
   Draft[supabase/functions/write-draft] --> Shared
@@ -36,9 +39,9 @@ flowchart TD
   Scripts --> Cypress
 ```
 
-Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder. On the backend side, the three functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other.
+Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle` and `articleDescription` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder. On the backend side, the three functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other.
 
-Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts` and `analysisModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`.
+Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`.
 
 Rules:
 
@@ -48,18 +51,45 @@ Rules:
 
 ### Between the tables
 
-| From | To | Note |
-|---|---|---|
-| `editorial.articles` | `public.articles` | Same id. Publishing copies the working version and its sources. |
-| `editorial.articles` | `editorial.analysis_versions` | Only for an external analysis: the version that it publishes |
-| `editorial.article_analyses` | `editorial.articles`, `editorial.analyses`, `editorial.editors` | What an article builds on. Names no version, and must name the editor who linked. |
-| `editorial.analysis_versions` | `editorial.analyses` | One row for each version |
-| `editorial.analysis_decisions` | `editorial.analysis_versions`, `editorial.editors` | Every decision is about one version |
-| `editorial.draft_runs` | `editorial.analysis_versions`, `editorial.articles`, `editorial.editors` | The version a draft was written from, the article it became, and who asked. The version of the editorial line is a number without a table behind it. |
-| `editorial.unavailable_references` | `editorial.analyses`, `editorial.editors` | |
-| `editorial.analyses`, `editorial.feed_failures` | `editorial.sources` | |
+| From | To | On delete | Note |
+|---|---|---|---|
+| `editorial.articles` | `public.articles` | none (same id, no key) | Publishing copies the working version and its sources. Unpublishing sets the public row to draft and keeps it. |
+| `editorial.articles` | `editorial.analysis_versions` | no action | Only for an external analysis: the version that it publishes |
+| `editorial.articles`, `public.articles` `paired_article_id` | `public.articles` | set null | The other side of an opposing pair |
+| `editorial.articles`, `public.articles` `contributor_id` | `public.contributors` | no action | A contributor with articles cannot be deleted |
+| `editorial.articles` `created_by`, `saved_by` | `editorial.editors` | no action | |
+| `editorial.article_events` | `editorial.articles` | no action, `article_id` required | The record of publications with a copy of each published version |
+| `editorial.article_events` `actor` | `editorial.editors` | no action | |
+| `editorial.article_analyses` | `editorial.articles`, `editorial.analyses`, `editorial.editors` | no action, `article_id` required | What an article builds on. Names no version, and must name the editor who linked. |
+| `editorial.analysis_versions` | `editorial.analyses` | no action | One row for each version |
+| `editorial.analysis_decisions` | `editorial.analysis_versions`, `editorial.editors` | no action | Every decision is about one version |
+| `editorial.draft_runs` | `editorial.analysis_versions`, `editorial.articles`, `editorial.editors`, `editorial.party_attitudes` | no action | The version a draft was written from, the article it became (required once finished, unique), who asked, and the version of the attitudes. The version of the editorial line is a number without a table behind it. |
+| `editorial.party_attitudes` `saved_by` | `editorial.editors` | no action | |
+| `editorial.unavailable_references` | `editorial.analyses`, `editorial.editors` | no action | |
+| `editorial.analyses`, `editorial.feed_failures` | `editorial.sources` | no action | |
+| `editorial.editors` `user_id` | `auth.users` | no key | The row and the record outlive a deleted account |
+| `storage.objects` in `images` | nothing | | Articles and contributors hold the public address as text; no table links them |
 
-No reference deletes in cascade, so an analysis with a version, decision or link cannot be removed by accident.
+Apart from `paired_article_id`, no reference deletes in cascade, so an analysis with a version, decision or link cannot be removed by accident, and neither can an article with a record, a link or a draft run.
+
+```mermaid
+flowchart LR
+  Events[article_events] -->|article_id, required| Working[editorial.articles]
+  Links[article_analyses] -->|article_id, required| Working
+  Runs[draft_runs] -->|article_id, required when finished| Working
+  Working -.->|same id| Public[public.articles]
+  Working -->|paired_article_id, set null| Public
+  Public -->|paired_article_id, set null| Public
+  Working -->|analysis version| Versions[analysis_versions]
+  Working -->|contributor_id| Contributors[public.contributors]
+  Public -->|contributor_id| Contributors
+  Working -.->|addresses in text| Images[(bucket images)]
+  Public -.->|addresses in text| Images
+  Events -.->|addresses in copies| Images
+  Contributors -.->|portrait address| Images
+```
+
+Text fallback: the record of publications, the links to analyses and the draft runs each point at the working version of an article with a key that does not cascade. The working version and the public row share an id but no key. Both point at another public row as the other side of a pair, and that key is set to null when the row it points at is deleted. Both point at a contributor. The working version of an external analysis points at the analysis version it publishes. Images are not linked by any key: the working version, the public row, every kept copy in the record and the contributors' portraits hold their public addresses as text.
 
 ## External dependencies at run time
 
@@ -69,7 +99,7 @@ No reference deletes in cascade, so an analysis with a version, decision or link
 | Supabase Auth, database API and Storage | The editor tool | Editors cannot sign in, save or upload. What is written stays on the page. Readers are not affected, except that uploaded images need Storage. |
 | Riksdagsmonitor's feed | New and changed analyses | What has been received stays. Failed fetches are tried again every hour, and the tool warns when the source has not been read for three hours. Readers are not affected. |
 | Anthropic's API | Writing drafts | The attempt is recorded as failed with a reason, and the editor can try again. Everything else works. |
-| Netlify | Delivers the site | The site is down; the monitor raises an issue |
+| Netlify | Delivers the site and link previews | The site is down; the monitor raises an issue. If only the preview function fails, the page is sent without it. |
 
 Riksdagsmonitor's feed and Anthropic's API are the only outside services that the backend calls. Anthropic gets the analysis, the editorial line and the attitudes to the parties, and nothing about readers or editors.
 

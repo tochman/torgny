@@ -3,15 +3,18 @@ import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   type EditorialError,
+  deleteArticle,
   getEditorialArticle,
   listEditorialArticles,
   listEditorialContributors,
+  restoreArticle,
   saveArticle,
 } from '../resources/editorialResource';
 import { AnalysisLinks } from './AnalysisLinks';
 import { DetailFields, ReceivedText, TextFields, type ArticleFieldsProps } from './ArticleFields';
 import { AiLabel } from './AnalysisParts';
 import { ArticlePreview } from './ArticlePreview';
+import { ConfirmDialog, ReasonField } from './Dialog';
 import { DraftPanel } from './DraftPanel';
 import {
   type ArticleContent,
@@ -90,6 +93,127 @@ function ConflictNotice({
         </p>
       )}
     </Message>
+  );
+}
+
+/**
+ * What can be done with an archived article: restore it, and for an administrator delete it for good
+ * (US-0612 FR2.3, FR3.3, FR4.2). The database checks both again.
+ */
+function ArchivedPanel({
+  article,
+  onRestored,
+  onConflict,
+  onDeleted,
+}: {
+  article: EditorialArticle;
+  onRestored: (article: EditorialArticle) => void;
+  onConflict: (conflict: Conflict) => void;
+  onDeleted: (imagesLeft: boolean) => void;
+}) {
+  const { text } = useTexts();
+  const { run } = useSession();
+  const [ask, setAsk] = useState<'restore' | 'delete' | null>(null);
+  const [reason, setReason] = useState('');
+  const [working, setWorking] = useState(false);
+  const [message, setMessage] = useState<TextKey | null>(null);
+
+  const open = (what: 'restore' | 'delete') => {
+    setReason('');
+    setMessage(null);
+    setAsk(what);
+  };
+
+  const restore = async () => {
+    const result = await run(restoreArticle(article.id, article.revision, reason.trim()));
+    if (!result.ok) return setMessage('removal.failed');
+    switch (result.data.outcome) {
+      case 'done':
+        return onRestored(result.data.article);
+      case 'conflict':
+        return onConflict(result.data);
+      case 'not_archived':
+        return setMessage('restore.notArchived');
+      default:
+        return setMessage('removal.failed');
+    }
+  };
+
+  const remove = async () => {
+    const result = await run(deleteArticle(article.id, article.revision, reason.trim()));
+    if (!result.ok) return setMessage('removal.failed');
+    switch (result.data.outcome) {
+      case 'done':
+        return onDeleted(result.data.imagesLeft);
+      case 'conflict':
+        return onConflict(result.data);
+      case 'not_allowed':
+        return setMessage('delete.notAllowed');
+      case 'not_archived':
+        return setMessage('delete.notArchived');
+      case 'not_found':
+        return setMessage('removal.failed');
+    }
+  };
+
+  const act = async () => {
+    const what = ask;
+    setAsk(null);
+    setWorking(true);
+    await (what === 'delete' ? remove() : restore());
+    setWorking(false);
+  };
+
+  return (
+    <section
+      aria-labelledby="archived-title"
+      className="flex flex-col gap-4 border-2 border-ink p-4.5"
+      data-testid="archived-panel"
+    >
+      <h2 id="archived-title" className="m-0 text-2xl font-black">
+        {text('archived.title')}
+      </h2>
+      <div className="flex flex-wrap gap-2.5">
+        <Button
+          look="primary"
+          disabled={working}
+          onClick={() => open('restore')}
+          testId="article-restore"
+        >
+          {text('restore.button')}
+        </Button>
+        {article.mayDelete && (
+          <Button disabled={working} onClick={() => open('delete')} testId="article-delete">
+            {text('delete.button')}
+          </Button>
+        )}
+      </div>
+      {working && (
+        <Message kind="info" testId="archived-working">
+          {text('publish.working')}
+        </Message>
+      )}
+      {message && (
+        <Message kind="error" testId="archived-message">
+          {text(message)}
+        </Message>
+      )}
+      {ask && (
+        <ConfirmDialog
+          title={text(ask === 'delete' ? 'delete.title' : 'restore.title')}
+          text={
+            ask === 'delete'
+              ? text('delete.text', { headline: article.content.headline })
+              : text('restore.text')
+          }
+          confirmLabel={text(ask === 'delete' ? 'delete.button' : 'restore.button')}
+          onCancel={() => setAsk(null)}
+          onConfirm={() => void act()}
+        >
+          <ReasonField value={reason} onChange={setReason} />
+        </ConfirmDialog>
+      )}
+    </section>
   );
 }
 
@@ -333,6 +457,8 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     analysis: stored?.analysis,
     isWrittenDraft: stored?.draft !== undefined,
   };
+  // Read-only until it is restored: the database refuses every change anyway (US-0612 FR2.2).
+  const archived = stored?.archived === true;
   const person = (name?: string) => name ?? text('edit.unknownPerson');
   const saveState: TextKey = saving
     ? 'edit.saving'
@@ -373,20 +499,27 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
               {text('edit.preview')}
             </Button>
             {/* Not disabled while saving: that would take the keyboard's place on the page. */}
-            <Button
-              look="primary"
-              aria-disabled={busy}
-              onClick={() => {
-                if (!busy) void save();
-              }}
-              testId="save"
-            >
-              {text(saving ? 'edit.saving' : 'edit.save')}
-            </Button>
+            {!archived && (
+              <Button
+                look="primary"
+                aria-disabled={busy}
+                onClick={() => {
+                  if (!busy) void save();
+                }}
+                testId="save"
+              >
+                {text(saving ? 'edit.saving' : 'edit.save')}
+              </Button>
+            )}
           </div>
         </div>
 
         <div ref={problemsRef} className="flex flex-col gap-3 empty:hidden">
+          {archived && (
+            <Message kind="info" testId="archived-banner">
+              {text('archived.banner')}
+            </Message>
+          )}
           {failure && (
             <Message kind="error" testId="save-failed">
               <p className="m-0 mb-3">{text(failure)}</p>
@@ -400,43 +533,60 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
         </div>
 
         <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_21rem] lg:grid-cols-[minmax(0,1fr)_25rem]">
-          {stored?.analysis ? (
-            <ReceivedText content={content} analysis={stored.analysis} />
-          ) : (
-            <TextFields {...fields} />
-          )}
+          {/* A disabled fieldset makes every control in it read-only, and adds no box of its own. */}
+          <fieldset disabled={archived} className="contents">
+            {stored?.analysis ? (
+              <ReceivedText content={content} analysis={stored.analysis} />
+            ) : (
+              <TextFields {...fields} />
+            )}
+          </fieldset>
           <div className="flex min-w-0 flex-col gap-7">
-            <PublishPanel
-              article={stored}
-              content={content}
-              hasUnsaved={hasUnsaved}
-              busy={busy}
-              save={save}
-              onChanged={(article, replaceText) =>
-                replaceText ? show(article) : accept(article, stored?.content ?? content)
-              }
-              onProblems={setProblems}
-              onConflict={setConflict}
-              onWorking={setPublishing}
-            />
-            {stored?.draft && (
-              <DraftPanel
-                articleId={stored.id}
-                draft={stored.draft}
-                language={content.language || undefined}
-                onReviewed={showSources}
-                onReload={() => void refreshSources()}
+            {stored && archived ? (
+              <ArchivedPanel
+                article={stored}
+                onRestored={show}
+                onConflict={setConflict}
+                onDeleted={(imagesLeft) => {
+                  const state: PlaceState = { deleted: imagesLeft ? 'images_left' : 'done' };
+                  void navigate(LIST_PATH, { state });
+                }}
+              />
+            ) : (
+              <PublishPanel
+                article={stored}
+                content={content}
+                hasUnsaved={hasUnsaved}
+                busy={busy}
+                save={save}
+                onChanged={(article, replaceText) =>
+                  replaceText ? show(article) : accept(article, stored?.content ?? content)
+                }
+                onProblems={setProblems}
+                onConflict={setConflict}
+                onWorking={setPublishing}
               />
             )}
-            <DetailFields {...fields} />
-            {stored && (
-              <AnalysisLinks
-                articleId={stored.id}
-                isAnalysis={stored.analysis !== undefined}
-                originId={stored.draft?.analysis.id}
-                onLinked={() => void refreshSources()}
-              />
-            )}
+            <fieldset disabled={archived} className="contents">
+              {stored?.draft && (
+                <DraftPanel
+                  articleId={stored.id}
+                  draft={stored.draft}
+                  language={content.language || undefined}
+                  onReviewed={showSources}
+                  onReload={() => void refreshSources()}
+                />
+              )}
+              <DetailFields {...fields} />
+              {stored && !archived && (
+                <AnalysisLinks
+                  articleId={stored.id}
+                  isAnalysis={stored.analysis !== undefined}
+                  originId={stored.draft?.analysis.id}
+                  onLinked={() => void refreshSources()}
+                />
+              )}
+            </fieldset>
             {stored && (
               <div
                 className="flex flex-col gap-1 text-meta font-medium text-text-muted"

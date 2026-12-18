@@ -109,6 +109,10 @@ export interface EditorialArticle {
   provenance?: Provenance;
   /** They are not the ones that readers see, or will see, as it is now (review FR6.2). */
   sourcesChanged: boolean;
+  /** Taken off the site and locked until it is restored (archive FR2.1, FR2.2). */
+  archived: boolean;
+  /** The signed-in editor is an administrator, who may delete it permanently (archive FR3.3). */
+  mayDelete: boolean;
 }
 
 /** One row in the article list (FR2.1). */
@@ -129,6 +133,8 @@ export interface ArticleListItem {
    */
   flagged: boolean;
   writtenWithAi: boolean;
+  /** Archived articles are only shown under "Arkiverade" (archive FR2.1). */
+  archived: boolean;
 }
 
 /** The fields of a contributor that an editor writes (FR8.1). */
@@ -332,6 +338,9 @@ export function toEditorialArticle(value: unknown): EditorialArticle {
     draft: toWrittenDraft(row.draft),
     provenance: toProvenance(row.provenance),
     sourcesChanged: row.sources_changed === true,
+    // Not there until the database has been updated, and not in the answers of save and publish.
+    archived: row.archived === true,
+    mayDelete: row.may_delete === true,
   };
 }
 
@@ -375,6 +384,7 @@ export function toArticleList(value: unknown): ArticleListItem[] {
       // Not there until the database has been updated. The list must work without them.
       flagged: row.flagged === true,
       writtenWithAi: row.written_with_ai === true,
+      archived: row.archived === true,
     };
   });
 }
@@ -483,6 +493,48 @@ export function toPublishOutcome(value: unknown): PublishOutcome {
         : undefined,
     ['time_passed', 'time_invalid', 'state_changed', 'not_found'] as const,
   );
+}
+
+/** The answer to archive and restore (archive FR1, FR2.3). */
+export type ArchiveOutcome =
+  | { outcome: 'done'; article: EditorialArticle }
+  | Conflict
+  | { outcome: 'not_found' | 'already_archived' | 'not_archived' };
+
+/** What editorial_delete answers: `images` are the files that the tool is to remove (archive FR4.6). */
+export type DeleteAnswer =
+  | { outcome: 'done'; images: string[] }
+  | Conflict
+  | { outcome: 'not_found' | 'not_archived' | 'not_allowed' };
+
+/** The outcome of a permanent delete. `imagesLeft`: some files could not be removed (archive NFR2). */
+export type DeleteOutcome =
+  { outcome: 'done'; imagesLeft: boolean } | Exclude<DeleteAnswer, { outcome: 'done' }>;
+
+export function toArchiveOutcome(value: unknown): ArchiveOutcome {
+  const result = readOutcome(
+    value,
+    (row) =>
+      row.outcome === 'done'
+        ? { outcome: 'done' as const, article: toEditorialArticle(row.article) }
+        : undefined,
+    ['not_found', 'already_archived', 'not_archived'] as const,
+  );
+  if (result.outcome === 'problems') throw new InvalidAnswerError('outcome');
+  return result;
+}
+
+export function toDeleteAnswer(value: unknown): DeleteAnswer {
+  const result = readOutcome(
+    value,
+    (row) =>
+      row.outcome === 'done'
+        ? { outcome: 'done' as const, images: check(row, 'images', isStrings) }
+        : undefined,
+    ['not_found', 'not_archived', 'not_allowed'] as const,
+  );
+  if (result.outcome === 'problems') throw new InvalidAnswerError('outcome');
+  return result;
 }
 
 export function toContributorOutcome(value: unknown): ContributorOutcome {

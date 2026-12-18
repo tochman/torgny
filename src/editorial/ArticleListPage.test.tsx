@@ -68,6 +68,27 @@ describe('the article list (FR2)', () => {
     expect(headlines()).toEqual(expected);
   });
 
+  it('shows archived articles only under "Arkiverade", marked as archived (US-0612 FR2.1)', async () => {
+    listEditorialArticles.mockImplementation(() =>
+      answered([
+        ...ARTICLES,
+        makeListItem({ id: 'e', headline: 'Arkiverad förut', archived: true }),
+      ]),
+    );
+    renderAsEditor(<ArticleListPage />);
+    await screen.findAllByTestId('article-row');
+    expect(headlines()).toEqual(['Ett utkast', 'Snart ute', 'Ute nu', 'Ändrad efteråt']);
+    expect(screen.queryByTestId('article-row-archived')).toBeNull();
+
+    await userEvent.selectOptions(screen.getByLabelText('Läge'), 'Arkiverade');
+    expect(headlines()).toEqual(['Arkiverad förut']);
+    expect(screen.getByTestId('article-row-archived')).toHaveTextContent('Arkiverad');
+
+    // An archived article is a draft to the database, but not among the drafts here.
+    await userEvent.selectOptions(screen.getByLabelText('Läge'), 'draft');
+    expect(headlines()).toEqual(['Ett utkast']);
+  });
+
   it('searches headlines, and says when nothing matches (FR2.3)', async () => {
     renderAsEditor(<ArticleListPage />);
     await screen.findAllByTestId('article-row');

@@ -9,7 +9,7 @@
 ## Pages
 
 - **Location**: `src/pages/`
-- **Does**: one component per kind of page: home, article, section, search, contributor, contributors, about, editorial line and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata.
+- **Does**: one component per kind of page: home, article, section, search, contributor, contributors, about, editorial line and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error.
 - **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
 ## Shared components
@@ -34,11 +34,14 @@
   - Sign-in, sign-out and the page for accounts without access: `session.tsx`, `SignInForm`
   - List of articles with state, search and filter: `ArticleListPage`
   - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `ArticlePreview`
-  - Publishing, scheduling, discarding and unpublishing: `PublishPanel`
+  - Publishing, scheduling, discarding and unpublishing: `PublishPanel`, which asks with `ConfirmDialog` before discarding or unpublishing
   - Contributors: `ContributorsPage`, `ContributorDialog`
+  - Attitudes to the parties: `AttitudesPage`, `attitudesModel.ts`
   - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`
   - Types and checks of every answer: `model.ts`
 - **Uses**: Resource layer, Shared components (`ArticleView`, `AnalysisText`), Domain module, Interface language, Document metadata hook, Source analysis pages
+
+The tool has no notion of an archived article, of deleting, or of an administrator.
 
 ## Source analysis pages
 
@@ -57,8 +60,8 @@
 - **Location**: `src/resources/`
 - **Does**:
   - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache.
-  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions, those about analyses included, asks for drafts, and uploads images, through the full client in `editorialClient.ts`
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Source analysis schema and functions, Draft schema and functions and Write-draft edge function over HTTP
+  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, contributors, analyses, drafts and attitudes), asks for drafts, and uploads images, through the full client in `editorialClient.ts`. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, and Write-draft edge function over HTTP
 
 ## Interface language
 
@@ -81,7 +84,7 @@
 ## Link previews
 
 - **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
-- **Does**: a Netlify edge function in front of the public pages that writes title, description, language and image for shared links. The page is sent as it is if anything fails.
+- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails.
 - **Uses**: Domain module, Interface language, Articles edge function over HTTP
 
 ## Page behaviour hooks
@@ -93,13 +96,13 @@
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller.
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language and contributor counts.
 - **Uses**: Article request handler, Database schema
 
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs and the other language of an external analysis. Passes provenance on and reads only the analysis's id in it.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs and the other language of an external analysis. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -129,19 +132,19 @@
 ## Editorial line and party attitudes
 
 - **Location**: `supabase/functions/_shared/editorialLine.ts`, `supabase/functions/_shared/partyAttitudes.ts`, `src/domain/editorialLine.ts`, `src/pages/EditorialLinePage.tsx`
-- **Does**: the approved public line with its version, in both languages, for readers and the writer; and the internal attitudes to the parties, for the writer only. Tests keep the attitudes out of the site and tie both texts to the version.
+- **Does**: the approved public line with its version, in both languages, for readers and the writer; and the list of parties and the scale that the attitudes use, kept in step with `editorial.parties()` and `editorial.attitude_steps()`; the tool has its own list in `attitudesModel.ts`. The attitudes themselves are stored in the database (see Party attitudes schema and functions). Tests keep `partyAttitudes.ts` out of the site.
 - **Uses**: nothing
 
 ## Database schema
 
 - **Location**: `supabase/migrations/`
-- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index.
+- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not.
 - **Uses**: nothing
 
 ## Editorial schema and functions
 
-- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in the migrations after it (see `code-structure.md`)
-- **Does**: the private schema `editorial` with editors, working versions and a record of publications; nine `public.editorial_*` functions that check the caller, save with revisions, check and publish; and the storage bucket `images`
+- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in the migrations after it up to `20261222090000_party_attitudes.sql` (see `code-structure.md`)
+- **Does**: the private schema `editorial` with editors, working versions and a record of publications; the `public.editorial_*` functions for articles and contributors that check the caller, save with revisions, check, publish and unpublish; the editor check (`is_editor`, `require_editor`), the address lock (`lock_article`, `slug_taken`, an advisory lock while an address is given out), the state (`state_of`), the SQL functions for the administrator (`add_editor`, `remove_editor`, `import_articles`), and the storage bucket `images` with an insert policy for editors only
 - **Uses**: Database schema, Supabase Auth and Storage
 
 ## Source analysis schema and functions
@@ -163,8 +166,14 @@
 ## Draft schema and functions
 
 - **Location**: `supabase/migrations/20261219090000_perspective_drafts.sql`, `supabase/migrations/20261221090000_drafts_as_analysis.sql`, and `draft_finish` also in `supabase/migrations/20261220090000_analysis_languages.sql`
-- **Does**: the attempts to write drafts and the month's budget, five `draft_*` functions for the Write-draft edge function, and `editorial_drafts` and `editorial_review_draft` for the tool. Replaces functions for saving, publishing, lists and provenance so that a perspective piece keeps its label, its source and its flag.
+- **Does**: the attempts to write drafts and the month's budget, five `draft_*` functions for the Write-draft edge function, and `editorial_drafts` and `editorial_review_draft` for the tool. Replaces functions for saving, publishing, lists and provenance so that a perspective piece keeps its label, its source and its flag. A finished attempt names its article, which it is the proof of AI writing for.
 - **Uses**: Editorial schema and functions, Source analysis schema and functions, Analysis review schema and functions
+
+## Party attitudes schema and functions
+
+- **Location**: `supabase/migrations/20261222090000_party_attitudes.sql`
+- **Does**: the table `editorial.party_attitudes` with every version, the right `editors.may_change_attitudes` and `editorial.allow_attitudes` to give it, `editorial_attitudes` and `editorial_save_attitudes` for the tool, the attitudes in `draft_material`, their version in `draft_start` and `draft_runs.attitudes_version`, and in `article_json` for editors only. `remove_editor` now also takes the right away. The first right for some editors and not others, and the model for one more.
+- **Uses**: Editorial schema and functions, Draft schema and functions
 
 ## Sample and seed content
 
@@ -187,7 +196,7 @@
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
+- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that. (Not re-read in the scan of 2026-12-18; the file has local changes.)
 - **Uses**: the live site and functions
 
 ## Product and design documentation

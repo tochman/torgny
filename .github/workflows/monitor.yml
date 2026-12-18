@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  SITE_URL: https://torgny.netlify.app
+  SITE_URL: https://torgnymagasin.se
   LATENCY_BUDGET_MS: '1000'
   ALERT_LABEL: monitor-alert
 
@@ -216,7 +216,7 @@ jobs:
             if [ -n "$open_issue" ]; then
               gh issue comment "$open_issue" --body "$msg"
             else
-              gh issue create --title "Production down: torgny.netlify.app" --label "$ALERT_LABEL" \
+              gh issue create --title "Production down: torgnymagasin.se" --label "$ALERT_LABEL" \
                 --assignee "${{ github.repository_owner }}" \
                 --body "$msg"$'\n\n'"Runbook: aidlc/spaces/default/intents/261214-app-setup-story/operation/deployment-pipeline/rollback-runbook.md"
             fi

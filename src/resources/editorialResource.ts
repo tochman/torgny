@@ -32,10 +32,12 @@ import {
   toAttitudesOverview,
 } from '../editorial/attitudesModel';
 import {
+  type ArchiveOutcome,
   type ArticleContent,
   type ArticleListItem,
   type ContributorContent,
   type ContributorOutcome,
+  type DeleteOutcome,
   type EditorialArticle,
   type EditorialContributor,
   InvalidAnswerError,
@@ -43,11 +45,13 @@ import {
   type PublishOutcome,
   type ReviewOutcome,
   type SaveOutcome,
+  toArchiveOutcome,
   toArticleList,
   toArticleRow,
   toContributorOutcome,
   toContributorRow,
   toContributors,
+  toDeleteAnswer,
   toEditorialArticle,
   toPublishOutcome,
   toReviewOutcome,
@@ -242,6 +246,53 @@ export function unpublishArticle(id: string, revision: number): Answer<PublishOu
 /** Replaces the working version with the published or scheduled one (FR7.6). */
 export function discardChanges(id: string, revision: number): Answer<PublishOutcome> {
   return call('editorial_discard', { p_id: id, p_revision: revision }, toPublishOutcome);
+}
+
+/** Archives an article, and takes it off the site if it is public (archive FR1). */
+export function archiveArticle(
+  id: string,
+  revision: number,
+  reason?: string,
+): Answer<ArchiveOutcome> {
+  const args = { p_id: id, p_revision: revision, p_reason: reason || null };
+  return call('editorial_archive', args, toArchiveOutcome);
+}
+
+/** Restores an archived article as an unpublished draft (archive FR2.3). */
+export function restoreArticle(
+  id: string,
+  revision: number,
+  reason?: string,
+): Answer<ArchiveOutcome> {
+  const args = { p_id: id, p_revision: revision, p_reason: reason || null };
+  return call('editorial_restore', args, toArchiveOutcome);
+}
+
+/**
+ * Deletes an archived article for good, then removes the image files that nothing else uses
+ * (archive FR4). The article is deleted even when the files cannot be removed: that is said with
+ * `imagesLeft`, and the files can then only be reached by their exact address (archive NFR2).
+ */
+export async function deleteArticle(
+  id: string,
+  revision: number,
+  reason?: string,
+): Answer<DeleteOutcome> {
+  const args = { p_id: id, p_revision: revision, p_reason: reason || null };
+  const answer = await call('editorial_delete', args, toDeleteAnswer);
+  if (!answer.ok) return answer;
+  if (answer.data.outcome !== 'done') return ok(answer.data);
+  const images = answer.data.images;
+  if (images.length === 0) return ok({ outcome: 'done', imagesLeft: false });
+  try {
+    const { error } = await getEditorialClient().storage.from(IMAGE_BUCKET).remove(images);
+    if (!error) return ok({ outcome: 'done', imagesLeft: false });
+    const { status, statusCode } = error as { status?: number; statusCode?: string };
+    logFailure('image removal', status, statusCode);
+  } catch {
+    logFailure('image removal');
+  }
+  return ok({ outcome: 'done', imagesLeft: true });
 }
 
 // Contributors ---------------------------------------------------------------------------

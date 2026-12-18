@@ -75,6 +75,8 @@ export function makeEditorialArticle(
     savedAt: '2026-12-01T09:00:00Z',
     savedBy: 'Anna',
     sourcesChanged: false,
+    archived: false,
+    mayDelete: false,
     ...overrides,
   };
 }
@@ -92,6 +94,7 @@ export function makeListItem(overrides: Partial<ArticleListItem> = {}): ArticleL
     changedAt: '2026-12-01T09:00:00Z',
     flagged: false,
     writtenWithAi: false,
+    archived: false,
     ...overrides,
   };
 }

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  archiveArticle,
   discardChanges,
   getEditorialArticle,
   publishArticle,
   unpublishArticle,
 } from '../resources/editorialResource';
-import { ConfirmDialog } from './Dialog';
+import { ConfirmDialog, ReasonField } from './Dialog';
 import { useFieldErrors } from './fieldProblems';
 import {
   type ArticleContent,
@@ -42,7 +43,10 @@ type Ask = {
   title: TextKey;
   text: TextKey;
   confirm: TextKey;
-  action: () => Promise<void>;
+  /** `reason`: what was written in the reason field, when there is one. */
+  action: (reason: string) => Promise<void>;
+  /** Asks for an optional reason too (US-0612 FR1.5). */
+  withReason?: boolean;
 } | null;
 
 /** Publishing, scheduling, changes, discarding and unpublishing (FR7). */
@@ -64,6 +68,7 @@ export function PublishPanel({
   const [time, setTime] = useState<{ date: string; time: string } | null>(null);
   const [timeProblem, setTimeProblem] = useState<string | null>(null);
   const [ask, setAsk] = useState<Ask>(null);
+  const [reason, setReason] = useState('');
   const errorsOf = useFieldErrors(
     timeProblem ? [{ field: 'publish_at', reason: timeProblem }] : [],
   );
@@ -197,6 +202,39 @@ export function PublishPanel({
 
   const unpublish = (stored: EditorialArticle, done: TextKey) =>
     work(() => send(stored, unpublishArticle(stored.id, stored.revision), done));
+
+  /**
+   * Saves what is written, then archives exactly that. A public article is taken off the site in the
+   * same step (US-0612 FR1). The page then shows the article as archived.
+   */
+  const archive = (stored: EditorialArticle, why: string) =>
+    work(async () => {
+      const current = hasUnsaved ? await save() : stored;
+      if (!current) return;
+      const result = await run(archiveArticle(current.id, current.revision, why.trim()));
+      if (!result.ok) return setMessage({ kind: 'error', key: 'archive.failed' });
+      const answer = result.data;
+      switch (answer.outcome) {
+        case 'done':
+          return onChanged(answer.article, true);
+        case 'conflict':
+          return onConflict(answer);
+        case 'already_archived': {
+          const now = await run(getEditorialArticle(current.id));
+          if (now.ok && now.data) onChanged(now.data, true);
+          return setMessage({ kind: 'info', key: 'archive.already' });
+        }
+        default:
+          return setMessage({ kind: 'error', key: 'archive.failed' });
+      }
+    });
+
+  const archiveText: TextKey =
+    state === 'published'
+      ? 'archive.textLive'
+      : state === 'scheduled'
+        ? 'archive.textScheduled'
+        : 'archive.text';
 
   return (
     <section
@@ -388,6 +426,27 @@ export function PublishPanel({
         </div>
       )}
 
+      {article && (
+        <div className="flex flex-wrap gap-2.5 border-t-2 border-border pt-4">
+          <Button
+            disabled={disabled}
+            onClick={() => {
+              setReason('');
+              setAsk({
+                title: 'archive.title',
+                text: archiveText,
+                confirm: 'archive.button',
+                action: (why) => archive(article, why),
+                withReason: true,
+              });
+            }}
+            testId="publish-archive"
+          >
+            {text('archive.button')}
+          </Button>
+        </div>
+      )}
+
       {working && (
         <Message kind="info" testId="publish-working">
           {text('publish.working')}
@@ -404,8 +463,10 @@ export function PublishPanel({
           text={text(ask.text)}
           confirmLabel={text(ask.confirm)}
           onCancel={() => setAsk(null)}
-          onConfirm={() => void ask.action()}
-        />
+          onConfirm={() => void ask.action(reason)}
+        >
+          {ask.withReason && <ReasonField value={reason} onChange={setReason} />}
+        </ConfirmDialog>
       )}
     </section>
   );

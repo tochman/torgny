@@ -10,6 +10,7 @@ const resource = vi.hoisted(() => ({
   publishArticle: vi.fn(),
   unpublishArticle: vi.fn(),
   discardChanges: vi.fn(),
+  archiveArticle: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const { PublishPanel } = await import('./PublishPanel');
@@ -335,5 +336,53 @@ describe('publishing (FR7)', () => {
     chooseTime('2026-12-24', '15:00');
     await press('Schemalägg');
     expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+});
+
+describe('archiving (US-0612 FR1)', () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it('warns that a published article is live before it archives it, with the reason (FR1.2, FR1.5)', async () => {
+    const archived = makeEditorialArticle({ revision: 4, archived: true });
+    resource.archiveArticle.mockImplementation(() =>
+      answered({ outcome: 'done', article: archived }),
+    );
+    const { onChanged } = show({ article: published });
+    await press('Arkivera');
+    const dialog = screen.getByTestId('confirm-dialog');
+    expect(dialog).toHaveTextContent(
+      'Artikeln är publicerad. Den tas bort från webbplatsen direkt',
+    );
+    expect(resource.archiveArticle).not.toHaveBeenCalled();
+
+    await userEvent.type(within(dialog).getByLabelText('Anledning (frivillig)'), ' Inaktuell ');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Arkivera' }));
+    expect(resource.archiveArticle).toHaveBeenCalledWith('a-1', 3, 'Inaktuell');
+    expect(onChanged).toHaveBeenCalledWith(archived, true);
+  });
+
+  it('archives a draft without the warning, and nothing when cancelled (FR1.1)', async () => {
+    show();
+    await press('Arkivera');
+    const dialog = screen.getByTestId('confirm-dialog');
+    expect(dialog).toHaveTextContent('Artikeln flyttas till Arkiverade');
+    expect(dialog).not.toHaveTextContent('publicerad');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Avbryt' }));
+    expect(resource.archiveArticle).not.toHaveBeenCalled();
+  });
+
+  it('says when somebody else had archived it already, and shows it as it is now (FR1.1)', async () => {
+    const archived = makeEditorialArticle({ revision: 4, archived: true });
+    resource.archiveArticle.mockImplementation(() => answered({ outcome: 'already_archived' }));
+    resource.getEditorialArticle.mockImplementation(() => answered(archived));
+    const { onChanged } = show();
+    await press('Arkivera');
+    await userEvent.click(
+      within(screen.getByTestId('confirm-dialog')).getByRole('button', { name: 'Arkivera' }),
+    );
+    expect(await screen.findByTestId('publish-message')).toHaveTextContent(
+      'Artikeln var redan arkiverad.',
+    );
+    expect(onChanged).toHaveBeenCalledWith(archived, true);
   });
 });
