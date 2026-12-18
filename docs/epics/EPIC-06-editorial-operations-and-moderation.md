@@ -6,7 +6,7 @@
 
 > Editorial workflows, translation review, publication controls and community moderation. Editorial and moderation decisions must be transparent, auditable where appropriate and consistently applied across both languages.
 
-**Stories:** US-0601, US-0602, US-0603, US-0604, US-0605, US-0606, US-0607, US-0608, US-0609, US-0610, US-0611
+**Stories:** US-0601, US-0602, US-0603, US-0604, US-0605, US-0606, US-0607, US-0608, US-0609, US-0610, US-0611, US-0612
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -188,6 +188,31 @@
   - [ ] The system prevents a restricted account from performing the actions covered by the restriction.
   - [ ] Restrictions do not silently remove unrelated account access or paid entitlements.
 - **Dependencies:** US-0604, US-0605, US-0608
+
+**US-0612: Create, edit, archive and delete articles with role-based restrictions** 📋 Planned
+
+- As a **publication administrator**, in order to **keep control over who can change or remove what Torgny has published**, I would like to **restrict who may create, edit, archive and permanently delete an article, and keep archiving separate from deleting**.
+- **Epic:** EPIC-06
+- **Status:** Draft — not yet reviewed
+- **Context:** Today every editor can create, change, publish and unpublish every article, and nothing can be deleted (see Decisions below). This story adds limits on who may edit, and two ways to remove an article: archive (soft delete, reversible) and hard delete (permanent).
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Create:** Editors can create an article. Contributors create only their own (US-0201).
+  - [ ] **Read:** Editors can see every article in the tool, including archived ones. Readers see only published articles. A contributor sees only their own drafts and archived articles.
+  - [ ] **Edit:** An editor can edit any article that is not archived. A contributor can edit only their own article, and only within what US-0211 allows. Every other attempt is refused by the server, not just hidden in the interface.
+  - [ ] **Archive (soft delete):** An editor can archive an article. An archived article disappears from the public site, search, lists, feeds and link previews, and its address shows the not-found page. Its text, versions, images and history are kept.
+  - [ ] **Restore:** An editor can restore an archived article. It comes back as unpublished, with the same address, and is published again only when someone publishes it.
+  - [ ] **Hard delete:** Only an administrator can delete an article permanently, and only an article that is already archived. The tool asks for explicit confirmation naming the article. The text, its versions and the images used only by that article are removed, and the address is not reused by another article.
+  - [ ] **Archive vs delete:** The tool presents archiving as the normal way to remove an article, and keeps permanent deletion as a separate, clearly marked administrator action.
+  - [ ] **Audit:** Every archive, restore and hard delete records who did it, when and why. The record remains after a hard delete.
+  - [ ] **Related content:** Archiving or deleting an article handles its language versions (US-0103), comments (EPIC-03) and saved copies (US-0106) consistently, without broken links or errors for readers.
+- **Open questions:**
+  - [ ] May an editor edit or archive another editor's article, or only their own, unless they are a senior editor?
+  - [ ] May a contributor archive their own published contribution without an editor?
+  - [ ] How long is an archived article kept before it can, or must, be deleted? Does a legal hold (correction, complaint, court case) block hard delete?
+  - [ ] Should a reader who follows an archived article's address see not-found (404) or gone (410), possibly with an explanation?
+- **Dependencies:** US-0603, US-0605 (roles), US-0609 (versions), US-0211, and the open question "Content lifecycle and retention".
 
 
 ## Decisions
