@@ -487,6 +487,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     articles,
     analysis: stored?.analysis,
     isWrittenDraft: stored?.draft !== undefined,
+    articleId: stored?.id,
   };
   // Read-only until it is restored: the database refuses every change anyway (US-0612 FR2.2).
   const archived = stored?.archived === true;

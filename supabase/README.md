@@ -141,6 +141,30 @@ limit 20;
 
 The prices stand beside the model's name in `functions/_shared/claudeWriter.ts`. Check them there if Anthropic changes its prices: the cost is worked out from them.
 
+### Images from Wikimedia Commons
+
+Beside the lead image, and in the dialog for an image in the text, an editor can open "Hitta bild på Wikimedia Commons". The tool calls the function `commons-images`, which, like `write-draft`, checks the editor's sign-in itself and asks the database whether the person is an editor right now. It does three things:
+
+| Action | Body | Answer |
+|---|---|---|
+| `search` | `{ "action": "search", "words": "...", "offset"?: n }` | `{ "outcome": "found", "results": [{ "title", "thumbUrl", "pageUrl", "author", "licence", "available" }], "next": n \| null }`: up to 12 image files on Commons itself. A file whose licence is not public domain, CC0, CC BY or CC BY-SA, or whose author cannot be read, is `available: false` |
+| `pick` | `{ "action": "pick", "title": "...", "language": "sv" \| "en" }` | `{ "outcome": "picked", "url", "credit", "sourceUrl", "alt", "noHelp" }`. The function reads the file's licence again, fetches it at most 1,600 px wide from `upload.wikimedia.org` only (JPEG, PNG or WebP, at most 15 MB), and copies it into the bucket `images`. A PNG comes back as `png` (base64) instead of `url`: the tool draws it again as WebP or JPEG and uploads it as any other file, because the bucket only takes those |
+| `suggest` | `{ "action": "suggest", "articleId": "..." }` | `{ "outcome": "suggested", "words": [...] }`: up to three search words from the saved article's headline and standfirst |
+
+Other outcomes say why nothing came of it: `busy` (Commons is busy or does not answer, after one more try), `not_found`, `not_free`, `not_allowed`, `too_large`, `not_stored`, and for the AI help `no_help` with `reason` `not_set_up`, `budget` or `ai_failed`. Every call to Wikimedia sends `User-Agent: Torgny/1.0 (https://torgnymagasin.se)`.
+
+The credit is "Foto: <author>, <licence>, via Wikimedia Commons". A lead image from Commons keeps its page in `lead_image_source_url`, and readers see the credit as a link to it. In the text, the credit is written as a link: `![alt](address) Bildtext | [Foto: …](https://commons.wikimedia.org/wiki/File:…)`. Every credit written before reads as it did.
+
+The search words and the alt text are written by `claude-haiku-5-5` with the same key as drafts, and cost from the same monthly budget: `editorial.draft_cost()` also counts `editorial.image_help_runs`, one row for each request with its tokens and cost. Without a key, or when the budget is used up, the search still works and the tool says why there is no help. The prices stand beside the model's name in `functions/_shared/imageHelp.ts`.
+
+| Function | Does |
+|---|---|
+| `commons_caller` | Says whether the person is an editor right now, and gives the article that search words are suggested from |
+| `image_help_start` | Checks that the person is an editor and that the budget is enough, and records the request with its highest possible cost |
+| `image_help_finish` | Records what the request cost |
+
+These can only be called by `commons-images`, with the service key.
+
 ### Add or remove an editor
 
 Only someone with administrator access to Supabase can do this. Public sign-up must be closed first, see below.
@@ -213,6 +237,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 - `20261220090000_analysis_languages.sql`: the link between the two languages of an analysis, and the coverage area of a source. It adds the column `editorial.sources.coverage_area`, with Sweden for Riksdagsmonitor, and puts the id of the analysis in `articles.provenance`, also on external analyses that are already published. Nothing else on them changes. The site and functions that are live before the release do not read the id, so they keep working, and it can stay in place after a rollback.
 - `20261221090000_drafts_as_analysis.sql`: a piece by Claude gets the format `analysis` instead of `editorial`, also those that were written before.
 - `20261222090000_party_attitudes.sql`: Torgny's attitude to the parties, changed in the tool. It adds the table `editorial.party_attitudes`, which is empty from the start, the right to change it, and the version on each draft. Every answer keeps its fields and gets new ones, and no article or draft is changed, so the site and functions that are live before the release keep working.
+- `20261224090000_commons_images.sql`: images from Wikimedia Commons. It adds the column `lead_image_source_url` to both article tables, the table `editorial.image_help_runs`, whose cost counts in the drafts' budget, and the functions for `commons-images`. Every answer keeps its fields and gets the new one, and no row is changed, so the site and functions that are live before the release keep working. After a rollback of the site the credit is plain text again; the column can stay.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -249,6 +274,6 @@ A release applies the migrations, then deploys the function, then the site, so e
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. No test calls the AI service. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. No test calls the AI service or Wikimedia. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.

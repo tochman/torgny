@@ -59,6 +59,19 @@ function InlineText({ text }: { text: string }) {
   return <InlineParts parts={parseInline(text)} />;
 }
 
+/**
+ * A photo credit. With the image's page on Wikimedia Commons it is a link there, in the same tab;
+ * without one it looks as it always has (commons FR3.3, FR3.4).
+ */
+function Credit({ text, url }: { text: string; url?: string }) {
+  if (!url) return text;
+  return (
+    <a href={url} rel="noopener" className="underline underline-offset-3" data-testid="credit-link">
+      {text}
+    </a>
+  );
+}
+
 function Block({ block }: { block: BodyBlock }) {
   switch (block.kind) {
     case 'heading':
@@ -102,7 +115,12 @@ function Block({ block }: { block: BodyBlock }) {
           {(block.caption || block.credit) && (
             <figcaption className="text-meta font-medium text-text-meta">
               {block.caption && <InlineText text={block.caption} />}
-              {block.credit && <span className="font-bold"> {block.credit}</span>}
+              {block.credit && (
+                <span className="font-bold">
+                  {' '}
+                  <Credit text={block.credit} url={block.creditUrl} />
+                </span>
+              )}
             </figcaption>
           )}
         </figure>
@@ -166,7 +184,7 @@ function Hero({ article }: { article: ViewedArticle }) {
           />
           {article.leadImageCredit && (
             <figcaption className="absolute right-0 bottom-0 bg-ink px-2.5 py-1.5 text-sm font-semibold text-paper">
-              {article.leadImageCredit}
+              <Credit text={article.leadImageCredit} url={article.leadImageSourceUrl} />
             </figcaption>
           )}
         </figure>

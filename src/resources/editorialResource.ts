@@ -35,6 +35,9 @@ import {
   type ArchiveOutcome,
   type ArticleContent,
   type ArticleListItem,
+  type CommonsPick,
+  type CommonsSearchOutcome,
+  type CommonsWords,
   type ContributorContent,
   type ContributorOutcome,
   type DeleteOutcome,
@@ -48,6 +51,9 @@ import {
   toArchiveOutcome,
   toArticleList,
   toArticleRow,
+  toCommonsPick,
+  toCommonsSearch,
+  toCommonsWords,
   toContributorOutcome,
   toContributorRow,
   toContributors,
@@ -394,6 +400,36 @@ export function requestDraft(
     return { data, failed: error !== null, status: response?.status ?? 0 };
   };
   return read('write-draft', send, toDraftAnswer);
+}
+
+// Images from Wikimedia Commons (US-0614) ------------------------------------------------------------
+
+/** Calls the function `commons-images`, which checks the editor's sign-in itself (commons NFR1). */
+function commons<T>(body: Record<string, unknown>, map: (value: unknown) => T): Answer<T> {
+  const send = async () => {
+    const { data, error, response } = await getEditorialClient().functions.invoke<unknown>(
+      'commons-images',
+      { body },
+    );
+    // Without a response there was no answer at all, which is a lost connection.
+    return { data, failed: error !== null, status: response?.status ?? 0 };
+  };
+  return read('commons-images', send, map);
+}
+
+/** Up to 12 results from Commons, from `offset` on (commons FR1.2, FR1.5). */
+export function searchCommons(words: string, offset: number): Answer<CommonsSearchOutcome> {
+  return commons({ action: 'search', words, offset }, toCommonsSearch);
+}
+
+/** Copies a file into Torgny's storage, with its credit, Commons page and alt text (commons FR2.1). */
+export function pickCommonsImage(title: string, language: Language): Answer<CommonsPick> {
+  return commons({ action: 'pick', title, language }, toCommonsPick);
+}
+
+/** Search words from the saved article's headline and standfirst (commons FR4.1). */
+export function suggestCommonsWords(articleId: string): Answer<CommonsWords> {
+  return commons({ action: 'suggest', articleId }, toCommonsWords);
 }
 
 /** Says that an editor has reviewed an article against the newest version (drafts FR6.2). */

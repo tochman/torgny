@@ -194,6 +194,35 @@ describe('ArticleView (FR7)', () => {
     renderWithProviders(<ArticleView article={makeExternalArticle()} />);
     expect(screen.queryByTestId('article-language-version')).not.toBeInTheDocument();
   });
+
+  it('links the credit of an image from Wikimedia Commons to its page, in the same tab (commons FR3.3, FR3.4)', () => {
+    const page = 'https://commons.wikimedia.org/wiki/File:Riksdagshuset.jpg';
+    renderWithProviders(
+      <ArticleView
+        article={makeArticle({
+          leadImageCredit: 'Foto: Anna Ek, CC BY-SA 4.0, via Wikimedia Commons',
+          leadImageSourceUrl: page,
+          body: `![Riksdagshuset](/a.webp) Riksdagen. | [Foto: Bo, CC0, via Wikimedia Commons](${page})`,
+        })}
+      />,
+    );
+    const lead = within(screen.getByTestId('article-lead-image')).getByRole('link', {
+      name: 'Foto: Anna Ek, CC BY-SA 4.0, via Wikimedia Commons',
+    });
+    expect(lead).toHaveAttribute('href', page);
+    expect(lead).toHaveAttribute('rel', 'noopener');
+    expect(lead).not.toHaveAttribute('target');
+    const figure = within(screen.getByTestId('article-figure')).getByRole('link', {
+      name: 'Foto: Bo, CC0, via Wikimedia Commons',
+    });
+    expect(figure).toHaveAttribute('href', page);
+  });
+
+  it('shows a credit without a Commons page as plain text, as before (commons NFR7)', () => {
+    renderWithProviders(<ArticleView article={makeArticle({ body: RICH_BODY })} />);
+    expect(screen.queryByTestId('credit-link')).not.toBeInTheDocument();
+    expect(screen.getByTestId('article-figure')).toHaveTextContent('Foto: Erik Wilde / CC BY-SA 2.0');
+  });
 });
 
 describe('parseArticleBody', () => {
