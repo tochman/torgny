@@ -35,6 +35,7 @@ import {
   type ArchiveOutcome,
   type ArticleContent,
   type ArticleListItem,
+  type ArticleVersion,
   type CommonsPick,
   type CommonsSearchOutcome,
   type CommonsWords,
@@ -51,6 +52,7 @@ import {
   toArchiveOutcome,
   toArticleList,
   toArticleRow,
+  toArticleVersions,
   toCommonsPick,
   toCommonsSearch,
   toCommonsWords,
@@ -210,6 +212,11 @@ export function getEditorialArticle(id: string): Answer<EditorialArticle | null>
   return call('editorial_get', { p_id: id }, (value) =>
     value === null ? null : toEditorialArticle(value),
   );
+}
+
+/** Every kept version of an article with its text, the newest first (versions FR1.1). */
+export function listArticleVersions(id: string): Answer<ArticleVersion[]> {
+  return call('editorial_versions', { p_id: id }, toArticleVersions);
 }
 
 export interface SaveRequest {

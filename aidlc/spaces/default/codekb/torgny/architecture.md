@@ -4,18 +4,19 @@
 
 ### System Overview
 
-Torgny is a single-page React application on Netlify with a Supabase backend. It has four parts that share a database:
+Torgny is a single-page React application on Netlify with a Supabase backend. It has five parts that share a database:
 
 - The public site reads all its content through one Supabase edge function, `articles`.
 - The editor tool at `/redaktion` signs editors in with Supabase Auth and calls database functions directly. It is the only way to write content, apart from direct database access and migrations.
 - A second edge function, `feed`, receives analyses from other sites and stores them where only the editor tool can show them. The database starts an hourly read of each source.
 - A third edge function, `write-draft`, is called from the editor tool. It has Claude write a draft from a selected analysis and stores it as an unpublished article.
+- A fourth edge function, `commons-images`, is called from the editor tool. It searches Wikimedia Commons, copies a chosen file to the image storage, and asks Claude for search words and alt text (US-0614).
 
 A received analysis never becomes an article by itself. An editor must select that version, prepare an article from it and publish it.
 
 ### Architectural Style
 
-Serverless client and API: static files, three Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
+Serverless client and API: static files, four Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
 
 ### Component Relationships
 
@@ -45,12 +46,18 @@ flowchart LR
   Draft -->|prompt and answer| Claude[Anthropic's API]
   Draft --> DraftRpc[Database functions draft_*]
   DraftRpc --> Work
+  EdRes -->|searches and picks images| Commons[Commons-images edge function]
+  Commons --> Wiki[Wikimedia Commons]
+  Commons --> Claude
+  Commons --> Img
+  Commons --> HelpRpc[Database functions commons_caller and image_help_*]
+  HelpRpc --> Work
   Stub[Cypress and Lighthouse stubs] --> Handler
   Admin[Administrator] -->|SQL editor and migrations| Db
   Admin -->|adds and removes editors, gives rights| Work
 ```
 
-Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The link preview edge function at Netlify calls the same articles function. The editor's browser runs the editor tool, which uses the editorial resource. That signs in with Supabase Auth, uploads images to storage, and calls the `editorial_*` database functions. These keep working versions, decisions, links and the attitudes to the parties in the private schema `editorial` and write to the public tables when something is published. Riksdagsmonitor sends signed notifications to the feed edge function, and an hourly job in the database calls the same function. The function fetches from the source and stores through the `feed_*` database functions, in the private schema. When an editor asks for a draft, the editorial resource calls the write-draft edge function. It gets the analysis and the attitudes through the `draft_*` database functions, sends them to Anthropic's API, and stores the answer as an article in the private schema. The Cypress and Lighthouse stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations, adds and removes editors there, and gives or takes away the right to change the attitudes.
+Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The link preview edge function at Netlify calls the same articles function. The editor's browser runs the editor tool, which uses the editorial resource. That signs in with Supabase Auth, uploads images to storage, and calls the `editorial_*` database functions. These keep working versions, kept copies, decisions, links and the attitudes to the parties in the private schema `editorial` and write to the public tables when something is published. Riksdagsmonitor sends signed notifications to the feed edge function, and an hourly job in the database calls the same function. The function fetches from the source and stores through the `feed_*` database functions, in the private schema. When an editor asks for a draft, the editorial resource calls the write-draft edge function. It gets the analysis and the attitudes through the `draft_*` database functions, sends them to Anthropic's API, and stores the answer as an article in the private schema. When an editor looks for an image, the resource calls the commons-images edge function, which searches Wikimedia Commons, copies the chosen file to storage, asks Claude for help with words, and records the cost through its own database functions. The Cypress and Lighthouse stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations, adds and removes editors there, and gives or takes away rights.
 
 ### Data Flow
 
@@ -67,7 +74,7 @@ Editing:
 1. A page in `src/editorial/` calls `src/resources/editorialResource.ts` through the session's `run`.
 2. The resource calls a database function with the editor's own sign-in. The function first checks that the caller is an editor right now.
 3. The answer is one JSON value, checked by `src/editorial/model.ts`, `analysisModel.ts` or `attitudesModel.ts`. Outcomes such as a conflict or a list of problems are normal answers, not errors.
-4. Publishing copies the working version and its sources to `public.articles`, where readers get them.
+4. Publishing keeps a copy of the version, and copies the working version and its sources to `public.articles`, where readers get them.
 
 Receiving an analysis:
 
@@ -85,6 +92,42 @@ Reviewing and publishing an analysis:
 Writing a draft is described under "How a Draft Is Written".
 
 The browser stores the interface language and, for an editor, the session.
+
+### Article Versions
+
+From the scan of 2026-12-21, for US-0609. Functions named here stand where `code-structure.md` says under "Newest definitions".
+
+**Three texts of one article**
+
+| Text | Where | Who sees it |
+|---|---|---|
+| Working version | `editorial.articles`, one row, with a `revision` that goes up at every change | Editors |
+| Published version | `public.articles`, the same id | Readers, when it is published and its time has come |
+| Kept versions | `editorial.article_events.content`, one jsonb copy for each publication | Nobody in the tool. An administrator, in the SQL editor. |
+
+**When a copy is made.** `editorial_publish` adds an event with a copy each time it publishes, schedules, changes the time or publishes changes, in the same transaction. No trigger does it. Articles from before the tool got one copy from `editorial.import_articles`, with the action `imported` and no person. Taking down, cancelling a schedule and discarding add an event without a copy. An ordinary save adds nothing, so a working text that is overwritten cannot be found again.
+
+**What a copy holds.** `editorial.published_copy` takes the sixteen fields of `editorial.content_of` and, when there is one, the provenance that readers saw. The contributor and the other side of a pair are ids. Images are addresses, and those in the text are part of the body. The links to analyses, the claims of a draft and the revision are not in it. The fields are listed in `api-documentation.md` under "What a kept version holds".
+
+**What a list of versions must handle**
+
+- There is no number on a version. The order is the event's `id`, and a number has to be counted among the rows with a copy.
+- Changing the time of a scheduled article makes another copy of the same text. A scheduled version may never have been public.
+- Older copies lack fields that were added later. A missing field means empty.
+- The newest copy can differ from the published version, because a migration changed the format of published articles without an event (`20261221090000_drafts_as_analysis.sql:78-82`) and an administrator can do the same. The published version is the row in `public.articles`.
+
+**What a restore must handle**
+
+| Field or case | Why it cannot simply be copied back |
+|---|---|
+| `slug` | Locked after the first publication, and an older copy can have another address |
+| `format`, `origin` | Locked on a perspective piece, whose oldest copies have the format `editorial`. The labels for external and sponsored content are locked too. |
+| An external analysis | Its text comes from an analysis version and cannot be changed by saving. An old version is refused at publication. |
+| `paired_article_id` | The other article can be deleted or not public |
+| An archived article | A trigger refuses every change until it is taken out of the archive |
+| Unpublished changes | They are overwritten, and no copy of them exists |
+
+A restore belongs in the working version only: the story says that a working revision never replaces the public version without a publication. `editorial_discard` is the closest existing function, because it replaces the working version under the same revision check. The alternative is to put the old text in the form and let the editor save it through `editorial_save`, which already has the checks for address, label, length and conflict.
 
 ### How Provenance Reaches Readers
 
@@ -118,7 +161,7 @@ The tool asks every five seconds how it goes. An attempt that has not ended in t
 **The editorial line and the attitudes**
 
 - The line is the constant `EDITORIAL_LINE` in `editorialLine.ts`, with `version` and `approvedOn`. It is given to the handler from the outside. The site shows the same file to readers, so all of it is public.
-- Since `20261222090000_party_attitudes.sql` the attitudes are rows in `editorial.party_attitudes`: one per version, only added, saved by an editor with `may_change_attitudes`. `draft_material` returns the newest with its version, and `draft_start` records that version in `draft_runs.attitudes_version`; the parameter has a default so that an older `write-draft` can still call it. The migration says that the list of parties and the scale are kept in step with `supabase/functions/_shared/partyAttitudes.ts`. How the handler and the prompt now read the attitudes was not re-read in the scan of 2026-12-18.
+- Since `20261222090000_party_attitudes.sql` the attitudes are rows in `editorial.party_attitudes`: one per version, only added, saved by an editor with `may_change_attitudes`. `draft_material` returns the newest with its version, and `draft_start` records that version in `draft_runs.attitudes_version`; the parameter has a default so that an older `write-draft` can still call it. The migration says that the list of parties and the scale are kept in step with `supabase/functions/_shared/partyAttitudes.ts`. How the handler and the prompt now read the attitudes was not re-read in the scans of 2026-12-18 and 2026-12-21.
 - Both are settled before `draft_start`, so a draft that is being written never sees a later change.
 - `editorial_get` gives the tool the version of the line and of the attitudes for a piece the job wrote.
 
@@ -153,36 +196,30 @@ The tool asks every five seconds how it goes. An attempt that has not ended in t
 | Link preview at Netlify | Calls `articles` with the same anon key. Anything but an article in the answer gives the general preview, without a canonical address. |
 | Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It uses the service role key. |
 | Function `write-draft` | The platform's key check is off. The function itself checks the editor's sign-in, and the database that the person is an editor. It uses the service role key and the key to Anthropic. |
+| Function `commons-images` | Checks the editor's sign-in itself and asks the database whether the person is an editor right now, like `write-draft` (from `supabase/README.md`) |
 | Public tables | Row level security on `articles`, `contributors` and `ads`. Select policies are the same for `anon` and `authenticated`. No write policy exists. |
-| Schema `editorial` | Not exposed by the API. No role has rights on its tables, not even `service_role`, and row level security is on without policies. |
+| Schema `editorial` | Not exposed by the API. No role has rights on its tables, not even `service_role`, and row level security is on without policies. Two of its functions can be run by a signed-in person, for the storage rules: `is_editor` and `may_remove_image`. |
 | Database functions `editorial_*` | Run with the owner's rights. Only `authenticated` may call them, and each checks the caller against `editorial.editors` and `auth.users` at every request. |
-| Rights within the tool | One: `editorial.editors.may_change_attitudes`, given and taken in the SQL editor with `editorial.allow_attitudes`. `editorial_save_attitudes` answers `not_allowed` to an editor without it, rather than refusing the call, so the tool does not say "no access". `remove_editor` clears it. |
-| Database functions `feed_*`, `draft_*` | Run with the owner's rights. Only `service_role` may call them. `draft_material` and `draft_start` also check that the person who asks is an editor. |
-| Image storage | Anyone can open an image by its address. Only editors can add one, and nobody can list, replace or delete through the API. |
+| Kept versions | No function returns them. A function that does so must follow the rules for `editorial_*`. |
+| Rights within the tool | Two, both columns on `editorial.editors`, given and taken in the SQL editor: `may_change_attitudes` with `editorial.allow_attitudes`, and `is_admin` with `editorial.allow_admin`. A function that needs one answers `not_allowed` to an editor without it, rather than refusing the call, so the tool does not say "no access". `remove_editor` clears both. |
+| Database functions `feed_*`, `draft_*`, `commons_caller`, `image_help_*` | Run with the owner's rights. Only `service_role` may call them. Those behind a person's request also check that the person is an editor. |
+| Image storage | Anyone can open an image by its address. Only editors can add one. Only an administrator can delete one, and only a file that a permanent delete has listed. Nobody can list or replace through the API. |
 
-There is one role, editor, with one extra right. An account that is not an editor sees what every reader sees. A removed editor is refused at the next request, although the token is valid for up to an hour. Accounts are created by an administrator, and a release stops if public sign-up is open. `editorial_me` returns only the editor's name, so the tool learns about a right only from the answer of the page that needs it (`may_change` in `editorial_attitudes`).
+There is one role, editor, with two extra rights. An account that is not an editor sees what every reader sees. A removed editor is refused at the next request, although the token is valid for up to an hour. Accounts are created by an administrator, and a release stops if public sign-up is open. `editorial_me` returns only the editor's name, so the tool learns about a right only from the answer of the page that needs it (`may_change` in `editorial_attitudes`, and a field in `editorial_get` for deleting).
 
-### Archive and Delete: Where It Fits
+### Archive and Delete
 
-What the code offers for US-0612, from the scan of 2026-12-18. Locations and line numbers are in `code-quality-assessment.md` under "Archive and delete".
+Built in US-0612, in `20261223090000_article_archive.sql`. Read in full in the scan of 2026-12-21.
 
-**Hiding from readers.** Everything readers reach goes through rows of `public.articles` with `status = 'published'` and `published_at <= now()`: the read policy, and again in every query of the `articles` function, in `search_articles` and in `article_filter_options`. Related content, the opposing side, the other language, contributor counts, the homepage, lists, search, filters and link previews all come from those queries. There is no RSS feed and no sitemap. `editorial_unpublish` already makes an article disappear this way, by setting the public row to `draft` without a date, and its address then answers 404 like an unknown one. Archiving can reuse that step; what it adds is a mark in the private schema that the article is archived.
+**Archived is a mark, not a state.** `editorial.articles.archived_at` holds when it happened. The computed state stays `draft`, because archiving takes the public row down the way `editorial_unpublish` does. An older open tool therefore keeps working and ignores the new field `archived`.
 
-**State.** The state an editor sees is computed from the public row by `editorial.state_of`: `draft`, `scheduled` or `published`. Nothing on `editorial.articles` stores a state. `public.articles.status` allows `draft` and `published` only. The tool's mapper refuses any other state, so an archived article shown with a new state breaks the list of an older open tool.
+**No changes while archived.** The trigger function `editorial.refuse_archived_change` guards the three tables that every writing function goes through: the working version, the public row and new links to analyses. It raises 22023, except when `archived_at` itself is cleared or a pair is cut. No writing function has to check by itself.
 
-**Who may.** The precedent for an administrator-only action is the right `may_change_attitudes`: a column on `editorial.editors`, a SQL function for the administrator, an outcome `not_allowed`, and a flag in the page's answer that tells the tool whether to offer the action. The access test calls every `editorial_*` function as an editor and expects none to be refused, so a function for administrators must answer, not raise.
+**Delete.** `editorial_delete` is for an administrator and only for an archived article. In one transaction it removes the article's rows and every kept version, keeps the address in `editorial.deleted_slugs`, and lists the images that nothing else uses in `editorial.image_deletions`. The search for other uses includes the text of every other article and its kept versions. The tool then removes the files through the Storage API, which a policy allows for listed files only. A draft run keeps its cost and loses its claims.
 
-**Hard delete.** Nothing deletes an article today. Removing one touches:
+**Record.** `editorial.article_removals` holds who, when and why for every archive, restore and delete, with no key to the article, so it stays after a delete. It is apart from `article_events`, which is about publication and goes with the article.
 
-| What refers to the article | How | Note |
-|---|---|---|
-| `editorial.article_events` | `article_id` not null, no cascade | The record of publications, with a full copy of every published version. Must not outlive the text, but the audit of the delete must. |
-| `editorial.article_analyses` | `article_id` not null, no cascade | Links to analyses, kept when removed |
-| `editorial.draft_runs` | `article_id`, unique; a finished run must have one | The proof that AI wrote the piece, and its cost, which counts against the month's budget |
-| `editorial.articles.analysis_id` | The article points at an analysis version | Deleting the article leaves the analysis and its versions |
-| `public.articles` and `editorial.articles` `paired_article_id` | `on delete set null`, towards `public.articles` | The other side is unpaired silently |
-| Images | Addresses in `lead_image_url` and in the body, in both tables and in each kept copy; contributors' portraits can use the same bucket | No table says which article uses which image, and the bucket has no delete policy |
-| The address | `editorial.slug_taken` looks in the two article tables only | Once both rows are gone, the address could be given to a new article |
+**Hiding from readers.** Everything readers reach goes through rows of `public.articles` with `status = 'published'` and `published_at <= now()`: the read policy, and again in every query of the `articles` function, in `search_articles` and in `article_filter_options`. Related content, the opposing side, the other language, contributor counts, the homepage, lists, search, filters and link previews all come from those queries. There is no RSS feed and no sitemap.
 
 ### Key Design Decisions
 
@@ -198,6 +235,7 @@ What the code offers for US-0612, from the scan of 2026-12-18. Locations and lin
 | A scheduled article is a published row with a future date | Nothing has to run at that moment; the read policy shows it when the time comes |
 | Unpublishing sets the public row back to draft, and keeps it | The address answers 404, the working version is untouched, and publishing again gives the same address |
 | Every save carries the revision it started from | Nobody overwrites somebody else's text |
+| A copy is kept at publication, as one JSON value in the event | One row says who, when and what. A new field needs no change of the table, but older copies lack it. |
 | Only `editorial_prepare_analysis` sets the origin `external_analysis`, and then locks the text | An external analysis is published exactly as received, or not at all |
 | A decision belongs to one version and is only added | A new version is undecided by itself, and the history shows who decided what |
 | Decisions are checked at publication, and only when something new becomes public | What is already published stays as it is after a new decision, version or withdrawal |
@@ -210,6 +248,7 @@ What the code offers for US-0612, from the scan of 2026-12-18. Locations and lin
 | A new version flags only perspective pieces written from an older one | Their text rests on that version. Articles that editors wrote are left alone. |
 | The attitudes are rows in the private schema, with versions, and only editors with a right may add one | Readers never get them, and they no longer need a release to change. The values that stood in code remain in the Git history. |
 | A right is a column on `editorial.editors`, answered with `not_allowed` | The tool can tell "may not do this" apart from "no access at all" |
+| Archived is a mark that a trigger guards, not a new state | No writing function can forget the check, and an older open tool can still read the list |
 | Everything that goes into a prompt is settled before the attempt is recorded | Cost, version and text belong together |
 | The budget is checked against the highest possible cost, under a lock | Two drafts at once cannot go over it together |
 | Mappers reject unknown values, except an unknown format on the public site, which is left out | Bad data is never shown, but one bad row can still fail the whole response |
@@ -219,17 +258,16 @@ What the code offers for US-0612, from the scan of 2026-12-18. Locations and lin
 | Database changes are additive first and removed later | The old site keeps working during a deploy. The removal step for `author_name` is still to be done. |
 | Homepage slots are chosen by newest item per format, external analyses left out of the lead; the ad is the newest one that is active | No manual curation exists. Publishing or unpublishing changes the homepage at once. |
 | Images are styled in the browser | Ordinary photos can be used; every visit repeats the work |
-| Nothing is deleted, and records are only added | Every foreign key is without cascade, so a delete must name each table it clears |
+| Records are only added, and foreign keys do not cascade | A delete must name each table it clears. Permanent delete is the only thing that removes an article. |
 
 ### Improvement Opportunities
 
+- Kept versions can be neither read, compared nor restored in the tool, and drafts have no history at all (US-0609). See "Article Versions".
 - A link that an editor makes between an article and an analysis does not say which version the article was written from, and a new version is not pointed out. Perspective pieces have both. US-0707 needs them for the rest.
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
 - Language versions of Torgny's own articles are not linked (US-0103), and addresses do not carry the interface language.
-- Copies of published versions are kept, but only an administrator can read them. Drafts have no history.
 - Ads can only be entered directly in the database.
 - Secrets for functions are set by hand, and there is no staging environment to try a new source or service in.
-- There is no archived state, no delete, no record of who removed what, and no administrator role in the tool (US-0612, US-0605). See "Archive and Delete: Where It Fits".
 
 Details and locations are in `code-quality-assessment.md`.
 
@@ -261,7 +299,7 @@ sequenceDiagram
     F-->>S: Related articles and contributors
     S-->>P: Validated related content
     P-->>R: Related content
-  else Unknown, draft or scheduled
+  else Unknown, draft, scheduled or archived
     D-->>F: Nothing
     F-->>S: 404
     S-->>P: not_found
@@ -269,7 +307,7 @@ sequenceDiagram
   end
 ```
 
-Text fallback: the reader opens an article address. The page asks the resource layer, which posts a `get` request. If the slug belongs to a published article, the function also fetches its contributor, the contributor's article count and any opposing view, and the page shows the validated article with its sources. An external analysis has no contributor. When the reader nears the end, a second request fetches related articles and contributors; if it fails, nothing is shown. If the slug is unknown, a draft or scheduled, the function answers 404 and the reader sees the not-found page. The cases cannot be told apart. An archived article would take the same path as long as its public row is not published.
+Text fallback: the reader opens an article address. The page asks the resource layer, which posts a `get` request. If the slug belongs to a published article, the function also fetches its contributor, the contributor's article count and any opposing view, and the page shows the validated article with its sources. An external analysis has no contributor. When the reader nears the end, a second request fetches related articles and contributors; if it fails, nothing is shown. If the slug is unknown, a draft, scheduled or archived, the function answers 404 and the reader sees the not-found page. The cases cannot be told apart.
 
 ### A shared link
 
@@ -349,6 +387,20 @@ sequenceDiagram
 
 Text fallback: the editor signs in, and the tool asks for the editor's name. An account that is not an editor gets nothing and sees a page that says so. Saving stores a working version in the private schema, unless somebody else has saved meanwhile. Publishing checks the article, keeps a copy of the version and writes the text, the sources and the date to the table that readers see. Linked analyses are copied as sources but are not part of the check. Every function repeats the check that the caller is an editor. If the session ends, the tool keeps the text and asks for a new sign-in.
 
+### Where the texts of an article are
+
+```mermaid
+flowchart LR
+  Form[Form in the tool] -->|save, no copy kept| Working[Working version]
+  Working -->|publish, schedule or update| Public[Published version]
+  Working -->|the same step keeps a copy| Kept[(Kept versions)]
+  Public -->|discard changes| Working
+  Kept -.->|today only by hand, in the SQL editor| Form
+  Kept -->|permanent delete| Gone[Removed]
+```
+
+Text fallback: an editor saves the form to the working version, and no copy of what it replaces is kept. Publishing, scheduling or updating writes the working version to the published one and keeps a copy in the same step. Discarding changes goes the other way, from the published version to the working one. A kept version comes back only by hand today: an administrator finds it with SQL, and the text is pasted into the tool. A permanent delete removes the kept versions. Restoring in the tool, US-0609, would replace the dotted arrow.
+
 ### Taking an article down
 
 ```mermaid
@@ -372,7 +424,7 @@ sequenceDiagram
   end
 ```
 
-Text fallback: the editor chooses to unpublish and confirms in a dialog. The function locks the working version and compares the revision the editor had. If somebody saved in between, it answers with a conflict. If the article is already a draft, it answers that the state has changed. Otherwise it sets the public row to draft without a date, records who took it down and raises the revision. The working version and its text are untouched, and the address now answers 404. This is the only way an article leaves the public site today.
+Text fallback: the editor chooses to unpublish and confirms in a dialog. The function locks the working version and compares the revision the editor had. If somebody saved in between, it answers with a conflict. If the article is already a draft, it answers that the state has changed. Otherwise it sets the public row to draft without a date, records who took it down and raises the revision. The working version and its text are untouched, and the address now answers 404. Archiving takes the public row down in the same way.
 
 ### Reviewing and publishing an analysis
 
@@ -475,9 +527,15 @@ flowchart LR
   Changes -->|publish changes| Published
   Changes -->|discard| Published
   Published -->|unpublish| Draft
+  Draft -->|archive| Archived[Archived]
+  Scheduled -->|archive| Archived
+  Published -->|archive| Archived
+  Changes -->|archive| Archived
+  Archived -->|restore| Draft
+  Archived -->|delete, administrator only| Deleted[Deleted]
 ```
 
-Text fallback: the first save makes a draft, which only editors see. A draft can be published now or scheduled, except that an external analysis cannot be scheduled. A scheduled article becomes public by itself, or goes back to draft if it is cancelled. Saved changes to a published article wait until they are published or discarded. Unpublishing turns the article back into a draft, and its address answers 404. Publishing it again gives it a new date and the same address. There is no archived state and no way out of the diagram: an article, once saved, stays (US-0612 adds both).
+Text fallback: the first save makes a draft, which only editors see. A draft can be published now or scheduled, except that an external analysis cannot be scheduled. A scheduled article becomes public by itself, or goes back to draft if it is cancelled. Saved changes to a published article wait until they are published or discarded. Unpublishing turns the article back into a draft, and its address answers 404. Publishing it again gives it a new date and the same address. An article in any state can be archived, which also takes it down. It then comes back as a draft, or an administrator deletes it for good.
 
 ### Releasing a change
 
@@ -492,13 +550,13 @@ flowchart TD
   LH --> Guard
   DBT --> Guard
   Guard --> Mig[Apply migrations]
-  Mig --> Func[Deploy functions articles, feed and write-draft]
+  Mig --> Func[Deploy functions articles, feed, write-draft and commons-images]
   Func --> Addr[Tell the database where the feed function is]
   Addr --> Site[Build and deploy site]
   Site --> Smoke[Smoke test]
   Monitor[Monitor twice a day] --> Live[Live site, editor sign-in form and functions]
 ```
 
-Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys the three functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in that the feed function refuses an unsigned notification, and that the write-draft function refuses a call without a sign-in. Separately, a monitor probes the live site, the editor tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy. (The CI files were not re-read in the scan of 2026-12-18.)
+Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then applies the migrations, deploys the four functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in, that the feed function refuses an unsigned notification, and that the write-draft function refuses a call without a sign-in. Separately, a monitor probes the live site, the editor tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy. (The CI files were only searched in the scan of 2026-12-21.)
 
 There is no staging environment, so each step must work with the previous version of the next. If a step fails, the earlier ones stay in place. An editor may also have the older tool open after a release. It ignores new fields, but cannot read new values of a state, format, origin or analysis status. Between the migrations and the functions, the older `write-draft` runs against the new database, so `draft_*` functions must still accept its calls. A rollback starts with the site, then the functions; migrations stay. Published external analyses must be taken down before a rollback to a site older than `20261218090000_analysis_review.sql`, which cannot show an article without a contributor.

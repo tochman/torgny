@@ -110,5 +110,13 @@
     "scope": "express",
     "status": "complete",
     "request": "fedb809e"
+  },
+  {
+    "uuid": "01a29a73-e1df-7704-b4e0-41e1b4f4628b",
+    "slug": "version-compare-restore",
+    "dirName": "261221-version-compare-restore",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "b6cb0ab1"
   }
 ]

@@ -49,6 +49,7 @@ The tool calls these with the editor's own sign-in. Each one first checks that t
 | `editorial_save` | Creates or saves a working version |
 | `editorial_publish` | Publishes, schedules, changes the time, or publishes changes, after checking that the site can show the article |
 | `editorial_unpublish`, `editorial_discard` | Takes an article down or cancels its schedule; replaces the working version with the public one |
+| `editorial_versions` | Every kept version of an article with its text, the newest first |
 | `editorial_contributors`, `editorial_save_contributor` | Contributors |
 | `editorial_analyses`, `editorial_analysis` | All received analyses with the source's status and Torgny's decision; one analysis with its text, evidence, decisions and marks |
 | `editorial_decide` | Records a decision on the version that the editor has read: held, selected, rejected (with a note) or needs further review |
@@ -212,7 +213,9 @@ If the tool said that some images could not be removed, their names are in `edit
 
 ### Recover a text
 
-Every published version is kept, until the article is deleted permanently. This shows them, the newest first:
+Every published version is kept, until the article is deleted permanently. An editor recovers one in the tool: open the article, press **Historik → Jämför med tidigare versioner**, choose the version and press **Lägg tillbaka den här versionen**. The text is then in the form, and nothing is stored until the editor saves. An archived article must be restored first.
+
+If the tool cannot be used, this shows the versions in the SQL editor, the newest first:
 
 ```sql
 select e.at, e.action, e.content ->> 'headline' as headline, e.content ->> 'body' as body
@@ -238,6 +241,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 - `20261221090000_drafts_as_analysis.sql`: a piece by Claude gets the format `analysis` instead of `editorial`, also those that were written before.
 - `20261222090000_party_attitudes.sql`: Torgny's attitude to the parties, changed in the tool. It adds the table `editorial.party_attitudes`, which is empty from the start, the right to change it, and the version on each draft. Every answer keeps its fields and gets new ones, and no article or draft is changed, so the site and functions that are live before the release keep working.
 - `20261224090000_commons_images.sql`: images from Wikimedia Commons. It adds the column `lead_image_source_url` to both article tables, the table `editorial.image_help_runs`, whose cost counts in the drafts' budget, and the functions for `commons-images`. Every answer keeps its fields and gets the new one, and no row is changed, so the site and functions that are live before the release keep working. After a rollback of the site the credit is plain text again; the column can stay.
+- `20261225090000_article_versions.sql`: earlier versions in the editor tool. It adds the function `editorial_versions`, which only reads the copies that are already kept. No table, row or existing function is changed, so the site and functions that are live before the release keep working, and it can stay in place after a rollback.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -274,6 +278,6 @@ A release applies the migrations, then deploys the function, then the site, so e
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. No test calls the AI service or Wikimedia. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. No test calls the AI service or Wikimedia. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.

@@ -1,6 +1,6 @@
 # API Documentation
 
-There are four APIs: the content API for readers, the database functions of the editor tool, the function that receives analyses from other sites, and the function that has drafts written.
+There are five APIs: the content API for readers, the database functions of the editor tool, the function that receives analyses from other sites, the function that has drafts written, and the function that finds images on Wikimedia Commons.
 
 ## Content API
 
@@ -42,7 +42,7 @@ Origin cannot be requested as a filter; the handler uses it internally for the h
 
 Lists and the homepage return summaries: `id`, `slug`, `language`, `origin`, `format`, `sections`, `coverage_area`, `topic`, `paired_article_id`, `headline`, `standfirst`, `body_word_count`, `lead_image_url`, `lead_image_alt`, `published_at`, `source_name` and a short `contributor`. For an external analysis `contributor` is null and `source_name` names its source.
 
-Only `get` returns `body`, `lead_image_credit`, `provenance` and `updated_at`. It also returns the deprecated `author_name`. The site does not show `updated_at`.
+Only `get` returns `body`, `lead_image_credit`, `provenance` and `updated_at`. It also returns the deprecated `author_name`. The site does not show `updated_at`. Since US-0614 readers see the credit of an image from Commons as a link to its page, `lead_image_source_url`; how the function passes it on was not read in the scan of 2026-12-21.
 
 `provenance` is described below. `language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis`. `pair` is for opposing views only. A `paired_article_id` that points at an article that is not published gives no `pair`.
 
@@ -77,19 +77,22 @@ The `state` of a reference is `available`, `missing` (no address), `unusable` (n
 
 ## Editor tool functions
 
-Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are twenty-one. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions".
+Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are twenty-four. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions".
 
 About articles and contributors:
 
 | Function | Arguments | Answer |
 |---|---|---|
 | `editorial_me` | none | The editor's name, or `null`. Nothing about rights. |
-| `editorial_list` | none | Every article with `state`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. |
-| `editorial_get` | `p_id` | One working version, or `null`. Also `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. A perspective piece has `draft`: its analysis, `written_from`, `newest_version`, `flagged`, `claims`, `marked_claims`, `model`, `line_version` and `attitudes` (version and when it was saved, or null). |
+| `editorial_list` | none | Every article, archived ones included, with `state`, `archived`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. |
+| `editorial_get` | `p_id` | One working version, or `null`. Also who created, saved and last released it, whether it is archived and whether the caller may delete it, `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. A perspective piece has `draft`: its analysis, `written_from`, `newest_version`, `flagged`, `claims`, `marked_claims`, `model`, `line_version` and `attitudes` (version and when it was saved, or null). It has neither the published text nor the kept versions. |
 | `editorial_save` | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected` or `not_found` |
-| `editorial_publish` | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update` |
+| `editorial_publish` | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update`. Each keeps a copy of the version. |
 | `editorial_unpublish` | `p_id`, `p_revision` | As `editorial_publish`. Sets the public row to `draft` without a date and records `unpublished` or `unscheduled`; the working version is untouched. `state_changed` for a draft. |
 | `editorial_discard` | `p_id`, `p_revision` | As `editorial_publish`. Replaces the working version with the public one. |
+| `editorial_archive` | `p_id`, `p_revision`, `p_reason` | `done` with the article, `conflict`, `already_archived` or `not_found`. Takes the public row down. |
+| `editorial_restore` | `p_id`, `p_revision`, `p_reason` | `done` with the article as a draft, `conflict`, `not_archived` or `not_found`. Out of the archive; nothing to do with versions. |
+| `editorial_delete` | `p_id`, `p_revision`, `p_reason` | `done` with `images`, the files the tool shall now remove, `conflict`, `not_allowed` for an editor who is not an administrator, `not_archived` or `not_found` |
 | `editorial_contributors` | none | Every contributor |
 | `editorial_save_contributor` | `p_id`, `p_updated_at`, `p_contributor` | `saved`, `conflict` (without who), `problems` or `not_found` |
 
@@ -121,9 +124,8 @@ About the attitudes to the parties (`20261222090000_party_attitudes.sql`):
 - A save that is sent again with the same content after a lost answer gives `saved`.
 - The results of a change are in a field `outcome`, with status 200. Problems name the `field` and the `reason`.
 - Lists are one JSON value and not rows, because the API cuts off long lists of rows (`max_rows` is 1000).
-- `state` is `draft`, `scheduled` or `published`, computed by `editorial.state_of` from the public row. There is no archived state.
-- Longest allowed texts: headline 300, standfirst 2,000, body 200,000 and topic 200 characters. An external analysis is kept as it is, also when it is longer.
-- No function deletes anything.
+- `state` is `draft`, `scheduled` or `published`, computed by `editorial.state_of` from the public row. An archived article is a `draft` with `archived` true. Changing it raises 22023.
+- Longest allowed texts: headline 300, standfirst 2,000, body 200,000, topic 200, image address 2,000, alt text 1,000 and credit 300 characters. An external analysis is kept as it is, also when it is longer.
 
 How `src/resources/editorialResource.ts` reads a failure:
 
@@ -137,7 +139,23 @@ How `src/resources/editorialResource.ts` reads a failure:
 
 A refusal by `require_editor` (42501) becomes 403 and so `no_access`, which replaces the whole tool with the no-access page. That is why a right for some editors is answered as an outcome instead.
 
-The tool also uses Supabase's own API for signing in with e-mail and password, and for uploading to the bucket `images`: JPEG or WebP, at most 5 MB, with a random name `<uuid>.jpg` or `.webp`, cached for a year. It gives back the public address, which is what the article stores. When an upload is refused, the tool asks `editorial_me` whether the person is still an editor.
+The tool also uses Supabase's own API for signing in with e-mail and password, for uploading to the bucket `images`: JPEG or WebP, at most 5 MB, with a random name `<uuid>.jpg` or `.webp`, cached for a year, and for removing the files that a permanent delete has listed. An upload gives back the public address, which is what the article stores. When an upload is refused, the tool asks `editorial_me` whether the person is still an editor.
+
+### What a kept version holds
+
+`editorial.article_events.content`, made by `editorial.published_copy`. No function returns it today. When copies are made and what to watch for is in `architecture.md` under "Article Versions".
+
+| Fields | Note |
+|---|---|
+| `headline`, `standfirst`, `body` | Images in the text are part of `body`, with alt text, caption and credit |
+| `slug`, `language`, `format`, `origin` | |
+| `sections`, `topic`, `coverage_area` | Sections are sorted, so two copies can be compared |
+| `contributor_id`, `paired_article_id` | Ids only |
+| `lead_image_url`, `lead_image_alt`, `lead_image_credit` | |
+| `lead_image_source_url` | Missing in copies from before `20261224090000` |
+| `provenance` | Only when the version had sources. Missing in copies from before `20261218090000`. |
+
+The event around it has `action`, `actor`, `at` and `publish_at`. A copy exists for `imported`, `published`, `scheduled` and `changes_published`.
 
 ## Receiving analyses
 
@@ -196,12 +214,24 @@ Body: `{ "analysisId", "version", "language" }`, at most 1,000 bytes.
 | Answer | When |
 |---|---|
 | 200 with `outcome` `started` | The draft is being written. `editorial_drafts` says how it goes. |
-| 200 with another `outcome` | Nothing was started: `not_found`, `new_version`, `withdrawn`, `not_selected`, `no_evidence`, `running` (one is being written), `budget`, `not_set_up` (no key), `line_not_approved` or `too_large`. Answers that the newest handler adds about the attitudes were not re-read in the scan of 2026-12-18. |
+| 200 with another `outcome` | Nothing was started: `not_found`, `new_version`, `withdrawn`, `not_selected`, `no_evidence`, `running` (one is being written), `budget`, `not_set_up` (no key), `line_not_approved` or `too_large`. Answers that the newest handler adds about the attitudes were not re-read in the scans of 2026-12-18 and 2026-12-21. |
 | 400 `invalid`, 405 | Wrong form or method |
 | 401, 403 `refused` | No valid sign-in, or not an editor |
 | 500 `failed` | An unexpected failure |
 
 How the tool uses it: `requestDraft` in `editorialResource.ts`. An `outcome` that the tool does not know becomes `invalid_data`.
+
+## Finding images on Wikimedia Commons
+
+`POST {VITE_SUPABASE_URL}/functions/v1/commons-images`, with the editor's sign-in. From `supabase/README.md` and `editorialResource.ts`; the function itself was not read in the scan of 2026-12-21.
+
+| Body | Answer |
+|---|---|
+| `{ "action": "search", "words", "offset"? }` | `found` with up to 12 `results` and `next`. A file without a free licence or a readable author is `available: false`. |
+| `{ "action": "pick", "title", "language" }` | `picked` with `url`, `credit`, `sourceUrl`, `alt` and `noHelp`. The file is copied to the bucket `images`. A PNG comes back as data, and the tool uploads it in another format. |
+| `{ "action": "suggest", "articleId" }` | `suggested` with up to three search words |
+
+Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `not_stored`, and `no_help` with a reason. The cost of the AI help counts in the same monthly budget as drafts.
 
 ## Browser addresses
 
@@ -216,7 +246,7 @@ How the tool uses it: `requestDraft` in `editorialResource.ts`. An `outcome` tha
 | `/skribenter/:slug` | Contributor profile |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section |
-| `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=` and `?status=` (`draft`, `scheduled`, `published`, `changes`) |
+| `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=`, `?status=` (`draft`, `scheduled`, `published`, `changes`, `archived`), `?lang=`, `?format=`, `?by=` (contributor) and `?attention=1`. Archived articles are shown only when chosen. |
 | `/redaktion/artiklar/:id` | Editor tool: one article; `ny` instead of the id starts a new one |
 | `/redaktion/analyser` | Editor tool: received analyses; accepts `?q=`, `?status=` and `?decision=` |
 | `/redaktion/analyser/:id` | Editor tool: one analysis |
@@ -266,15 +296,27 @@ And those that the function `write-draft` uses, in `20261219090000_perspective_d
 | `draft_finish` | The text, the claims and the cost | Makes the article and its link. Newest in `20261221090000_drafts_as_analysis.sql`. |
 | `draft_fail` | The reason and the cost | Records a failed attempt |
 
+And those that `commons-images` uses, in `20261224090000_commons_images.sql`:
+
+| Function | Arguments | Does |
+|---|---|---|
+| `commons_caller` | `p_editor`, `p_article` (default null) | Says whether the person is an editor right now, and gives the article that search words are suggested from |
+| `image_help_start` | `p_editor`, `p_kind`, `p_model`, `p_max_cost` | Checks the person and the budget, and records the request with its highest cost |
+| `image_help_finish` | `p_run`, `p_input`, `p_output`, `p_cost` | Records what it cost |
+
 ### The private schema
 
 `editorial` is not exposed by the API, and no role, `service_role` included, can read or write its tables. Only functions that run with the owner's rights reach them.
 
 | Table | Holds |
 |---|---|
-| `editors` | Who is an editor: `user_id` (no foreign key to `auth.users`, so the row outlives the account), name, when added and removed, and `may_change_attitudes` |
-| `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. `first_published_at` locks the address. No state column. |
-| `article_events` | What happened to an article, with a copy of each published version. `article_id` is required; the actions are a fixed list (`imported`, `published`, `scheduled`, `changes_published`, `unscheduled`, `unpublished`, `changes_discarded`), all about publication. |
+| `editors` | Who is an editor: `user_id` (no foreign key to `auth.users`, so the row outlives the account), name, when added and removed, `may_change_attitudes` and `is_admin` |
+| `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. `first_published_at` locks the address. `archived_at` marks an archived article. No state column. |
+| `article_events` | What happened to an article, with a copy of each published version. `article_id` is required; the actions are a fixed list (`imported`, `published`, `scheduled`, `changes_published`, `unscheduled`, `unpublished`, `changes_discarded`), all about publication. Indexed by article and newest first. |
+| `article_removals` | Every archive, restore and delete: article id without a key, address, headline, who, when and why. Rows are only added, and outlive the article. |
+| `deleted_slugs` | Addresses of deleted articles, never given to another |
+| `image_deletions` | Files that a permanent delete left without use, which an administrator may remove |
+| `image_help_runs` | One row for each request to Claude about images, with its cost |
 | `sources` | Name and address of each source, the coverage area that its analyses start with, and how the last read went |
 | `analyses` | One row for each analysis: source, the source's id, date, current version, latest version with text, withdrawal, time of receipt |
 | `analysis_versions` | The checked content of every version, with status and time of receipt. Rows are only added. |
@@ -282,11 +324,11 @@ And those that the function `write-draft` uses, in `20261219090000_perspective_d
 | `unavailable_references` | Addresses that an editor has marked as no longer working. A removed mark is kept. |
 | `feed_failures` | Fetches that failed and are not resolved |
 | `article_analyses` | Links between articles and analyses: who linked (required), handled and removed, and when. A removed link is kept. No version is recorded. |
-| `draft_runs` | Every attempt to write a draft: analysis, version, language, versions of the line and the attitudes, state, who asked, model, cost, claims, the article it became, and who has reviewed a newer version. A row with an article is the proof that AI wrote it. |
+| `draft_runs` | Every attempt to write a draft: analysis, version, language, versions of the line and the attitudes, state, who asked, model, cost, claims, the article it became, and who has reviewed a newer version. A row with an article is the proof that AI wrote it. After a permanent delete, `deleted_article_id` holds the id and the claims are gone. |
 | `draft_budget` | One row with the highest cost in US dollars for a calendar month. Changed in the SQL editor. |
 | `party_attitudes` | Every version of the attitudes: `version`, all eight parties with a step, who saved and when. Rows are only added. |
 
-An administrator runs `editorial.add_editor`, `editorial.remove_editor`, `editorial.allow_attitudes` and `editorial.import_articles` in the SQL editor. The last one gives articles that were entered directly in the database a working version. `remove_editor` also takes away `may_change_attitudes`. The deploy runs `editorial.set_feed_address`.
+An administrator runs `editorial.add_editor`, `editorial.remove_editor`, `editorial.allow_attitudes`, `editorial.allow_admin` and `editorial.import_articles` in the SQL editor. The last one gives articles that were entered directly in the database a working version and a first copy. `remove_editor` also takes away both rights. The deploy runs `editorial.set_feed_address`.
 
 Rules for a new function, because Postgres and Supabase both let everybody run new functions:
 
@@ -294,13 +336,13 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 - In `public`: take it away from `public` and `anon`, and grant it to the one role that needs it. For a function that only the backend may call, take it from `authenticated` too.
 - Use `security definer` with an empty `search_path`, and check the caller first.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions and `party_attitudes.test.sql` the attitudes.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, and `commons_images.test.sql` the image functions.
 
 ### What the database requires of an article
 
 | Field | Rule |
 |---|---|
-| `slug` | Required, unique within each table, the pattern above. The tool checks both tables together. |
+| `slug` | Required, unique within each table, the pattern above. The tool checks both tables together, and the addresses of deleted articles. |
 | `language` | Required: `sv` or `en` |
 | `headline`, `body` | Required, but may be empty text. The site rejects empty ones. |
 | `contributor_id` | Required, except when the origin is `external_analysis` |
@@ -309,12 +351,12 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 | `sections` | Allowed values; at least one when published |
 | `published_at` | Required when published; a future date hides the article until then |
 | `paired_article_id` | Only for an opposing view, and not itself. Set to null when the other article's public row is deleted. |
-| Standfirst, topic, coverage area, lead image, alt text, credit, provenance | Optional |
+| Standfirst, topic, coverage area, lead image, alt text, credit, image source, provenance | Optional |
 
 These are the rules of `public.articles`. A working version needs only a headline and an address. The tool's functions check the rest when an article is published, and are stricter than the table. For an external analysis they check the decision, the version and any withdrawal instead of the text and the contributor. Analyses that an article only builds on are not checked, and neither is a missing coverage area.
 
-`body_word_count` and `search_vector` are generated. `updated_at` is set by a trigger on every update. A contributor with articles cannot be deleted.
+`body_word_count` and `search_vector` are generated. `updated_at` is set by a trigger on every update. Other triggers refuse changes to an archived article. A contributor with articles cannot be deleted.
 
-### What a delete would meet
+### What a delete clears
 
-No foreign key in the project deletes in cascade, except the two `paired_article_id` columns, which are set to null when the public row they point at is deleted. Removing an article's working version is refused while any of these rows exist: `article_events`, `article_analyses`, or a `draft_runs` row that names it. A finished `draft_runs` row must keep its article (`draft_runs_finished_check`). The bucket `images` has no delete policy. Details are in `architecture.md` under "Archive and Delete: Where It Fits".
+No foreign key in the project deletes in cascade, except the two `paired_article_id` columns, which are set to null when the public row they point at is deleted. `editorial_delete` therefore names each table it clears, `article_events` with the kept versions among them. A new table that points at an article must be added there. Details are in `architecture.md` under "Archive and Delete".

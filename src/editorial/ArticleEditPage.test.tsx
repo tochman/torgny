@@ -4,6 +4,7 @@ import { Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   makeAnalysisSummary,
+  makeArticleVersion,
   makeEditorialArticle,
   makeEditorialContributor,
   makeLinkedAnalysis,
@@ -15,6 +16,7 @@ import type { ArticleContent, EditorialArticle } from './model';
 
 const resource = vi.hoisted(() => ({
   getEditorialArticle: vi.fn(),
+  listArticleVersions: vi.fn(),
   listEditorialArticles: vi.fn(),
   listEditorialContributors: vi.fn(),
   saveArticle: vi.fn(),
@@ -556,6 +558,133 @@ describe('writing an article (FR3)', () => {
       await openStored();
       expect(screen.getByTestId('to-list')).toHaveAttribute('href', '/redaktion?q=eu&status=draft');
       expect(screen.getByTestId('to-list')).toHaveAccessibleName('Till artiklarna');
+    });
+  });
+
+  describe('putting an earlier version back (US-0609)', () => {
+    const published = (content: Partial<ArticleContent> = {}) =>
+      makeEditorialArticle({ revision: 4, state: 'published', slugLocked: true }, content);
+    const older = makeArticleVersion(
+      { id: 1 },
+      { headline: 'Förr', slug: 'forr', contributorId: 'c-9' },
+    );
+    const newest = makeArticleVersion({ id: 2, action: 'changes_published' });
+    beforeEach(() => {
+      resource.listArticleVersions.mockImplementation(() => answered([newest, older]));
+    });
+    const compare = async () => {
+      await userEvent.click(screen.getByTestId('versions-open'));
+      await userEvent.selectOptions(await screen.findByTestId('version-choice'), '1');
+    };
+    const putBack = () => userEvent.click(screen.getByTestId('version-restore'));
+    const confirm = () => within(screen.getByTestId('confirm-dialog'));
+
+    it('puts it in the form unsaved without asking when nothing is at risk, and saves it as usual (FR3.1, FR3.3, FR3.4, FR3.6)', async () => {
+      await openStored(published());
+      await screen.findByRole('option', { name: 'Erik Lund' });
+      await compare();
+      await putBack();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('Förr');
+      expect(screen.getByLabelText('Adress')).toHaveValue('en-rubrik');
+      expect(screen.getByLabelText('Skribent')).toHaveValue('');
+      expect(state()).toHaveTextContent('Ej sparade ändringar');
+      expect(resource.saveArticle).not.toHaveBeenCalled();
+      const notice = screen.getByTestId('version-restored');
+      expect(notice).toHaveTextContent('Den är inte sparad än.');
+      expect(notice).toHaveTextContent('Ändras inte av en tidigare version: Adress.');
+      expect(notice).toHaveTextContent(
+        'Lämnat tomt, eftersom det gamla valet inte finns kvar: Skribent.',
+      );
+      expect(notice.parentElement).toHaveFocus();
+
+      await save();
+      expect(sent()).toMatchObject({ revision: 4, content: { headline: 'Förr' } });
+      await waitFor(() => expect(state()).toHaveTextContent('Sparad'));
+      expect(screen.queryByTestId('version-restored')).not.toBeInTheDocument();
+    });
+
+    it('compares with unsaved text, asks before it is replaced, and changes nothing when cancelled (FR2.1, FR3.2)', async () => {
+      await openStored(published());
+      await userEvent.type(screen.getByLabelText('Rubrik'), ' osparad');
+      await compare();
+      expect(screen.getByTestId('version-text')).toHaveTextContent('osparad');
+      await putBack();
+      expect(screen.getByTestId('confirm-dialog')).toHaveTextContent('ingen kopia av dem sparas');
+      await userEvent.click(confirm().getByRole('button', { name: 'Avbryt' }));
+      await userEvent.click(screen.getByTestId('versions-close'));
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik osparad');
+      expect(screen.getByLabelText('Skribent')).toHaveValue('c-1');
+      expect(screen.queryByTestId('version-restored')).not.toBeInTheDocument();
+      expect(screen.getByTestId('versions-open')).toHaveFocus();
+
+      await compare();
+      await putBack();
+      await userEvent.click(confirm().getByTestId('confirm-ok'));
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('Förr');
+    });
+
+    it('also asks when saved changes are not in any version, such as after the article was taken down (FR3.2)', async () => {
+      await openStored(makeEditorialArticle({ slugLocked: true }, { body: 'Bara sparad.' }));
+      await compare();
+      await putBack();
+      expect(screen.getByTestId('confirm-dialog')).toBeInTheDocument();
+      expect(screen.getByLabelText('Text')).toHaveValue('Bara sparad.');
+    });
+
+    it('keeps the address when the restored headline is changed (FR3.3)', async () => {
+      await openStored(makeEditorialArticle());
+      await compare();
+      await putBack();
+      await userEvent.type(screen.getByLabelText('Rubrik'), ' igen');
+      expect(screen.getByLabelText('Adress')).toHaveValue('en-rubrik');
+      await save();
+      expect(sent()).toMatchObject({ slugProposed: false, content: { slug: 'en-rubrik' } });
+    });
+
+    it('is still refused when somebody else has saved, and keeps the restored text (FR3.6)', async () => {
+      resource.saveArticle.mockImplementation(() =>
+        answered({ outcome: 'conflict', changedAt: '2026-12-01T10:00:00Z', changedBy: 'Erik' }),
+      );
+      await openStored(published());
+      await compare();
+      await putBack();
+      await save();
+      expect(await screen.findByTestId('conflict')).toBeInTheDocument();
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('Förr');
+      expect(screen.getByTestId('version-restored')).toBeInTheDocument();
+    });
+
+    it('waits for a save that is on its way, so that two texts are never mixed', async () => {
+      let finish: (value: unknown) => void = () => undefined;
+      resource.saveArticle.mockImplementationOnce(
+        () => new Promise((resolve) => (finish = resolve)),
+      );
+      await openStored(published());
+      await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+      await save();
+      await compare();
+      expect(screen.getByTestId('version-restore')).toBeDisabled();
+      finish({
+        ok: true,
+        data: { outcome: 'saved', article: published({ headline: 'En rubrik!' }) },
+      });
+      await waitFor(() => expect(screen.getByTestId('version-restore')).toBeEnabled());
+      await putBack();
+      await userEvent.click(confirm().getByTestId('confirm-ok'));
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('Förr');
+      expect(state()).toHaveTextContent('Ej sparade ändringar');
+    });
+
+    it('keeps the form when the versions cannot be fetched (FR4.1)', async () => {
+      resource.listArticleVersions.mockImplementation(() => failed('network'));
+      await openStored(published());
+      await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+      await userEvent.click(screen.getByTestId('versions-open'));
+      expect(await screen.findByTestId('load-error')).toBeInTheDocument();
+      await userEvent.click(screen.getByTestId('versions-close'));
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik!');
     });
   });
 

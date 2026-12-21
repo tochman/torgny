@@ -1,5 +1,6 @@
 // The editor tool at /redaktion: what only a real browser can show. Who may do what is tested in
 // the database (supabase/tests/).
+import { diffText } from '../../src/editorial/versions.ts';
 import type { EditorialStub } from '../support/editorialStub.ts';
 
 const get = (testId: string) => cy.get(`[data-testid="${testId}"]`);
@@ -251,6 +252,54 @@ describe('The editor tool', () => {
     get('edit-headline').should('have.value', 'Europas energipolitik kräver nya prioriteringar');
   });
 
+  /** Opens the earlier versions by keyboard: Publishing may lie over the button while it is in view. */
+  const openVersions = () => {
+    get('versions-open').focus();
+    cy.press(Cypress.Keyboard.Keys.SPACE);
+    get('version-choice').should('be.visible');
+  };
+
+  it('compares with an earlier version, puts it back in the form and saves it (US-0609)', () => {
+    const headline = 'Europas energipolitik kräver nya prioriteringar';
+    open(FIRST_ARTICLE);
+    get('edit-headline').type(' nu');
+    get('publish-changes').click();
+    get('publish-message').should('have.text', 'Ändringarna är publicerade.');
+
+    openVersions();
+    get('version-same').should('be.visible');
+    get('version-choice').select('1');
+    get('version-text').find('ins').should('contain.text', 'nu');
+    cy.checkSeriousA11y();
+    // What is in the form is published, so nothing is lost and nothing is asked.
+    get('version-restore').click();
+    get('versions-dialog').should('not.exist');
+    get('edit-headline').should('have.value', headline);
+    get('save-state').should('have.text', 'Ej sparade ändringar');
+    cy.focused().should('contain.text', 'Den tidigare versionen står nu i formuläret.');
+    cy.then(() => expect(callsOf('editorial_save')).to.have.length(1));
+
+    get('save').click();
+    get('save-state').should('have.text', 'Sparad');
+    get('version-restored').should('not.exist');
+    cy.then(() => {
+      const saved = callsOf('editorial_save')[1]?.args.p_article as Record<string, unknown>;
+      expect(saved.headline).to.equal(headline);
+      expect(callsOf('editorial_publish')).to.have.length(1);
+    });
+  });
+
+  it('compares two entirely different texts of 5,000 words within a second (US-0609 NFR4)', () => {
+    // Timed here: the limit is for a browser, and coverage measurement slows the code in Vitest.
+    const text = (word: string) => Array.from({ length: 5_000 }, (_, n) => `${word}${n}`).join(' ');
+    const before = text('a');
+    const after = text('b');
+    const started = performance.now();
+    const pieces = diffText(before, after);
+    expect(performance.now() - started, 'milliseconds').to.be.lessThan(1000);
+    expect(pieces.map(({ kind }) => kind)).to.deep.equal(['removed', 'added']);
+  });
+
   it('shows nothing after signing out, not with the back button either (FR1.2)', () => {
     open();
     get('article-row-link').click();
@@ -332,6 +381,30 @@ describe('The editor tool', () => {
         cy.get('body').type('{esc}');
         cy.get('dialog[open]').should('not.exist');
       }
+      // An earlier version, with a marked word and another field that differs (US-0609 NFR2, NFR3).
+      get('edit-headline').type(' nu');
+      get('edit-topic').type(' och klimat');
+      for (const language of ['en', 'sv']) {
+        get(`language-switch-${language}`).click();
+        openVersions();
+        get('version-text').find('ins').should('be.visible');
+        get('version-field-topic').scrollIntoView().should('be.visible');
+        get('versions-dialog').should(($dialog) => {
+          expect($dialog[0]?.scrollWidth).to.be.at.most($dialog[0]?.clientWidth ?? 0);
+        });
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
+        cy.get('body').type('{esc}');
+        cy.get('dialog[open]').should('not.exist');
+      }
+      // Put back, the form is as it is stored again.
+      openVersions();
+      get('version-restore').click();
+      get('confirm-dialog').should('be.visible');
+      cy.checkSeriousA11y();
+      get('confirm-ok').click();
+      get('save-state').should('have.text', 'Sparad');
+
       get('preview').click();
       get('article-preview').should('be.visible');
       cy.assertNoHorizontalScroll();

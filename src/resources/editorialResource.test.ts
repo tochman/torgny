@@ -214,6 +214,72 @@ describe('editorialResource', () => {
     });
   });
 
+  describe('kept versions (US-0609)', () => {
+    const version = (content: Record<string, unknown>, overrides = {}) => ({
+      id: 7,
+      action: 'changes_published',
+      at: '2026-12-02T10:00:00Z',
+      publish_at: '2026-12-01T10:00:00Z',
+      actor: 'Anna',
+      content,
+      ...overrides,
+    });
+
+    it('reads every version, and a field missing from an old copy as empty (FR1.2, FR2.5)', async () => {
+      const old: Record<string, unknown> = {
+        ...makeEditorialRow({ headline: 'Förr', lead_image_url: '/a.webp' }),
+      };
+      delete old.lead_image_source_url;
+      delete old.topic;
+      const imported = version(old, { id: 3, action: 'imported', actor: null, publish_at: null });
+      rpc.mockResolvedValue(answer([version(makeEditorialRow({ topic: 'Energi' })), imported]));
+      expect(await resource.listArticleVersions('a-1')).toMatchObject({
+        ok: true,
+        data: [
+          {
+            id: 7,
+            action: 'changes_published',
+            at: '2026-12-02T10:00:00Z',
+            publishAt: '2026-12-01T10:00:00Z',
+            actor: 'Anna',
+            content: { topic: 'Energi' },
+          },
+          {
+            id: 3,
+            action: 'imported',
+            actor: undefined,
+            content: {
+              headline: 'Förr',
+              topic: '',
+              leadImageUrl: '/a.webp',
+              leadImageSourceUrl: '',
+            },
+          },
+        ],
+      });
+      expect(rpc.mock.calls).toEqual([['editorial_versions', { p_id: 'a-1' }]]);
+    });
+
+    it('says when they cannot be fetched or read, without logging any text (FR4.1, NFR5)', async () => {
+      rpc.mockResolvedValueOnce(refusal(403, '42501'));
+      expect(await resource.listArticleVersions('a-1')).toEqual({ ok: false, error: 'no_access' });
+      const wrong = makeEditorialRow({ headline: 'hemlig-rubrik', format: 'hemlig-rubrik' });
+      for (const data of [
+        [version(wrong)],
+        [version(makeEditorialRow(), { action: 'unpublished' })],
+        [version(makeEditorialRow(), { content: null })],
+        null,
+      ]) {
+        rpc.mockResolvedValueOnce(answer(data));
+        expect(await resource.listArticleVersions('a-1')).toEqual({
+          ok: false,
+          error: 'invalid_data',
+        });
+      }
+      expect(logged).toHaveBeenCalledTimes(5);
+    });
+  });
+
   it('reads an article, a missing article and the lists', async () => {
     rpc.mockResolvedValueOnce(answer(makeEditorialRow()));
     expect(await resource.getEditorialArticle('a-1')).toMatchObject({

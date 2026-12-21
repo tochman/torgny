@@ -7,7 +7,7 @@
 | `src/app/` | Routes, header, menu, footer, navigation list, contact address, language switch |
 | `src/pages/` | One file per page: home, article, section, search, contributor, contributors, about, editorial line, not found |
 | `src/components/` | Shared building blocks; `home/` has the homepage cards |
-| `src/editorial/` | The editor tool: pages, forms, dialogs, sign-in, review of analyses, drafts, attitudes to the parties, answer checks, its own texts |
+| `src/editorial/` | The editor tool: pages, forms, dialogs, sign-in, archive, image search, review of analyses, drafts, attitudes to the parties, answer checks, its own texts |
 | `src/domain/` | Types, allowed values, validating mappers, the parsers for article and analysis text |
 | `src/resources/` | The only code that talks to Supabase, and the hooks pages use |
 | `src/hooks/` | Title and meta tags, filters in the address, loading near the screen, where a new page starts |
@@ -19,7 +19,8 @@
 | `supabase/functions/articles/` | Entry and database queries of the function for readers |
 | `supabase/functions/feed/` | Entry of the function that receives analyses |
 | `supabase/functions/write-draft/` | Entry of the function that has drafts written |
-| `supabase/functions/_shared/` | The logic of the three functions, the editorial line, the list of parties, and their tests |
+| `supabase/functions/commons-images/` | Entry of the function that searches Wikimedia Commons |
+| `supabase/functions/_shared/` | The logic of the four functions, the editorial line, the list of parties, and their tests |
 | `supabase/migrations/`, `supabase/tests/` | Schema, sample content, pgTAP tests and two integration tests |
 | `cypress/` | Browser tests, sample site data, in-memory repository, stand-in for the tool's backend |
 | `scripts/` | Stand-in for the function `articles`, used by Lighthouse |
@@ -32,10 +33,11 @@
 - Browser: `index.html`, `src/main.tsx`, `src/app/App.tsx`
 - Editor tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`. Routes: the list, `artiklar/:id`, `skribenter`, `analyser`, `analyser/:id`, `partier`.
 - Backend for readers: `supabase/functions/articles/index.ts`
-- Backend for the tool: the `editorial_*` functions in the migrations from `20261216090000_editor_tool.sql` to `20261222090000_party_attitudes.sql`. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
+- Backend for the tool: the `editorial_*` functions in the migrations from `20261216090000_editor_tool.sql` to `20261224090000_commons_images.sql`. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
 - Link previews: `src/preview/edge.ts`
 - Receiving: `supabase/functions/feed/index.ts`, and the job `feed-read` in the database
 - Writing drafts: `supabase/functions/write-draft/index.ts`, called by `requestDraft` in `editorialResource.ts`
+- Image search: `supabase/functions/commons-images/index.ts`, called by `searchCommons`, `pickCommonsImage` and `suggestCommonsWords` in `editorialResource.ts`
 - Local stand-in for the backend: `scripts/articles-stub-server.ts`
 
 ## Patterns
@@ -46,14 +48,14 @@
 - **Not given means null**: in an analysis, what the source did not give is null, and the page says so. It is never filled in. A document without an id, or a reference without a name, has empty text there instead.
 - **Texts**: every interface text is a key present in both dictionaries. A test keeps the public ones in step, and the type checker the tool's.
 - **Two languages on one page**: an article or analysis carries its own `lang`; interface parts inside it carry the interface language.
-- **Filters in the address**: `?format=`, `?coverage=`, `?topic=`, `?language=` and, on the search page, `?q=`, so a view can be shared. Unknown values are ignored, and the canonical address leaves the filters out. The tool's lists do the same with `?q=`, `?status=` and, for analyses, `?decision=`.
+- **Filters in the address**: `?format=`, `?coverage=`, `?topic=`, `?language=` and, on the search page, `?q=`, so a view can be shared. Unknown values are ignored, and the canonical address leaves the filters out. The tool's lists do the same; their parameters are in `api-documentation.md` under "Browser addresses".
 - **Only what exists is shown**: there are no placeholders for coming features. Tests assert that no button on a public page is disabled and that nothing says "kommer snart".
 - **Private texts stay private**: search texts are never written to the log. The tool logs only the status and code of an error, never a text, address or password. The feed function logs a source, an id and a reason, never content or a secret. The writer logs ids and reasons, never the prompt or the answer. Tests check this.
 - **Repository interface**: each handler sees only an interface for storage. `ArticleRepository` is implemented for Supabase, for Cypress and in the handler tests; the one for the feed in `feedRepository.ts` and in its tests, and the one for drafts in `draftRepository.ts` and in its tests.
 - **Safe to try again**: an id for something new is made once in the browser, so a lost answer followed by another try cannot make two.
-- **Only added, never removed**: records (`article_events`, decisions, links, marks, draft runs, attitude versions) get new rows; a removal is a date on the row. No function deletes an article, contributor or image.
-- **A right answers, it does not refuse**: a function that needs more than being an editor answers `not_allowed` (`editorial_save_attitudes`), so that the access test and the tool's "no access" page stay for people who are not editors.
-- **Comments cite requirements**: `FR` and `NFR` ids refer to the requirements of earlier AI-DLC work. The same number means different things in different files; "review FR" means the review of analyses, "drafts FR" perspective pieces, "languages FR" language versions and "attitudes FR" the attitudes to the parties.
+- **Only added**: records (`article_events`, `article_removals`, decisions, links, marks, draft runs, attitude versions) get new rows; a removal is a date on the row. The one exception is `editorial_delete`, which removes an archived article with its events and links.
+- **A right answers, it does not refuse**: a function that needs more than being an editor answers `not_allowed` (`editorial_save_attitudes`, `editorial_delete`), so that the access test and the tool's "no access" page stay for people who are not editors.
+- **Comments cite requirements**: `FR` and `NFR` ids refer to the requirements of earlier AI-DLC work. The same number means different things in different files; "review FR" means the review of analyses, "drafts FR" perspective pieces, "languages FR" language versions, "attitudes FR" the attitudes to the parties, "archive FR" archive and delete, "commons FR" the image search and "US-0613 FR" the redesign.
 
 ### Article body
 
@@ -65,10 +67,12 @@ The body is plain text, parsed by `src/domain/articleBody.ts` and never rendered
 | `> Text` | Pull quote |
 | `- Text`, one per line | Bulleted list |
 | `1. Text`, one per line | Numbered list |
-| `![alt](address) Caption \| Credit` | Image; the address starts with `/` or `https://` |
+| `![alt](address) Caption \| Credit` | Image; the address starts with `/` or `https://`. The credit can be a link. |
 | anything else | Paragraph; single line breaks become spaces |
 
 Inside a block, `**bold**`, `*italics*` and `[text](address)` work. A link address is https, http, a page on Torgny or `mailto:`. Other marks, tables and other headings show as typed. Uploaded images therefore appear in the body as `![alt](https://…/storage/v1/object/public/images/<uuid>.jpg)`, which is the only record that an article uses them.
+
+Because blocks are separated by blank lines, `parseArticleBody` gives a natural unit for comparing two versions of a text: block by block.
 
 ### Text of an analysis
 
@@ -78,15 +82,33 @@ Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses the
 
 - `EditorialApp.tsx` holds the frame, the menu and the routes. `paths.ts` has the addresses.
 - `session.tsx` signs in and gives the pages `run`, which every request goes through. It shows the sign-in form or the no-access page when an answer calls for it. The session holds the editor's name and nothing about rights.
-- `model.ts` has the types and checks every answer about articles and contributors; `analysisModel.ts` does the same for analyses and `attitudesModel.ts` for the attitudes. Extra fields are ignored; an unknown state, format, origin, analysis status or outcome fails the whole answer. The article states are `ARTICLE_STATES` in `model.ts`: `draft`, `scheduled`, `published`.
-- `useLoaded.ts` loads a list, with an error and a reload. Nothing in the tool polls for changes, except that `AnalysisDraft.tsx` asks every five seconds while a draft is being written. `ui.tsx` has the shared parts: button, field, message, problem list, load error.
-- `Dialog.tsx` is a modal dialog with focus handling, and `ConfirmDialog` asks before something that readers notice. `PublishPanel.tsx` uses it before discarding and unpublishing.
+- `model.ts` has the types and checks every answer about articles and contributors; `analysisModel.ts` does the same for analyses and `attitudesModel.ts` for the attitudes. Extra fields are ignored; an unknown state, format, origin, analysis status or outcome fails the whole answer. The article states are `ARTICLE_STATES` in `model.ts`: `draft`, `scheduled`, `published`. Archived is a separate field.
+- `useLoaded.ts` loads a list, with an error and a reload. The request it gets must be the same function between renders. Nothing in the tool polls for changes, except that `AnalysisDraft.tsx` asks every five seconds while a draft is being written.
+- `ui.tsx` has the shared parts: `Button`, `Field`, `Message`, `ProblemList`, `LoadError`, `Loading`, `PageTitle`, `ListPage` (the frame of a list with filters), `StateBadge`, `AttentionLabel` and `Collapsible` (a folding section with a summary).
+- `Dialog.tsx` is a modal dialog with focus handling. `ConfirmDialog` asks before something that readers notice, and `ReasonField` is the optional reason for archiving. `PublishPanel.tsx` uses it before discarding and unpublishing.
+- `ArchiveSection.tsx` archives, takes out of the archive and deletes. It stands last on the article's page, apart from the ordinary actions.
 - `publishCheck.ts` repeats the database's publication check for an immediate answer. Its test reads the cases from the database test. Whether an analysis is selected is only for the database to say.
 - `unsaved.ts` warns before unsaved text is lost. A page calls `useUnsavedWarning`; a dialog asks by itself, as `ContributorDialog.tsx` does.
 - When somebody else has saved, `ConflictNotice` in `ArticleEditPage.tsx` says who and when and keeps what is written. The contributor dialog only says that it happened.
 - `AttitudesPage.tsx` shows every version of the attitudes and, for an editor with the right, a form for a new one.
+- `stockholmTime.ts` turns Swedish time into a moment and back. Pages show dates with `moment()` from `useTexts()`.
 
-`ArticleListPage.tsx` is the model for a list with states: it loads all rows, filters in the browser by `?status=` (`draft`, `scheduled`, `published`, `changes`) and headline, shows 50 at a time and gives each state its own look (`STATE_LOOK`). `ContributorsPage.tsx` is the simplest page, a list with a form in a dialog.
+`ArticleListPage.tsx` is the model for a list with states: it loads all rows, filters in the browser and shows 50 at a time. `ContributorsPage.tsx` is the simplest page, a list with a form in a dialog.
+
+### The article's page
+
+`ArticleEditPage.tsx` keeps two things apart: `stored`, the article as the database has it, and `content`, what is written on the page. They differ when there are unsaved changes.
+
+| Function | Does |
+|---|---|
+| `show(article)` | Replaces both with an answer from the database: after opening, discarding, or taking out of the archive |
+| `accept(article, sent)` | After a save: takes the answer but keeps what was written meanwhile |
+| `change(part)` | One field was changed. Clears the problems pointed out on it. |
+| `save()` | Saves if anything is unsaved, and handles every outcome. `PublishPanel` and `ArchiveSection` get it and save first. |
+
+The side column has folding sections. "Historik" (`section-history`, lines 685-719) says who created, last saved and last published the article, and is shown for archived articles too. An archived article's fields are inside a disabled `fieldset`.
+
+`ArticlePreview.tsx` draws any `ArticleContent` as readers would see it, so it can show an earlier version as well.
 
 ### Analyses in the tool
 
@@ -114,11 +136,13 @@ In `supabase/functions/_shared/`:
 | `draftHandler.ts` | The request, its checks and the background work. Gets the line, the writer, the storage, the key and the log from outside. |
 | `draftPrompt.ts` | The whole prompt: rules, line, attitudes, material, and the form of the answer |
 | `editorialLine.ts` | The line that readers see, in both languages, with version and approval date. `src/domain/editorialLine.ts` passes it to the site. |
-| `partyAttitudes.ts` | The parties and the scale, kept in step with `editorial.parties()` and `editorial.attitude_steps()`. Must never be imported by `src/`. (Not re-read in the scan of 2026-12-18.) |
+| `partyAttitudes.ts` | The parties and the scale, kept in step with `editorial.parties()` and `editorial.attitude_steps()`. On the site's side, only the tool may import it. |
 | `draftFormat.ts` | Checks Claude's answer, makes the address and ties claims to documents and findings |
 | `claudeWriter.ts` | The call to Claude, its model, prices and time limit |
 | `draftRepository.ts` | The five `draft_*` functions |
 | `draftTestData.ts` | An invented line, analysis and answer for tests |
+
+`commons.ts`, `commonsHandler.ts` and `imageHelp.ts` in the same folder belong to the image search (US-0614). They were not read in the scan of 2026-12-21; `supabase/README.md` describes the function.
 
 ### Newest definitions
 
@@ -126,13 +150,15 @@ Functions that have been replaced. The others stand where they were made.
 
 | Function | Newest in |
 |---|---|
-| `editorial.article_json`, `editorial.remove_editor`, `draft_material`, `draft_start` (new signature with `p_attitudes_version`) | `20261222090000` |
+| `editorial.content_of`, `editorial.article_json`, `editorial.release`, `editorial.draft_cost`, `editorial_save`, `editorial_discard` | `20261224090000` |
+| `editorial.slug_taken`, `editorial.remove_editor`, `editorial_get`, `editorial_list` | `20261223090000` |
+| `draft_material`, `draft_start` (new signature with `p_attitudes_version`) | `20261222090000` |
 | `draft_finish` | `20261221090000` |
 | `editorial.provenance`, `editorial_prepare_analysis` | `20261220090000` |
-| `editorial.article_analyses_json`, `editorial.analysis_page`, `editorial.publish_problems`, `editorial_list`, `editorial_save`, `editorial_publish`, `editorial_link_analysis` | `20261219090000` |
-| `editorial.analysis_json`, `editorial.has_changes`, `editorial.release`, `editorial_analysis`, `editorial_discard`, `search_articles` | `20261218090000` |
+| `editorial.article_analyses_json`, `editorial.analysis_page`, `editorial.publish_problems`, `editorial_publish`, `editorial_link_analysis` | `20261219090000` |
+| `editorial.published_copy`, `editorial.analysis_json`, `editorial.has_changes`, `editorial_analysis`, `search_articles` | `20261218090000` |
 
-`editorial_unpublish`, `editorial.state_of`, `editorial.lock_article`, `editorial.slug_taken`, `editorial.last_change` and `editorial.conflict` still stand as made in `20261216090000`.
+`editorial_unpublish`, `editorial.state_of`, `editorial.lock_article`, `editorial.last_change`, `editorial.conflict` and `editorial.import_articles` still stand as made in `20261216090000`.
 
 ### Language versions and coverage
 
@@ -155,11 +181,18 @@ Functions that have been replaced. The others stand where they were made.
 
 Components are PascalCase files with one main export. Tests sit beside the code as `*.test.ts(x)`. Data is snake_case in the database and the API, camelCase in the browser. The content of an analysis is an exception: it is stored in the source's camelCase. Addresses and section ids are Swedish; code and comments are English.
 
+"Restore" is taken in the code: `editorial_restore`, `restoreArticle` and the texts `restore.*` take an article out of the archive. Bringing back an earlier version needs other names.
+
 ## Where a new field or filter goes
 
+- **Showing or restoring earlier versions of an article (US-0609)**:
+  - a function `editorial_*` that reads `editorial.article_events` where `content is not null`, in a new migration; see "Function for the editor tool" below
+  - a type and mapper in `src/editorial/model.ts` that accept missing fields in older copies. `toEditorialArticle` shows how each field is read.
+  - a call in `editorialResource.ts`, the section "Historik" in `ArticleEditPage.tsx`, and texts under a new prefix in `texts.ts`
+  - what must not be copied back is in `architecture.md` under "Article Versions"
 - **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`. The search function returns only ids, so it needs no change.
 - **Field on the article page only**: as above, with `ARTICLE_COLUMNS`, `ArticleRow`, `Article` and `toArticle` instead, and `ArticleView.tsx`.
-- **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `published_copy`, `import_articles`, `editorial_save`), `ArticleContent` in `src/editorial/model.ts`, and a field in `ArticleFields.tsx`.
+- **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `editorial_save`, `editorial_discard`; `20261224090000_commons_images.sql` is a whole example), `ArticleContent` in `src/editorial/model.ts`, and a field in `ArticleFields.tsx`. Kept versions from before it will lack it.
 - **Something more that readers see about sources**: `editorial.provenance`, `toProvenance` in `src/domain/article.ts`, `ArticleSources.tsx` and texts in both dictionaries. The column is JSON, so it needs no change. `editorial.sources_changed` decides what counts as a change.
 - **Rule for what can be published**: `editorial.publish_problems`, the same rule in `publishCheck.ts`, the shared cases in `supabase/tests/editor_tool.test.sql`, and a text for the problem.
 - **List filter**: `ArticlesRequest`, `ListFilter`, `parseList` and `handleList` in `articleHandler.ts` (`PageScope` and `parseScope` when it defines a whole page), `listPublished` in `articles/index.ts`, in the in-memory repository and in the handler tests' `fakeRepository`, `ArticleListFilters` in `articleResource.ts`, the feed key in `useArticle.ts`, `useArticleFilters` and `ArticleFilters`.
@@ -183,15 +216,16 @@ Components are PascalCase files with one main export. Tests sit beside the code 
   - checks in the smoke test and in `monitor.yml`
   - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it
 - **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`.
-- **Migration**: the file name must sort after `20261222090000`, which is later than the day it was made. New functions must be closed to the public again, see `api-documentation.md`.
+- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261224090000_commons_images.sql`, which is later than the day it was made; `20261225090000` is the next free one in the pattern. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before".
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration
-  - the number of functions in `supabase/tests/editor_tool.test.sql`, twenty-one today
+  - the number of functions in `supabase/tests/editor_tool.test.sql`, twenty-four today
   - a call in `editorialResource.ts` and a mapper in `model.ts`, `analysisModel.ts` or `attitudesModel.ts`
+  - the mocked functions at the top of the page's test, such as `ArticleEditPage.test.tsx`
   - a stand-in in `cypress/support/editorialStub.ts`, which answers 404 for an unknown name
-- **A right for some editors only**: a boolean column on `editorial.editors`, a SQL function for the administrator like `editorial.allow_attitudes`, clearing it in `editorial.remove_editor`, an outcome `not_allowed` in the function that needs it, and a flag in the answer that the page reads to decide what it offers (`may_change` in `editorial.attitudes_json`). The access test in `editor_tool.test.sql` then still passes for every editor.
-- **A new article state**: `editorial.state_of` and every function that reads it (`has_changes`, `article_json`, `editorial_list`, the checks in `editorial_publish`, `editorial_unpublish`, `editorial_discard`, `publish_problems`, `sources_changed`, `analysis_page`, `analysis_json`), `ARTICLE_STATES` in `model.ts`, `FILTERS` and `STATE_LOOK` in `ArticleListPage.tsx`, `PublishPanel.tsx`, the `state.*` texts, and the Cypress stand-in. An older open tool refuses an unknown state, so it must not reach the list before the tool that reads it.
+- **A right for some editors only**: a boolean column on `editorial.editors`, a SQL function for the administrator like `editorial.allow_attitudes` or `editorial.allow_admin`, clearing it in `editorial.remove_editor`, an outcome `not_allowed` in the function that needs it, and a flag in the answer that the page reads to decide what it offers (`may_change` in `editorial.attitudes_json`). The access test in `editor_tool.test.sql` then still passes for every editor.
+- **A new article state**: `editorial.state_of` and every function that reads it (`has_changes`, `article_json`, `editorial_list`, the checks in `editorial_publish`, `editorial_unpublish`, `editorial_discard`, `publish_problems`, `sources_changed`, `analysis_page`, `analysis_json`), `ARTICLE_STATES` in `model.ts`, `FILTERS` in `ArticleListPage.tsx`, `StateBadge` in `ui.tsx`, `PublishPanel.tsx`, the `state.*` texts, and the Cypress stand-in. An older open tool refuses an unknown state, so it must not reach the list before the tool that reads it. The archive avoided this by being a separate field.
 - **Function for a background job**: the same, but granted to `service_role` only, as `feed_*` and `draft_*`. `auth.uid()` is empty there: when a person is behind the call, send the id and check it with `editorial.is_editor_now`. `source_analyses.test.sql` expects exactly six functions named `feed_*`, and `perspective_drafts.test.sql` exactly five named `draft_*`.
 - **Page in the editor tool**: a route and a menu link in `EditorialApp.tsx`, an address in `paths.ts`, and texts in both languages in `src/editorial/texts.ts`. The widths and the accessibility check are in `cypress/e2e/editor.cy.ts` and `analyses.cy.ts`.
 - **Public page**: a route in `src/app/App.tsx`, the links in `navigation.ts`, `SiteFooter.tsx` or `SiteMenu.tsx`, texts in both dictionaries, and `useDocumentMeta` for title, description and canonical address. The page `ContributorsPage` in `src/pages/` is the simplest example. Dictionary texts are plain strings without links or markup. A new data hook must also be added to the mock in `App.test.tsx`. Page lists for live checks are in `ci.yml` and `monitor.yml`.

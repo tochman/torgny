@@ -1,6 +1,6 @@
 # Technology Stack
 
-Versions are those locked in `package-lock.json` unless noted. They were not re-read in the scan of 2026-12-18, which looked at the editor tool, the article tables and functions and the public read paths.
+Versions are those locked in `package-lock.json` unless noted. The scan of 2026-12-21 re-read `package.json` only, for the main packages; the rest is from earlier scans.
 
 ## Languages and runtimes
 
@@ -25,7 +25,7 @@ Versions are those locked in `package-lock.json` unless noted. They were not re-
 | Fontsource Source Serif 4 | 5.3.2 | Article text |
 | Vite, `@vitejs/plugin-react` | 8.4.3, 6.3.1 | Development server and build |
 
-No library for forms, text editing or Markdown is in use. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, and images are scaled in the browser without a library.
+No library for forms, text editing, Markdown or comparing texts (diff) is in use. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, and images are scaled in the browser without a library.
 
 ## Backend
 
@@ -33,7 +33,7 @@ No library for forms, text editing or Markdown is in use. The editor's text fiel
 |---|---|---|
 | Supabase | CLI 3.6.0, pinned in CI | Database, edge functions, local stack |
 | Supabase Auth | | Sign-in for editors, with e-mail and password |
-| Supabase Storage | | The public bucket `images` for uploaded article images: JPEG and WebP, at most 5 MB. Editors may only add; there is no policy to list, replace or delete. |
+| Supabase Storage | | The public bucket `images` for article images: JPEG and WebP, at most 5 MB. Editors may add. An administrator may delete a file that a permanent delete has listed. There is no policy to replace. |
 | `@supabase/supabase-js` | major version 2, from each function's `deno.json` | Database queries in the functions |
 | `pg_cron` | from Supabase | The job `feed-read`, at 17 minutes past every hour. The only scheduled job. |
 | `pg_net` | from Supabase | The database's call to the function `feed` |
@@ -41,11 +41,13 @@ No library for forms, text editing or Markdown is in use. The editor's text fiel
 | Web Crypto | in Deno | Checking HMAC-SHA256 signatures |
 | `@anthropic-ai/sdk` | 1.21.0 locked for tests; major version 1 in `write-draft/deno.json` | Having drafts written |
 | Claude Opus 5.5 (`claude-opus-5-5`) | chosen in `claudeWriter.ts` | Perspective pieces. At most 20,000 tokens in an answer and 340 seconds. |
+| Claude Haiku 5.5 (`claude-haiku-5-5`) | chosen in `imageHelp.ts` (from `supabase/README.md`) | Search words and alt text for images from Commons |
+| Wikimedia Commons API | | Image search in the tool, through the function `commons-images` |
 | Netlify Edge Functions and Image CDN | | Link previews (`src/preview/edge.ts`) and the preview image through `/.netlify/images` |
 
-Not in use: queues, and database triggers on anything but `updated_at`. Tokens and costs of drafts are recorded in `editorial.draft_runs`. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
+Not in use: queues. Database triggers are used for `updated_at` and to refuse changes to an archived article, not for keeping versions. Tokens and costs of drafts are recorded in `editorial.draft_runs`, and of image help in `editorial.image_help_runs`. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
 
-Platform knowledge, not checked in this repository: in Supabase, a file in Storage is removed through the Storage API (or `supabase-js` `storage.remove`); deleting its row in `storage.objects` with SQL leaves the stored file behind. A hard delete of images must therefore go through the API, with a role that a delete policy allows, or the service role.
+Platform knowledge, not checked in this repository: in Supabase, a file in Storage is removed through the Storage API (or `supabase-js` `storage.remove`); deleting its row in `storage.objects` with SQL leaves the stored file behind. That is why a permanent delete lists the files in the database and the tool then removes them.
 
 ## Quality tools
 
@@ -65,7 +67,7 @@ Platform knowledge, not checked in this repository: in Supabase, a file in Stora
 
 | Service | Used for |
 |---|---|
-| Netlify | Static site, one edge function for link previews and the image service for their pictures. Through `netlify-cli` 26.2.0 pinned in CI (version from an earlier scan). |
+| Netlify | Static site, one edge function for link previews and the image service for their pictures. Through `netlify-cli` 26.2.0 pinned in CI. |
 | Supabase | Database, sign-in, file storage, edge functions and the hourly job |
 | GitHub Actions | Checks, deploy, monitoring twice a day |
 | GitHub Issues | Monitoring alerts, labelled `monitor-alert` |
@@ -79,7 +81,7 @@ Values are never in the repository.
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, link preview bundle, sign-up check, smoke test, monitor |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function `articles` by Supabase |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the functions `feed` and `write-draft` by Supabase |
-| `ANTHROPIC_API_KEY` | Read by `write-draft`. Set by hand in Supabase, under Edge Functions, Secrets. Without it no draft can be asked for. |
+| `ANTHROPIC_API_KEY` | Read by `write-draft` and `commons-images`. Set by hand in Supabase, under Edge Functions, Secrets. Without it no draft can be asked for, and the image search gives no AI help. |
 | `FEED_SECRET_<SOURCE ID>`, such as `FEED_SECRET_RIKSDAGSMONITOR` | The secret shared with a source, at least 32 characters. Set by hand in Supabase, under Edge Functions, Secrets. |
 | `feed_read_key`, `feed_address` | In Vault. A migration makes the key, and the deploy sets the address. |
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | Deploy |
@@ -96,7 +98,7 @@ From `supabase/config.jsonc`. CI does not push this file, so the hosted project 
 |---|---|
 | Schemas open to the API | `public` and `graphql_public`, not `editorial` |
 | Most rows in one API answer | 1000 |
-| JWT check per function | Off for `feed` and `write-draft`. Not set for `articles`, so the platform's default applies. |
+| JWT check per function | Off for `feed` and `write-draft`. Not set for `articles`, so the platform's default applies. `commons-images` was not checked. |
 | Function secrets and Vault | Commented-out examples only |
 | Sign-up | Closed. The deploy also checks that it is closed in the hosted project. |
 | E-mail confirmation | Off |
