@@ -32,16 +32,17 @@
 - **Location**: `src/editorial/`, `src/styles/editorial.css`
 - **Does**:
   - Sign-in, sign-out and the page for accounts without access: `session.tsx`, `SignInForm`
-  - List of articles with state, search and filter: `ArticleListPage`
-  - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `ArticlePreview`
+  - List of articles with state, search and filters: `ArticleListPage`
+  - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `CommonsSearch`, `ArticlePreview`
   - Publishing, scheduling, discarding and unpublishing: `PublishPanel`, which asks with `ConfirmDialog` before discarding or unpublishing
+  - Archiving, taking out of the archive and permanent deletion: `ArchiveSection`
   - Contributors: `ContributorsPage`, `ContributorDialog`
   - Attitudes to the parties: `AttitudesPage`, `attitudesModel.ts`
-  - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`
+  - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`, `stockholmTime.ts`
   - Types and checks of every answer: `model.ts`
 - **Uses**: Resource layer, Shared components (`ArticleView`, `AnalysisText`), Domain module, Interface language, Document metadata hook, Source analysis pages
 
-The tool has no notion of an archived article, of deleting, or of an administrator.
+The tool shows who created, saved and last published an article, but no earlier version and no comparison (US-0609).
 
 ## Source analysis pages
 
@@ -60,8 +61,8 @@ The tool has no notion of an archived article, of deleting, or of an administrat
 - **Location**: `src/resources/`
 - **Does**:
   - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache.
-  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, contributors, analyses, drafts and attitudes), asks for drafts, and uploads images, through the full client in `editorialClient.ts`. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, and Write-draft edge function over HTTP
+  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, archive, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
 
 ## Interface language
 
@@ -129,10 +130,16 @@ The tool has no notion of an archived article, of deleting, or of an administrat
 - **Does**: checks a request, makes the prompt, has Claude write, checks the answer and stores the draft or the failure with its cost
 - **Uses**: Editorial line and party attitudes, Anthropic's API; storage, log, key and writer are passed in
 
+## Commons images edge function
+
+- **Location**: `supabase/functions/commons-images/`, and in `supabase/functions/_shared/`: `commons.ts`, `commonsHandler.ts`, `imageHelp.ts`
+- **Does**: searches Wikimedia Commons for freely licensed images, copies a chosen one to the bucket `images` with its credit, and asks Claude for search words and alt text. Described from `supabase/README.md`; the code was not read in the scan of 2026-12-21.
+- **Uses**: Commons images schema and functions, Wikimedia Commons, Anthropic's API, Supabase Auth and Storage
+
 ## Editorial line and party attitudes
 
 - **Location**: `supabase/functions/_shared/editorialLine.ts`, `supabase/functions/_shared/partyAttitudes.ts`, `src/domain/editorialLine.ts`, `src/pages/EditorialLinePage.tsx`
-- **Does**: the approved public line with its version, in both languages, for readers and the writer; and the list of parties and the scale that the attitudes use, kept in step with `editorial.parties()` and `editorial.attitude_steps()`; the tool has its own list in `attitudesModel.ts`. The attitudes themselves are stored in the database (see Party attitudes schema and functions). Tests keep `partyAttitudes.ts` out of the site.
+- **Does**: the approved public line with its version, in both languages, for readers and the writer; and the list of parties and the scale that the attitudes use, kept in step with `editorial.parties()` and `editorial.attitude_steps()`. The tool uses the same list through `attitudesModel.ts`. The attitudes themselves are stored in the database (see Party attitudes schema and functions). Tests keep `partyAttitudes.ts` out of the public site, and any party's attitude out of the code.
 - **Uses**: nothing
 
 ## Database schema
@@ -143,9 +150,21 @@ The tool has no notion of an archived article, of deleting, or of an administrat
 
 ## Editorial schema and functions
 
-- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in the migrations after it up to `20261222090000_party_attitudes.sql` (see `code-structure.md`)
-- **Does**: the private schema `editorial` with editors, working versions and a record of publications; the `public.editorial_*` functions for articles and contributors that check the caller, save with revisions, check, publish and unpublish; the editor check (`is_editor`, `require_editor`), the address lock (`lock_article`, `slug_taken`, an advisory lock while an address is given out), the state (`state_of`), the SQL functions for the administrator (`add_editor`, `remove_editor`, `import_articles`), and the storage bucket `images` with an insert policy for editors only
+- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in the migrations after it up to `20261224090000_commons_images.sql` (see `code-structure.md`)
+- **Does**: the private schema `editorial` with editors, working versions and a record of publications that keeps a copy of every published version; the `public.editorial_*` functions for articles and contributors that check the caller, save with revisions, check, publish, unpublish and discard; the editor check (`is_editor`, `require_editor`), the address lock (`lock_article`, `slug_taken`, an advisory lock while an address is given out), the state (`state_of`), the SQL functions for the administrator (`add_editor`, `remove_editor`, `import_articles`), and the storage bucket `images` with an insert policy for editors only
 - **Uses**: Database schema, Supabase Auth and Storage
+
+## Article archive schema and functions
+
+- **Location**: `supabase/migrations/20261223090000_article_archive.sql`
+- **Does**: the archive mark on a working version and the triggers that refuse changes to an archived article; `editorial_archive`, `editorial_restore` and `editorial_delete`; the administrator right with `allow_admin` and `is_admin_now`; the record of removals, the addresses of deleted articles, and the list of image files that may be removed, with the storage policies for them
+- **Uses**: Editorial schema and functions, Draft schema and functions, Supabase Storage
+
+## Commons images schema and functions
+
+- **Location**: `supabase/migrations/20261224090000_commons_images.sql`
+- **Does**: `lead_image_source_url` in both article tables and in the kept versions from then on, the record of what image help costs, which counts in the drafts' budget, and three functions for the Commons images edge function
+- **Uses**: Editorial schema and functions, Draft schema and functions
 
 ## Source analysis schema and functions
 
@@ -160,7 +179,7 @@ The tool has no notion of an archived article, of deleting, or of an administrat
 ## Analysis review schema and functions
 
 - **Location**: `supabase/migrations/20261218090000_analysis_review.sql`
-- **Does**: decisions about versions, marks on references, preparing an article from a selected version in one language, the check before it is published, and `editorial.provenance`, which builds what readers see. Adds `provenance` to `public.articles`, lets an external analysis lack a contributor, and replaces several functions of the two migrations before it, among them `release`, `publish_problems` and `search_articles`.
+- **Does**: decisions about versions, marks on references, preparing an article from a selected version in one language, the check before it is published, and `editorial.provenance`, which builds what readers see. Adds `provenance` to `public.articles` and to the kept versions, lets an external analysis lack a contributor, and replaces several functions of the two migrations before it, among them `release`, `publish_problems` and `search_articles`.
 - **Uses**: Editorial schema and functions, Source analysis schema and functions, Database schema
 
 ## Draft schema and functions
@@ -172,7 +191,7 @@ The tool has no notion of an archived article, of deleting, or of an administrat
 ## Party attitudes schema and functions
 
 - **Location**: `supabase/migrations/20261222090000_party_attitudes.sql`
-- **Does**: the table `editorial.party_attitudes` with every version, the right `editors.may_change_attitudes` and `editorial.allow_attitudes` to give it, `editorial_attitudes` and `editorial_save_attitudes` for the tool, the attitudes in `draft_material`, their version in `draft_start` and `draft_runs.attitudes_version`, and in `article_json` for editors only. `remove_editor` now also takes the right away. The first right for some editors and not others, and the model for one more.
+- **Does**: the table `editorial.party_attitudes` with every version, the right `editors.may_change_attitudes` and `editorial.allow_attitudes` to give it, `editorial_attitudes` and `editorial_save_attitudes` for the tool, the attitudes in `draft_material`, their version in `draft_start` and `draft_runs.attitudes_version`, and in `article_json` for editors only. The first right for some editors and not others, and the model for the administrator right.
 - **Uses**: Editorial schema and functions, Draft schema and functions
 
 ## Sample and seed content
@@ -184,7 +203,7 @@ The tool has no notion of an archived article, of deleting, or of an administrat
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions, `write-draft` and image upload, with a few sample analyses, and remembers what is saved.
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions, `write-draft` and image upload, with a few sample analyses, and remembers what is saved. It keeps no earlier versions.
 - **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment
@@ -196,7 +215,7 @@ The tool has no notion of an archived article, of deleting, or of an administrat
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that. (Not re-read in the scan of 2026-12-18; the file has local changes.)
+- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that. (Not re-read in the scans of 2026-12-18 and 2026-12-21.)
 - **Uses**: the live site and functions
 
 ## Product and design documentation

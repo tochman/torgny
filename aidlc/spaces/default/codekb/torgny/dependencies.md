@@ -33,21 +33,23 @@ flowchart TD
   Fn[supabase/functions/articles] --> Shared[supabase/functions/_shared]
   Feed[supabase/functions/feed] --> Shared
   Draft[supabase/functions/write-draft] --> Shared
+  Commons[supabase/functions/commons-images] --> Shared
   Domain -->|the editorial line only| Shared
+  Tool -->|the parties and the scale only| Shared
   Cypress[cypress] --> Shared
   Scripts[scripts] --> Shared
   Scripts --> Cypress
 ```
 
-Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle` and `articleDescription` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder. On the backend side, the three functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other.
+Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle` and `articleDescription` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder, and the tool the list of parties and the scale. On the backend side, the four functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other outside that folder.
 
 Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`.
 
 Rules:
 
 - Only `src/resources/` may import Supabase, and only `editorialClient.ts` the full `supabase-js`.
-- No public module may import the editor tool, except the delayed import in `App.tsx`. `src/architecture.test.ts` checks both rules. It also checks that nothing in `src/` imports `partyAttitudes`, the AI library or the code that writes drafts. What both readers and editors see therefore lives in `src/components/` or `src/domain/`, as the text and sources of an analysis do.
-- `src/` and `supabase/functions/` never import each other in shipped code, with one exception: `src/domain/editorialLine.ts` passes on `_shared/editorialLine.ts`, so readers and the writer have the same text. One test, `src/domain/article.test.ts`, reads the handler and a migration to check that allowed values agree, and `src/editorial/publishCheck.test.ts` reads its cases from a database test. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values. The rule for which addresses can be links is also written twice, in `src/domain/article.ts` and in `editorial.is_safe_address`.
+- No public module may import the editor tool, except the delayed import in `App.tsx`. `src/architecture.test.ts` checks both rules. It also checks that nothing in `src/` imports the AI library or the code that writes drafts, that only the tool uses `partyAttitudes`, and that no file gives a party an attitude. What both readers and editors see therefore lives in `src/components/` or `src/domain/`, as the text and sources of an analysis do.
+- `src/` and `supabase/functions/` never import each other in shipped code, with two exceptions: `src/domain/editorialLine.ts` passes on `_shared/editorialLine.ts`, so readers and the writer have the same text, and `src/editorial/attitudesModel.ts` uses `_shared/partyAttitudes.ts`. One test, `src/domain/article.test.ts`, reads the handler and a migration to check that allowed values agree, and `src/editorial/publishCheck.test.ts` reads its cases from a database test. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values. The rule for which addresses can be links is also written twice, in `src/domain/article.ts` and in `editorial.is_safe_address`.
 
 ### Between the tables
 
@@ -59,11 +61,13 @@ Rules:
 | `editorial.articles`, `public.articles` `contributor_id` | `public.contributors` | no action | A contributor with articles cannot be deleted |
 | `editorial.articles` `created_by`, `saved_by` | `editorial.editors` | no action | |
 | `editorial.article_events` | `editorial.articles` | no action, `article_id` required | The record of publications with a copy of each published version |
-| `editorial.article_events` `actor` | `editorial.editors` | no action | |
+| `editorial.article_events` `actor` | `editorial.editors` | no action | Empty for `imported` |
+| `editorial.article_events` `content` | nothing | | Holds the ids of a contributor and a paired article as text in JSON. Nothing keeps them valid. |
+| `editorial.article_removals`, `editorial.image_deletions` | `editorial.editors` | no action | Name the article by id without a key, so they outlive it |
 | `editorial.article_analyses` | `editorial.articles`, `editorial.analyses`, `editorial.editors` | no action, `article_id` required | What an article builds on. Names no version, and must name the editor who linked. |
 | `editorial.analysis_versions` | `editorial.analyses` | no action | One row for each version |
 | `editorial.analysis_decisions` | `editorial.analysis_versions`, `editorial.editors` | no action | Every decision is about one version |
-| `editorial.draft_runs` | `editorial.analysis_versions`, `editorial.articles`, `editorial.editors`, `editorial.party_attitudes` | no action | The version a draft was written from, the article it became (required once finished, unique), who asked, and the version of the attitudes. The version of the editorial line is a number without a table behind it. |
+| `editorial.draft_runs` | `editorial.analysis_versions`, `editorial.articles`, `editorial.editors`, `editorial.party_attitudes` | no action | The version a draft was written from, the article it became (required once finished, unless that article is deleted), who asked, and the version of the attitudes. The version of the editorial line is a number without a table behind it. |
 | `editorial.party_attitudes` `saved_by` | `editorial.editors` | no action | |
 | `editorial.unavailable_references` | `editorial.analyses`, `editorial.editors` | no action | |
 | `editorial.analyses`, `editorial.feed_failures` | `editorial.sources` | no action | |
@@ -76,20 +80,21 @@ Apart from `paired_article_id`, no reference deletes in cascade, so an analysis 
 flowchart LR
   Events[article_events] -->|article_id, required| Working[editorial.articles]
   Links[article_analyses] -->|article_id, required| Working
-  Runs[draft_runs] -->|article_id, required when finished| Working
+  Runs[draft_runs] -->|article_id, until deleted| Working
   Working -.->|same id| Public[public.articles]
   Working -->|paired_article_id, set null| Public
   Public -->|paired_article_id, set null| Public
   Working -->|analysis version| Versions[analysis_versions]
   Working -->|contributor_id| Contributors[public.contributors]
   Public -->|contributor_id| Contributors
+  Events -.->|ids in copies| Contributors
   Working -.->|addresses in text| Images[(bucket images)]
   Public -.->|addresses in text| Images
   Events -.->|addresses in copies| Images
   Contributors -.->|portrait address| Images
 ```
 
-Text fallback: the record of publications, the links to analyses and the draft runs each point at the working version of an article with a key that does not cascade. The working version and the public row share an id but no key. Both point at another public row as the other side of a pair, and that key is set to null when the row it points at is deleted. Both point at a contributor. The working version of an external analysis points at the analysis version it publishes. Images are not linked by any key: the working version, the public row, every kept copy in the record and the contributors' portraits hold their public addresses as text.
+Text fallback: the record of publications, the links to analyses and the draft runs each point at the working version of an article with a key that does not cascade. The working version and the public row share an id but no key. Both point at another public row as the other side of a pair, and that key is set to null when the row it points at is deleted. Both point at a contributor. The kept copies name a contributor and a paired article by id inside their JSON, which no key protects; a contributor cannot be deleted in the tool, but a paired article can. The working version of an external analysis points at the analysis version it publishes. Images are not linked by any key: the working version, the public row, every kept copy in the record and the contributors' portraits hold their public addresses as text.
 
 ## External dependencies at run time
 
@@ -98,10 +103,11 @@ Text fallback: the record of publications, the links to analyses and the draft r
 | Supabase edge function and database | All content | Pages show an error with a retry button. The header, menu, footer and About page do not depend on it. |
 | Supabase Auth, database API and Storage | The editor tool | Editors cannot sign in, save or upload. What is written stays on the page. Readers are not affected, except that uploaded images need Storage. |
 | Riksdagsmonitor's feed | New and changed analyses | What has been received stays. Failed fetches are tried again every hour, and the tool warns when the source has not been read for three hours. Readers are not affected. |
-| Anthropic's API | Writing drafts | The attempt is recorded as failed with a reason, and the editor can try again. Everything else works. |
+| Anthropic's API | Writing drafts, and help with images | The attempt is recorded as failed with a reason, and the editor can try again. Everything else works. |
+| Wikimedia Commons | The image search in the tool | The tool says that Commons is busy, and nothing in the article changes. Images that were picked are Torgny's own copies. |
 | Netlify | Delivers the site and link previews | The site is down; the monitor raises an issue. If only the preview function fails, the page is sent without it. |
 
-Riksdagsmonitor's feed and Anthropic's API are the only outside services that the backend calls. Anthropic gets the analysis, the editorial line and the attitudes to the parties, and nothing about readers or editors.
+Riksdagsmonitor's feed, Anthropic's API and Wikimedia Commons are the only outside services that the backend calls. For a draft, Anthropic gets the analysis, the editorial line and the attitudes to the parties, and nothing about readers or editors.
 
 The site loads no third-party scripts, and its fonts and sample images come from its own domain. Images uploaded by editors come from Supabase Storage. An article, contributor or ad may point to an image on another https address. The documents and references in an analysis are links to other sites. Torgny never tries them; an editor can mark one that no longer works.
 
@@ -114,11 +120,12 @@ The feed does not list cited votes, and does not say which language an analysis 
 ## Package notes
 
 - All direct runtime packages are MIT licensed, apart from the two fonts under OFL-1.1. `axe-core` (development only) is MPL-2.0. TypeScript and Lighthouse CI are Apache-2.0.
-- `@supabase/supabase-js` is used in three places: in the editor tool, from `package.json`, and in each of the three edge functions, which get their own copy through their `deno.json`. Public pages use the small `functions-js` instead, because the full client would add sign-in, realtime and storage code to every reader's download.
+- `@supabase/supabase-js` is used in the editor tool, from `package.json`, and in the edge functions, which get their own copy through their `deno.json`. Public pages use the small `functions-js` instead, because the full client would add sign-in, realtime and storage code to every reader's download.
+- No package compares texts. Comparing article versions (US-0609) takes either own code or a new package, which only editors would download because the tool is loaded on demand.
 - The Deno imports are pinned only to a major version (2 for Supabase, 1 for Anthropic), without a lock file, so a deploy can pick up a newer release.
 - The Supabase CLI and Netlify CLI are installed in CI at pinned versions and are not in `package.json`.
 - No vulnerability audit was run; this scan only read files.
 
 ## Content licences
 
-Sample photos are openly licensed (CC BY, CC BY-SA or public domain) and credited in `public/images/sample/CREDITS.md`. Sample portraits come from Torgny's own design references.
+Sample photos are openly licensed (CC BY, CC BY-SA or public domain) and credited in `public/images/sample/CREDITS.md`. Sample portraits come from Torgny's own design references. Images picked from Wikimedia Commons are public domain, CC0, CC BY or CC BY-SA, with author, licence and a link to their page in the credit.

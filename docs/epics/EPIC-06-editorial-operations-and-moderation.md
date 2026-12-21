@@ -146,7 +146,7 @@
 
 - As an **editor**, in order to **work safely on content that may already be published**, I would like to **review and manage editorial revisions and versions**.
 - **Epic:** EPIC-06
-- **Status:** In progress since 2026-12-15. Live: a working version beside the published one, and a kept copy of every published version. Missing: comparing and restoring versions in the tool, and linked language versions.
+- **Status:** In progress since 2026-12-15. Live: a working version beside the published one, and a kept copy of every published version. Built, not deployed: comparing a kept version with the text in the form, and putting it back in the form. Missing: linked language versions, which wait for US-0103.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -267,7 +267,7 @@ Made 2026-12-15, with the editor tool:
 - If somebody else has saved the article meanwhile, the save is refused and nobody's text is overwritten.
 - Sponsored articles and external analyses keep their label, and the tool cannot set it. (US-0904)
 - Publishing requires alt text for every image. A missing photo credit is pointed out but does not stop the publication.
-- A copy of every published version is kept. An administrator can recover a text from it; the tool does not show the copies.
+- A copy of every published version is kept. Editors can compare a copy with the text in the form and put it back in the form, where it is unsaved until they save it. Nothing reaches readers until they publish. The address and the label stay as they are. Ordinary saves are not kept. (US-0609, changed 2026-12-21: before that the tool did not show the copies.)
 - Contributors cannot be deleted in the tool. Articles can be archived by every editor and permanently deleted by an administrator (US-0612, decided 2026-12-18); images go with a deleted article when nothing else uses them.
 - An uploaded image has a public address that is hard to guess, also before the article is published. The text of a draft is never public.
 

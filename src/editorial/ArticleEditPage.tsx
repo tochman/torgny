@@ -27,6 +27,7 @@ import {
   type EditorialArticle,
   type EditorialContributor,
   type Problem,
+  choosablePairs,
   sameContent,
 } from './model';
 import { LIST_PATH, type PlaceState, articlePath, lastListSearch } from './paths';
@@ -45,6 +46,8 @@ import {
   StateBadge,
 } from './ui';
 import { useUnsavedWarning } from './unsaved';
+import type { EmptiedField, KeptField, Restored } from './versions';
+import { VersionsDialog } from './VersionsDialog';
 
 const slugFor = (headline: string) => proposeSlug(headline, 'artikel');
 
@@ -103,6 +106,39 @@ function ConflictNotice({
         <p className="m-0 mt-3" data-testid="conflict-copied">
           {text(copied ? 'conflict.copied' : 'conflict.copyFailed')}
         </p>
+      )}
+    </Message>
+  );
+}
+
+const RESTORED_FIELDS: Record<KeptField | EmptiedField, TextKey> = {
+  slug: 'edit.slug',
+  origin: 'edit.origin',
+  format: 'edit.format',
+  contributorId: 'edit.contributor',
+  pairedArticleId: 'edit.pair',
+};
+
+/** Says that an earlier version is in the form, and what of it is not (US-0609 FR3.1, FR3.3, FR3.4). */
+function RestoredNotice({
+  restored: { kept, emptied },
+  hasUnsaved,
+}: {
+  restored: Restored;
+  hasUnsaved: boolean;
+}) {
+  const { text } = useTexts();
+  const names = (fields: (KeptField | EmptiedField)[]) => ({
+    fields: fields.map((field) => text(RESTORED_FIELDS[field])).join(', '),
+  });
+  return (
+    <Message kind="info" testId="version-restored">
+      <p className="m-0">
+        {text('versions.restored')} {hasUnsaved && text('versions.notSaved')}
+      </p>
+      {kept.length > 0 && <p className="m-0 mt-1.5">{text('versions.kept', names(kept))}</p>}
+      {emptied.length > 0 && (
+        <p className="m-0 mt-1.5">{text('versions.emptied', names(emptied))}</p>
       )}
     </Message>
   );
@@ -256,6 +292,9 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
   const [problems, setProblems] = useState<Problem[]>([]);
   const [conflict, setConflict] = useState<Conflict | null>(null);
   const [previewing, setPreviewing] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  /** An earlier version was put in the form, and has not been saved since (US-0609 FR3.1). */
+  const [restored, setRestored] = useState<Restored | null>(null);
 
   const [contributors, setContributors] = useState<EditorialContributor[]>([]);
   const [contributorsFailed, setContributorsFailed] = useState(false);
@@ -271,6 +310,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     setProblems([]);
     setConflict(null);
     setFailure(null);
+    setRestored(null);
   }, []);
 
   const fetchArticle = useCallback(async () => {
@@ -316,7 +356,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     if (!isOpposing) return;
     void run(listEditorialArticles()).then((result) => {
       if (!result.ok) return;
-      setArticles(result.data.filter((item) => item.id !== id && item.state !== 'draft'));
+      setArticles(choosablePairs(result.data, id));
     });
   }, [isOpposing, id, run]);
 
@@ -333,6 +373,21 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
         return !(name in part);
       }),
     );
+  };
+
+  const restoredRef = useRef<HTMLDivElement>(null);
+  /** Puts an earlier version in the form, unsaved. What is stored is not touched (US-0609 FR3.1). */
+  const restoreVersion = (version: Restored) => {
+    flushSync(() => {
+      setComparing(false);
+      setContent(version.content);
+      // The address stays, also when the restored headline is changed later (US-0609 FR3.3).
+      setSlugProposed(false);
+      setProblems([]);
+      setRestored(version);
+    });
+    // The button that was used is gone with its dialog: go on from what is said about the form.
+    restoredRef.current?.focus();
   };
 
   /** Takes over what was stored, but keeps what has been written since `sent` was sent. */
@@ -368,6 +423,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
         const { article } = result.data;
         accept(article, sent);
         setConflict(null);
+        setRestored(null);
         if (!stored) {
           const state: PlaceState = { keepPlace: true };
           void navigate(articlePath(id), { replace: true, state });
@@ -589,6 +645,11 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
           )}
           {conflict && <ConflictNotice conflict={conflict} content={content} onLoad={load} />}
           <ProblemList problems={problems} />
+          {restored && (
+            <div ref={restoredRef} tabIndex={-1}>
+              <RestoredNotice restored={restored} hasUnsaved={hasUnsaved} />
+            </div>
+          )}
         </div>
 
         <div className="grid items-start gap-8 md:grid-cols-[minmax(0,1fr)_21rem] lg:grid-cols-[minmax(0,1fr)_25rem]">
@@ -715,6 +776,27 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
                     </span>
                   )}
                 </div>
+                <Button
+                  onClick={() => setComparing(true)}
+                  testId="versions-open"
+                  className="mt-3.5"
+                >
+                  {text('versions.open')}
+                </Button>
+                {comparing && (
+                  <VersionsDialog
+                    article={stored}
+                    content={content}
+                    hasUnsaved={hasUnsaved}
+                    busy={busy}
+                    // An empty list has not arrived yet, so it does not say that anybody is gone.
+                    contributors={
+                      contributorsFailed || contributors.length === 0 ? null : contributors
+                    }
+                    onRestore={restoreVersion}
+                    onClose={() => setComparing(false)}
+                  />
+                )}
               </Collapsible>
             )}
             {/* Apart from the ordinary actions, at the bottom (US-0613 FR3.6). */}

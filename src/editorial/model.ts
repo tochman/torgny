@@ -305,6 +305,30 @@ function toWrittenDraft(value: unknown): WrittenDraft | undefined {
   };
 }
 
+/** The fields that an editor writes, from an article or a kept copy of one. */
+function toContent(row: Row): ArticleContent {
+  return {
+    headline: check(row, 'headline', isString),
+    slug: check(row, 'slug', isString),
+    standfirst: field(row, 'standfirst'),
+    body: check(row, 'body', isString),
+    language: choice(row, 'language', isLanguage),
+    format: check(row, 'format', isFormat),
+    sections: check(row, 'sections', isSections),
+    coverageArea: choice(row, 'coverage_area', isCoverageArea),
+    topic: field(row, 'topic'),
+    contributorId: field(row, 'contributor_id'),
+    origin: check(row, 'origin', isContentOrigin),
+    pairedArticleId: field(row, 'paired_article_id'),
+    leadImageUrl: field(row, 'lead_image_url'),
+    leadImageAlt: field(row, 'lead_image_alt'),
+    leadImageCredit: field(row, 'lead_image_credit'),
+    // Not there until the database has been updated (commons NFR7).
+    leadImageSourceUrl:
+      row.lead_image_source_url == null ? '' : field(row, 'lead_image_source_url'),
+  };
+}
+
 export function toEditorialArticle(value: unknown): EditorialArticle {
   const row = asRow(value, 'article');
   return {
@@ -314,26 +338,7 @@ export function toEditorialArticle(value: unknown): EditorialArticle {
     hasChanges: check(row, 'has_changes', isBoolean),
     publishedAt: optional(row, 'published_at'),
     slugLocked: check(row, 'slug_locked', isBoolean),
-    content: {
-      headline: check(row, 'headline', isString),
-      slug: check(row, 'slug', isString),
-      standfirst: field(row, 'standfirst'),
-      body: check(row, 'body', isString),
-      language: choice(row, 'language', isLanguage),
-      format: check(row, 'format', isFormat),
-      sections: check(row, 'sections', isSections),
-      coverageArea: choice(row, 'coverage_area', isCoverageArea),
-      topic: field(row, 'topic'),
-      contributorId: field(row, 'contributor_id'),
-      origin: check(row, 'origin', isContentOrigin),
-      pairedArticleId: field(row, 'paired_article_id'),
-      leadImageUrl: field(row, 'lead_image_url'),
-      leadImageAlt: field(row, 'lead_image_alt'),
-      leadImageCredit: field(row, 'lead_image_credit'),
-      // Not there until the database has been updated (commons NFR7).
-      leadImageSourceUrl:
-        row.lead_image_source_url == null ? '' : field(row, 'lead_image_source_url'),
-    },
+    content: toContent(row),
     createdAt: check(row, 'created_at', isString),
     createdBy: optional(row, 'created_by'),
     savedAt: check(row, 'saved_at', isString),
@@ -371,6 +376,48 @@ export function toArticleRow(content: ArticleContent, slugProposed: boolean): Ro
     lead_image_credit: content.leadImageCredit || null,
     lead_image_source_url: content.leadImageSourceUrl || null,
   };
+}
+
+// Kept versions (US-0609) ---------------------------------------------------------------------------
+
+/** The events that keep a copy of the text (versions FR1.1). */
+const VERSION_ACTIONS = ['imported', 'published', 'scheduled', 'changes_published'] as const;
+export type VersionAction = (typeof VERSION_ACTIONS)[number];
+const isVersionAction = (value: unknown): value is VersionAction =>
+  (VERSION_ACTIONS as readonly unknown[]).includes(value);
+
+/** An article as it was when it was published, scheduled, updated or imported. */
+export interface ArticleVersion {
+  id: number;
+  action: VersionAction;
+  at: string;
+  /** The publication time that the version was given. */
+  publishAt?: string;
+  /** Missing for an imported version, which nobody published in the tool (versions FR1.2). */
+  actor?: string;
+  content: ArticleContent;
+}
+
+export function toArticleVersions(value: unknown): ArticleVersion[] {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('versions');
+  // An old copy lacks the fields that came later: they count as empty (versions FR2.5).
+  const empty = toArticleRow(EMPTY_CONTENT, false);
+  return value.map((item) => {
+    const row = asRow(item, 'versions');
+    return {
+      id: check(row, 'id', isNumber),
+      action: check(row, 'action', isVersionAction),
+      at: check(row, 'at', isString),
+      publishAt: optional(row, 'publish_at'),
+      actor: optional(row, 'actor'),
+      content: toContent({ ...empty, ...asRow(row.content, 'content') }),
+    };
+  });
+}
+
+/** The articles that can be the other side of the article with this id. */
+export function choosablePairs(articles: ArticleListItem[], id: string): ArticleListItem[] {
+  return articles.filter((item) => item.id !== id && item.state !== 'draft');
 }
 
 // Images from Wikimedia Commons (US-0614) ----------------------------------------------------------

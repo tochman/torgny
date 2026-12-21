@@ -5,6 +5,7 @@ import type { AttitudesOverview, AttitudesVersion } from '../editorial/attitudes
 import {
   type ArticleContent,
   type ArticleListItem,
+  type ArticleVersion,
   EMPTY_CONTENT,
   type EditorialArticle,
   type EditorialContributor,
@@ -77,6 +78,22 @@ export function makeEditorialArticle(
     sourcesChanged: false,
     archived: false,
     mayDelete: false,
+    ...overrides,
+  };
+}
+
+/** A kept version of an article (US-0609). */
+export function makeArticleVersion(
+  overrides: Partial<ArticleVersion> = {},
+  content: Partial<ArticleContent> = {},
+): ArticleVersion {
+  return {
+    id: 1,
+    action: 'published',
+    at: '2026-12-01T10:00:00Z',
+    publishAt: '2026-12-01T10:00:00Z',
+    actor: 'Anna',
+    content: makeContent(content),
     ...overrides,
   };
 }

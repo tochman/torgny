@@ -156,6 +156,21 @@ const TOKEN = `${base64({ alg: 'none' })}.${base64({ sub: 'u-1', role: 'authenti
 Cypress.Commands.add('stubEditorial', () => {
   let signedOut = false;
   const articles = new Map<string, Row>([[FIRST_ARTICLE.id as string, { ...FIRST_ARTICLE }]]);
+  /** The kept versions, the newest first (US-0609). */
+  const versions: { article: unknown; row: Row }[] = [];
+  const keepVersion = (article: Row, action: string, publishAt: unknown) =>
+    versions.unshift({
+      article: article.id,
+      row: {
+        id: versions.length + 1,
+        action,
+        at: NOW,
+        publish_at: publishAt,
+        actor: EDITOR.name,
+        content: article,
+      },
+    });
+  keepVersion(FIRST_ARTICLE, 'published', FIRST_ARTICLE.published_at);
   const contributors: Row[] = SITE.contributors.map((row) => ({ ...row, updated_at: NOW }));
   const stub: EditorialStub = {
     calls: [],
@@ -533,8 +548,8 @@ Cypress.Commands.add('stubEditorial', () => {
       const answer = change(args, (row) => ({ ...content, has_changes: row.state !== 'draft' }));
       return answer.outcome === 'done' ? { ...answer, outcome: 'saved' } : answer;
     },
-    editorial_publish: (args) =>
-      change(args, (row) => {
+    editorial_publish: (args) => {
+      const answer = change(args, (row) => {
         const part: Row = { released_at: NOW, released_by: EDITOR.name };
         if (args.p_action !== 'reschedule') part.has_changes = false;
         if (args.p_action === 'publish') {
@@ -542,7 +557,16 @@ Cypress.Commands.add('stubEditorial', () => {
         }
         if (args.p_action === 'update') return { ...part, state: row.state };
         return { ...part, state: 'scheduled', published_at: args.p_publish_at };
-      }),
+      });
+      if (answer.article) {
+        const { state, published_at: publishAt } = answer.article;
+        const action = args.p_action === 'publish' ? 'published' : 'changes_published';
+        keepVersion(answer.article, state === 'scheduled' ? 'scheduled' : action, publishAt);
+      }
+      return answer;
+    },
+    editorial_versions: (args) =>
+      versions.filter(({ article }) => article === args.p_id).map(({ row }) => row),
     editorial_unpublish: (args) =>
       change(args, () => ({ state: 'draft', published_at: null, has_changes: false })),
     editorial_save_contributor: (args) => {
