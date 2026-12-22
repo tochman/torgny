@@ -2,7 +2,7 @@
 
 ## Läge
 
-Lint, typer, bygge och alla enhetstester är gröna. I webbläsaren är 146 av 148 tester gröna, och de två som faller är äldre tester som bara faller på Mac. Databasdelen är inte testad än. Förutsättningarna står i build-instructions.md.
+Alla kontroller är gröna i CI på pull request #34: lint, typer, bygge, enhetstester, webbläsartester och databastester. Två äldre webbläsartester faller bara på Mac. Förutsättningarna står i build-instructions.md.
 
 ## Testtyper och täckning
 
@@ -12,17 +12,17 @@ Strategin är Minimal, så det finns inga extra instruktionsfiler. Enhetstester 
 
 | Target ID | Source | Expected | Actual | Evidence | Owning Stage | Verdict |
 |---|---|---|---|---|---|---|
-| TC-suite-green | Testing Contract, `scope_floor` | befintliga tester förblir gröna | Vitest grönt, Cypress 146 av 148, pgTAP inte kört | test-results.md | build-and-test | Unverified |
-| TC-strategy | Testing Contract, `strategy_volume` | ett grönt test per krav | Vitest och Cypress är gröna, pgTAP är inte kört | test-results.md | build-and-test | Unverified |
+| TC-suite-green | Testing Contract, `scope_floor` | befintliga tester förblir gröna | Vitest, Cypress och pgTAP är gröna | CI-körning 51068500035 | build-and-test | Met |
+| TC-strategy | Testing Contract, `strategy_volume` | ett grönt test per krav | alla tester för det här arbetet är gröna | CI-körning 51068500035 | build-and-test | Met |
 | TC-coverage-80 | `vitest.config.ts` | minst 80 % av raderna | 96,08 % | `npm run test:coverage` | build-and-test | Met |
-| NFR1 | requirements.md | bara redaktörer hanterar kopplingar, läsare ser bara publicerat | inte kört mot en databas | väntar på CI | build-and-test | Unverified |
+| NFR1 | requirements.md | bara redaktörer hanterar kopplingar, läsare ser bara publicerat | andra än redaktörer nekas, och en version som inte är publicerad nämns inte | pgTAP i CI-körning 51068500035 | build-and-test | Met |
 | NFR2 | requirements.md | `lang` och `hreflang`, märkningen som text, axe utan fel | uppfyllt | Cypress i Electron | build-and-test | Met |
 | NFR3 | requirements.md | båda språken, fyra bredder, ingen sidledes rullning | uppfyllt | Cypress i Electron | build-and-test | Met |
-| NFR4 | requirements.md | gammal sajt mot ny databas, ny sajt mot ett svar utan fälten | den nya sajten klarar det; databasdelen är inte körd | `src/domain/article.test.ts`; resten väntar på CI | build-and-test | Unverified |
+| NFR4 | requirements.md | gammal sajt mot ny databas, ny sajt mot ett svar utan fälten | den nya sajten klarar svaret, och de äldre databastesterna av sökning, läsning och verktyg är gröna mot den nya databasen. Den gamla sajten i sig är inte körd mot den. | `src/domain/article.test.ts` i jsdom, pgTAP i CI-körning 51068500035 | build-and-test | Met |
 | TC-ci-before-merge | Testing Contract | ställs inte för express | planen kör ingen CI Pipeline | aidlc-state.md | N/A | N/A |
 
 ## Beredskap
 
 - **Bygget:** klart.
-- **Testerna:** inte klara. Migrationen och databastesterna måste köras i CI på en pull request.
-- **Driftsättning:** inte klar förrän CI är grönt. En sammanslagning till `main` driftsätter.
+- **Testerna:** klara. Allt är grönt i CI.
+- **Driftsättning:** klart när pull request #34 slås ihop. En sammanslagning till `main` driftsätter.

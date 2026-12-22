@@ -46,24 +46,24 @@
 - **Moved:** the editor's choice of language, and keeping it on edit and republishing, to US-0603. Language in search to US-0502.
 - **Dependencies:** TBD
 
-**US-0103: Connect translated versions** 🚧 In progress
+**US-0103: Connect translated versions** 🚀 Deployed
 
 - As an **editor**, in order to **ensure that readers can switch language without losing the relationship between versions**, I would like to **associate a translated article with its original**.
 
 - **Epic:** EPIC-01
-- **Status:** In progress (started 2026-12-22)
+- **Status:** Deployed 2026-12-22
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** A translation is a language version of the same content item, not an unrelated article.
-  - [ ] **User experience:** Readers can see and select available language versions.
-  - [ ] **User experience:** If no translation exists, the interface does not imply that one is available.
-  - [ ] **Technical/product behaviour:** Each version retains its own language-specific URL and metadata.
-  - [ ] **Technical/product behaviour:** The relationship between original and translation is maintained when either version is updated or unpublished.
-  - [ ] **Technical/product behaviour:** A translation can be marked as machine-produced, editor-reviewed or author-approved.
-  - [ ] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
-  - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article. (Moved from US-0502.)
-  - [ ] Version handling preserves the relationship between language versions and the content's publication identity. (Moved from US-0609.)
+  - [x] **Business:** A translation is a language version of the same content item, not an unrelated article.
+  - [x] **User experience:** Readers can see and select available language versions.
+  - [x] **User experience:** If no translation exists, the interface does not imply that one is available.
+  - [x] **Technical/product behaviour:** Each version retains its own language-specific URL and metadata.
+  - [x] **Technical/product behaviour:** The relationship between original and translation is maintained when either version is updated or unpublished.
+  - [x] **Technical/product behaviour:** A translation can be marked as machine-produced, editor-reviewed or author-approved.
+  - [x] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
+  - [x] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article. (Moved from US-0502.)
+  - [x] Version handling preserves the relationship between language versions and the content's publication identity. (Moved from US-0609.)
 - **Decided 2026-12-22:**
   - Readers see that an article is a translation and how it was made. Contributors have no accounts yet, so an editor vouches for the author's approval.
   - When the headline, standfirst or text of either version changes after the mark was set, the tool warns the editor and says which one. The mark stays until an editor sets it again. Approval of an exact text is US-0606.
