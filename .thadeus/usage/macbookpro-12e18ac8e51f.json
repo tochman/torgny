@@ -2685,11 +2685,11 @@
       "totals": {
         "usd": 0,
         "tokens": {
-          "input": 84,
-          "output": 70232,
+          "input": 92,
+          "output": 77845,
           "cacheCreate5m": 805997,
-          "cacheCreate1h": 87513,
-          "cacheRead": 9811759
+          "cacheCreate1h": 99517,
+          "cacheRead": 11105427
         }
       },
       "byStage": {
@@ -2743,22 +2743,22 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 14,
-              "output": 4080,
+              "input": 22,
+              "output": 11693,
               "cacheCreate5m": 0,
-              "cacheCreate1h": 33080,
-              "cacheRead": 2117264
+              "cacheCreate1h": 45084,
+              "cacheRead": 3410932
             }
           },
           "byModel": {
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 14,
-                "output": 4080,
+                "input": 22,
+                "output": 11693,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 33080,
-                "cacheRead": 2117264
+                "cacheCreate1h": 45084,
+                "cacheRead": 3410932
               }
             }
           },
@@ -2766,11 +2766,11 @@
             "main": {
               "usd": 0,
               "tokens": {
-                "input": 14,
-                "output": 4080,
+                "input": 22,
+                "output": 11693,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 33080,
-                "cacheRead": 2117264
+                "cacheCreate1h": 45084,
+                "cacheRead": 3410932
               }
             }
           }
@@ -2780,11 +2780,11 @@
         "claude-opus-5-6": {
           "usd": 0,
           "tokens": {
-            "input": 84,
-            "output": 70232,
+            "input": 92,
+            "output": 77845,
             "cacheCreate5m": 805997,
-            "cacheCreate1h": 87513,
-            "cacheRead": 9811759
+            "cacheCreate1h": 99517,
+            "cacheRead": 11105427
           }
         }
       },
@@ -2792,11 +2792,11 @@
         "main": {
           "usd": 0,
           "tokens": {
-            "input": 46,
-            "output": 13212,
+            "input": 54,
+            "output": 20825,
             "cacheCreate5m": 0,
-            "cacheCreate1h": 87513,
-            "cacheRead": 6351005
+            "cacheCreate1h": 99517,
+            "cacheRead": 7644673
           }
         },
         "aidlc-developer-agent": {
