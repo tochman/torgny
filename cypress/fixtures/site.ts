@@ -19,6 +19,8 @@ export interface SiteData {
   contributors: ContributorRow[];
   articles: ArticleRow[];
   ads: StoredAd[];
+  /** Links between Torgny's own articles in two languages (US-0103), as editorial.article_translations. */
+  translations?: { translation_id: string; original_id: string; mark: string }[];
 }
 
 const IMG = '/images/sample';
@@ -407,6 +409,22 @@ export const ENGLISH_ANALYSIS: ArticleRow = article({
   },
 });
 
+/**
+ * The article a-lead in English (US-0103). Not in ARTICLES, for the same reason as AI_PIECE: use
+ * SITE_WITH_TRANSLATION, where the two are linked.
+ */
+export const TRANSLATION: ArticleRow = article({
+  id: 'a-lead-en',
+  slug: 'european-energy-policy-needs-new-priorities',
+  language: 'en',
+  sections: ['analys', 'eu'],
+  topic: 'Energi',
+  headline: 'European energy policy needs new priorities',
+  standfirst: 'Climate goals, competitiveness and security of supply must go hand in hand.',
+  body: 'The first paragraph.\n\nThe second paragraph.',
+  published_at: '2026-12-01T08:00:00Z',
+});
+
 export const ADS: StoredAd[] = [
   {
     id: 'ad-1',
@@ -442,3 +460,8 @@ export const ADS: StoredAd[] = [
 export const SITE: SiteData = { contributors: CONTRIBUTORS, articles: ARTICLES, ads: ADS };
 export const SITE_WITH_AI_PIECE: SiteData = { ...SITE, articles: [...ARTICLES, AI_PIECE] };
 export const SITE_WITH_BOTH_LANGUAGES: SiteData = { ...SITE, articles: [...ARTICLES, ENGLISH_ANALYSIS] };
+export const SITE_WITH_TRANSLATION: SiteData = {
+  ...SITE,
+  articles: [...ARTICLES, TRANSLATION],
+  translations: [{ translation_id: TRANSLATION.id, original_id: 'a-lead', mark: 'machine' }],
+};

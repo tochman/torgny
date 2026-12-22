@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom';
-import type { Article, Contributor } from '../domain/article';
+import type { Article, Contributor, Language, LanguageVersion } from '../domain/article';
 import { type BodyBlock, type Inline, parseArticleBody, parseInline } from '../domain/articleBody';
 import { readingTimeMinutes } from '../domain/article';
+import { DICTIONARIES } from '../i18n/dictionaries';
 import { useLanguage } from '../i18n/language';
 import { articleCount } from '../lib/text';
 import { AnalysisText } from './AnalysisText';
@@ -277,26 +278,29 @@ function PairLink({ article }: { article: ViewedArticle }) {
 }
 
 /**
- * Leads to the same external analysis in the other language (languages FR1.1). The link itself says what it
- * is, and not only the box, so that it makes sense in a screen reader's list of links (languages FR1.2, NFR2).
+ * Leads to the article in the other language. The link itself says what it is, and not only the box, so
+ * that it makes sense in a screen reader's list of links (languages FR1.2, NFR2).
  */
-function LanguageVersionLink({ article }: { article: ViewedArticle }) {
-  const { t, language } = useLanguage();
-  if (!article.languageVersion) return null;
-  const { slug, headline, language: otherLanguage } = article.languageVersion;
+function VersionBox({
+  version: { slug, headline, language: otherLanguage },
+  label,
+  labelLanguage,
+  testId,
+}: {
+  version: LanguageVersion;
+  label: string;
+  labelLanguage: Language;
+  testId: string;
+}) {
   return (
-    <div
-      lang={language}
-      className="min-w-0 border-2 border-ink p-5"
-      data-testid="article-language-version"
-    >
+    <div lang={labelLanguage} className="min-w-0 border-2 border-ink p-5" data-testid={testId}>
       <Link
         to={`/articles/${slug}`}
         hrefLang={otherLanguage}
         className="flex flex-col gap-1.5"
-        data-testid="article-language-version-link"
+        data-testid={`${testId}-link`}
       >
-        <ContentLabel>{t(`article.sameAnalysis.${otherLanguage}`)}</ContentLabel>{' '}
+        <ContentLabel>{label}</ContentLabel>{' '}
         {/* Breaks anywhere, as the headline: it comes from a source (review NFR3). */}
         <span
           lang={otherLanguage}
@@ -306,6 +310,52 @@ function LanguageVersionLink({ article }: { article: ViewedArticle }) {
         </span>
       </Link>
     </div>
+  );
+}
+
+/** The same external analysis in the other language (languages FR1.1). */
+function LanguageVersionLink({ article }: { article: ViewedArticle }) {
+  const { t, language } = useLanguage();
+  if (!article.languageVersion) return null;
+  return (
+    <VersionBox
+      version={article.languageVersion}
+      label={t(`article.sameAnalysis.${article.languageVersion.language}`)}
+      labelLanguage={language}
+      testId="article-language-version"
+    />
+  );
+}
+
+/**
+ * On one of Torgny's own articles: that it is a translation and how it was made (translations FR3.2), and
+ * the way to the other language (translations FR3.1). The link is in the language that it leads to, so
+ * that the reader who needs it can read it (translations NFR2).
+ */
+function TranslationInfo({ article }: { article: ViewedArticle }) {
+  const { t, language } = useLanguage();
+  if (!article.translation) return null;
+  const { isTranslation, mark, other } = article.translation;
+  return (
+    <>
+      {isTranslation && (
+        <p
+          lang={language}
+          className="m-0 text-base font-bold"
+          data-testid="article-translation-mark"
+        >
+          {t(`article.translation.${mark ?? 'unknown'}`)}
+        </p>
+      )}
+      {other && (
+        <VersionBox
+          version={other}
+          label={DICTIONARIES[other.language]['article.readInThisLanguage']}
+          labelLanguage={other.language}
+          testId="article-translation"
+        />
+      )}
+    </>
   );
 }
 
@@ -363,6 +413,7 @@ export function ArticleView({ article }: ArticleViewProps) {
         <Byline article={article} />
         <PairLink article={article} />
         <LanguageVersionLink article={article} />
+        <TranslationInfo article={article} />
         {analysis && <AnalysisStatement analysis={analysis} />}
         {writtenWithAi && <OpinionStatement />}
         {analysis ? (

@@ -5,7 +5,7 @@ import { StatusMessage } from '../components/StatusMessage';
 import type { Article } from '../domain/article';
 import { OG_LOCALES, useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
-import { articleDescription, articleTitle } from '../preview/linkPreview';
+import { articleAlternates, articleDescription, articleTitle } from '../preview/linkPreview';
 import { useArticle } from '../resources/useArticle';
 import { NotFoundPage } from './NotFoundPage';
 
@@ -17,6 +17,7 @@ function ArticleWithMeta({ article }: { article: Article }) {
     ogTitle: articleTitle(article),
     description: articleDescription(article),
     canonicalUrl: `${window.location.origin}/articles/${article.slug}`,
+    alternates: articleAlternates(article, window.location.origin),
     ogLocale: OG_LOCALES[article.language],
   });
   return (

@@ -289,6 +289,58 @@ describe('The editor tool', () => {
     });
   });
 
+  it('links a translation to its original, warns when the text changes, and removes the link (US-0103)', () => {
+    const originalHeadline = 'Europas energipolitik kräver nya prioriteringar';
+    open();
+    get('new-article').click();
+    get('edit-headline').type('European energy policy');
+    get('edit-language').select('en');
+    get('save').click();
+    get('save-state').should('have.text', 'Sparad');
+
+    get('section-translation-toggle').click();
+    get('translation-original').select(`${originalHeadline} (Publicerad)`);
+    get('translation-mark').select('machine');
+    get('translation-connect').click();
+    get('translation-message').should('have.text', 'Artiklarna är kopplade.');
+    get('translation-other-link').should('have.text', originalHeadline);
+    get('section-translation-summary').should('have.text', 'Översättning, maskinöversatt');
+    get('edit-language').find('option').should('have.length', 1);
+
+    // Another text than the one that was marked: a warning until the mark is set again.
+    get('edit-headline').type(' now');
+    get('save').click();
+    get('translation-changed').should('contain', 'Översättningens text har ändrats');
+    for (const [width, height] of [
+      [320, 640],
+      [834, 1112],
+      [1280, 800],
+      [1920, 1080],
+    ] as const) {
+      cy.viewport(width, height);
+      for (const language of ['en', 'sv']) {
+        get(`language-switch-${language}`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        get('translation-changed').scrollIntoView().should('be.visible');
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
+      }
+    }
+    get('translation-mark').select('reviewed');
+    get('translation-set-mark').click();
+    get('translation-changed').should('not.exist');
+    get('translation-marked').should('contain', 'granskad av redaktionen');
+
+    // From the original's page, which says what it is, the link can be removed.
+    get('translation-other-link').click();
+    get('edit-headline').should('have.value', originalHeadline);
+    get('section-translation-summary').should('have.text', 'Original');
+    get('translation-remove').click();
+    get('confirm-ok').click();
+    get('translation-message').should('have.text', 'Kopplingen är borttagen.');
+    get('section-translation-summary').should('have.text', 'Inte kopplad till någon annan artikel');
+  });
+
   it('compares two entirely different texts of 5,000 words within a second (US-0609 NFR4)', () => {
     // Timed here: the limit is for a browser, and coverage measurement slows the code in Vitest.
     const text = (word: string) => Array.from({ length: 5_000 }, (_, n) => `${word}${n}`).join(' ');

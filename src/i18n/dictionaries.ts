@@ -96,6 +96,14 @@ export const sv = {
   // Never "translation" or "original": Torgny does not know which came first (US-0705).
   'article.sameAnalysis.sv': 'Samma analys på svenska',
   'article.sameAnalysis.en': 'Samma analys på engelska',
+  // Torgny's own articles (US-0103). The link is always written in the language that it leads to.
+  'article.readInThisLanguage': 'Läs artikeln på svenska',
+  'article.translation.machine': 'Den här artikeln är en maskinöversättning.',
+  'article.translation.reviewed':
+    'Den här artikeln är en översättning som Torgnys redaktion har granskat.',
+  'article.translation.author_approved':
+    'Den här artikeln är en översättning som författaren har godkänt.',
+  'article.translation.unknown': 'Den här artikeln är en översättning.',
 
   // Where a text comes from (US-0703).
   'sources.statementLabel': 'Om texten',
@@ -297,6 +305,13 @@ export const en: Dictionary = {
   'article.pairBy': 'by {name}',
   'article.sameAnalysis.sv': 'The same analysis in Swedish',
   'article.sameAnalysis.en': 'The same analysis in English',
+  'article.readInThisLanguage': 'Read the article in English',
+  'article.translation.machine': 'This article is a machine translation.',
+  'article.translation.reviewed':
+    'This article is a translation that Torgny’s editors have reviewed.',
+  'article.translation.author_approved':
+    'This article is a translation that the author has approved.',
+  'article.translation.unknown': 'This article is a translation.',
 
   'sources.statementLabel': 'About this text',
   'sources.statement':

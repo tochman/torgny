@@ -1,6 +1,6 @@
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { ArticleView, type ViewedArticle } from '../components/ArticleView';
-import type { Provenance } from '../domain/article';
+import type { Provenance, TranslationMark } from '../domain/article';
 import type { ArticleContent, ArticleListItem, EditorialContributor } from './model';
 import { isImageAddress } from './publishCheck';
 import { type Text, useTexts } from './texts';
@@ -10,7 +10,14 @@ const optional = (value: string) => (value.trim() === '' ? undefined : value);
 const image = (address: string) => (isImageAddress(address) ? address : undefined);
 
 function toViewed(
-  { content, contributors, articles, publishedAt, provenance }: ArticlePreviewProps,
+  {
+    content,
+    contributors,
+    articles,
+    publishedAt,
+    provenance,
+    translationMark,
+  }: ArticlePreviewProps,
   text: Text,
 ): ViewedArticle {
   const contributor = contributors.find(({ id }) => id === content.contributorId);
@@ -31,6 +38,7 @@ function toViewed(
     leadImageSourceUrl: optional(content.leadImageSourceUrl),
     publishedAt,
     provenance,
+    translation: translationMark && { isTranslation: true, mark: translationMark },
     contributor: contributor && {
       ...contributor,
       language: contributor.language || 'sv',
@@ -52,6 +60,8 @@ export interface ArticlePreviewProps {
   publishedAt?: string;
   /** The sources as they are now, which readers see when the article is published (review FR5, FR6.1). */
   provenance?: Provenance;
+  /** How it was translated, when it is a translation (translations FR3.2). */
+  translationMark?: TranslationMark;
   onBack: () => void;
 }
 

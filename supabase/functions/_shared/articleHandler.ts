@@ -3,11 +3,11 @@
 // and reused by the Deno entry point in ../articles/index.ts.
 //
 // Actions (Implement the Torgny design, FR2, FR6–FR9):
-//   get          one published article with its contributor, opposing-view pair and, for an
-//                external analysis, the same analysis in the other language
+//   get          one published article with its contributor, opposing-view pair and its other
+//                language version: the same external analysis, or the translation or original
 //   list         published summaries filtered by section, coverage area, format, topic,
 //                language and contributor (all combined), paged; with a search text, only
-//                the articles that match it, best match first
+//                the articles that match it, best match first, each with its other language
 //   filters      the filter values that published articles in a section or coverage area have
 //   home         the homepage slots: newest published item of each format, ad, contributor
 //   contributor  one contributor profile with its published article count
@@ -126,6 +126,20 @@ export interface ArticleSummaryRow {
 /** The same analysis in the other language: all that readers get of the other article (languages NFR1). */
 export type LanguageVersionRow = Pick<ArticleRow, 'slug' | 'headline' | 'language'>;
 
+/**
+ * A row of the database function article_translations: a published article that is linked to its other
+ * language version (translations FR3). `mark` says how a translation was made, and is null for the
+ * original. The other article is null when it is not public.
+ */
+export interface TranslationRow {
+  article_id: string;
+  mark: string | null;
+  other_id: string | null;
+  other_slug: string | null;
+  other_headline: string | null;
+  other_language: string | null;
+}
+
 /** A row of public.ads. */
 export interface AdRow {
   id: string;
@@ -181,6 +195,8 @@ export interface ArticleRepository {
     analysisId: string,
     language: string,
   ): Promise<LanguageVersionRow | null>;
+  /** The links between these articles and their translations or originals (translations FR3.1). */
+  findTranslations(ids: string[]): Promise<TranslationRow[]>;
   listPublished(filter: ListFilter): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
   /** Published articles that match every word of `query`, best match first (FR2.2, FR2.4). */
   searchPublished(
@@ -414,10 +430,11 @@ async function handleGet(repo: ArticleRepository, slug: string): Promise<Handler
   // Unknown and unpublished slugs are indistinguishable to the caller (FR7.6).
   if (row === null || row.status !== 'published') return NOT_FOUND('Article');
 
-  const [contributorRow, pair, languageVersion] = await Promise.all([
+  const [contributorRow, pair, languageVersion, [translation]] = await Promise.all([
     row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
     findPair(repo, row),
     findLanguageVersion(repo, row),
+    repo.findTranslations([row.id]),
   ]);
   const contributor = await contributorWithCount(repo, contributorRow);
   return {
@@ -437,6 +454,18 @@ async function handleGet(repo: ArticleRepository, slug: string): Promise<Handler
             }
           : null,
         language_version: languageVersion,
+        // A field of its own: the previous site calls a language_version "the same analysis"
+        // (translations NFR4).
+        translation: translation
+          ? {
+              mark: translation.mark,
+              other: translation.other_id && {
+                slug: translation.other_slug,
+                headline: translation.other_headline,
+                language: translation.other_language,
+              },
+            }
+          : null,
       },
     },
   };
@@ -455,11 +484,22 @@ async function handleList(
     if (contributor === null) return emptyPage;
     filter.contributorId = contributor.id;
   }
-  const { rows, total } =
-    request.q === undefined
-      ? await repo.listPublished(filter)
-      : await repo.searchPublished(request.q, filter);
-  return { status: 200, body: { articles: rows, total } };
+  if (request.q === undefined) {
+    const { rows, total } = await repo.listPublished(filter);
+    return { status: 200, body: { articles: rows, total } };
+  }
+  const { rows, total } = await repo.searchPublished(request.q, filter);
+  if (rows.length === 0) return { status: 200, body: { articles: rows, total } };
+  // Two language versions are one hit, which leads to the other one (translations FR4.2).
+  const translations = await repo.findTranslations(rows.map((row) => row.id));
+  const articles = rows.map((row) => {
+    const other = translations.find((item) => item.article_id === row.id && item.other_id);
+    return {
+      ...row,
+      other_language: other ? { slug: other.other_slug, language: other.other_language } : null,
+    };
+  });
+  return { status: 200, body: { articles, total } };
 }
 
 /**
@@ -471,23 +511,26 @@ async function handleRelated(repo: ArticleRepository, slug: string): Promise<Han
   if (row === null || row.status !== 'published') return NOT_FOUND('Article');
 
   const topic = row.topic?.trim() && isUsableTopic(row.topic) ? row.topic : undefined;
-  const [onTopic, bySameContributor, pair, ownContributor] = await Promise.all([
+  const [onTopic, bySameContributor, pair, ownContributor, [translation]] = await Promise.all([
     topic === undefined ? null : repo.listPublished({ topic, limit: MAX_LIMIT, offset: 0 }),
-    // Enough to fill the block when the article, its pair and every article on the topic are skipped.
+    // Enough to fill the block when the article, its pair, its other language and every article on the
+    // topic are skipped.
     // Without a contributor the filter would be left out, and every article would count.
     row.contributor_id === null
       ? null
       : repo.listPublished({
           contributorId: row.contributor_id,
-          limit: 2 * RELATED_LIMIT + 2,
+          limit: 2 * RELATED_LIMIT + 3,
           offset: 0,
         }),
     findPair(repo, row),
     row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
+    repo.findTranslations([row.id]),
   ]);
 
-  // The page already links to the opposing article and presents the contributor (FR1.3, FR1.4).
-  const shown = new Set([row.id, pair?.id]);
+  // The page already links to the opposing article and the other language version, and presents the
+  // contributor (FR1.3, FR1.4, translations FR3.5).
+  const shown = new Set([row.id, pair?.id, translation?.other_id]);
   const articles: ArticleSummaryRow[] = [];
   for (const candidate of [...(onTopic?.rows ?? []), ...(bySameContributor?.rows ?? [])]) {
     if (articles.length === RELATED_LIMIT) break;

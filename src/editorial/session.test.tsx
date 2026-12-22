@@ -31,6 +31,7 @@ const resource = vi.hoisted(() => ({
   listArticleAnalyses: vi.fn(),
   linkAnalysis: vi.fn(),
   handleWithdrawal: vi.fn(),
+  getTranslation: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 
@@ -62,6 +63,7 @@ describe('signing in to the editor tool (FR1)', () => {
     resource.listEditorialContributors.mockImplementation(() => answered([]));
     resource.getEditorialArticle.mockImplementation(() => answered(makeEditorialArticle()));
     resource.listArticleAnalyses.mockImplementation(() => answered([]));
+    resource.getTranslation.mockImplementation(() => answered({ originals: [] }));
     resource.listAnalyses.mockImplementation(() =>
       answered({ sources: [], analyses: [makeAnalysisSummary()], failures: [] }),
     );

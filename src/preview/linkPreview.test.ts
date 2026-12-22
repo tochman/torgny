@@ -77,6 +77,22 @@ describe('the tags in the page (FR1)', () => {
     expect(page.getElementById('root')).not.toBeNull();
   });
 
+  it('has the address of each language only when both versions are public (translations FR3.6)', async () => {
+    const alternates = async (translation: unknown) =>
+      [
+        ...read(insertPreview(PAGE, await articlePreview({ translation }))).querySelectorAll(
+          'link[rel="alternate"]',
+        ),
+      ].map((tag) => [tag.getAttribute('hreflang'), tag.getAttribute('href')]);
+    const other = { slug: 'the-heat', headline: 'The heat', language: 'en' };
+    expect(await alternates({ mark: null, other })).toEqual([
+      ['sv', `${ORIGIN}/articles/x`],
+      ['en', `${ORIGIN}/articles/the-heat`],
+    ]);
+    expect(await alternates({ mark: 'machine', other: null })).toEqual([]);
+    expect(await alternates(undefined)).toEqual([]);
+  });
+
   it('shows text from an article as text, whatever it holds (FR5.2)', async () => {
     const headline = `"><script>alert('x')</script></title></head> $& $' & så`;
     const html = insertPreview(

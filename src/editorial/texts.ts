@@ -671,6 +671,55 @@ const sv = {
   'links.origin': 'Artikeln är skriven från den här analysen, så länken kan inte tas bort.',
   'links.failed': 'Det är osäkert om ändringen gick fram. Här visas hur det är nu.',
 
+  // The link between a translation and its original (US-0103).
+  'section.translation': 'Språkversioner',
+  'translation.none': 'Inte kopplad till någon annan artikel',
+  'translation.isTranslation': 'Översättning, {mark}',
+  'translation.isOriginal': 'Original',
+  'translation.changedSummary': 'Texten har ändrats sedan märkningen',
+  'translation.title': 'Artikelns andra språk',
+  'translation.text':
+    'Koppla en översättning till sitt original, så att läsarna kan byta språk. Ändringar här gäller direkt.',
+  'translation.noOriginals':
+    'Det finns ingen artikel att välja. Spara artikeln med ett språk. Sedan visas de artiklar på det andra språket som inte redan är kopplade.',
+  'translation.original': 'Artikeln är en översättning av',
+  'translation.chooseOriginal': 'Välj original',
+  'translation.mark': 'Så är översättningen gjord',
+  'translation.markHint':
+    'Läsarna ser märkningen. Välj ”godkänd av författaren” bara när författaren har sagt ja till texten.',
+  'translation.chooseMark': 'Välj märkning',
+  'translation.mark.machine': 'maskinöversatt',
+  'translation.mark.reviewed': 'granskad av redaktionen',
+  'translation.mark.author_approved': 'godkänd av författaren',
+  'translation.connect': 'Koppla',
+  'translation.translationOf': 'Artikeln är en översättning av:',
+  'translation.originalOf': 'Artikeln är originalet till:',
+  'translation.marked': 'Översättningen är {mark}. Märkt {time} av {name}.',
+  'translation.translationChanged': 'Översättningens text har ändrats sedan märkningen sattes.',
+  'translation.originalChanged': 'Originalets text har ändrats sedan märkningen sattes.',
+  'translation.checkMark':
+    'Läsarna ser fortfarande märkningen. Sätt den på nytt på översättningens sida när du har kontrollerat texten.',
+  'translation.setMark': 'Sätt märkningen',
+  'translation.remove': 'Ta bort kopplingen',
+  'translation.removeTitle': 'Ta bort kopplingen?',
+  'translation.removeText':
+    'Läsarna kan då inte längre byta språk mellan artiklarna, och märkningen försvinner. Artiklarna ändras inte.',
+  'translation.doneLinked': 'Artiklarna är kopplade.',
+  'translation.doneMarked': 'Märkningen är sparad.',
+  'translation.doneRemoved': 'Kopplingen är borttagen.',
+  'translation.loadFailed': 'Språkversionerna kunde inte hämtas.',
+  'translation.uncertain': 'Det är osäkert om ändringen gick fram. Här visas hur det är nu.',
+  'translation.not_found': 'Någon av artiklarna finns inte längre. Inget har ändrats.',
+  'translation.archived': 'Någon av artiklarna är arkiverad. Inget har ändrats.',
+  'translation.same_language': 'Artiklarna är på samma språk. Inget har ändrats.',
+  'translation.origin_protected': 'En extern analys kan inte kopplas här. Inget har ändrats.',
+  'translation.already_linked':
+    'Någon av artiklarna är redan kopplad till en annan. Inget har ändrats.',
+  'translation.languageLocked':
+    'Låst så länge artikeln är kopplad till sin andra språkversion. Ta bort kopplingen för att byta språk.',
+  'problem.language.linked':
+    'Språket kan inte bytas så länge artikeln är kopplad till sin andra språkversion.',
+
   'flag.label': 'Analys återkallad',
   'flag.labelChanged': 'Analys ändrad eller återkallad',
   'flag.text':
@@ -1352,6 +1401,56 @@ const en: Record<TextKey, string> = {
   'links.doneRemoved': 'The link is removed.',
   'links.origin': 'The article is written from this analysis, so the link cannot be removed.',
   'links.failed': 'It is uncertain whether the change arrived. This is how it is now.',
+
+  'section.translation': 'Language versions',
+  'translation.none': 'Not linked to any other article',
+  'translation.isTranslation': 'Translation, {mark}',
+  'translation.isOriginal': 'Original',
+  'translation.changedSummary': 'The text has changed since it was marked',
+  'translation.title': 'The article’s other language',
+  'translation.text':
+    'Link a translation to its original, so that readers can change language. Changes here apply at once.',
+  'translation.noOriginals':
+    'There is no article to choose. Save the article with a language. Then the articles in the other language that are not already linked are shown.',
+  'translation.original': 'The article is a translation of',
+  'translation.chooseOriginal': 'Choose the original',
+  'translation.mark': 'How the translation was made',
+  'translation.markHint':
+    'Readers see the mark. Choose “approved by the author” only when the author has said yes to the text.',
+  'translation.chooseMark': 'Choose a mark',
+  'translation.mark.machine': 'machine translated',
+  'translation.mark.reviewed': 'reviewed by the editors',
+  'translation.mark.author_approved': 'approved by the author',
+  'translation.connect': 'Link',
+  'translation.translationOf': 'The article is a translation of:',
+  'translation.originalOf': 'The article is the original of:',
+  'translation.marked': 'The translation is {mark}. Marked {time} by {name}.',
+  'translation.translationChanged':
+    'The text of the translation has changed since the mark was set.',
+  'translation.originalChanged': 'The text of the original has changed since the mark was set.',
+  'translation.checkMark':
+    'Readers still see the mark. Set it again on the translation’s page when you have checked the text.',
+  'translation.setMark': 'Set the mark',
+  'translation.remove': 'Remove the link',
+  'translation.removeTitle': 'Remove the link?',
+  'translation.removeText':
+    'Readers can then no longer change language between the articles, and the mark is gone. The articles are not changed.',
+  'translation.doneLinked': 'The articles are linked.',
+  'translation.doneMarked': 'The mark is saved.',
+  'translation.doneRemoved': 'The link is removed.',
+  'translation.loadFailed': 'The language versions could not be loaded.',
+  'translation.uncertain': 'It is uncertain whether the change arrived. This is how it is now.',
+  'translation.not_found': 'One of the articles no longer exists. Nothing has changed.',
+  'translation.archived': 'One of the articles is archived. Nothing has changed.',
+  'translation.same_language': 'The articles are in the same language. Nothing has changed.',
+  'translation.origin_protected':
+    'An external analysis cannot be linked here. Nothing has changed.',
+  'translation.already_linked':
+    'One of the articles is already linked to another. Nothing has changed.',
+  'translation.languageLocked':
+    'Locked for as long as the article is linked to its other language version. Remove the link to change the language.',
+  'problem.language.linked':
+    'The language cannot be changed for as long as the article is linked to its other language version.',
 
   'flag.label': 'Analysis withdrawn',
   'flag.labelChanged': 'Analysis changed or withdrawn',

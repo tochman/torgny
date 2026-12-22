@@ -9,6 +9,7 @@ import {
   makeEditorialContributor,
   makeLinkedAnalysis,
   makeListItem,
+  makeTranslationLink,
   makeWrittenDraft,
 } from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
@@ -33,6 +34,9 @@ const resource = vi.hoisted(() => ({
   linkAnalysis: vi.fn(),
   handleWithdrawal: vi.fn(),
   reviewDraft: vi.fn(),
+  getTranslation: vi.fn(),
+  setTranslation: vi.fn(),
+  removeTranslation: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const { ArticleEditPage } = await import('./ArticleEditPage');
@@ -74,6 +78,7 @@ describe('writing an article (FR3)', () => {
     window.localStorage.clear();
     lastListSearch.articles = '';
     resource.listArticleAnalyses.mockImplementation(() => answered([]));
+    resource.getTranslation.mockImplementation(() => answered({ originals: [] }));
     resource.listEditorialContributors.mockImplementation(() =>
       answered([
         makeEditorialContributor(),
@@ -558,6 +563,127 @@ describe('writing an article (FR3)', () => {
       await openStored();
       expect(screen.getByTestId('to-list')).toHaveAttribute('href', '/redaktion?q=eu&status=draft');
       expect(screen.getByTestId('to-list')).toHaveAccessibleName('Till artiklarna');
+    });
+  });
+
+  describe('the language versions (US-0103)', () => {
+    const linked = (overrides: Parameters<typeof makeTranslationLink>[0] = {}) => ({
+      link: makeTranslationLink(overrides),
+      originals: [],
+    });
+    const summary = () => screen.findByTestId('section-translation-summary');
+
+    it('says what the article is, and looks again after a save (FR1.3, FR2.3)', async () => {
+      resource.getTranslation.mockImplementation(() => answered(linked()));
+      await openStored();
+      expect(await summary()).toHaveTextContent(/^Översättning, maskinöversatt$/);
+      resource.getTranslation.mockImplementation(() =>
+        answered(linked({ translationChanged: true })),
+      );
+      await userEvent.type(screen.getByLabelText('Rubrik'), '!');
+      expect(resource.getTranslation).toHaveBeenCalledOnce();
+      await save();
+      await waitFor(() =>
+        expect(screen.getByTestId('section-translation-summary')).toHaveTextContent(
+          'Översättning, maskinöversatt · Texten har ändrats sedan märkningen',
+        ),
+      );
+    });
+
+    it('links without touching what is written (FR1.5)', async () => {
+      resource.getTranslation.mockImplementation(() =>
+        answered({ originals: [{ id: 'a-2', headline: 'Värmen', state: 'published' }] }),
+      );
+      resource.setTranslation.mockImplementation(() =>
+        answered({ outcome: 'done', overview: linked() }),
+      );
+      await openStored();
+      await userEvent.type(screen.getByLabelText('Rubrik'), ' osparad');
+      await userEvent.click(screen.getByTestId('section-translation-toggle'));
+      await userEvent.selectOptions(await screen.findByTestId('translation-original'), 'a-2');
+      await userEvent.selectOptions(screen.getByTestId('translation-mark'), 'machine');
+      await userEvent.click(screen.getByTestId('translation-connect'));
+      expect(await summary()).toHaveTextContent('Översättning, maskinöversatt');
+      expect(resource.saveArticle).not.toHaveBeenCalled();
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik osparad');
+      expect(state()).toHaveTextContent('Ej sparade ändringar');
+    });
+
+    it('locks the language and says why (FR1.6)', async () => {
+      resource.getTranslation.mockImplementation(() => answered(linked()));
+      await openStored();
+      await summary();
+      const language = screen.getByLabelText('Språk');
+      expect(
+        within(language)
+          .getAllByRole('option')
+          .map((option) => option.textContent),
+      ).toEqual(['Svenska']);
+      expect(language).toHaveAccessibleDescription(/Låst så länge artikeln är kopplad/);
+    });
+
+    it('does not save another language from an earlier version, and leaves the way back (FR1.6, FR5.1)', async () => {
+      resource.getTranslation.mockImplementation(() => answered(linked()));
+      resource.listArticleVersions.mockImplementation(() =>
+        answered([
+          makeArticleVersion({ id: 2, action: 'changes_published' }),
+          makeArticleVersion({ id: 1 }, { language: 'en' }),
+        ]),
+      );
+      await openStored(makeEditorialArticle({ state: 'published', slugLocked: true }));
+      await summary();
+      await userEvent.click(screen.getByTestId('versions-open'));
+      await userEvent.selectOptions(await screen.findByTestId('version-choice'), '1');
+      await userEvent.click(screen.getByTestId('version-restore'));
+      expect(screen.getByLabelText('Språk')).toHaveDisplayValue('Engelska');
+      await save();
+      expect(resource.saveArticle).not.toHaveBeenCalled();
+      expect(screen.getByTestId('problem-language')).toHaveTextContent(
+        'Språket kan inte bytas så länge artikeln är kopplad',
+      );
+      await userEvent.selectOptions(screen.getByLabelText('Språk'), 'Svenska');
+      expect(screen.queryByTestId('problem-language')).not.toBeInTheDocument();
+    });
+
+    it('says why the database refused the language when somebody else has linked it (FR1.6)', async () => {
+      await openStored();
+      await summary();
+      await userEvent.selectOptions(screen.getByLabelText('Språk'), 'Engelska');
+      resource.saveArticle.mockImplementation(() => failed('invalid'));
+      resource.getTranslation.mockImplementation(() => answered(linked()));
+      await save();
+      expect(await screen.findByTestId('problem-language')).toBeInTheDocument();
+      expect(screen.queryByTestId('save-failed')).not.toBeInTheDocument();
+      expect(screen.getByTestId('section-translation-summary')).toHaveTextContent('Översättning');
+    });
+
+    it('shows in the preview that it is a translation (FR3.2)', async () => {
+      vi.stubGlobal('scrollTo', vi.fn());
+      resource.getTranslation.mockImplementation(() => answered(linked()));
+      await openStored();
+      await summary();
+      await userEvent.click(screen.getByTestId('preview'));
+      expect(screen.getByTestId('article-translation-mark')).toHaveTextContent(
+        'maskinöversättning',
+      );
+      vi.unstubAllGlobals();
+    });
+
+    it('is not there for an external analysis (FR1.2)', async () => {
+      const analysis = { id: 'n-1', version: 'v', sourceName: 'Riksdagsmonitor' };
+      resource.getEditorialArticle.mockImplementation(() =>
+        answered(makeEditorialArticle({ analysis }, { origin: 'external_analysis' })),
+      );
+      renderAsEditor(<ArticleEditPage id="a-1" isNew={false} />);
+      await screen.findByTestId('received-text');
+      expect(screen.queryByTestId('section-translation')).not.toBeInTheDocument();
+      expect(resource.getTranslation).not.toHaveBeenCalled();
+    });
+
+    it('is not there for an article that is not saved (FR1.1)', () => {
+      openNew();
+      expect(screen.queryByTestId('section-translation')).not.toBeInTheDocument();
+      expect(resource.getTranslation).not.toHaveBeenCalled();
     });
   });
 

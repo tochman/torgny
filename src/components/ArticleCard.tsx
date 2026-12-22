@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import type { ArticleSummary } from '../domain/article';
+import { DICTIONARIES } from '../i18n/dictionaries';
 import { CARD_HEADLINE_HOVER, cardMotion, useReducedMotion } from '../lib/motion';
 import { ArticleLabels } from './ArticleLabels';
 import { ArticleMeta } from './ArticleMeta';
@@ -14,7 +15,11 @@ export interface ArticleCardProps {
   priority?: boolean;
 }
 
-/** A whole-card link with treated image, label, headline and metadata (FR6.5, FR8.1). */
+/**
+ * A whole-card link with treated image, label, headline and metadata (FR6.5, FR8.1). A search hit with
+ * another language version has a link to it below the card, since a link cannot hold another one
+ * (translations FR4.2). It is in the language that it leads to, as on the article's page.
+ */
 export function ArticleCard({
   article,
   size = 'medium',
@@ -25,8 +30,9 @@ export function ArticleCard({
   const reducedMotion = useReducedMotion();
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   const isLead = size === 'lead';
+  const other = article.otherLanguage;
 
-  return (
+  const card = (
     <Link
       to={`/articles/${article.slug}`}
       lang={article.language}
@@ -62,5 +68,24 @@ export function ArticleCard({
         <ArticleMeta article={article} showContributor={showContributor} />
       </span>
     </Link>
+  );
+  if (!other) return card;
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      {card}
+      <Link
+        to={`/articles/${other.slug}`}
+        lang={other.language}
+        hrefLang={other.language}
+        className="self-start py-2 text-base font-extrabold underline decoration-accent decoration-2 underline-offset-3"
+        data-testid="article-card-other-language"
+      >
+        {DICTIONARIES[other.language]['article.readInThisLanguage']}
+        {/* Several hits can have the same link text. */}
+        <span lang={article.language} className="sr-only">
+          : {article.headline}
+        </span>
+      </Link>
+    </div>
   );
 }

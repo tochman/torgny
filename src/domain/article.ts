@@ -111,6 +111,8 @@ export interface ArticleSummary {
   contributor?: ContributorSummary;
   /** The source of an external analysis, which is its author (review FR4.5). */
   sourceName?: string;
+  /** Where a search hit is published in the other language (translations FR4.2). */
+  otherLanguage?: Pick<LanguageVersion, 'slug' | 'language'>;
 }
 
 export interface ArticlePair {
@@ -124,6 +126,20 @@ export interface LanguageVersion {
   slug: string;
   headline: string;
   language: Language;
+}
+
+/** How a translation was made, as an editor has marked it (translations FR2.1). */
+export const TRANSLATION_MARKS = ['machine', 'reviewed', 'author_approved'] as const;
+export type TranslationMark = (typeof TRANSLATION_MARKS)[number];
+
+/** The link between one of Torgny's own articles and its translation or original (translations FR3). */
+export interface Translation {
+  /** Whether this article is the translation. The original is never called one (translations FR3.2). */
+  isTranslation: boolean;
+  /** Only on a translation. Left out when the site does not know the mark. */
+  mark?: TranslationMark;
+  /** Left out when the other article is not public (translations FR3.3). */
+  other?: LanguageVersion;
 }
 
 export interface Article {
@@ -150,6 +166,7 @@ export interface Article {
   contributor?: Contributor;
   pair?: ArticlePair;
   languageVersion?: LanguageVersion;
+  translation?: Translation;
   provenance?: Provenance;
 }
 
@@ -224,6 +241,7 @@ export const isContentOrigin = (value: unknown): value is ContentOrigin => isOne
 export const isFormat = (value: unknown): value is Format => isOneOf(FORMATS, value);
 export const isSection = (value: unknown): value is Section => isOneOf(SECTIONS, value);
 export const isCoverageArea = (value: unknown): value is CoverageArea => isOneOf(COVERAGE_AREAS, value);
+export const isTranslationMark = (value: unknown): value is TranslationMark => isOneOf(TRANSLATION_MARKS, value);
 
 /**
  * Whether an address that comes from a source can be a link (FR5.5, review FR3.3). Keep in step with
@@ -401,7 +419,15 @@ export function toArticleSummary(input: unknown): ArticleSummary {
     pairedArticleId: optionalString(row, 'paired_article_id'),
     contributor: optionalContributorSummary(row),
     sourceName: optionalString(row, 'source_name'),
+    otherLanguage: toOtherLanguage(row.other_language),
   });
+}
+
+/** Only search hits have it, and not from an older function (translations NFR4). */
+function toOtherLanguage(value: unknown): ArticleSummary['otherLanguage'] {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'Other language');
+  return { slug: requiredString(row, 'slug'), language: oneOf(row, 'language', isLanguage) };
 }
 
 function toPair(value: unknown): ArticlePair | undefined {
@@ -422,6 +448,17 @@ function toLanguageVersion(value: unknown): LanguageVersion | undefined {
     headline: requiredString(row, 'headline'),
     language: oneOf(row, 'language', isLanguage),
   };
+}
+
+/** Nothing without a link, and when the function is older than this field (translations NFR4). */
+function toTranslation(value: unknown): Translation | undefined {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'Translation');
+  const mark = optionalString(row, 'mark');
+  return withOptional<Translation>(
+    { isTranslation: mark !== undefined },
+    { mark: isTranslationMark(mark) ? mark : undefined, other: toLanguageVersion(row.other) },
+  );
 }
 
 /** An address from a source, when it can be a link. */
@@ -533,6 +570,7 @@ export function toArticle(input: unknown): Article {
         : toContributor(row.contributor),
     pair: toPair(row.pair),
     languageVersion: toLanguageVersion(row.language_version),
+    translation: toTranslation(row.translation),
     provenance: toProvenance(row.provenance),
   });
 }

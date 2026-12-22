@@ -7,11 +7,13 @@ import {
   type Language,
   type Provenance,
   type Section,
+  type TranslationMark,
   isContentOrigin,
   isCoverageArea,
   isFormat,
   isLanguage,
   isSection,
+  isTranslationMark,
   toProvenance,
 } from '../domain/article';
 
@@ -712,6 +714,100 @@ export function toContributorOutcome(value: unknown): ContributorOutcome {
         : undefined,
     ['not_found'] as const,
   );
+}
+
+// Language versions (US-0103) ----------------------------------------------------------------------
+
+/** The link between a translation and its original, seen from one of them (translations FR1.3). */
+export interface TranslationLink {
+  /** What the article that was asked about is. */
+  role: 'translation' | 'original';
+  other: {
+    id: string;
+    headline: string;
+    language?: Language;
+    state: ArticleState;
+    archived: boolean;
+  };
+  mark: TranslationMark;
+  markedAt: string;
+  markedBy?: string;
+  /** The headline, standfirst or text is another one than when the mark was set (translations FR2.3). */
+  translationChanged: boolean;
+  originalChanged: boolean;
+}
+
+export interface TranslationOverview {
+  link?: TranslationLink;
+  /** The articles that this one can be a translation of. Empty when it has a link (translations FR1.2). */
+  originals: { id: string; headline: string; state: ArticleState }[];
+}
+
+const TRANSLATION_REFUSALS = [
+  'not_found',
+  'archived',
+  'same_language',
+  'origin_protected',
+  'already_linked',
+] as const;
+
+export type TranslationOutcome =
+  | { outcome: 'done'; overview: TranslationOverview }
+  | { outcome: (typeof TRANSLATION_REFUSALS)[number] };
+
+const isRole = (value: unknown): value is TranslationLink['role'] =>
+  value === 'translation' || value === 'original';
+
+function toTranslationLink(value: unknown): TranslationLink | undefined {
+  if (value === null) return undefined;
+  const row = asRow(value, 'translation');
+  const other = asRow(row.other, 'other');
+  return {
+    role: check(row, 'role', isRole),
+    other: {
+      id: check(other, 'id', isString),
+      headline: check(other, 'headline', isString),
+      language: choice(other, 'language', isLanguage) || undefined,
+      state: check(other, 'state', isState),
+      archived: check(other, 'archived', isBoolean),
+    },
+    mark: check(row, 'mark', isTranslationMark),
+    markedAt: check(row, 'marked_at', isString),
+    markedBy: optional(row, 'marked_by'),
+    translationChanged: check(row, 'translation_changed', isBoolean),
+    originalChanged: check(row, 'original_changed', isBoolean),
+  };
+}
+
+export function toTranslationOutcome(value: unknown): TranslationOutcome {
+  const row = asRow(value, 'answer');
+  if (row.outcome !== 'done') {
+    const refusal = TRANSLATION_REFUSALS.find((name) => name === row.outcome);
+    if (!refusal) throw new InvalidAnswerError('outcome');
+    return { outcome: refusal };
+  }
+  if (!Array.isArray(row.originals)) throw new InvalidAnswerError('originals');
+  return {
+    outcome: 'done',
+    overview: {
+      link: toTranslationLink(row.translation),
+      originals: row.originals.map((item) => {
+        const original = asRow(item, 'originals');
+        return {
+          id: check(original, 'id', isString),
+          headline: check(original, 'headline', isString),
+          state: check(original, 'state', isState),
+        };
+      }),
+    },
+  };
+}
+
+/** Only for an article that the page has already loaded, so "not_found" is not expected. */
+export function toTranslationOverview(value: unknown): TranslationOverview {
+  const result = toTranslationOutcome(value);
+  if (result.outcome !== 'done') throw new InvalidAnswerError('outcome');
+  return result.overview;
 }
 
 /** Whether two versions of the fields are the same. Used for "Unsaved changes" (FR3.6). */

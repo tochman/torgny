@@ -206,6 +206,8 @@
   - [x] **Archive vs delete:** The tool presents archiving as the normal way to remove an article, and keeps permanent deletion as a separate, clearly marked administrator action.
   - [x] **Audit:** Every archive, restore and hard delete records who did it, when and why. The record remains after a hard delete.
   - [ ] **Related content:** Archiving or deleting an article handles its language versions (US-0103), comments (EPIC-03) and saved copies (US-0106) consistently, without broken links or errors for readers.
+    - Language versions (US-0103): when a version is archived, the other one stops linking to it but keeps the relationship, which is back for readers when the version is restored and published. When a version is permanently deleted, the relationship is deleted with it and the other article works as before.
+    - Comments and saved copies do not exist yet.
 - **Decided 2026-12-18:**
   - Every editor can edit, archive and restore every article, as today.
   - An administrator role is added in the tool (part of US-0605). Only an administrator can permanently delete, and only an archived article.

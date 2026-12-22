@@ -12,6 +12,7 @@ import {
   type LanguageVersionRow,
   type ListFilter,
   type SearchFilter,
+  type TranslationRow,
   handleArticlesRequest,
 } from '../_shared/articleHandler.ts';
 
@@ -100,6 +101,12 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
         .maybeSingle();
       if (error) throw error;
       return (data as LanguageVersionRow | null) ?? null;
+    },
+    // The links are in a schema that readers cannot reach. This function gives what is public of them.
+    async findTranslations(ids) {
+      const { data, error } = await supabase.rpc('article_translations', { p_ids: ids });
+      if (error) throw error;
+      return (data as TranslationRow[] | null) ?? [];
     },
     async listPublished(filter: ListFilter) {
       let query = publishedSummaries(supabase, true);

@@ -1,6 +1,13 @@
 // Article page (FR7) end to end against the stubbed `articles` function.
 import { EDITORIAL_LINE } from '../../supabase/functions/_shared/editorialLine.ts';
-import { AI_PIECE, ENGLISH_ANALYSIS, SITE_WITH_AI_PIECE, SITE_WITH_BOTH_LANGUAGES } from '../fixtures/site.ts';
+import {
+  AI_PIECE,
+  ENGLISH_ANALYSIS,
+  SITE_WITH_AI_PIECE,
+  SITE_WITH_BOTH_LANGUAGES,
+  SITE_WITH_TRANSLATION,
+  TRANSLATION,
+} from '../fixtures/site.ts';
 
 const LEAD = 'europas-energipolitik-kraver-nya-prioriteringar';
 const EXTERNAL = 'ledamoter-fragar-om-varmen';
@@ -142,6 +149,35 @@ describe('Article page', () => {
     cy.location('pathname').should('eq', `/articles/${EXTERNAL}`);
   });
 
+  it('goes between an article and its translation, which says how it was made (US-0103 FR3)', () => {
+    const link = '[data-testid="article-translation-link"]';
+    const mark = '[data-testid="article-translation-mark"]';
+    cy.visit(`/articles/${LEAD}`);
+    cy.get('[data-testid="article-headline"]').should('be.visible');
+    cy.get(link).should('not.exist');
+
+    cy.stubArticlesApi({ site: SITE_WITH_TRANSLATION });
+    cy.visit(`/articles/${LEAD}`);
+    cy.get(link).should('contain', 'Read the article in English').and('have.attr', 'hreflang', 'en');
+    cy.get(mark).should('not.exist');
+    cy.get('head link[rel="alternate"][hreflang="en"]')
+      .should('have.attr', 'href', `http://localhost:4173/articles/${TRANSLATION.slug}`);
+    cy.get(link).focus();
+    cy.press(Cypress.Keyboard.Keys.ENTER);
+
+    cy.location('pathname').should('eq', `/articles/${TRANSLATION.slug}`);
+    cy.get('article').should('have.attr', 'lang', 'en');
+    // The interface keeps its language, and nothing sends the reader back.
+    cy.get(mark).should('have.text', 'Den här artikeln är en maskinöversättning.');
+    readToTheEnd();
+    cy.get('[data-testid="related-content"]').should('exist').and('not.contain', 'Europas energipolitik kräver');
+    cy.get(link).should('contain', 'Läs artikeln på svenska').click();
+    cy.location('pathname').should('eq', `/articles/${LEAD}`);
+    cy.get('[data-testid="home-link"]').click();
+    cy.location('pathname').should('eq', '/');
+    cy.get('head link[rel="alternate"][hreflang]').should('not.exist');
+  });
+
   it('names the analysis that an own article builds on (US-0703 FR6)', () => {
     cy.visit('/articles/karnkraften-ar-en-europeisk-fraga');
     cy.get('[data-testid="built-on-sources"]').should('contain', 'Ledamöter frågar om värmen').and('contain', 'Riksdagsmonitor');
@@ -221,6 +257,20 @@ describe('Article page', () => {
         cy.get(`[data-testid="header-language-switch-${language}"]`).click();
         cy.get('html').should('have.attr', 'lang', language);
         cy.get('[data-testid="opinion-statement"]').should('be.visible');
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
+      }
+    });
+
+    it(`shows a translation at ${width} px, accessible in both languages (US-0103 NFR2, NFR3)`, () => {
+      cy.viewport(width, height);
+      cy.stubArticlesApi({ site: SITE_WITH_TRANSLATION });
+      cy.visit(`/articles/${TRANSLATION.slug}`);
+      for (const language of ['en', 'sv']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.get('[data-testid="article-translation-mark"]').should('be.visible').and('have.attr', 'lang', language);
+        cy.get('[data-testid="article-translation-link"]').should('be.visible');
         cy.assertNoHorizontalScroll();
         cy.checkSeriousA11y();
       }

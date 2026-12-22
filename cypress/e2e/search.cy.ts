@@ -1,4 +1,5 @@
 // Search page (US-0502, FR2) end to end against the stubbed `articles` function.
+import { SITE_WITH_TRANSLATION, TRANSLATION } from '../fixtures/site.ts';
 
 const NO_HITS = `/sok?q=${'ingentingalls'.repeat(7)}&language=en`;
 
@@ -99,12 +100,46 @@ describe('Search page', () => {
     });
   }
 
+  it('shows two language versions as one hit, with a link to the other one (US-0103 FR4)', () => {
+    const other = '[data-testid="article-card-other-language"]';
+    cy.stubArticlesApi({ site: SITE_WITH_TRANSLATION });
+    cy.visit('/sok?q=energi&language=en');
+    cy.get('[data-testid="article-list"] [data-card]')
+      .should('have.length', 1)
+      .and('contain', TRANSLATION.headline);
+    cy.get(other).should('contain', 'Läs artikeln på svenska');
+
+    cy.visit('/sok?q=energi');
+    // As many as without the translation: the two are one.
+    cy.get('[data-testid="search-count"]').should('have.text', '3 artiklar matchar ”energi”');
+    cy.get('[data-testid="article-list"] [data-card]').should('have.length', 3);
+    cy.get(other)
+      .should('have.length', 1)
+      .and('contain', 'Read the article in English')
+      .and('have.attr', 'hreflang', 'en')
+      .click();
+    cy.location('pathname').should('eq', `/articles/${TRANSLATION.slug}`);
+  });
+
   for (const [width, height] of [
     [320, 640],
     [834, 1112],
     [1280, 800],
     [1920, 1080],
   ] as const) {
+    it(`fits and is accessible with a link to the other language at ${width} px (US-0103 NFR2, NFR3)`, () => {
+      cy.viewport(width, height);
+      cy.stubArticlesApi({ site: SITE_WITH_TRANSLATION });
+      cy.visit('/sok?q=energi');
+      for (const language of ['en', 'sv']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.get('[data-testid="article-card-other-language"]').scrollIntoView().should('be.visible');
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
+      }
+    });
+
     it(`has no horizontal scroll or overlap at ${width} px in both languages (NFR2)`, () => {
       cy.viewport(width, height);
       for (const [path, ready] of [

@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { useDocumentMeta } from './useDocumentMeta';
+import { type DocumentMeta, useDocumentMeta } from './useDocumentMeta';
 
 describe('useDocumentMeta', () => {
   beforeEach(() => {
@@ -76,6 +76,27 @@ describe('useDocumentMeta', () => {
     expect(document.documentElement).toHaveAttribute('lang', 'en');
     unmount();
     expect(document.documentElement).toHaveAttribute('lang', 'en');
+  });
+
+  it('has one alternate for each language, also over those from the server, and none on the next page (translations FR3.6)', () => {
+    document.head.innerHTML = `
+      <link rel="alternate" hreflang="sv" href="https://torgny.example/articles/varmen" data-preview />
+      <link rel="alternate" hreflang="en" href="https://torgny.example/articles/the-heat" data-preview />`;
+    const read = () =>
+      [...document.head.querySelectorAll('link[rel="alternate"]')].map((tag) => [
+        tag.getAttribute('hreflang'),
+        tag.getAttribute('href'),
+      ]);
+    const alternates = {
+      sv: 'https://torgny.example/articles/a',
+      en: 'https://torgny.example/articles/b',
+    };
+    const { rerender } = renderHook((meta: DocumentMeta) => useDocumentMeta(meta), {
+      initialProps: { title: 'A', alternates } as DocumentMeta,
+    });
+    expect(read()).toEqual(Object.entries(alternates));
+    rerender({ title: 'Nästa sida' });
+    expect(read()).toEqual([]);
   });
 
   it('leaves nothing of the first page from the server on the next one (US-0111)', () => {

@@ -275,6 +275,19 @@ describe('ArticleCard (FR6.5)', () => {
     expect(screen.getByTestId('article-card-headline')).toBeInTheDocument();
   });
 
+  it('links to the other language beside the card, not inside its link (translations FR4.2)', () => {
+    stubReducedMotion(false);
+    const otherLanguage = { slug: 'the-heat', language: 'en' } as const;
+    renderWithProviders(
+      <ArticleCard article={makeSummary({ headline: 'Värmen', otherLanguage })} />,
+    );
+    const link = screen.getByRole('link', { name: /^Read the article in English\s*: Värmen$/ });
+    expect(link).toHaveAttribute('href', '/articles/the-heat');
+    expect(link).toHaveAttribute('lang', 'en');
+    expect(link).toHaveAttribute('hreflang', 'en');
+    expect(screen.getByTestId('article-card')).not.toContainElement(link);
+  });
+
   it('does not lift under reduced motion (FR10.3)', () => {
     stubReducedMotion(true);
     renderWithProviders(<ArticleCard article={makeSummary()} />);

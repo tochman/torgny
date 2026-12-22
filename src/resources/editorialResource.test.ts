@@ -694,6 +694,62 @@ describe('editorialResource', () => {
     expect(await resource.prepareAnalysis(request)).toEqual({ ok: false, error: 'invalid_data' });
   });
 
+  it('reads, sets and removes the link between two language versions (US-0103 FR1, FR2)', async () => {
+    const row = {
+      outcome: 'done',
+      translation: {
+        role: 'translation',
+        other: { id: 'a-2', headline: 'Värmen', language: 'sv', state: 'draft', archived: true },
+        mark: 'reviewed',
+        marked_by: 'Anna',
+        marked_at: '2026-12-16T08:00:00Z',
+        translation_changed: false,
+        original_changed: true,
+      },
+      originals: [],
+    };
+    const overview = {
+      link: {
+        role: 'translation',
+        other: { id: 'a-2', headline: 'Värmen', language: 'sv', state: 'draft', archived: true },
+        mark: 'reviewed',
+        markedBy: 'Anna',
+        markedAt: '2026-12-16T08:00:00Z',
+        translationChanged: false,
+        originalChanged: true,
+      },
+      originals: [],
+    };
+    const originals = [{ id: 'a-3', headline: 'Skolan', state: 'published' }];
+    rpc.mockResolvedValueOnce(answer(row));
+    expect(await resource.getTranslation('a-1')).toEqual({ ok: true, data: overview });
+    rpc.mockResolvedValueOnce(answer(row));
+    expect(await resource.setTranslation('a-1', 'a-2', 'reviewed')).toEqual({
+      ok: true,
+      data: { outcome: 'done', overview },
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done', translation: null, originals }));
+    expect(await resource.removeTranslation('a-1')).toEqual({
+      ok: true,
+      data: { outcome: 'done', overview: { link: undefined, originals } },
+    });
+    expect(rpc.mock.calls).toEqual([
+      ['editorial_translation', { p_id: 'a-1' }],
+      ['editorial_set_translation', { p_article: 'a-1', p_original: 'a-2', p_mark: 'reviewed' }],
+      ['editorial_remove_translation', { p_article: 'a-1' }],
+    ]);
+    rpc.mockResolvedValueOnce(answer({ outcome: 'same_language' }));
+    expect(await resource.setTranslation('a-1', 'a-2', 'machine')).toEqual({
+      ok: true,
+      data: { outcome: 'same_language' },
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'hemlig-rubrik' }));
+    expect(await resource.setTranslation('a-1', 'a-2', 'machine')).toEqual({
+      ok: false,
+      error: 'invalid_data',
+    });
+  });
+
   it('links, removes and handles, and reads what is linked then (US-0710 FR6)', async () => {
     const linked = makeAnalysisRow({
       linked_at: '2026-12-16T08:00:00Z',

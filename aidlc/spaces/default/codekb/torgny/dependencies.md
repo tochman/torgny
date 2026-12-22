@@ -43,7 +43,7 @@ flowchart TD
 
 Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle` and `articleDescription` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder, and the tool the list of parties and the scale. On the backend side, the four functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other outside that folder.
 
-Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`.
+Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`. In the tests, `cypress/e2e/editor.cy.ts` uses `diffText` from `src/editorial/versions.ts`.
 
 Rules:
 
@@ -55,8 +55,8 @@ Rules:
 
 | From | To | On delete | Note |
 |---|---|---|---|
-| `editorial.articles` | `public.articles` | none (same id, no key) | Publishing copies the working version and its sources. Unpublishing sets the public row to draft and keeps it. |
-| `editorial.articles` | `editorial.analysis_versions` | no action | Only for an external analysis: the version that it publishes |
+| `editorial.articles` | `public.articles` | none (same id, no key) | Publishing copies the working version and its sources. Unpublishing sets the public row to draft and keeps it. A draft that was never published has no public row. |
+| `editorial.articles` | `editorial.analysis_versions` | no action | Only for an external analysis: the version that it publishes. One article for each analysis and language. |
 | `editorial.articles`, `public.articles` `paired_article_id` | `public.articles` | set null | The other side of an opposing pair |
 | `editorial.articles`, `public.articles` `contributor_id` | `public.contributors` | no action | A contributor with articles cannot be deleted |
 | `editorial.articles` `created_by`, `saved_by` | `editorial.editors` | no action | |
@@ -73,6 +73,8 @@ Rules:
 | `editorial.analyses`, `editorial.feed_failures` | `editorial.sources` | no action | |
 | `editorial.editors` `user_id` | `auth.users` | no key | The row and the record outlive a deleted account |
 | `storage.objects` in `images` | nothing | | Articles and contributors hold the public address as text; no table links them |
+
+No key connects two language versions. The two articles of an external analysis are joined by the value they share, not by a reference. A key from one own article to another would have to choose between the working version, which every article has, and the public row, which a draft lacks; `paired_article_id` points at the public row, which is why a draft cannot be chosen as the other side.
 
 Apart from `paired_article_id`, no reference deletes in cascade, so an analysis with a version, decision or link cannot be removed by accident, and neither can an article with a record, a link or a draft run.
 
@@ -111,17 +113,21 @@ Riksdagsmonitor's feed, Anthropic's API and Wikimedia Commons are the only outsi
 
 The site loads no third-party scripts, and its fonts and sample images come from its own domain. Images uploaded by editors come from Supabase Storage. An article, contributor or ad may point to an image on another https address. The documents and references in an analysis are links to other sites. Torgny never tries them; an editor can mark one that no longer works.
 
+### Fulcrum
+
+Another project with its own schema in the same hosted database. Neither uses the other's tables, as far as this repository shows. They depend on each other in one way: the list of applied migrations is common, so Torgny's deploy has to accept Fulcrum's. How is in `architecture.md` under "Releasing a change".
+
 ### Riksdagsmonitor
 
 Torgny's side is live since 2026-12-15, and the first analyses arrived on 2026-12-16. It depends on Riksdagsmonitor's own story US-0210, which delivers the feed and the notifications. The format is the one in `feedFormat.ts`, schema version 1. A change in it must be agreed with Riksdagsmonitor: a new required field would refuse analyses without it, and a new field is dropped until Torgny knows it.
 
-The feed does not list cited votes, and does not say which language an analysis was written in first or how it was translated. Getting that, or a checked `dok_id` for each finding, needs a new field agreed with Riksdagsmonitor. EU Parliament Monitor (US-0702) is meant to follow with configuration only, and must then use the same format.
+The feed does not list cited votes, and does not say which language an analysis was written in first or how it was translated (EPIC-07, US-0705, lists what Torgny needs). Getting that, or a checked `dok_id` for each finding, needs a new field agreed with Riksdagsmonitor. EU Parliament Monitor (US-0702) is meant to follow with configuration only, and must then use the same format.
 
 ## Package notes
 
 - All direct runtime packages are MIT licensed, apart from the two fonts under OFL-1.1. `axe-core` (development only) is MPL-2.0. TypeScript and Lighthouse CI are Apache-2.0.
 - `@supabase/supabase-js` is used in the editor tool, from `package.json`, and in the edge functions, which get their own copy through their `deno.json`. Public pages use the small `functions-js` instead, because the full client would add sign-in, realtime and storage code to every reader's download.
-- No package compares texts. Comparing article versions (US-0609) takes either own code or a new package, which only editors would download because the tool is loaded on demand.
+- No package compares texts. Article versions are compared by the project's own `src/editorial/versions.ts`, which only editors download.
 - The Deno imports are pinned only to a major version (2 for Supabase, 1 for Anthropic), without a lock file, so a deploy can pick up a newer release.
 - The Supabase CLI and Netlify CLI are installed in CI at pinned versions and are not in `package.json`.
 - No vulnerability audit was run; this scan only read files.

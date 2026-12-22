@@ -1,6 +1,6 @@
 # Technology Stack
 
-Versions are those locked in `package-lock.json` unless noted. The scan of 2026-12-21 re-read `package.json` only, for the main packages; the rest is from earlier scans.
+Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scan of 2026-12-22 only the CI file was re-read; no package has been added since.
 
 ## Languages and runtimes
 
@@ -25,7 +25,7 @@ Versions are those locked in `package-lock.json` unless noted. The scan of 2026-
 | Fontsource Source Serif 4 | 5.3.2 | Article text |
 | Vite, `@vitejs/plugin-react` | 8.4.3, 6.3.1 | Development server and build |
 
-No library for forms, text editing, Markdown or comparing texts (diff) is in use. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, and images are scaled in the browser without a library.
+No library for forms, text editing, Markdown, translation or comparing texts (diff) is in use. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library.
 
 ## Backend
 
@@ -45,7 +45,9 @@ No library for forms, text editing, Markdown or comparing texts (diff) is in use
 | Wikimedia Commons API | | Image search in the tool, through the function `commons-images` |
 | Netlify Edge Functions and Image CDN | | Link previews (`src/preview/edge.ts`) and the preview image through `/.netlify/images` |
 
-Not in use: queues. Database triggers are used for `updated_at` and to refuse changes to an archived article, not for keeping versions. Tokens and costs of drafts are recorded in `editorial.draft_runs`, and of image help in `editorial.image_help_runs`. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
+Not in use: queues. Database triggers are used for `updated_at` and to refuse changes to an archived article, not for keeping versions. Search uses Postgres's own dictionaries for Swedish and English, chosen by the article's language. Tokens and costs of drafts are recorded in `editorial.draft_runs`, and of image help in `editorial.image_help_runs`. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
+
+The hosted database is shared with the project Fulcrum, which has a schema of its own. See "Releasing a change" in `architecture.md`.
 
 Platform knowledge, not checked in this repository: in Supabase, a file in Storage is removed through the Storage API (or `supabase-js` `storage.remove`); deleting its row in `storage.objects` with SQL leaves the stored file behind. That is why a permanent delete lists the files in the database and the tool then removes them.
 

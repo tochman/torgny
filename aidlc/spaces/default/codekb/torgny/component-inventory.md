@@ -25,7 +25,7 @@
   - Basics: `ContentLabel`, `TreatedImage`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
 
-`ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards.
+`ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards. `ArticleView` links to the opposing side with `PairLink` and to the other language of an external analysis with `LanguageVersionLink`; both take no space when there is nothing to link to.
 
 ## Editor tool
 
@@ -34,6 +34,7 @@
   - Sign-in, sign-out and the page for accounts without access: `session.tsx`, `SignInForm`
   - List of articles with state, search and filters: `ArticleListPage`
   - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `CommonsSearch`, `ArticlePreview`
+  - Earlier versions, compared with the form and put back in it: `VersionsDialog`, `versions.ts`
   - Publishing, scheduling, discarding and unpublishing: `PublishPanel`, which asks with `ConfirmDialog` before discarding or unpublishing
   - Archiving, taking out of the archive and permanent deletion: `ArchiveSection`
   - Contributors: `ContributorsPage`, `ContributorDialog`
@@ -42,18 +43,18 @@
   - Types and checks of every answer: `model.ts`
 - **Uses**: Resource layer, Shared components (`ArticleView`, `AnalysisText`), Domain module, Interface language, Document metadata hook, Source analysis pages
 
-The tool shows who created, saved and last published an article, but no earlier version and no comparison (US-0609).
+An article has one language, chosen in the form. Nothing in the tool shows or sets which article is the same text in another language (US-0103).
 
 ## Source analysis pages
 
 - **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisDecision.tsx`, `AnalysisPublishing.tsx`, `AnalysisDraft.tsx`, `DraftPanel.tsx`, `AnalysisReferences.tsx`, `AnalysisParts.tsx`, `AnalysisLinks.tsx`, `analysisModel.ts`
-- **Does**: the part of the editor tool for received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, records decisions, marks addresses that no longer work, prepares an article from a selected analysis, and links analyses to an article. An editor can mark a withdrawal as handled, ask for a draft, and check the claims of a draft.
+- **Does**: the part of the editor tool for received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, records decisions, marks addresses that no longer work, prepares an article from a selected analysis, and links analyses to an article. An editor can mark a withdrawal as handled, ask for a draft, and check the claims of a draft. `AnalysisLinks` is the only panel on the article's page that stores each change at once, beside the text.
 - **Uses**: Resource layer, Editor tool (its shared parts), Shared components (`AnalysisText`), Domain module, Interface language
 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: the editorial line for the site, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links.
+- **Does**: the editorial line for the site, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion`; a summary has none.
 - **Uses**: nothing
 
 ## Resource layer
@@ -61,13 +62,13 @@ The tool shows who created, saved and last published an article, but no earlier 
 - **Location**: `src/resources/`
 - **Does**:
   - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache.
-  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, archive, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
+  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
 
 ## Interface language
 
 - **Location**: `src/i18n/`
-- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device; Swedish is the default. A test asserts that the public site stores nothing else. The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`.
+- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device; Swedish is the default. A test asserts that the public site stores nothing else. The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`. The choice does not affect which articles are shown or in which language.
 - **Uses**: nothing
 
 ## Image treatment and motion helpers
@@ -79,13 +80,13 @@ The tool shows who created, saved and last published an article, but no earlier 
 ## Document metadata hook
 
 - **Location**: `src/hooks/useDocumentMeta.ts`
-- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left
+- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left. It keeps one element for each tag and has no support for `hreflang` alternates.
 - **Uses**: nothing
 
 ## Link previews
 
 - **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
-- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails.
+- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The answer of `get` also holds the other language, which is not used. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails.
 - **Uses**: Domain module, Interface language, Articles edge function over HTTP
 
 ## Page behaviour hooks
@@ -133,7 +134,7 @@ The tool shows who created, saved and last published an article, but no earlier 
 ## Commons images edge function
 
 - **Location**: `supabase/functions/commons-images/`, and in `supabase/functions/_shared/`: `commons.ts`, `commonsHandler.ts`, `imageHelp.ts`
-- **Does**: searches Wikimedia Commons for freely licensed images, copies a chosen one to the bucket `images` with its credit, and asks Claude for search words and alt text. Described from `supabase/README.md`; the code was not read in the scan of 2026-12-21.
+- **Does**: searches Wikimedia Commons for freely licensed images, copies a chosen one to the bucket `images` with its credit, and asks Claude for search words and alt text. Described from `supabase/README.md`; the code has not been read in any scan.
 - **Uses**: Commons images schema and functions, Wikimedia Commons, Anthropic's API, Supabase Auth and Storage
 
 ## Editorial line and party attitudes
@@ -145,7 +146,7 @@ The tool shows who created, saved and last published an article, but no earlier 
 ## Database schema
 
 - **Location**: `supabase/migrations/`
-- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not.
+- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing connects two rows in different languages. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not.
 - **Uses**: nothing
 
 ## Editorial schema and functions
@@ -153,6 +154,12 @@ The tool shows who created, saved and last published an article, but no earlier 
 - **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in the migrations after it up to `20261224090000_commons_images.sql` (see `code-structure.md`)
 - **Does**: the private schema `editorial` with editors, working versions and a record of publications that keeps a copy of every published version; the `public.editorial_*` functions for articles and contributors that check the caller, save with revisions, check, publish, unpublish and discard; the editor check (`is_editor`, `require_editor`), the address lock (`lock_article`, `slug_taken`, an advisory lock while an address is given out), the state (`state_of`), the SQL functions for the administrator (`add_editor`, `remove_editor`, `import_articles`), and the storage bucket `images` with an insert policy for editors only
 - **Uses**: Database schema, Supabase Auth and Storage
+
+## Article versions function
+
+- **Location**: `supabase/migrations/20261225090000_article_versions.sql`
+- **Does**: `editorial_versions`, which gives editors every kept version of an article, newest first and without its sources. Only reads. Putting a version back is done in the tool's form and stored with `editorial_save`.
+- **Uses**: Editorial schema and functions
 
 ## Article archive schema and functions
 
@@ -178,8 +185,8 @@ The tool shows who created, saved and last published an article, but no earlier 
 
 ## Analysis review schema and functions
 
-- **Location**: `supabase/migrations/20261218090000_analysis_review.sql`
-- **Does**: decisions about versions, marks on references, preparing an article from a selected version in one language, the check before it is published, and `editorial.provenance`, which builds what readers see. Adds `provenance` to `public.articles` and to the kept versions, lets an external analysis lack a contributor, and replaces several functions of the two migrations before it, among them `release`, `publish_problems` and `search_articles`.
+- **Location**: `supabase/migrations/20261218090000_analysis_review.sql`, with `provenance` and `editorial_prepare_analysis` replaced in `supabase/migrations/20261220090000_analysis_languages.sql`
+- **Does**: decisions about versions, marks on references, preparing an article from a selected version in one language, the check before it is published, and `editorial.provenance`, which builds what readers see. Adds `provenance` to `public.articles` and to the kept versions, lets an external analysis lack a contributor, and replaces several functions of the two migrations before it, among them `release`, `publish_problems` and `search_articles`. The later migration puts the analysis's id in the provenance, which is how the two languages find each other.
 - **Uses**: Editorial schema and functions, Source analysis schema and functions, Database schema
 
 ## Draft schema and functions
@@ -203,19 +210,19 @@ The tool shows who created, saved and last published an article, but no earlier 
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions, `write-draft` and image upload, with a few sample analyses, and remembers what is saved. It keeps no earlier versions.
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads; it runs the real handler over `cypress/fixtures/site.ts`. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions except archive and discard, `write-draft` and image upload, with one article and two sample analyses, and remembers what is saved and each published version.
 - **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address or an open public sign-up. It tells the database where the feed function is, but sets no secrets for any function.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. It tells the database where the feed function is, but sets no secrets for any function.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that. (Not re-read in the scans of 2026-12-18 and 2026-12-21.)
+- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that. (Not re-read in the scans since 2026-12-18.)
 - **Uses**: the live site and functions
 
 ## Product and design documentation

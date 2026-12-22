@@ -118,5 +118,13 @@
     "scope": "express",
     "status": "complete",
     "request": "b6cb0ab1"
+  },
+  {
+    "uuid": "01a29ccc-5a3a-79e4-ab1a-c6b58b0b7c03",
+    "slug": "connect-translated-versi",
+    "dirName": "261222-connect-translated-versi",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "6fce2fa3"
   }
 ]
