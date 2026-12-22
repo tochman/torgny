@@ -166,6 +166,27 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      # The Fulcrum project has its own schema in the same database, and its migrations are in the same
+      # list. `db push` refuses migrations that it has no file for, so each of them gets an empty file
+      # here. Any other unknown migration still stops the deploy.
+      - name: Accept the migrations of Fulcrum
+        run: |
+          set -euo pipefail
+          query="select version, name from supabase_migrations.schema_migrations where name ~ '^fulcrum[a-z0-9_]*\$' and version ~ '^[0-9]{14}\$'"
+          jq --null-input --arg query "$query" '{query: $query}' |
+            curl --fail --silent --show-error --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors \
+              --output fulcrum.json \
+              -X POST "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/database/query" \
+              -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+              -H 'Content-Type: application/json' --data @-
+          files=$(jq -r '.[] | "supabase/migrations/\(.version)_\(.name).sql"' fulcrum.json)
+          for file in $files; do
+            echo '-- Belongs to Fulcrum, and is already applied.' > "$file"
+            echo "$file"
+          done
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       - name: Apply database migrations
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
         env:
