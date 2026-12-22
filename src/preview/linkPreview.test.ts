@@ -289,6 +289,16 @@ describe('when there is nothing to show (FR5)', () => {
     },
   );
 
+  it.each(['/articles/x', '/skribenter/x'])(
+    '%s is asked for near the database, wherever the caller is (NFR1)',
+    async (path) => {
+      const fetch = answer({}, 404);
+      await preview(path, fetch);
+      const headers = new Headers(fetch.mock.calls[0]?.[1]?.headers);
+      expect(headers.get('x-region')).toBe('eu-central-1');
+    },
+  );
+
   it('waits 1.5 seconds at most (NFR1)', async () => {
     const never: typeof fetch = (_, options) =>
       new Promise((_resolve, reject) => {

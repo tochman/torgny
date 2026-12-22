@@ -109,6 +109,7 @@ npm run test:e2e:ci
 A shared link shows a title, a description and an image on Facebook and other platforms, which do not run JavaScript. A Netlify edge function therefore writes them into the first HTML of every public page.
 
 - **Code:** `src/preview/linkPreview.ts` chooses the texts and the image and writes the tags. `src/preview/edge.ts` is the function itself. If an article cannot be fetched within 1.5 seconds, the page is sent with the general preview.
+- **Region:** the preview asks Supabase to run `articles` in Frankfurt, the nearest region to the database in Stockholm that runs functions. Otherwise it runs near the caller, and from the USA the answer often takes longer than the limit. There is no failover: if that region is down, links show the general preview. Change `FUNCTION_REGION` if the database moves.
 - **Build:** `npm run build` also bundles the function into `netlify/edge-functions/link-preview.js` (`vite.edge.config.ts`), with the same `VITE_*` values as the site. `npm run preview` does not run it.
 - **Images:** Netlify's image service makes a 1200 x 630 JPEG of the article's image. `[images]` in `netlify.toml` limits it to Torgny's storage; `ci.yml` writes the Supabase project's id there before the deploy.
 - **Common image:** `public/images/link-preview.jpg` is drawn from `assets/design/link-preview.html`. After a change (macOS):
