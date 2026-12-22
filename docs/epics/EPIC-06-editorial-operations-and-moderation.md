@@ -142,21 +142,20 @@
   - [ ] Where practical, an appeal is not decided solely by the same person whose decision is being challenged; the operating policy remains to be agreed.
 - **Dependencies:** US-0604, US-0605, US-0310
 
-**US-0609: Maintain editorial content versions** 🚧 In progress
+**US-0609: Maintain editorial content versions** 🚀 Deployed
 
 - As an **editor**, in order to **work safely on content that may already be published**, I would like to **review and manage editorial revisions and versions**.
 - **Epic:** EPIC-06
-- **Status:** In progress since 2026-12-15. Live: a working version beside the published one, and a kept copy of every published version. Built, not deployed: comparing a kept version with the text in the form, and putting it back in the form. Missing: linked language versions, which wait for US-0103.
+- **Status:** Deployed 2026-12-22: a working version beside the published one, a kept copy of every published version, and comparing a kept version with the text in the form and putting it back there. Linked language versions moved to US-0103.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
   - [x] Authorized editors can distinguish the currently published version from an unpublished working revision.
   - [x] A working revision does not replace the public version until an authorized publication action occurs.
   - [x] The editor can identify who made a revision and when it was saved.
-  - [ ] The editor can compare or otherwise inspect relevant differences between versions where the product supports it.
+  - [x] The editor can compare or otherwise inspect relevant differences between versions where the product supports it.
   - [x] A failed save or publication does not silently discard the last successfully stored version.
-  - [ ] Version handling preserves the relationship between language versions and the content's publication identity.
-- **Dependencies:** US-0603, US-0103
+- **Dependencies:** US-0603
 
 **US-0610: Manage the editorial calendar** 📋 Planned
 

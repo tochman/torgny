@@ -2,7 +2,7 @@
 
 ## Build status
 
-Lint, types, the production build and all unit tests pass. The database tests have not run, and two older browser tests fail on this Mac. Prerequisites are in build-instructions.md.
+Lint, types, the production build and all unit tests pass. The database and browser tests pass in CI on pull request #31. Two older browser tests fail on this Mac only. Prerequisites are in build-instructions.md.
 
 ## Test types and coverage
 
@@ -12,10 +12,10 @@ The strategy is Minimal, so there are no extra instruction files. Unit tests run
 
 | Target ID | Source | Expected | Actual | Evidence | Owning Stage | Verdict |
 |---|---|---|---|---|---|---|
-| TC-suite-green | Testing Contract, `scope_floor` | the existing suite stays green | Vitest passes; two older Cypress tests fail on macOS; pgTAP not run | test-results.md | build-and-test | Unverified |
-| TC-strategy | Testing Contract, `strategy_volume` | one passing test per requirement | every Vitest and Cypress test of this work passes; its pgTAP tests are not run | test-results.md | build-and-test | Unverified |
+| TC-suite-green | Testing Contract, `scope_floor` | the existing suite stays green | Vitest, Cypress and pgTAP all pass | CI run 50911477904 | build-and-test | Met |
+| TC-strategy | Testing Contract, `strategy_volume` | one passing test per requirement | every Vitest, Cypress and pgTAP test of this work passes | CI run 50911477904 | build-and-test | Met |
 | TC-coverage-80 | `vitest.config.ts` | at least 80% of lines | 95.86% | `npm run test:coverage`, exit 0 | build-and-test | Met |
-| NFR1 | requirements.md | only editors can read versions | not run | pgTAP in CI | build-and-test | Unverified |
+| NFR1 | requirements.md | only editors can read versions | an account that is not an editor is refused, and visitors have no right to run it | pgTAP in CI run 50911477904 | build-and-test | Met |
 | NFR2 | requirements.md | not by colour alone; axe reports nothing | passes at all four widths | Cypress in Electron | build-and-test | Met |
 | NFR3 | requirements.md | both languages, no sideways scrolling, four widths | passes | Cypress in Electron | build-and-test | Met |
 | NFR4 | requirements.md | 5,000 words within 1 second in the browser | the whole test takes 212 ms | Cypress in Electron | build-and-test | Met |
@@ -25,5 +25,5 @@ The strategy is Minimal, so there are no extra instruction files. Unit tests run
 ## Readiness
 
 - **Build-ready:** yes.
-- **Test-ready:** not yet. The database tests and the two older keyboard tests need a CI run on a pull request.
-- **Deployment-ready:** no, not before that run passes. A merge to `main` deploys.
+- **Test-ready:** yes. Every check passes in CI.
+- **Deployment-ready:** yes, once pull request #31 is merged to `main`. A merge deploys.

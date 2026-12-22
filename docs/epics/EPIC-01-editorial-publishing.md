@@ -63,6 +63,7 @@
   - [ ] **Technical/product behaviour:** A translation can be marked as machine-produced, editor-reviewed or author-approved.
   - [ ] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
   - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article. (Moved from US-0502.)
+  - [ ] Version handling preserves the relationship between language versions and the content's publication identity. (Moved from US-0609.)
 - **Dependencies:** TBD
 
 **US-0104: Read content in a preferred language** 📋 Planned
