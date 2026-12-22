@@ -5,11 +5,13 @@ import {
   type EditorialError,
   deleteArticle,
   getEditorialArticle,
+  getTranslation,
   listEditorialArticles,
   listEditorialContributors,
   restoreArticle,
   saveArticle,
 } from '../resources/editorialResource';
+import { type Result, ok } from '../domain/article';
 import { useT } from '../i18n/language';
 import { AnalysisLinks } from './AnalysisLinks';
 import type { LinkedAnalysis } from './analysisModel';
@@ -27,6 +29,7 @@ import {
   type EditorialArticle,
   type EditorialContributor,
   type Problem,
+  type TranslationOverview,
   choosablePairs,
   sameContent,
 } from './model';
@@ -35,6 +38,7 @@ import { PublishPanel } from './PublishPanel';
 import { useSession } from './sessionContext';
 import { proposeSlug } from './slug';
 import { type TextKey, useTexts } from './texts';
+import { TranslationLink } from './TranslationLink';
 import {
   Button,
   Collapsible,
@@ -46,6 +50,7 @@ import {
   StateBadge,
 } from './ui';
 import { useUnsavedWarning } from './unsaved';
+import { useLoaded } from './useLoaded';
 import type { EmptiedField, KeptField, Restored } from './versions';
 import { VersionsDialog } from './VersionsDialog';
 
@@ -360,6 +365,23 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     });
   }, [isOpposing, id, run]);
 
+  /**
+   * The link to the article's other language. Loaded again with every new revision, so that it says
+   * whether the text has changed since it was marked (translations FR2.3). Neither an article that is
+   * not saved nor an external analysis can have one.
+   */
+  const linkable = stored !== null && stored.analysis === undefined;
+  const linkableRevision = linkable ? stored.revision : null;
+  const translationRequest = useCallback(
+    (): ReturnType<typeof getTranslation> | Promise<Result<null, never>> =>
+      linkableRevision === null ? Promise.resolve(ok(null)) : getTranslation(id),
+    [id, linkableRevision],
+  );
+  const translation = useLoaded<TranslationOverview | null>(translationRequest);
+  const link = translation.data?.link;
+  /** It must keep this language, or both versions would have the same one (translations FR1.6). */
+  const lockedLanguage = (link && stored?.content.language) || undefined;
+
   const change = (part: Partial<ArticleContent>) => {
     if (part.slug !== undefined) setSlugProposed(false);
     const slug =
@@ -407,6 +429,10 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
       setProblems([{ field: 'headline', reason: 'missing' }]);
       return null;
     }
+    if (lockedLanguage && content.language !== lockedLanguage) {
+      setProblems([{ field: 'language', reason: 'linked' }]);
+      return null;
+    }
     setProblems([]);
     setSaving(true);
     const sent = content;
@@ -415,6 +441,15 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     );
     setSaving(false);
     if (!result.ok) {
+      if (result.error === 'invalid' && linkable && sent.language !== stored.content.language) {
+        // Perhaps somebody has linked it since the page was opened: then say why it was refused.
+        const now = await run(getTranslation(id));
+        if (now.ok && now.data.link) {
+          translation.replace(now.data);
+          setProblems([{ field: 'language', reason: 'linked' }]);
+          return null;
+        }
+      }
       setFailure('edit.saveFailed');
       return null;
     }
@@ -543,6 +578,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
     articles,
     analysis: stored?.analysis,
     isWrittenDraft: stored?.draft !== undefined,
+    lockedLanguage,
     articleId: stored?.id,
   };
   // Read-only until it is restored: the database refuses every change anyway (US-0612 FR2.2).
@@ -604,6 +640,19 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
           : 'section.aiDone',
       { source: draft.analysis.sourceName },
     );
+  let translationSummary: string | undefined;
+  if (link) {
+    translationSummary = [
+      link.role === 'translation'
+        ? text('translation.isTranslation', { mark: text(`translation.mark.${link.mark}`) })
+        : text('translation.isOriginal'),
+      link.translationChanged || link.originalChanged ? text('translation.changedSummary') : '',
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  } else if (translation.data) {
+    translationSummary = text('translation.none');
+  }
   // A problem may point into a closed section: it opens, so that the problem leads to its field.
   const hasProblems = problems.length > 0;
 
@@ -616,6 +665,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
           articles={articles}
           publishedAt={stored?.publishedAt}
           provenance={stored?.provenance}
+          translationMark={link?.role === 'translation' ? link.mark : undefined}
           onBack={() => {
             flushSync(() => setPreviewing(false));
             previewButton.current?.focus();
@@ -741,6 +791,17 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
                   onLinked={() => void refreshSources()}
                   onLoaded={showLinks}
                 />
+              </Collapsible>
+            )}
+            {linkable && (
+              <Collapsible
+                name="translation"
+                title={text('section.translation')}
+                summary={translationSummary}
+                defaultOpen={false}
+                testId="section-translation"
+              >
+                <TranslationLink articleId={id} loaded={translation} locked={archived} />
               </Collapsible>
             )}
             {stored && (

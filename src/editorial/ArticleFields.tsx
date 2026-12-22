@@ -7,6 +7,7 @@ import {
   LANGUAGES,
   SECTIONS,
   type ContentOrigin,
+  type Language,
 } from '../domain/article';
 import { useT } from '../i18n/language';
 import { BodyField } from './BodyField';
@@ -92,6 +93,8 @@ export interface ArticleFieldsProps {
   analysis?: EditorialArticle['analysis'];
   /** The job wrote it, and readers are told that it is Torgny's opinion: format and label are locked. */
   isWrittenDraft: boolean;
+  /** The language that a linked article must keep (translations FR1.6). Missing for all others. */
+  lockedLanguage?: Language;
   /** The saved article, which search words for images are suggested from. Missing before the first save. */
   articleId?: string;
 }
@@ -204,6 +207,7 @@ export function DetailFields({
   articles,
   analysis,
   isWrittenDraft,
+  lockedLanguage,
   articleId,
 }: ArticleFieldsProps) {
   const t = useT();
@@ -224,10 +228,14 @@ export function DetailFields({
           <ChoiceField
             label={text('edit.language')}
             name="language"
+            hint={lockedLanguage && text('translation.languageLocked')}
             errors={errorsOf('language')}
             value={content.language}
-            options={LANGUAGES.map((value) => ({ value, label: t(`language.${value}`) }))}
-            empty={text('edit.chooseLanguage')}
+            // Locked: only the way back is left when an earlier version brought another language.
+            options={LANGUAGES.filter(
+              (value) => !lockedLanguage || value === lockedLanguage || value === content.language,
+            ).map((value) => ({ value, label: t(`language.${value}`) }))}
+            empty={lockedLanguage && content.language ? undefined : text('edit.chooseLanguage')}
             onChoose={(language) => onChange({ language })}
             testId="edit-language"
           />

@@ -9,9 +9,9 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change, take down, archive and restore articles, to find images on Wikimedia Commons, to add and change contributors, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
+| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change, take down, archive and restore articles, to compare an article with its earlier versions and put one back, to find images on Wikimedia Commons, to add and change contributors, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
 | Administrator in the tool | An editor with the administrator right (US-0612). Can also delete an archived article permanently. |
-| Administrator of Supabase | Add and remove editors, give and take away the administrator right and the right to change the attitudes, enter ads, recover old texts, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
+| Administrator of Supabase | Add and remove editors, give and take away the administrator right and the right to change the attitudes, enter ads, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
 
 Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet.
 
@@ -22,13 +22,14 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Search across articles and contributors, with the same filters for the articles.
 - Article pages with byline, date, reading time, language, images with credit, an author presentation, and a link to the other side of an opposing pair. Below the article: up to three related articles and up to three contributors who write about the same topic.
 - Labels that show the format of an article and whether it is by a contributor, an external analysis or sponsored.
-- On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
+- On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, a link to the same analysis in the other language when that is published, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
 - A list of contributors and a profile page for each.
 - An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address. It links to the page with the editorial line, `/redaktionell-linje`.
 - An interface in Swedish or English, remembered on the device. Articles always stay in the language they were written in.
 - Torgny's own image look, applied automatically to ordinary photos.
 - Link previews: shared links to articles and contributors show their title, text and image.
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article. It was redesigned as a whole in US-0613.
+- Earlier versions of an article: every published version can be compared with the text in the form and put back in it (US-0609), see below.
 - Archiving, restoring and permanent deletion of articles (US-0612), see below.
 - A search for images on Wikimedia Commons in the tool, with credit filled in, and AI help with search words and alt text (US-0614).
 - Analyses from Riksdagsmonitor: received when the source announces them, or at the hourly read. Editors can list, search and read them with their documents, evidence and corrections, record decisions, mark addresses that no longer work, publish a selected analysis unchanged, and link analyses to articles. If a source withdraws an analysis, the articles linked to it are flagged.
@@ -48,12 +49,13 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Section | A tag that places an article in the navigation. An article can have several. |
 | Coverage area | What the content is about: Europe, Sweden or the world. Optional, and independent of language and section. There is no value for the European Parliament. The Sverige page lists by coverage area, the EU page by section. |
 | Topic | One optional free-text subject per article, compared exactly as written |
-| Origin | Where the content comes from: editorial, contributor, external analysis or sponsored. Shown to readers as a label; on cards, editorial pieces have none. |
+| Origin | Where the content comes from: editorial, contributor, external analysis or sponsored. Shown to readers as a label; on cards, editorial pieces have none. Not the same as the original of a translation. |
 | External analysis | Political analysis made with AI outside Torgny's editorial team and published unchanged. Its author is its source, not a contributor. |
 | Source | Another site that Torgny receives analyses from. Riksdagsmonitor is the only one. |
 | Source analysis | An analysis as it was received from a source. Only editors can see it, until one of them publishes it. |
 | Version (of an analysis) | One state of a source analysis. The source names it, and Torgny keeps every version. |
-| Kept version (of an article) | The copy of an article that is made each time it is published, scheduled or updated. It has no number. Not the same as a version of an analysis. |
+| Kept version (of an article) | The copy of an article that is made each time it is published, scheduled or updated. It has no number. Not the same as a version of an analysis. The tool calls it "tidigare version". |
+| Language version | The same content in another language, as an article with its own address. Exists only for external analyses today. |
 | Status of an analysis | What the source has done: new, corrected or withdrawn. It says nothing about what Torgny thinks of the analysis. |
 | Decision | What an editor thinks of one version of an analysis: held, selected, rejected or needs further review. A new version has no decision. |
 | Evidence | What the source's AI specialists found, how sure they were, and which sources they cite |
@@ -70,7 +72,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Working version | The text that editors see and change. Readers see the published version until the changes are published. |
 | Draft, scheduled, published | The states of an article. A published article can also have changes that are not published. Unpublishing means going back to draft. |
 | Archived | A mark on an article, not a state. An archived article is a draft that cannot be changed until it is restored. |
-| Restore | Today: to take an article out of the archive. US-0609 adds a second meaning, to bring back an earlier version, which needs other words in the tool. |
+| Restore | To take an article out of the archive. Bringing back an earlier version is called "Lägg tillbaka den här versionen" in the tool. |
 
 ## Business rules in force
 
@@ -109,6 +111,32 @@ For the attitudes to the parties:
 
 An article that an editor has written can build on any analysis, also one that is undecided, rejected or withdrawn. No rule stops its publication.
 
+## Language versions (US-0103)
+
+In progress since 2026-12-22. An editor shall be able to connect a translated article with its original, and readers to go between them. `docs/epics/README.md:48` sets the frame: Swedish and English are equal, a translation is linked to its original and keeps its own text, address and metadata, and content may exist in one language only.
+
+| Part of the story | Status on 2026-12-22 |
+|---|---|
+| Each version has its own address and metadata | Works: two languages are two articles |
+| A relation between two of Torgny's own articles | Missing |
+| Readers can see and choose another language | Only for external analyses |
+| Nothing is shown when there is no other version, or when it is unpublished | Works that way for external analyses |
+| Mark for machine-produced, editor-reviewed or author-approved | Missing |
+| Search does not show versions as unrelated duplicates | Missing, also for external analyses |
+
+What the code offers is in `architecture.md` under "Language and Coverage" and "Connecting Language Versions".
+
+The story leaves these questions to the product owner:
+
+- Must one of the two be named as the original, and can that be changed?
+- What does each mark mean, who may set "author-approved" while contributors have no accounts, and do readers see it?
+- Does a mark fall when the translation, or its original, is changed? EPIC-01 has the second as an open question, and US-0606 (review of translations, planned) asks for the first.
+- Does search show one hit with both languages, or two hits that say that they belong together?
+- Does a new link reach readers at once, or when the article is published?
+- Can external analyses and perspective pieces be linked by hand?
+
+US-0104 (preferred language), US-0106 (saved articles), US-0203 and US-0204 (translations by contributors and with AI) and US-0503 (discovery in both languages) build on the relation.
+
 ## Archive and delete (US-0612)
 
 Deployed 2026-12-18. Decided by the product owner on 2026-12-18, and built:
@@ -119,37 +147,32 @@ Deployed 2026-12-18. Decided by the product owner on 2026-12-18, and built:
 - An archived article is kept until an administrator deletes it. It cannot be changed or published until it is restored, and it comes back as an unpublished draft at the same address.
 - Every archive, restore and delete is recorded with who, when and an optional reason. The record outlives the article.
 - Contributors have no accounts yet, so their rules wait for US-0201.
+- One criterion waits for US-0103: that archiving and deleting handle language versions without broken links.
 
 How it is built is in `architecture.md` under "Archive and Delete".
 
 ## Versions of an article (US-0609)
 
-In progress since 2026-12-15. This is what the next piece of work finishes.
+Deployed 2026-12-22. An editor opens "Historik", chooses an earlier version and sees what differs from the text in the form. "Lägg tillbaka den här versionen" puts the old text in the form, where it is unsaved. Nothing reaches readers until it is saved and published. The address and the label stay as they are. An archived article and an external analysis can be compared but not put back. Ordinary saves are not kept.
 
-| Part | Status on 2026-12-21 |
-|---|---|
-| A working version beside the published one | Live |
-| A kept copy of every published version, with who and when | Live, but only an administrator of Supabase can read it |
-| Comparing versions in the tool | Missing |
-| Restoring an earlier version in the tool | Missing |
-| Linked language versions | Missing, and waits for US-0103 |
+This changed a decision from 2026-12-15 that the tool does not show the copies (`docs/epics/EPIC-06-editorial-operations-and-moderation.md`, Decisions). Linked language versions moved to US-0103.
 
-A decision from 2026-12-15 says that the tool does not show the copies (`docs/epics/EPIC-06-editorial-operations-and-moderation.md`, Decisions). The new work reverses it. What the code offers is in `architecture.md` under "Article Versions".
+How it is built is in `architecture.md` under "Article Versions".
 
 ## Where the plans live
 
 `docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions.
 
-| Status on 2026-12-21, from `docs/FEATURES.md` | Stories |
+| Status on 2026-12-22, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0101, US-0102, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress, partly live | US-0401 (accounts and sign-in), US-0605 (roles), US-0609 (versions) |
+| Deployed | US-0001, US-0101, US-0102, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
+| In progress or partly live | US-0103 (language versions), US-0401 (accounts and sign-in), US-0605 (roles) |
 
 Everything else is a planned draft that has not been reviewed. Corrections (US-0108, US-0607), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 
 ### Analyses from other sites
 
-Receiving (US-0710), showing to editors (US-0701), provenance (US-0703), review (US-0704), language versions (US-0705) and coverage (US-0706) are live. One part of US-0710 is not met: cited votes are not stored, because the source's feed does not list them. EPIC-07 notes that they can be found through the cited committee reports.
+Receiving (US-0710), showing to editors (US-0701), provenance (US-0703), review (US-0704), language versions (US-0705) and coverage (US-0706) are live. One part of US-0710 is not met: cited votes are not stored, because the source's feed does not list them. EPIC-07 notes that they can be found through the cited committee reports. One part of US-0705 is not met either: original language and translation status, which the feed does not give.
 
 Planned after that: EU Parliament Monitor (US-0702), comparing versions of an analysis (US-0707), how current an analysis is (US-0708) and source problems (US-0709).
 
@@ -173,4 +196,5 @@ Decided by the product owner:
 - What information about a source is required before an analysis can be published.
 - How editors compare versions of an analysis (US-0707), and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.
-- Retention periods and legal hold for archived articles (open question "Content lifecycle and retention").
+- Retention periods and legal hold for archived articles, translations among them (open question "Content lifecycle and retention").
+- The questions about language versions above.

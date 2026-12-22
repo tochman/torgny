@@ -359,7 +359,67 @@ Cypress.Commands.add('stubEditorial', () => {
         flagged: isFlagged(link),
       }));
 
+  /** Which article is a translation of which, and the texts when it was marked (US-0103). */
+  const translations: { translation: string; original: string; mark: unknown; texts: string[] }[] =
+    [];
+  const linkOf = (id: unknown) =>
+    translations.find((link) => link.translation === id || link.original === id);
+  const textOf = (id: string) => {
+    const row = articles.get(id);
+    return JSON.stringify([row?.headline, row?.standfirst, row?.body]);
+  };
+  const translationAnswer = (id: unknown) => {
+    const row = articles.get(id as string);
+    if (!row) return { outcome: 'not_found' };
+    const link = linkOf(id);
+    if (!link) {
+      const originals = [...articles.values()].filter(
+        (item) =>
+          item.language &&
+          row.language &&
+          item.language !== row.language &&
+          item.origin !== 'external_analysis' &&
+          !linkOf(item.id),
+      );
+      return { outcome: 'done', translation: null, originals };
+    }
+    const isTranslation = link.translation === id;
+    return {
+      outcome: 'done',
+      translation: {
+        role: isTranslation ? 'translation' : 'original',
+        other: {
+          ...articles.get(isTranslation ? link.original : link.translation),
+          archived: false,
+        },
+        mark: link.mark,
+        marked_by: EDITOR.name,
+        marked_at: NOW,
+        translation_changed: textOf(link.translation) !== link.texts[0],
+        original_changed: textOf(link.original) !== link.texts[1],
+      },
+      originals: [],
+    };
+  };
+  const removeLink = (id: unknown) => {
+    const link = linkOf(id);
+    if (link) translations.splice(translations.indexOf(link), 1);
+  };
+
   const functions: Record<string, (args: Row) => unknown> = {
+    editorial_translation: (args) => translationAnswer(args.p_id),
+    editorial_set_translation: (args) => {
+      const translation = args.p_article as string;
+      const original = args.p_original as string;
+      removeLink(translation);
+      const texts = [textOf(translation), textOf(original)];
+      translations.push({ translation, original, mark: args.p_mark, texts });
+      return translationAnswer(translation);
+    },
+    editorial_remove_translation: (args) => {
+      removeLink(args.p_article);
+      return translationAnswer(args.p_article);
+    },
     editorial_me: () => EDITOR.name,
     editorial_analyses: () => ({
       sources: [

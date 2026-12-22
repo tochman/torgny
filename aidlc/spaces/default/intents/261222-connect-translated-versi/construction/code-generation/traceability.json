@@ -1,0 +1,32 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": ["FR1.1", "FR1.2", "FR1.3", "FR1.4", "FR1.5", "FR1.6", "FR2.1", "FR2.2", "FR2.3", "FR3.1", "FR3.2", "FR3.3", "FR3.4", "FR3.5", "FR3.6", "FR4.1", "FR4.2", "FR4.3", "FR4.4", "FR5.1", "FR5.2", "FR6.1", "NFR1", "NFR2", "NFR3", "NFR4"],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "src/editorial/TranslationLink.tsx" },
+    { "id": "FR1.2", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR1.3", "status": "OK", "target": "src/editorial/TranslationLink.tsx" },
+    { "id": "FR1.4", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR1.5", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR1.6", "status": "OK", "target": "src/editorial/ArticleEditPage.tsx" },
+    { "id": "FR2.1", "status": "OK", "target": "src/editorial/TranslationLink.tsx" },
+    { "id": "FR2.2", "status": "OK", "target": "src/editorial/TranslationLink.tsx" },
+    { "id": "FR2.3", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR3.1", "status": "OK", "target": "src/components/ArticleView.tsx" },
+    { "id": "FR3.2", "status": "OK", "target": "src/components/ArticleView.tsx" },
+    { "id": "FR3.3", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR3.4", "status": "OK", "target": "src/pages/ArticlePage.test.tsx" },
+    { "id": "FR3.5", "status": "OK", "target": "supabase/functions/_shared/articleHandler.ts" },
+    { "id": "FR3.6", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR4.1", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR4.2", "status": "OK", "target": "src/components/ArticleCard.tsx" },
+    { "id": "FR4.3", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR4.4", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR5.1", "status": "OK", "target": "supabase/tests/article_translations.test.sql" },
+    { "id": "FR5.2", "status": "OK", "target": "supabase/migrations/20261226090000_article_translations.sql" },
+    { "id": "FR6.1", "status": "OK", "target": "docs/epics/EPIC-01-editorial-publishing.md" },
+    { "id": "NFR1", "status": "OK", "target": "supabase/tests/article_translations.test.sql" },
+    { "id": "NFR2", "status": "OK", "target": "src/components/ArticleView.tsx" },
+    { "id": "NFR3", "status": "OK", "target": "cypress/e2e/editor.cy.ts" },
+    { "id": "NFR4", "status": "OK", "target": "src/domain/article.test.ts" }
+  ]
+}

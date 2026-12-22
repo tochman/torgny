@@ -195,6 +195,44 @@ describe('ArticleView (FR7)', () => {
     expect(screen.queryByTestId('article-language-version')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['sv', 'machine', 'Den här artikeln är en maskinöversättning.'],
+    ['sv', 'reviewed', 'Den här artikeln är en översättning som Torgnys redaktion har granskat.'],
+    ['sv', 'author_approved', 'Den här artikeln är en översättning som författaren har godkänt.'],
+    ['sv', undefined, 'Den här artikeln är en översättning.'],
+    ['en', 'machine', 'This article is a machine translation.'],
+    ['en', 'reviewed', 'This article is a translation that Torgny’s editors have reviewed.'],
+    ['en', 'author_approved', 'This article is a translation that the author has approved.'],
+  ] as const)('says in %s how a translation marked %s was made (translations FR3.2)', (shown, mark, text) => {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, shown);
+    renderWithProviders(<ArticleView article={makeArticle({ translation: { isTranslation: true, mark } })} />);
+    const line = screen.getByTestId('article-translation-mark');
+    expect(line).toHaveTextContent(text);
+    expect(line).toHaveAttribute('lang', shown);
+    expect(line.compareDocumentPosition(screen.getByTestId('article-body'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    // The original is not public, so nothing leads to it (translations FR3.3).
+    expect(screen.queryByTestId('article-translation')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['en', 'Read the article in English The heat'],
+    ['sv', 'Läs artikeln på svenska The heat'],
+  ] as const)('leads to the version in %s, in that language, and calls no original a translation (translations FR3.1, FR3.2, NFR2)', (language, name) => {
+    const other = { slug: 'the-heat', headline: 'The heat', language };
+    renderWithProviders(<ArticleView article={makeArticle({ translation: { isTranslation: false, other } })} />);
+    const link = screen.getByRole('link', { name });
+    expect(link).toHaveAttribute('href', '/articles/the-heat');
+    expect(link).toHaveAttribute('hreflang', language);
+    expect(link.closest('[lang]')).toHaveAttribute('lang', language);
+    expect(screen.queryByTestId('article-translation-mark')).not.toBeInTheDocument();
+  });
+
+  it('says nothing about languages on an article without a link (translations FR3.3)', () => {
+    renderWithProviders(<ArticleView article={makeArticle()} />);
+    expect(screen.queryByTestId('article-translation')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('article-translation-mark')).not.toBeInTheDocument();
+  });
+
   it('links the credit of an image from Wikimedia Commons to its page, in the same tab (commons FR3.3, FR3.4)', () => {
     const page = 'https://commons.wikimedia.org/wiki/File:Riksdagshuset.jpg';
     renderWithProviders(

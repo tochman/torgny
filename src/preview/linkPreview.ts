@@ -35,6 +35,8 @@ export interface LinkPreview {
   imageAlt?: string;
   /** Left out when the address is unknown, so that it says nothing about a page. */
   canonicalUrl?: string;
+  /** The page's address in each language, when there are two (translations FR3.6). */
+  alternates?: Partial<Record<Language, string>>;
 }
 
 /** The public articles function, with the same key that every reader's browser has (NFR2). */
@@ -68,6 +70,23 @@ export function articleTitle({ origin, language, headline }: Article): string {
   return origin === 'editorial'
     ? headline
     : `${DICTIONARIES[language][`origin.${origin}`]}: ${headline}`;
+}
+
+/**
+ * The address of each language version, when an article has a public translation or original
+ * (translations FR3.6). An address of its own for each language is what search engines ask for.
+ */
+export function articleAlternates(
+  { slug, language, translation }: Article,
+  origin: string,
+): Partial<Record<Language, string>> | undefined {
+  const other = translation?.other;
+  return (
+    other && {
+      [language]: `${origin}/articles/${slug}`,
+      [other.language]: `${origin}/articles/${other.slug}`,
+    }
+  );
 }
 
 const sv = DICTIONARIES.sv;
@@ -169,6 +188,7 @@ function fromArticle(article: Article, origin: string, api: ContentApi): LinkPre
     language: article.language,
     ...ownImage(article.leadImageUrl, article.leadImageAlt, origin, api.supabaseUrl),
     canonicalUrl: `${origin}/articles/${article.slug}`,
+    alternates: articleAlternates(article, origin),
   };
 }
 
@@ -243,6 +263,10 @@ export function insertPreview(html: string, preview: LinkPreview): string {
     ...(canonicalUrl
       ? [`<link rel="canonical" href="${escapeHtml(canonicalUrl)}" data-preview />`]
       : []),
+    ...Object.entries(preview.alternates ?? {}).map(
+      ([language, url]) =>
+        `<link rel="alternate" hreflang="${language}" href="${escapeHtml(url)}" data-preview />`,
+    ),
     ...meta('property', 'og:site_name', SITE_NAME),
     ...meta('property', 'og:type', preview.type),
     ...meta('property', 'og:title', preview.title),

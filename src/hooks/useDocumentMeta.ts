@@ -14,6 +14,8 @@ export interface DocumentMeta {
   lang?: string;
   description?: string;
   canonicalUrl?: string;
+  /** The page's address in each language, by language code (translations FR3.6). */
+  alternates?: Record<string, string>;
   ogLocale?: string;
   robots?: string;
 }
@@ -80,6 +82,16 @@ function canonicalLink(href: string | undefined): Restore {
   );
 }
 
+/** One element for each language, so each has a selector of its own. */
+function alternateLink([hreflang, href]: [string, string]): Restore {
+  return setHeadElement(
+    `link[rel="alternate"][hreflang="${hreflang}"]`,
+    () => Object.assign(document.createElement('link'), { rel: 'alternate', hreflang }),
+    'href',
+    href,
+  );
+}
+
 /**
  * Removes what the server wrote for the first page (src/preview/linkPreview.ts). It must not stay
  * when the reader goes on: the browser's share button would then share the first page's address.
@@ -94,6 +106,8 @@ function removeServerTags(): void {
 
 export function useDocumentMeta(meta: DocumentMeta): void {
   const { title, ogTitle = title, lang, description, canonicalUrl, ogLocale, robots } = meta;
+  // As text, because the caller makes a new object at every render.
+  const alternates = JSON.stringify(meta.alternates ?? {});
 
   useEffect(() => {
     const html = document.documentElement;
@@ -107,6 +121,7 @@ export function useDocumentMeta(meta: DocumentMeta): void {
       metaByName('description', description),
       metaByName('robots', robots),
       canonicalLink(canonicalUrl),
+      ...Object.entries(JSON.parse(alternates) as Record<string, string>).map(alternateLink),
       metaByProperty('og:title', ogTitle),
       metaByProperty('og:description', description),
       metaByProperty('og:locale', ogLocale),
@@ -121,5 +136,5 @@ export function useDocumentMeta(meta: DocumentMeta): void {
       if (previousLang === null) html.removeAttribute('lang');
       else html.setAttribute('lang', previousLang);
     };
-  }, [title, ogTitle, lang, description, canonicalUrl, ogLocale, robots]);
+  }, [title, ogTitle, lang, description, canonicalUrl, alternates, ogLocale, robots]);
 }

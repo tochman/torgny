@@ -9,6 +9,7 @@ import {
   EMPTY_CONTENT,
   type EditorialArticle,
   type EditorialContributor,
+  type TranslationLink,
   type WrittenDraft,
 } from '../editorial/model';
 
@@ -112,6 +113,20 @@ export function makeListItem(overrides: Partial<ArticleListItem> = {}): ArticleL
     flagged: false,
     writtenWithAi: false,
     archived: false,
+    ...overrides,
+  };
+}
+
+/** The link seen from a translation of a published Swedish article (US-0103). */
+export function makeTranslationLink(overrides: Partial<TranslationLink> = {}): TranslationLink {
+  return {
+    role: 'translation',
+    other: { id: 'a-2', headline: 'Värmen', language: 'sv', state: 'published', archived: false },
+    mark: 'machine',
+    markedAt: '2026-12-16T08:00:00Z',
+    markedBy: 'Anna',
+    translationChanged: false,
+    originalChanged: false,
     ...overrides,
   };
 }

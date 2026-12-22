@@ -124,6 +124,22 @@ describe('ArticlePage', () => {
     );
   });
 
+  it('tells search engines about both languages, and stays on the article that was asked for (translations FR3.4, FR3.6)', () => {
+    // The interface is in Swedish and there is a Swedish version, but the reader opened the English one.
+    const other = { slug: 'varmen', headline: 'Värmen', language: 'sv' } as const;
+    const article = makeArticle({ slug: 'the-heat', language: 'en', headline: 'The heat', translation: { isTranslation: true, mark: 'machine', other } });
+    useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
+    const { unmount } = renderAt('/articles/the-heat');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('The heat');
+    expect(useArticle).not.toHaveBeenCalledWith('varmen');
+    const alternate = (language: string) =>
+      document.head.querySelector(`link[rel="alternate"][hreflang="${language}"]`)?.getAttribute('href');
+    expect(alternate('en')).toBe(`${window.location.origin}/articles/the-heat`);
+    expect(alternate('sv')).toBe(`${window.location.origin}/articles/varmen`);
+    unmount();
+    expect(document.head.querySelector('link[rel="alternate"]')).toBeNull();
+  });
+
   it('renders the not-found page for not_found (FR7.6)', () => {
     useArticle.mockReturnValue({ state: 'error', error: 'not_found', reload: vi.fn() });
     renderAt('/articles/finns-inte');

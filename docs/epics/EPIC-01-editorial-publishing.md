@@ -46,12 +46,12 @@
 - **Moved:** the editor's choice of language, and keeping it on edit and republishing, to US-0603. Language in search to US-0502.
 - **Dependencies:** TBD
 
-**US-0103: Connect translated versions** 📋 Planned
+**US-0103: Connect translated versions** 🚧 In progress
 
 - As an **editor**, in order to **ensure that readers can switch language without losing the relationship between versions**, I would like to **associate a translated article with its original**.
 
 - **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress (started 2026-12-22)
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -64,6 +64,12 @@
   - [ ] A reader is never redirected to an unpublished or unavailable translation. If one version is unpublished, the other version's availability and language switcher reflect the actual state.
   - [ ] **Business:** Search should not treat translated versions as unrelated duplicates when they represent the same article. (Moved from US-0502.)
   - [ ] Version handling preserves the relationship between language versions and the content's publication identity. (Moved from US-0609.)
+- **Decided 2026-12-22:**
+  - Readers see that an article is a translation and how it was made. Contributors have no accounts yet, so an editor vouches for the author's approval.
+  - When the headline, standfirst or text of either version changes after the mark was set, the tool warns the editor and says which one. The mark stays until an editor sets it again. Approval of an exact text is US-0606.
+  - A search without a language filter shows two linked, published versions as one hit, with a link to the other language. With a language filter only that language is shown.
+  - A new, changed or removed link applies to readers at once, without publishing either article again.
+  - Lists, the homepage and counts still show the versions separately (US-0503). External analyses keep their own link (US-0705).
 - **Dependencies:** TBD
 
 **US-0104: Read content in a preferred language** 📋 Planned

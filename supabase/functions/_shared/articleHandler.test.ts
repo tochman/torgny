@@ -9,6 +9,7 @@ import {
   type ListFilter,
   type PageScope,
   type SearchFilter,
+  type TranslationRow,
   handleArticlesRequest,
   parseArticlesRequest,
 } from './articleHandler.ts';
@@ -95,6 +96,9 @@ function fakeRepository(
   rows: ArticleRow[],
   contributors: ContributorRow[] = [redaktionen, bart, erik],
   ads: StoredAd[] = [ad],
+  // What the database function article_translations gives; what it leaves out is tested in
+  // supabase/tests/article_translations.test.sql.
+  translations: TranslationRow[] = [],
 ): ArticleRepository {
   const published = () =>
     rows
@@ -151,6 +155,9 @@ function fakeRepository(
       );
       return row ? { slug: row.slug, headline: row.headline, language: row.language } : null;
     }),
+    findTranslations: vi.fn(async (ids: string[]) =>
+      translations.filter((link) => ids.includes(link.article_id)),
+    ),
     listPublished: vi.fn(async (filter: ListFilter) => {
       const matching = published().filter(
         (r) =>
@@ -232,6 +239,19 @@ const makeExternal = (overrides: Partial<ArticleRow> = {}) =>
     provenance: { analysis: { source: 'Riksdagsmonitor', version: 'a'.repeat(16) } },
     ...overrides,
   });
+
+/** Both rows of a link where the two articles are published (translations FR3.1). */
+const linked = (translation: ArticleRow, original: ArticleRow, mark = 'machine') => {
+  const row = (article: ArticleRow, other: ArticleRow, ownMark: string | null): TranslationRow => ({
+    article_id: article.id,
+    mark: ownMark,
+    other_id: other.id,
+    other_slug: other.slug,
+    other_headline: other.headline,
+    other_language: other.language,
+  });
+  return [row(translation, original, mark), row(original, translation, null)];
+};
 
 const silentLogger = { error: vi.fn() };
 
@@ -321,6 +341,7 @@ describe('handleArticlesRequest: get', () => {
         author_name: 'Bart Ketling',
         pair: null,
         language_version: null,
+        translation: null,
       },
     });
   });
@@ -420,6 +441,44 @@ describe('handleArticlesRequest: get', () => {
       const translated = makeRow({ slug: 'editorial', language: 'en', provenance });
       expect(await versionOf('ledare', [own, translated, english])).toBeNull();
       expect(await versionOf('varmen', [swedish, translated])).toBeNull();
+    });
+  });
+
+  describe('a translation and its original (translations FR3)', () => {
+    const original = makeRow({ slug: 'frihet' });
+    const translation = makeRow({ slug: 'freedom', language: 'en', headline: 'Freedom' });
+    const translationOf = async (slug: string, links: TranslationRow[]) => {
+      const { body } = await handleArticlesRequest(
+        { action: 'get', slug },
+        fakeRepository([original, translation], undefined, undefined, links),
+        silentLogger,
+      );
+      return (body as { article: { translation: unknown } }).article.translation;
+    };
+
+    it('leads both ways, and only the translation has a mark (FR3.1, FR3.2)', async () => {
+      const links = linked(translation, original, 'reviewed');
+      expect(await translationOf('frihet', links)).toEqual({
+        mark: null,
+        other: { slug: 'freedom', headline: 'Freedom', language: 'en' },
+      });
+      expect(await translationOf('freedom', links)).toEqual({
+        mark: 'reviewed',
+        other: { slug: 'frihet', headline: original.headline, language: 'sv' },
+      });
+    });
+
+    it('still says that it is a translation when the original is not public, and no more (FR3.3)', async () => {
+      const alone: TranslationRow = {
+        article_id: translation.id,
+        mark: 'machine',
+        other_id: null,
+        other_slug: null,
+        other_headline: null,
+        other_language: null,
+      };
+      expect(await translationOf('freedom', [alone])).toEqual({ mark: 'machine', other: null });
+      expect(await translationOf('frihet', [alone])).toBeNull();
     });
   });
 
@@ -856,6 +915,26 @@ describe('handleArticlesRequest: search (FR2)', () => {
     expect(repo.listPublished).not.toHaveBeenCalled();
   });
 
+  it('says where the other language version of a hit is (translations FR4.2)', async () => {
+    const original = makeRow({ headline: 'Elpriset', slug: 'elpriset' });
+    const translation = makeRow({ headline: 'The price', slug: 'the-price', language: 'en' });
+    const alone = makeRow({ headline: 'Elpriset igen', slug: 'elpriset-igen' });
+    const repo = fakeRepository(
+      [original, translation, alone],
+      undefined,
+      undefined,
+      linked(translation, original),
+    );
+    expect(await search({ q: 'Elpriset' }, repo)).toMatchObject({
+      body: {
+        articles: [
+          { slug: 'elpriset-igen', other_language: null },
+          { slug: 'elpriset', other_language: { slug: 'the-price', language: 'en' } },
+        ],
+      },
+    });
+  });
+
   it('accepts 2 to 100 characters, also only symbols, and turns what the database rejects into spaces (FR2.10)', async () => {
     const repo = fakeRepository([]);
     for (const [q, passedOn] of [
@@ -958,6 +1037,20 @@ describe('handleArticlesRequest: related (FR1)', () => {
     const repo = fakeRepository([yes, no, other]);
     expect((await related('ja', repo)).articles).toEqual(['tredje']);
     expect((await related('nej', repo)).articles).toEqual(['tredje']);
+  });
+
+  it('leaves out the other language version, from either of them (translations FR3.5)', async () => {
+    const original = makeRow({ slug: 'frihet' });
+    const translation = makeRow({ slug: 'freedom', language: 'en' });
+    const other = makeRow({ slug: 'tredje' });
+    const repo = fakeRepository(
+      [original, translation, other],
+      undefined,
+      undefined,
+      linked(translation, original),
+    );
+    expect((await related('frihet', repo)).articles).toEqual(['tredje']);
+    expect((await related('freedom', repo)).articles).toEqual(['tredje']);
   });
 
   it('names up to three others on the same topic, each once, never the article’s own contributor (FR1.4)', async () => {

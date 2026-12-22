@@ -87,6 +87,20 @@ describe('toArticle', () => {
     expect(() => toArticle(makeArticleRow({ language_version: { ...other, slug: '' } }))).toThrow(InvalidArticleDataError);
   });
 
+  it('maps a translation and its original, and works with an answer without that field (translations FR3, NFR4)', () => {
+    const other = { slug: 'the-heat', headline: 'The heat', language: 'en' };
+    const read = (translation: unknown) => toArticle(makeArticleRow({ translation })).translation;
+    expect(read({ mark: 'machine', other })).toEqual({ isTranslation: true, mark: 'machine', other });
+    expect(read({ mark: null, other })).toEqual({ isTranslation: false, other });
+    // The original is not public: only what the translation is.
+    expect(read({ mark: 'reviewed', other: null })).toEqual({ isTranslation: true, mark: 'reviewed' });
+    // A mark from a newer function: still a translation, but the site does not say how it was made.
+    expect(read({ mark: 'certified', other })).toEqual({ isTranslation: true, other });
+    expect(toArticle(makeArticleRow({ translation: null }))).not.toHaveProperty('translation');
+    expect(toArticle(makeArticleRow())).not.toHaveProperty('translation');
+    expect(() => read({ mark: null, other: { ...other, language: 'de' } })).toThrow(InvalidArticleDataError);
+  });
+
   it('omits missing optional fields instead of keeping null or blank values', () => {
     const article = toArticle(
       makeArticleRow({ standfirst: null, topic: '   ', lead_image_url: null, coverage_area: null }),
@@ -202,6 +216,13 @@ describe('the sources that readers see (review FR3.3, FR4.5, FR5.2, FR6.1)', () 
 });
 
 describe('toArticleSummary', () => {
+  it('maps the other language of a search hit, when there is one (translations FR4.2, NFR4)', () => {
+    const other = { slug: 'the-heat', language: 'en' };
+    expect(toArticleSummary(makeSummaryRow({ other_language: other })).otherLanguage).toEqual(other);
+    expect(toArticleSummary(makeSummaryRow({ other_language: null }))).not.toHaveProperty('otherLanguage');
+    expect(toArticleSummary(makeSummaryRow())).not.toHaveProperty('otherLanguage');
+  });
+
   it('maps a summary with reading time from the word count and its contributor', () => {
     expect(toArticleSummary(makeSummaryRow())).toMatchObject({
       readingMinutes: 8,

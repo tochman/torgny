@@ -1,7 +1,7 @@
 // The editor tool's data: sign-in, articles, contributors and images (editor tool FR1 to FR8).
 // Every outcome is a typed Result. Failures are logged with their status and code only: never an
 // article's text, an e-mail address or a password, and so never an error's message (NFR8).
-import { type Language, type Result, err, ok } from '../domain/article';
+import { type Language, type Result, type TranslationMark, err, ok } from '../domain/article';
 import {
   type AnalysesOverview,
   type Analysis,
@@ -49,6 +49,8 @@ import {
   type PublishOutcome,
   type ReviewOutcome,
   type SaveOutcome,
+  type TranslationOutcome,
+  type TranslationOverview,
   toArchiveOutcome,
   toArticleList,
   toArticleRow,
@@ -64,6 +66,8 @@ import {
   toPublishOutcome,
   toReviewOutcome,
   toSaveOutcome,
+  toTranslationOutcome,
+  toTranslationOverview,
 } from '../editorial/model';
 import { getEditorialClient } from './editorialClient';
 
@@ -306,6 +310,31 @@ export async function deleteArticle(
     logFailure('image removal');
   }
   return ok({ outcome: 'done', imagesLeft: true });
+}
+
+// Language versions (US-0103) ------------------------------------------------------------
+
+/** What an article is a translation of, or what it can be linked to (translations FR1.2, FR1.3). */
+export function getTranslation(articleId: string): Answer<TranslationOverview> {
+  return call('editorial_translation', { p_id: articleId }, toTranslationOverview);
+}
+
+/**
+ * Links a translation to its original, or sets the mark again on the same link. Readers see it at
+ * once (translations FR1.1, FR1.5, FR2.1).
+ */
+export function setTranslation(
+  articleId: string,
+  originalId: string,
+  mark: TranslationMark,
+): Answer<TranslationOutcome> {
+  const args = { p_article: articleId, p_original: originalId, p_mark: mark };
+  return call('editorial_set_translation', args, toTranslationOutcome);
+}
+
+/** Removes the link, from either of the two articles (translations FR1.4). */
+export function removeTranslation(articleId: string): Answer<TranslationOutcome> {
+  return call('editorial_remove_translation', { p_article: articleId }, toTranslationOutcome);
 }
 
 // Contributors ---------------------------------------------------------------------------

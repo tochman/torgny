@@ -10,6 +10,7 @@ import type {
   ContributorRow,
   ListFilter,
   PageScope,
+  TranslationRow,
 } from '../../supabase/functions/_shared/articleHandler.ts';
 import type { SiteData } from '../fixtures/site.ts';
 
@@ -74,6 +75,22 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
     source_name: sourceName(row),
   });
 
+  /** The same rows as the database function article_translations: only what is published. */
+  const translations: TranslationRow[] = (site.translations ?? [])
+    .flatMap(({ translation_id, original_id, mark }) => [
+      { article_id: translation_id, mark, other: published.find((row) => row.id === original_id) },
+      { article_id: original_id, mark: null, other: published.find((row) => row.id === translation_id) },
+    ])
+    .filter(({ article_id, mark, other }) => published.some((row) => row.id === article_id) && (mark || other))
+    .map(({ article_id, mark, other }) => ({
+      article_id,
+      mark,
+      other_id: other?.id ?? null,
+      other_slug: other?.slug ?? null,
+      other_headline: other?.headline ?? null,
+      other_language: other?.language ?? null,
+    }));
+
   const matches = (row: ArticleRow, filter: ListFilter) =>
     onPage(row, filter) &&
     (!filter.format || row.format === filter.format) &&
@@ -99,6 +116,9 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
       const row = published.find((candidate) => candidate.language !== language && analysisOf(candidate)?.id === analysisId);
       return row ? { slug: row.slug, headline: row.headline, language: row.language } : null;
     },
+    async findTranslations(ids) {
+      return translations.filter((link) => ids.includes(link.article_id));
+    },
     async listPublished(filter) {
       const rows = published.filter((row) => matches(row, filter));
       return { rows: rows.slice(filter.offset, filter.offset + filter.limit).map(summary), total: rows.length };
@@ -123,6 +143,12 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
           return { row, everyWord, score };
         })
         .filter((hit) => searched.length > 0 && hit.everyWord)
+        // Of two language versions, the better hit, or the original when they are equal.
+        .filter((hit, _index, all) => {
+          const link = translations.find((item) => item.article_id === hit.row.id);
+          const other = all.find((item) => item.row.id === link?.other_id);
+          return !other || hit.score > other.score || (hit.score === other.score && link?.mark === null);
+        })
         .sort((a, b) => b.score - a.score || newestFirst(a.row, b.row));
       return {
         rows: hits.slice(filter.offset, filter.offset + filter.limit).map((hit) => summary(hit.row)),

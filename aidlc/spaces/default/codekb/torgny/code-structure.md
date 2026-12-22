@@ -7,7 +7,7 @@
 | `src/app/` | Routes, header, menu, footer, navigation list, contact address, language switch |
 | `src/pages/` | One file per page: home, article, section, search, contributor, contributors, about, editorial line, not found |
 | `src/components/` | Shared building blocks; `home/` has the homepage cards |
-| `src/editorial/` | The editor tool: pages, forms, dialogs, sign-in, archive, image search, review of analyses, drafts, attitudes to the parties, answer checks, its own texts |
+| `src/editorial/` | The editor tool: pages, forms, dialogs, sign-in, earlier versions, archive, image search, review of analyses, drafts, attitudes to the parties, answer checks, its own texts |
 | `src/domain/` | Types, allowed values, validating mappers, the parsers for article and analysis text |
 | `src/resources/` | The only code that talks to Supabase, and the hooks pages use |
 | `src/hooks/` | Title and meta tags, filters in the address, loading near the screen, where a new page starts |
@@ -33,7 +33,7 @@
 - Browser: `index.html`, `src/main.tsx`, `src/app/App.tsx`
 - Editor tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`. Routes: the list, `artiklar/:id`, `skribenter`, `analyser`, `analyser/:id`, `partier`.
 - Backend for readers: `supabase/functions/articles/index.ts`
-- Backend for the tool: the `editorial_*` functions in the migrations from `20261216090000_editor_tool.sql` to `20261224090000_commons_images.sql`. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
+- Backend for the tool: the `editorial_*` functions in the migrations from `20261216090000_editor_tool.sql` to `20261225090000_article_versions.sql`. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
 - Link previews: `src/preview/edge.ts`
 - Receiving: `supabase/functions/feed/index.ts`, and the job `feed-read` in the database
 - Writing drafts: `supabase/functions/write-draft/index.ts`, called by `requestDraft` in `editorialResource.ts`
@@ -46,6 +46,7 @@
 - **Results, not exceptions**: the resource layer returns a typed success or error and logs the cause. For public content only 404 is told apart; every other HTTP error becomes `network`. The editorial resource tells five errors apart, see `api-documentation.md`.
 - **Optional means absent**: mappers drop empty values, so components only check whether a field exists. In the tool's forms, empty text stands for a missing value.
 - **Not given means null**: in an analysis, what the source did not give is null, and the page says so. It is never filled in. A document without an id, or a reference without a name, has empty text there instead.
+- **New fields are optional in the mappers**: a field that an older function or database does not send is read as missing (`toLanguageVersion` in `src/domain/article.ts`, `archived` and `leadImageSourceUrl` in `model.ts`), so the site works before the backend is updated.
 - **Texts**: every interface text is a key present in both dictionaries. A test keeps the public ones in step, and the type checker the tool's.
 - **Two languages on one page**: an article or analysis carries its own `lang`; interface parts inside it carry the interface language.
 - **Filters in the address**: `?format=`, `?coverage=`, `?topic=`, `?language=` and, on the search page, `?q=`, so a view can be shared. Unknown values are ignored, and the canonical address leaves the filters out. The tool's lists do the same; their parameters are in `api-documentation.md` under "Browser addresses".
@@ -55,7 +56,7 @@
 - **Safe to try again**: an id for something new is made once in the browser, so a lost answer followed by another try cannot make two.
 - **Only added**: records (`article_events`, `article_removals`, decisions, links, marks, draft runs, attitude versions) get new rows; a removal is a date on the row. The one exception is `editorial_delete`, which removes an archived article with its events and links.
 - **A right answers, it does not refuse**: a function that needs more than being an editor answers `not_allowed` (`editorial_save_attitudes`, `editorial_delete`), so that the access test and the tool's "no access" page stay for people who are not editors.
-- **Comments cite requirements**: `FR` and `NFR` ids refer to the requirements of earlier AI-DLC work. The same number means different things in different files; "review FR" means the review of analyses, "drafts FR" perspective pieces, "languages FR" language versions, "attitudes FR" the attitudes to the parties, "archive FR" archive and delete, "commons FR" the image search and "US-0613 FR" the redesign.
+- **Comments cite requirements**: `FR` and `NFR` ids refer to the requirements of earlier AI-DLC work. The same number means different things in different files; "review FR" means the review of analyses, "drafts FR" perspective pieces, "languages FR" language versions of analyses, "attitudes FR" the attitudes to the parties, "archive FR" archive and delete, "commons FR" the image search, "versions FR" earlier versions of an article and "US-0613 FR" the redesign.
 
 ### Article body
 
@@ -72,8 +73,6 @@ The body is plain text, parsed by `src/domain/articleBody.ts` and never rendered
 
 Inside a block, `**bold**`, `*italics*` and `[text](address)` work. A link address is https, http, a page on Torgny or `mailto:`. Other marks, tables and other headings show as typed. Uploaded images therefore appear in the body as `![alt](https://…/storage/v1/object/public/images/<uuid>.jpg)`, which is the only record that an article uses them.
 
-Because blocks are separated by blank lines, `parseArticleBody` gives a natural unit for comparing two versions of a text: block by block.
-
 ### Text of an analysis
 
 Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses them, and `src/components/AnalysisText.tsx` shows them, both in the tool and to readers. It handles headings on every level, tables, lists, quotes, bold, italics and code marks. HTML is shown as text, links inside the page are reduced to their words, and only https links can be followed. An article is shown this way only when it publishes the analysis itself. Text that is copied from an analysis into an ordinary article loses its tables and lower headings.
@@ -82,18 +81,19 @@ Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses the
 
 - `EditorialApp.tsx` holds the frame, the menu and the routes. `paths.ts` has the addresses.
 - `session.tsx` signs in and gives the pages `run`, which every request goes through. It shows the sign-in form or the no-access page when an answer calls for it. The session holds the editor's name and nothing about rights.
-- `model.ts` has the types and checks every answer about articles and contributors; `analysisModel.ts` does the same for analyses and `attitudesModel.ts` for the attitudes. Extra fields are ignored; an unknown state, format, origin, analysis status or outcome fails the whole answer. The article states are `ARTICLE_STATES` in `model.ts`: `draft`, `scheduled`, `published`. Archived is a separate field.
+- `model.ts` has the types and checks every answer about articles, their versions and contributors; `analysisModel.ts` does the same for analyses and `attitudesModel.ts` for the attitudes. Extra fields are ignored; an unknown state, format, origin, analysis status or outcome fails the whole answer. The article states are `ARTICLE_STATES` in `model.ts`: `draft`, `scheduled`, `published`. Archived is a separate field.
 - `useLoaded.ts` loads a list, with an error and a reload. The request it gets must be the same function between renders. Nothing in the tool polls for changes, except that `AnalysisDraft.tsx` asks every five seconds while a draft is being written.
 - `ui.tsx` has the shared parts: `Button`, `Field`, `Message`, `ProblemList`, `LoadError`, `Loading`, `PageTitle`, `ListPage` (the frame of a list with filters), `StateBadge`, `AttentionLabel` and `Collapsible` (a folding section with a summary).
 - `Dialog.tsx` is a modal dialog with focus handling. `ConfirmDialog` asks before something that readers notice, and `ReasonField` is the optional reason for archiving. `PublishPanel.tsx` uses it before discarding and unpublishing.
 - `ArchiveSection.tsx` archives, takes out of the archive and deletes. It stands last on the article's page, apart from the ordinary actions.
+- `versions.ts` compares two texts by paragraph and word (`diffText`) and decides what an earlier version puts in the form (`restoredContent`). `VersionsDialog.tsx` shows it.
 - `publishCheck.ts` repeats the database's publication check for an immediate answer. Its test reads the cases from the database test. Whether an analysis is selected is only for the database to say.
 - `unsaved.ts` warns before unsaved text is lost. A page calls `useUnsavedWarning`; a dialog asks by itself, as `ContributorDialog.tsx` does.
 - When somebody else has saved, `ConflictNotice` in `ArticleEditPage.tsx` says who and when and keeps what is written. The contributor dialog only says that it happened.
 - `AttitudesPage.tsx` shows every version of the attitudes and, for an editor with the right, a form for a new one.
 - `stockholmTime.ts` turns Swedish time into a moment and back. Pages show dates with `moment()` from `useTexts()`.
 
-`ArticleListPage.tsx` is the model for a list with states: it loads all rows, filters in the browser and shows 50 at a time. `ContributorsPage.tsx` is the simplest page, a list with a form in a dialog.
+`ArticleListPage.tsx` is the model for a list with states: it loads all rows, filters in the browser and shows 50 at a time. A row shows headline, state, language, format, contributor and labels for what needs attention, and nothing about other languages. `ContributorsPage.tsx` is the simplest page, a list with a form in a dialog.
 
 ### The article's page
 
@@ -105,10 +105,20 @@ Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses the
 | `accept(article, sent)` | After a save: takes the answer but keeps what was written meanwhile |
 | `change(part)` | One field was changed. Clears the problems pointed out on it. |
 | `save()` | Saves if anything is unsaved, and handles every outcome. `PublishPanel` and `ArchiveSection` get it and save first. |
+| `restoreVersion(version)` | Puts an earlier version in the form, unsaved |
 
-The side column has folding sections. "Historik" (`section-history`, lines 685-719) says who created, last saved and last published the article, and is shown for archived articles too. An archived article's fields are inside a disabled `fieldset`.
+The side column has the publish panel and then folding sections:
 
-`ArticlePreview.tsx` draws any `ArticleContent` as readers would see it, so it can show an earlier version as well.
+| Section | Lines | Shows |
+|---|---|---|
+| `section-details` | 698-708 | The fields that are not the text |
+| `section-ai` | 710-727 | A perspective piece's claims |
+| `section-sources` | 730-744 | `AnalysisLinks`, for a stored article that is not archived |
+| `section-history` | 747-800 | Who created, last saved and last published, and the button for earlier versions. Shown for archived articles too. |
+
+An archived article's fields are inside a disabled `fieldset`. The list of all articles is loaded only for an opposing view, to choose the other side among those that are not drafts (`choosablePairs`).
+
+`ArticlePreview.tsx` draws any `ArticleContent` as readers would see it.
 
 ### Analyses in the tool
 
@@ -142,7 +152,7 @@ In `supabase/functions/_shared/`:
 | `draftRepository.ts` | The five `draft_*` functions |
 | `draftTestData.ts` | An invented line, analysis and answer for tests |
 
-`commons.ts`, `commonsHandler.ts` and `imageHelp.ts` in the same folder belong to the image search (US-0614). They were not read in the scan of 2026-12-21; `supabase/README.md` describes the function.
+`commons.ts`, `commonsHandler.ts` and `imageHelp.ts` in the same folder belong to the image search (US-0614). They have not been read in any scan; `supabase/README.md` describes the function.
 
 ### Newest definitions
 
@@ -158,14 +168,15 @@ Functions that have been replaced. The others stand where they were made.
 | `editorial.article_analyses_json`, `editorial.analysis_page`, `editorial.publish_problems`, `editorial_publish`, `editorial_link_analysis` | `20261219090000` |
 | `editorial.published_copy`, `editorial.analysis_json`, `editorial.has_changes`, `editorial_analysis`, `search_articles` | `20261218090000` |
 
-`editorial_unpublish`, `editorial.state_of`, `editorial.lock_article`, `editorial.last_change`, `editorial.conflict` and `editorial.import_articles` still stand as made in `20261216090000`.
+`editorial_unpublish`, `editorial.state_of`, `editorial.lock_article`, `editorial.last_change`, `editorial.conflict` and `editorial.import_articles` still stand as made in `20261216090000`. `editorial_versions` was made in `20261225090000`, which replaced nothing.
 
 ### Language versions and coverage
 
 | To change | Places |
 |---|---|
+| A relation between own articles in two languages (US-0103) | See the first entry under "Where a new field or filter goes" |
 | What readers see of an analysis's origin | `editorial.provenance` in a new migration, `toAnalysisProvenance` in `src/domain/article.ts`, `ArticleSources.tsx`, texts in both dictionaries, and the published rows (see "Compared as a whole" in `architecture.md`) |
-| A link to another article, like the opposing view | `handleGet` and `ArticleRepository` in `articleHandler.ts` with its three implementations, `src/domain/article.ts`, `ArticleView.tsx` (`PairLink` is the model), `ArticlePreview.tsx` |
+| A link to another article, like the opposing view | `handleGet` and `ArticleRepository` in `articleHandler.ts` with its three implementations, `src/domain/article.ts`, `ArticleView.tsx` (`PairLink` and `LanguageVersionLink` are the models), `ArticlePreview.tsx` |
 | What a prepared analysis starts with | The insert in `editorial_prepare_analysis` |
 | A page for a coverage area | `SectionPage.tsx` (`sverige` is the model), `SECTION_PAGES` in `navigation.ts`, the route in `App.tsx`, texts, and the page lists for link previews and live checks |
 
@@ -175,24 +186,30 @@ Functions that have been replaced. The others stand where they were made.
 
 ### Reusable for a preview
 
-`ArticleView` draws a whole article from a `ViewedArticle` and fetches nothing; related content and metadata belong to `ArticlePage`. Date, language and contributor may be missing, so the tool uses it to preview unfinished articles. Anything new that readers see on the article page must also be given to it by `ArticlePreview.tsx`, or the preview will lack it. `ArticleSources.tsx` has the statement before an external analysis and both boxes with sources. `useDocumentMeta` can mark a page `noindex`.
+`ArticleView` draws a whole article from a `ViewedArticle` and fetches nothing; related content and metadata belong to `ArticlePage`. Date, language and contributor may be missing, so the tool uses it to preview unfinished articles. Anything new that readers see on the article page must also be given to it by `ArticlePreview.tsx`, or the preview will lack it; today it passes on the pair but not the language version. `ArticleSources.tsx` has the statement before an external analysis and both boxes with sources. `useDocumentMeta` can mark a page `noindex`.
 
 ## Naming
 
 Components are PascalCase files with one main export. Tests sit beside the code as `*.test.ts(x)`. Data is snake_case in the database and the API, camelCase in the browser. The content of an analysis is an exception: it is stored in the source's camelCase. Addresses and section ids are Swedish; code and comments are English.
 
-"Restore" is taken in the code: `editorial_restore`, `restoreArticle` and the texts `restore.*` take an article out of the archive. Bringing back an earlier version needs other names.
+Three words are easily mixed up:
+
+- "Restore": `editorial_restore`, `restoreArticle` and the texts `restore.*` take an article out of the archive. Earlier versions use `versions.*` in the texts, and `restoreVersion` and `restoredContent` in the code.
+- "Version": `editorial_versions` and `ArticleVersion` are earlier versions of one article; `analysis_versions` those of an analysis; `LanguageVersion` and `language_version` another article in the other language.
+- "Origin": where content comes from, not the original of a translation.
 
 ## Where a new field or filter goes
 
-- **Showing or restoring earlier versions of an article (US-0609)**:
-  - a function `editorial_*` that reads `editorial.article_events` where `content is not null`, in a new migration; see "Function for the editor tool" below
-  - a type and mapper in `src/editorial/model.ts` that accept missing fields in older copies. `toEditorialArticle` shows how each field is read.
-  - a call in `editorialResource.ts`, the section "Historik" in `ArticleEditPage.tsx`, and texts under a new prefix in `texts.ts`
-  - what must not be copied back is in `architecture.md` under "Article Versions"
+- **A relation between language versions of own articles (US-0103)**. What it must handle is in `architecture.md` under "Connecting Language Versions". Places:
+  - a migration: where the relation is stored, its guards for archived and deleted articles, a function `editorial_*` that sets it (`editorial_link_analysis` in `20261219090000` is the model), and `editorial_get` or `editorial_list` if the page or the list shall show it
+  - what readers may get: `findPublishedLanguageVersion` in `articles/index.ts:92-103` with its two other implementations, and `findLanguageVersion` in `articleHandler.ts:404-410`, which gives up when there is no analysis
+  - `handleRelated` (`articleHandler.ts:489`), and `search_articles` with `searchPublished` for search
+  - `LanguageVersionLink` in `ArticleView.tsx`, with texts of its own beside `article.sameAnalysis.*` in both dictionaries
+  - `useDocumentMeta.ts`, `ArticlePage.tsx` and `insertPreview` in `linkPreview.ts` for alternates
+  - in the tool: a folding section like `section-sources`, with `AnalysisLinks.tsx` as the model, a mapper in `model.ts`, a call in `editorialResource.ts`, texts, and `ArticlePreview.tsx`
 - **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`. The search function returns only ids, so it needs no change.
 - **Field on the article page only**: as above, with `ARTICLE_COLUMNS`, `ArticleRow`, `Article` and `toArticle` instead, and `ArticleView.tsx`.
-- **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `editorial_save`, `editorial_discard`; `20261224090000_commons_images.sql` is a whole example), `ArticleContent` in `src/editorial/model.ts`, and a field in `ArticleFields.tsx`. Kept versions from before it will lack it.
+- **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `editorial_save`, `editorial_discard`; `20261224090000_commons_images.sql` is a whole example), `ArticleContent` in `src/editorial/model.ts`, a field in `ArticleFields.tsx`, and a line in `Comparison` in `VersionsDialog.tsx`. Kept versions from before it will lack it.
 - **Something more that readers see about sources**: `editorial.provenance`, `toProvenance` in `src/domain/article.ts`, `ArticleSources.tsx` and texts in both dictionaries. The column is JSON, so it needs no change. `editorial.sources_changed` decides what counts as a change.
 - **Rule for what can be published**: `editorial.publish_problems`, the same rule in `publishCheck.ts`, the shared cases in `supabase/tests/editor_tool.test.sql`, and a text for the problem.
 - **List filter**: `ArticlesRequest`, `ListFilter`, `parseList` and `handleList` in `articleHandler.ts` (`PageScope` and `parseScope` when it defines a whole page), `listPublished` in `articles/index.ts`, in the in-memory repository and in the handler tests' `fakeRepository`, `ArticleListFilters` in `articleResource.ts`, the feed key in `useArticle.ts`, `useArticleFilters` and `ArticleFilters`.
@@ -216,11 +233,11 @@ Components are PascalCase files with one main export. Tests sit beside the code 
   - checks in the smoke test and in `monitor.yml`
   - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it
 - **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`.
-- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261224090000_commons_images.sql`, which is later than the day it was made; `20261225090000` is the next free one in the pattern. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before".
+- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261225090000_article_versions.sql`, which is later than the day it was made; `20261226090000` is the next free one in the pattern. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before". Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration
-  - the number of functions in `supabase/tests/editor_tool.test.sql`, twenty-four today
+  - the number of functions in `supabase/tests/editor_tool.test.sql`, twenty-five today
   - a call in `editorialResource.ts` and a mapper in `model.ts`, `analysisModel.ts` or `attitudesModel.ts`
   - the mocked functions at the top of the page's test, such as `ArticleEditPage.test.tsx`
   - a stand-in in `cypress/support/editorialStub.ts`, which answers 404 for an unknown name
