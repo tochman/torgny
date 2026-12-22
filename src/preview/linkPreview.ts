@@ -21,6 +21,13 @@ const IMAGE_WIDTH = 1200;
 const IMAGE_HEIGHT = 630;
 /** How long a reader may have to wait for the preview's data (NFR1). */
 const TIME_LIMIT_MS = 1500;
+/**
+ * Frankfurt, the nearest region to the database in Stockholm that runs functions. Supabase otherwise
+ * runs the function near the caller, and one in the USA crosses the Atlantic for every query, which
+ * often takes longer than the limit.
+ * A chosen region has no failover: if it is down, links show the general preview.
+ */
+const FUNCTION_REGION = 'eu-central-1';
 const STORED_IMAGES = '/storage/v1/object/public/images/';
 
 export interface LinkPreview {
@@ -157,6 +164,7 @@ async function load<T>(
         'Content-Type': 'application/json',
         Authorization: `Bearer ${anonKey}`,
         apikey: anonKey,
+        'x-region': FUNCTION_REGION,
       },
       body: JSON.stringify({ action, slug }),
       // Also ends an answer that has started but is not complete in time.
