@@ -72,21 +72,21 @@
   - Lists, the homepage and counts still show the versions separately (changed by US-0104). External analyses keep their own link (US-0705).
 - **Dependencies:** TBD
 
-**US-0104: Read content in a preferred language** 🚧 In progress
+**US-0104: Read content in a preferred language** 🚀 Deployed
 
 - As a **reader**, in order to **I can find relevant content comfortably while retaining access to other-language material**, I would like to **Torgny to prioritize my preferred language**.
 
 - **Epic:** EPIC-01
-- **Status:** In progress since 2026-12-22
+- **Status:** Deployed 2026-12-23
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Language preference is a presentation and discovery preference, not a restriction on access.
-  - [ ] **User experience:** Readers can change their preferred language.
-  - [ ] **User experience:** When a translation exists, readers can move between language versions.
-  - [ ] **Technical/product behaviour:** The preference affects relevant navigation and content recommendations.
-  - [ ] **Technical/product behaviour:** A reader can still discover and open content in the other language.
-  - [ ] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
+  - [x] **Business:** Language preference is a presentation and discovery preference, not a restriction on access.
+  - [x] **User experience:** Readers can change their preferred language.
+  - [x] **User experience:** When a translation exists, readers can move between language versions.
+  - [x] **Technical/product behaviour:** The preference affects relevant navigation and content recommendations.
+  - [x] **Technical/product behaviour:** A reader can still discover and open content in the other language.
+  - [x] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
 - **Decided 2026-12-22:**
   - The language switch that is already there chooses both the language of the site and which language version is shown. There is no second setting.
   - Two language versions are shown as one, in the reader's language, on the homepage, in lists, on contributor pages, in counts, in related articles and in search. An article that only exists in the other language keeps its place, and its card on the homepage names its language. Related articles in the reader's language come first. In search, the two languages of an external analysis are still two hits.
