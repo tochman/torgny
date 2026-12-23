@@ -3025,11 +3025,11 @@
       "totals": {
         "usd": 0,
         "tokens": {
-          "input": 288,
-          "output": 239031,
+          "input": 306,
+          "output": 244412,
           "cacheCreate5m": 2340080,
-          "cacheCreate1h": 595632,
-          "cacheRead": 28591667
+          "cacheCreate1h": 640794,
+          "cacheRead": 30951932
         }
       },
       "byStage": {
@@ -3119,22 +3119,22 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 110,
-              "output": 130826,
+              "input": 112,
+              "output": 130929,
               "cacheCreate5m": 900807,
-              "cacheCreate1h": 294500,
-              "cacheRead": 10988578
+              "cacheCreate1h": 296064,
+              "cacheRead": 11230320
             }
           },
           "byModel": {
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 110,
-                "output": 130826,
+                "input": 112,
+                "output": 130929,
                 "cacheCreate5m": 900807,
-                "cacheCreate1h": 294500,
-                "cacheRead": 10988578
+                "cacheCreate1h": 296064,
+                "cacheRead": 11230320
               }
             }
           },
@@ -3142,11 +3142,11 @@
             "main": {
               "usd": 0,
               "tokens": {
-                "input": 30,
-                "output": 23795,
+                "input": 32,
+                "output": 23898,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 294500,
-                "cacheRead": 3257772
+                "cacheCreate1h": 296064,
+                "cacheRead": 3499514
               }
             },
             "aidlc-developer-agent": {
@@ -3160,17 +3160,53 @@
               }
             }
           }
+        },
+        "build-and-test": {
+          "totals": {
+            "usd": 0,
+            "tokens": {
+              "input": 16,
+              "output": 5278,
+              "cacheCreate5m": 0,
+              "cacheCreate1h": 43598,
+              "cacheRead": 2118523
+            }
+          },
+          "byModel": {
+            "claude-opus-5-6": {
+              "usd": 0,
+              "tokens": {
+                "input": 16,
+                "output": 5278,
+                "cacheCreate5m": 0,
+                "cacheCreate1h": 43598,
+                "cacheRead": 2118523
+              }
+            }
+          },
+          "byAgent": {
+            "main": {
+              "usd": 0,
+              "tokens": {
+                "input": 16,
+                "output": 5278,
+                "cacheCreate5m": 0,
+                "cacheCreate1h": 43598,
+                "cacheRead": 2118523
+              }
+            }
+          }
         }
       },
       "byModel": {
         "claude-opus-5-6": {
           "usd": 0,
           "tokens": {
-            "input": 288,
-            "output": 239031,
+            "input": 306,
+            "output": 244412,
             "cacheCreate5m": 2340080,
-            "cacheCreate1h": 595632,
-            "cacheRead": 28591667
+            "cacheCreate1h": 640794,
+            "cacheRead": 30951932
           }
         }
       },
@@ -3178,11 +3214,11 @@
         "main": {
           "usd": 0,
           "tokens": {
-            "input": 122,
-            "output": 54138,
+            "input": 140,
+            "output": 59519,
             "cacheCreate5m": 0,
-            "cacheCreate1h": 595632,
-            "cacheRead": 13345134
+            "cacheCreate1h": 640794,
+            "cacheRead": 15705399
           }
         },
         "aidlc-developer-agent": {
