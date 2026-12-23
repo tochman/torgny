@@ -334,6 +334,20 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
       language: 'sv',
     });
 
+    // And lists have the two as one, in the reader's language (US-0104 FR2.1, FR2.5).
+    const inList = async (reader_language?: 'sv' | 'en') => {
+      const list = { action: 'list', coverage: 'europa', section: 'politik', limit: 24 };
+      const { articles, total } = await askAsReader({ ...list, reader_language });
+      const both = (articles as { slug: string }[]).filter(({ slug }) =>
+        Object.values(slugs).includes(slug),
+      );
+      return { slugs: both.map(({ slug }) => slug), total: total as number };
+    };
+    const everything = await inList();
+    expect(everything.slugs).toHaveLength(2);
+    expect(await inList('sv')).toEqual({ slugs: [slugs.sv], total: everything.total - 1 });
+    expect(await inList('en')).toEqual({ slugs: [slugs.en], total: everything.total - 1 });
+
     const english = data(await getEditorialArticle(ids.en));
     expect(data(await unpublishArticle(ids.en, english?.revision ?? 0))).toMatchObject({
       outcome: 'done',

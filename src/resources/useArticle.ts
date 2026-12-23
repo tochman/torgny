@@ -12,6 +12,7 @@ import type {
   RelatedContent,
   Result,
 } from '../domain/article';
+import { useLanguage } from '../i18n/language';
 import {
   type ArticleListFilters,
   type PageScope,
@@ -78,26 +79,33 @@ export function useArticle(slug: string): ResourceHook<Article> {
   return useResource(() => getArticleBySlug(slug), `article:${slug}`);
 }
 
+// The hooks below ask in the language of the site, and again when the reader switches (US-0104 FR2.6).
+
 export function useHome(): ResourceHook<HomeSlots> {
-  return useResource(getHome, 'home');
+  const { language } = useLanguage();
+  return useResource(() => getHome(language), `home:${language}`);
 }
 
 export function useContributor(slug: string): ResourceHook<Contributor> {
-  return useResource(() => getContributor(slug), `contributor:${slug}`);
+  const { language } = useLanguage();
+  return useResource(() => getContributor(slug, language), `contributor:${language}:${slug}`);
 }
 
 export function useContributors(): ResourceHook<Contributor[]> {
-  return useResource(listContributors, 'contributors');
+  const { language } = useLanguage();
+  return useResource(() => listContributors(language), `contributors:${language}`);
 }
 
 /** The contributors that match a search text, at most three (FR2.3). */
 export function useContributorSearch(q: string): ResourceHook<Contributor[]> {
-  return useResource(() => searchContributors(q), `contributorSearch:${q}`);
+  const { language } = useLanguage();
+  return useResource(() => searchContributors(q, language), `contributorSearch:${language}:${q}`);
 }
 
 /** Articles and contributors to go on to from an article (FR1). */
 export function useRelated(slug: string): ResourceHook<RelatedContent> {
-  return useResource(() => getRelated(slug), `related:${slug}`);
+  const { language } = useLanguage();
+  return useResource(() => getRelated(slug, language), `related:${language}:${slug}`);
 }
 
 /** What the filters on a page can offer; depends on the page only, never on the chosen filters (FR3.4). */
@@ -176,13 +184,14 @@ function settle(
  */
 export function useArticleFeed(filters: FeedFilters, pageSize = PAGE_SIZE): ArticleFeed {
   const { q, section, coverage, format, topic, language, contributor } = filters;
-  const key = JSON.stringify([q, section, coverage, format, topic, language, contributor, pageSize]);
+  const { language: reader } = useLanguage();
+  const key = JSON.stringify([q, section, coverage, format, topic, language, contributor, pageSize, reader]);
   const [data, setData] = useState<FeedData>(() => initialFeed(key));
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    listArticles({ ...filters, limit: pageSize, offset: 0 })
+    listArticles({ ...filters, limit: pageSize, offset: 0 }, reader)
       .then((outcome) => {
         if (active) settle(key, outcome, setData, false);
       })
@@ -202,13 +211,13 @@ export function useArticleFeed(filters: FeedFilters, pageSize = PAGE_SIZE): Arti
   const loadMore = useCallback(() => {
     if (current.isLoadingMore || current.state !== 'ready') return;
     setData({ ...current, isLoadingMore: true, loadMoreFailed: false });
-    listArticles({ ...filters, limit: pageSize, offset: current.articles.length })
+    listArticles({ ...filters, limit: pageSize, offset: current.articles.length }, reader)
       .then((outcome) => settle(key, outcome, setData, true))
       .catch((error: unknown) => {
         console.error('[useArticleFeed] unexpected failure loading more', error);
         settle(key, { ok: false, error: 'network' }, setData, true);
       });
-  }, [current, filters, key, pageSize]);
+  }, [current, filters, key, pageSize, reader]);
 
   const reload = useCallback(() => {
     setData(initialFeed(key));

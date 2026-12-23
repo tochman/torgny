@@ -95,6 +95,32 @@ describe('HomePage (FR6)', () => {
     expect(screen.getByTestId('opposing-second')).toHaveTextContent('Av Sofia Nilsson · Skribent');
   });
 
+  it('names the language only of what is not in the reader’s (US-0104 FR3.3)', () => {
+    const slots = makeHomeSlots();
+    const english = <T extends object | null>(article: T): T => article && { ...article, language: 'en' };
+    useHome.mockReturnValue({
+      state: 'ready',
+      data: {
+        ...slots,
+        lead: english(slots.lead),
+        bigQuestion: english(slots.bigQuestion),
+        notice: english(slots.notice),
+        opposing: slots.opposing && { ...slots.opposing, second: english(slots.opposing.second) },
+      },
+      reload: vi.fn(),
+    });
+    renderWithProviders(<HomePage />);
+
+    const label = (card: string) => within(screen.getByTestId(card)).queryByTestId('language-label');
+    for (const card of ['lead-story', 'big-question-card', 'notice-card']) {
+      expect(label(card)).toHaveTextContent('Engelska');
+      expect(label(card)?.closest('[lang]')).toHaveAttribute('lang', 'sv');
+    }
+    expect(label('eu-monitor-card')).toBeNull();
+    expect(screen.getByTestId('opposing-first')).not.toHaveTextContent('Engelska');
+    expect(screen.getByTestId('opposing-second')).toHaveTextContent('Av Sofia Nilsson · Skribent · Engelska');
+  });
+
   it('leaves out empty slots and still has one h1 (FR6.3)', () => {
     useHome.mockReturnValue({
       state: 'ready',

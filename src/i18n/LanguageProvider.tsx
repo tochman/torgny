@@ -4,7 +4,7 @@ import {
   LanguageContext,
   type LanguageContextValue,
   formatDate,
-  readStoredLanguage,
+  initialLanguage,
   storeLanguage,
   translate,
 } from './language';
@@ -14,7 +14,7 @@ import {
  * keeps `<html lang>` in step and announces a switch politely.
  */
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(readStoredLanguage);
+  const [language, setLanguageState] = useState<Language>(initialLanguage);
   const [announcement, setAnnouncement] = useState('');
 
   useEffect(() => {

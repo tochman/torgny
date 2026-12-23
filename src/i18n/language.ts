@@ -47,15 +47,29 @@ export function formatDate(iso: string, language: Language, style: DateStyle = '
   );
 }
 
-/** Reads the stored choice; anything unexpected (or no storage) means Swedish. */
-export function readStoredLanguage(): Language {
+/** Search engines, also those that do not say "bot". They ask for English, whatever they index. */
+const ROBOT = /bot|crawl|spider|slurp|google-|-google|googleother|bingpreview/i;
+
+/** English when the browser asks for it and not for Swedish, in any regional form (US-0104 FR1.2). */
+function guessLanguage(): Language {
+  const asksFor = (language: Language) =>
+    navigator.languages.some((tag) => tag.toLowerCase().split('-')[0] === language);
+  // Robots index the site in Swedish, so its titles stay Swedish in search results (US-0104 FR1.5).
+  return asksFor('en') && !asksFor('sv') && !ROBOT.test(navigator.userAgent) ? 'en' : DEFAULT_LANGUAGE;
+}
+
+/**
+ * The reader's own choice, or a guess when there is none (or no storage). A guess is not stored, so
+ * that it never looks like a choice (US-0104 FR1.3, FR1.4).
+ */
+export function initialLanguage(): Language {
   try {
     const stored = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
-    return stored === 'en' || stored === 'sv' ? stored : DEFAULT_LANGUAGE;
+    if (stored === 'en' || stored === 'sv') return stored;
   } catch (error) {
     console.warn('[language] could not read the stored interface language', error);
-    return DEFAULT_LANGUAGE;
   }
+  return guessLanguage();
 }
 
 export function storeLanguage(language: Language): void {

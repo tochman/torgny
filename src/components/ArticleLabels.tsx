@@ -3,9 +3,11 @@ import { useLanguage } from '../i18n/language';
 import { ContentLabel } from './ContentLabel';
 
 export interface ArticleLabelsProps {
-  article: Pick<ArticleSummary, 'format' | 'origin'>;
+  article: Pick<ArticleSummary, 'format' | 'origin'> & Partial<Pick<ArticleSummary, 'language'>>;
   /** The article page names every origin; on a card, no origin label means editorial (FR1.1, FR1.2). */
   showEditorial?: boolean;
+  /** Also say which language the article is in, when it is not the reader's (US-0104 FR3.3). */
+  showOtherLanguage?: boolean;
   formatTestId?: string;
 }
 
@@ -16,12 +18,15 @@ export interface ArticleLabelsProps {
 export function ArticleLabels({
   article,
   showEditorial = false,
+  showOtherLanguage = false,
   formatTestId,
 }: ArticleLabelsProps) {
   const { t, language } = useLanguage();
   const { format, origin } = article;
   const showOrigin = showEditorial || origin !== 'editorial';
-  if (!format && !showOrigin) return null;
+  const otherLanguage =
+    showOtherLanguage && article.language !== language ? article.language : undefined;
+  if (!format && !showOrigin && !otherLanguage) return null;
 
   return (
     <span
@@ -37,6 +42,11 @@ export function ArticleLabels({
           testId="origin-label"
         >
           {t(`origin.${origin}`)}
+        </ContentLabel>
+      )}
+      {otherLanguage && (
+        <ContentLabel variant="outline" className="self-center!" testId="language-label">
+          {t(`language.${otherLanguage}`)}
         </ContentLabel>
       )}
     </span>

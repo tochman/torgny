@@ -22,6 +22,8 @@ function Side({ article, align }: { article: ArticleSummary; align: 'first' | 's
   const byline = [
     article.contributor && t('article.by', { name: article.contributor.name }),
     (origin === 'contributor' || origin === 'external_analysis') && t(`origin.${origin}`),
+    // Only when it is not the language the reader reads (US-0104 FR3.3).
+    article.language !== language && t(`language.${article.language}`),
   ]
     .filter(Boolean)
     .join(' · ');

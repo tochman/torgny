@@ -14,6 +14,10 @@
 //   contributors every contributor with article counts
 //   search_contributors  the contributors that match a search text, with article counts
 //   related      articles and contributors to go on to from one article
+//
+// With a `reader_language`, every action but get and filters counts and shows two language versions
+// of an article as one, in that language (reader language FR2.1). It is not a filter: an article that
+// only exists in the other language is still there. It is never logged (reader language NFR1).
 
 export const FORMATS = [
   'analysis',
@@ -140,6 +144,15 @@ export interface TranslationRow {
   other_language: string | null;
 }
 
+/**
+ * A row of the database function language_versions: two published articles that are each other's language
+ * versions, as translation and original or as the same external analysis (reader language FR2.1).
+ */
+export interface LanguageVersionLinkRow {
+  article_id: string;
+  other_id: string;
+}
+
 /** A row of public.ads. */
 export interface AdRow {
   id: string;
@@ -174,6 +187,8 @@ export interface ListFilter extends PageScope {
   contributorId?: string;
   origin?: string;
   excludeOrigin?: string;
+  /** Two language versions that both match are one article, in this language (reader language FR2.1). */
+  readerLanguage?: Language;
   limit: number;
   offset: number;
 }
@@ -197,6 +212,8 @@ export interface ArticleRepository {
   ): Promise<LanguageVersionRow | null>;
   /** The links between these articles and their translations or originals (translations FR3.1). */
   findTranslations(ids: string[]): Promise<TranslationRow[]>;
+  /** The other published language version of each of these articles that has one. */
+  findLanguageVersions(ids: string[]): Promise<LanguageVersionLinkRow[]>;
   listPublished(filter: ListFilter): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
   /** Published articles that match every word of `query`, best match first (FR2.2, FR2.4). */
   searchPublished(
@@ -211,28 +228,37 @@ export interface ArticleRepository {
   listContributors(): Promise<ContributorRow[]>;
   /** Contributors whose name, role or topics match every word, name matches first (FR2.3). */
   searchContributors(query: string, limit: number): Promise<ContributorRow[]>;
-  /** Published article counts keyed by contributor id. */
-  countPublishedByContributor(contributorIds: string[]): Promise<Record<string, number>>;
+  /** Published article counts keyed by contributor id, counted as `listPublished` does. */
+  countPublishedByContributor(
+    contributorIds: string[],
+    readerLanguage?: Language,
+  ): Promise<Record<string, number>>;
+}
+
+/** The language that the reader has the site in. */
+interface ReaderScope {
+  reader_language?: Language;
 }
 
 export type ArticlesRequest =
   | { action: 'get'; slug: string }
-  | (PageScope & {
-      action: 'list';
-      q?: string;
-      format?: Format;
-      topic?: string;
-      language?: Language;
-      contributor?: string;
-      limit: number;
-      offset: number;
-    })
+  | (PageScope &
+      ReaderScope & {
+        action: 'list';
+        q?: string;
+        format?: Format;
+        topic?: string;
+        language?: Language;
+        contributor?: string;
+        limit: number;
+        offset: number;
+      })
   | (PageScope & { action: 'filters' })
-  | { action: 'home' }
-  | { action: 'contributor'; slug: string }
-  | { action: 'contributors' }
-  | { action: 'search_contributors'; q: string }
-  | { action: 'related'; slug: string };
+  | (ReaderScope & { action: 'home' })
+  | (ReaderScope & { action: 'contributor'; slug: string })
+  | (ReaderScope & { action: 'contributors' })
+  | (ReaderScope & { action: 'search_contributors'; q: string })
+  | (ReaderScope & { action: 'related'; slug: string });
 
 export interface HandlerResponse {
   status: number;
@@ -313,7 +339,7 @@ const INVALID_SEARCH = {
   message: `q must be a string of ${MIN_SEARCH_LENGTH} to ${MAX_SEARCH_LENGTH} characters.`,
 } as const;
 
-function parseList(body: Body): ParseResult {
+function parseList(body: Body, reader: ReaderScope): ParseResult {
   const parsed = parseScope(body);
   if (!parsed.ok) return parsed;
   const { format, topic, language, contributor } = body;
@@ -340,7 +366,7 @@ function parseList(body: Body): ParseResult {
   const offset = intInRange(body.offset, 0, 0, MAX_OFFSET);
   if (offset === null) return { ok: false, message: 'offset must be a non-negative integer.' };
 
-  const request: ArticlesRequest = { action: 'list', ...parsed.scope, limit, offset };
+  const request: ArticlesRequest = { action: 'list', ...parsed.scope, ...reader, limit, offset };
   if (q !== undefined) request.q = q;
   if (format !== undefined) request.format = format;
   if (topic !== undefined) request.topic = topic;
@@ -355,28 +381,32 @@ export function parseArticlesRequest(input: unknown): ParseResult {
     return { ok: false, message: 'Request body must be a JSON object.' };
   }
   const body = input as Body;
+  const { reader_language: readerLanguage } = body;
+  if (readerLanguage !== undefined && !isOneOf(LANGUAGES, readerLanguage)) {
+    return { ok: false, message: 'Unknown reader language.' };
+  }
+  const reader: ReaderScope = { reader_language: readerLanguage };
   switch (body.action) {
     case 'list':
-      return parseList(body);
+      return parseList(body, reader);
     case 'filters': {
       const parsed = parseScope(body);
       return parsed.ok ? { ok: true, request: { action: 'filters', ...parsed.scope } } : parsed;
     }
     case 'home':
-      return { ok: true, request: { action: 'home' } };
     case 'contributors':
-      return { ok: true, request: { action: 'contributors' } };
+      return { ok: true, request: { action: body.action, ...reader } };
     case 'search_contributors': {
       const q = parseSearchText(body.q);
       return q === null
         ? INVALID_SEARCH
-        : { ok: true, request: { action: 'search_contributors', q } };
+        : { ok: true, request: { action: 'search_contributors', q, ...reader } };
     }
     case 'get':
     case 'contributor':
     case 'related':
       return isSlug(body.slug)
-        ? { ok: true, request: { action: body.action, slug: body.slug } }
+        ? { ok: true, request: { action: body.action, slug: body.slug, ...reader } }
         : { ok: false, message: 'Invalid slug.' };
     default:
       return { ok: false, message: 'Unknown action.' };
@@ -396,9 +426,10 @@ function withCount(row: ContributorRow, counts: Record<string, number>): Contrib
 async function contributorWithCount(
   repo: ArticleRepository,
   row: ContributorRow | null,
+  readerLanguage?: Language,
 ): Promise<ContributorWithCount | null> {
   if (row === null) return null;
-  const counts = await repo.countPublishedByContributor([row.id]);
+  const counts = await repo.countPublishedByContributor([row.id], readerLanguage);
   return withCount(row, counts);
 }
 
@@ -477,6 +508,8 @@ async function handleList(
 ): Promise<HandlerResponse> {
   const { section, coverage, format, topic, language, limit, offset } = request;
   const filter: ListFilter = { section, coverage, format, topic, language, limit, offset };
+  // A language filter shows every article in that language (reader language FR2.4).
+  if (language === undefined) filter.readerLanguage = request.reader_language;
   const emptyPage: HandlerResponse = { status: 200, body: { articles: [], total: 0 } };
   if (topic !== undefined && !isUsableTopic(topic)) return emptyPage;
   if (request.contributor) {
@@ -502,42 +535,99 @@ async function handleList(
   return { status: 200, body: { articles, total } };
 }
 
+/** The article, or `versionId`, its other language version, when that is the one the reader reads. */
+async function inReaderLanguage(
+  repo: ArticleRepository,
+  article: ArticleSummaryRow,
+  readerLanguage: Language | undefined,
+  versionId: string | undefined,
+): Promise<ArticleSummaryRow> {
+  if (versionId === undefined || article.language === readerLanguage) return article;
+  return (await repo.findPublishedSummaryById(versionId)) ?? article;
+}
+
 /**
  * Where to go on from an article (FR1.1 to FR1.4): the newest articles on the same topic,
- * then the newest by the same contributor, and others who have written on the topic.
+ * then the newest by the same contributor, and others who have written on the topic. With a reader's
+ * language, all of that in it comes first, and then the rest (reader language FR4.1).
  */
-async function handleRelated(repo: ArticleRepository, slug: string): Promise<HandlerResponse> {
+async function handleRelated(
+  repo: ArticleRepository,
+  slug: string,
+  readerLanguage?: Language,
+): Promise<HandlerResponse> {
   const row = await repo.findPublishedBySlug(slug);
   if (row === null || row.status !== 'published') return NOT_FOUND('Article');
 
   const topic = row.topic?.trim() && isUsableTopic(row.topic) ? row.topic : undefined;
-  const [onTopic, bySameContributor, pair, ownContributor, [translation]] = await Promise.all([
-    topic === undefined ? null : repo.listPublished({ topic, limit: MAX_LIMIT, offset: 0 }),
-    // Enough to fill the block when the article, its pair, its other language and every article on the
-    // topic are skipped.
-    // Without a contributor the filter would be left out, and every article would count.
+  const newestOnTopic = (language?: Language) =>
+    topic === undefined
+      ? null
+      : repo.listPublished({ topic, language, limit: MAX_LIMIT, offset: 0 });
+  // Enough to fill the block when the article, its pair, their other languages and every article on the
+  // topic are skipped.
+  // Without a contributor the filter would be left out, and every article would count.
+  const newestByContributor = (language?: Language) =>
     row.contributor_id === null
       ? null
       : repo.listPublished({
           contributorId: row.contributor_id,
+          language,
           limit: 2 * RELATED_LIMIT + 3,
           offset: 0,
-        }),
+        });
+  const [
+    onTopic,
+    bySameContributor,
+    pair,
+    ownContributor,
+    [translation],
+    topicRead,
+    contributorRead,
+  ] = await Promise.all([
+    newestOnTopic(),
+    newestByContributor(),
     findPair(repo, row),
     row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
     repo.findTranslations([row.id]),
+    // The newest in the reader's language can be older than all of the first two lists.
+    readerLanguage ? newestOnTopic(readerLanguage) : null,
+    readerLanguage ? newestByContributor(readerLanguage) : null,
   ]);
+
+  const candidates = [topicRead, onTopic, contributorRead, bySameContributor].flatMap(
+    (list) => list?.rows ?? [],
+  );
+  const known = [row.id, ...(pair ? [pair.id] : []), ...candidates.map(({ id }) => id)];
+  const links = readerLanguage ? await repo.findLanguageVersions([...new Set(known)]) : [];
+  const otherVersion = new Map(links.map((link) => [link.article_id, link.other_id]));
+  // Also one that is shown in the reader's language below, because it has such a version. The order is
+  // otherwise kept.
+  const isReadable = ({ id, language }: ArticleSummaryRow) =>
+    language === readerLanguage || otherVersion.has(id);
+  candidates.sort((a, b) => Number(isReadable(b)) - Number(isReadable(a)));
 
   // The page already links to the opposing article and the other language version, and presents the
   // contributor (FR1.3, FR1.4, translations FR3.5).
-  const shown = new Set([row.id, pair?.id, translation?.other_id]);
-  const articles: ArticleSummaryRow[] = [];
-  for (const candidate of [...(onTopic?.rows ?? []), ...(bySameContributor?.rows ?? [])]) {
-    if (articles.length === RELATED_LIMIT) break;
+  const shown = new Set([
+    row.id,
+    pair?.id,
+    translation?.other_id,
+    otherVersion.get(row.id),
+    pair && otherVersion.get(pair.id),
+  ]);
+  const chosen: ArticleSummaryRow[] = [];
+  for (const candidate of candidates) {
+    if (chosen.length === RELATED_LIMIT) break;
     if (shown.has(candidate.id)) continue;
-    shown.add(candidate.id);
-    articles.push(candidate);
+    shown.add(candidate.id).add(otherVersion.get(candidate.id));
+    chosen.push(candidate);
   }
+  const articles = await Promise.all(
+    chosen.map((article) =>
+      inReaderLanguage(repo, article, readerLanguage, otherVersion.get(article.id)),
+    ),
+  );
 
   const contributors = new Map<string, ContributorRefRow>();
   for (const { contributor } of onTopic?.rows ?? []) {
@@ -560,13 +650,33 @@ async function newestOf(repo: ArticleRepository, filter: Omit<ListFilter, 'limit
   return rows[0] ?? null;
 }
 
-async function opposingPair(repo: ArticleRepository) {
-  const newest = await newestOf(repo, { format: 'opposing_view' });
+/**
+ * The newest opposing view and its other side, each in the reader's language when there is such a
+ * version of it. A translation can be without a pairing of its own: then its original's counts, and the
+ * other way round (reader language FR3.2).
+ */
+async function opposingPair(repo: ArticleRepository, readerLanguage?: Language) {
+  const newest = await newestOf(repo, { format: 'opposing_view', readerLanguage });
   if (newest === null) return null;
-  const other = await findPair(repo, newest);
+  const [ownPair, [link]] = await Promise.all([
+    findPair(repo, newest),
+    readerLanguage ? repo.findLanguageVersions([newest.id]) : [],
+  ]);
+  let paired = newest;
+  let other = ownPair;
+  if (other === null && link) {
+    const version = await repo.findPublishedSummaryById(link.other_id);
+    if (version === null) return null;
+    paired = version;
+    other = await findPair(repo, version);
+  }
   if (other === null) return null;
+  if (readerLanguage && other.language !== readerLanguage) {
+    const [otherLink] = await repo.findLanguageVersions([other.id]);
+    other = await inReaderLanguage(repo, other, readerLanguage, otherLink?.other_id);
+  }
   // The side that was published first (the one linked to) is shown first.
-  return newest.paired_article_id
+  return paired.paired_article_id
     ? { first: other, second: newest }
     : { first: newest, second: other };
 }
@@ -575,28 +685,40 @@ async function opposingPair(repo: ArticleRepository) {
 async function homeContributor(
   repo: ArticleRepository,
   lead: ArticleSummaryRow | null,
+  readerLanguage?: Language,
 ): Promise<ContributorWithCount | null> {
   let slug = lead?.contributor?.slug ?? null;
   if (slug === null || slug === EDITORIAL_CONTRIBUTOR_SLUG) {
-    const newestByContributor = await newestOf(repo, { origin: 'contributor' });
+    const newestByContributor = await newestOf(repo, { origin: 'contributor', readerLanguage });
     slug = newestByContributor?.contributor?.slug ?? null;
   }
   if (slug === null || slug === EDITORIAL_CONTRIBUTOR_SLUG) return null;
-  return contributorWithCount(repo, await repo.findContributorBySlug(slug));
+  return contributorWithCount(repo, await repo.findContributorBySlug(slug), readerLanguage);
 }
 
-async function handleHome(repo: ArticleRepository, now: Date): Promise<HandlerResponse> {
-  const [lead, editorial, bigQuestion, opposing, notice, euMonitor, ad] = await Promise.all([
-    // An external analysis is never the lead story by itself (review FR5.6).
-    newestOf(repo, { format: 'analysis', excludeOrigin: 'external_analysis' }),
-    newestOf(repo, { format: 'editorial' }),
-    newestOf(repo, { format: 'big_question' }),
-    opposingPair(repo),
-    newestOf(repo, { format: 'notice' }),
-    newestOf(repo, { format: 'eu_monitor' }),
-    repo.newestActiveAd('homepage', now),
-  ]);
-  const contributor = await homeContributor(repo, lead);
+async function handleHome(
+  repo: ArticleRepository,
+  now: Date,
+  readerLanguage?: Language,
+): Promise<HandlerResponse> {
+  // An external analysis is never the lead story by itself (review FR5.6).
+  const newestLead = newestOf(repo, {
+    format: 'analysis',
+    excludeOrigin: 'external_analysis',
+    readerLanguage,
+  });
+  const [lead, editorial, bigQuestion, opposing, notice, euMonitor, contributor, ad] =
+    await Promise.all([
+      newestLead,
+      newestOf(repo, { format: 'editorial', readerLanguage }),
+      newestOf(repo, { format: 'big_question', readerLanguage }),
+      opposingPair(repo, readerLanguage),
+      newestOf(repo, { format: 'notice', readerLanguage }),
+      newestOf(repo, { format: 'eu_monitor', readerLanguage }),
+      // Only waits for the lead: the opposing views can take as many calls.
+      newestLead.then((story) => homeContributor(repo, story, readerLanguage)),
+      repo.newestActiveAd('homepage', now),
+    ]);
   // A missing slot is null; the page leaves it out (FR6.3).
   return {
     status: 200,
@@ -615,16 +737,23 @@ async function handleHome(repo: ArticleRepository, now: Date): Promise<HandlerRe
   };
 }
 
-async function handleContributor(repo: ArticleRepository, slug: string): Promise<HandlerResponse> {
-  const contributor = await contributorWithCount(repo, await repo.findContributorBySlug(slug));
+async function handleContributor(
+  repo: ArticleRepository,
+  slug: string,
+  readerLanguage?: Language,
+): Promise<HandlerResponse> {
+  const row = await repo.findContributorBySlug(slug);
+  const contributor = await contributorWithCount(repo, row, readerLanguage);
   return contributor === null ? NOT_FOUND('Contributor') : { status: 200, body: { contributor } };
 }
 
 async function contributorList(
   repo: ArticleRepository,
   rows: ContributorRow[],
+  readerLanguage?: Language,
 ): Promise<HandlerResponse> {
-  const counts = await repo.countPublishedByContributor(rows.map((row) => row.id));
+  const ids = rows.map((row) => row.id);
+  const counts = await repo.countPublishedByContributor(ids, readerLanguage);
   return { status: 200, body: { contributors: rows.map((row) => withCount(row, counts)) } };
 }
 
@@ -641,17 +770,19 @@ function dispatch(
     case 'filters':
       return handleFilters(repo, { section: request.section, coverage: request.coverage });
     case 'home':
-      return handleHome(repo, now);
+      return handleHome(repo, now, request.reader_language);
     case 'contributor':
-      return handleContributor(repo, request.slug);
+      return handleContributor(repo, request.slug, request.reader_language);
     case 'contributors':
-      return repo.listContributors().then((rows) => contributorList(repo, rows));
+      return repo
+        .listContributors()
+        .then((rows) => contributorList(repo, rows, request.reader_language));
     case 'search_contributors':
       return repo
         .searchContributors(request.q, CONTRIBUTOR_HITS)
-        .then((rows) => contributorList(repo, rows));
+        .then((rows) => contributorList(repo, rows, request.reader_language));
     case 'related':
-      return handleRelated(repo, request.slug);
+      return handleRelated(repo, request.slug, request.reader_language);
   }
 }
 

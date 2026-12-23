@@ -9,7 +9,7 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change, take down, archive and restore articles, to compare an article with its earlier versions and put one back, to find images on Wikimedia Commons, to add and change contributors, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
+| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change, take down, archive and restore articles, to compare an article with its earlier versions and put one back, to link a translation to its original, to find images on Wikimedia Commons, to add and change contributors, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
 | Administrator in the tool | An editor with the administrator right (US-0612). Can also delete an archived article permanently. |
 | Administrator of Supabase | Add and remove editors, give and take away the administrator right and the right to change the attitudes, enter ads, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
 
@@ -25,7 +25,8 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, a link to the same analysis in the other language when that is published, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
 - A list of contributors and a profile page for each.
 - An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address. It links to the page with the editorial line, `/redaktionell-linje`.
-- An interface in Swedish or English, remembered on the device. Articles always stay in the language they were written in.
+- An interface in Swedish or English, remembered on the device. It is Swedish until the reader chooses; the browser's language is not used. Articles always stay in the language they were written in, and the choice does not affect which articles are shown.
+- Going between an article and its translation, with a line that says how the translation was made, and one search hit for the two (US-0103).
 - Torgny's own image look, applied automatically to ordinary photos.
 - Link previews: shared links to articles and contributors show their title, text and image.
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article. It was redesigned as a whole in US-0613.
@@ -55,7 +56,10 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Source analysis | An analysis as it was received from a source. Only editors can see it, until one of them publishes it. |
 | Version (of an analysis) | One state of a source analysis. The source names it, and Torgny keeps every version. |
 | Kept version (of an article) | The copy of an article that is made each time it is published, scheduled or updated. It has no number. Not the same as a version of an analysis. The tool calls it "tidigare version". |
-| Language version | The same content in another language, as an article with its own address. Exists only for external analyses today. |
+| Language version | The same content in another language, as an article with its own address |
+| Translation, original | The two sides of a link between Torgny's own articles. External analyses are never called this, since Torgny does not know which came first. |
+| Mark (of a translation) | How it was made: by machine, reviewed by the editors, or approved by the author. Readers see it. An editor vouches for it. |
+| Interface language | The reader's choice for menus, labels and dates. Not the same as an article's language, and not a preference for articles. |
 | Status of an analysis | What the source has done: new, corrected or withdrawn. It says nothing about what Torgny thinks of the analysis. |
 | Decision | What an editor thinks of one version of an analysis: held, selected, rejected or needs further review. A new version has no decision. |
 | Evidence | What the source's AI specialists found, how sure they were, and which sources they cite |
@@ -84,7 +88,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 - A copy of every published version is kept, with who published it and when, until the article is deleted permanently. Saved changes that were never published have no copy.
 - Contributors cannot be deleted in the tool. Images are deleted only together with a permanently deleted article, and only when nothing else uses them.
 - Only an opposing view can be paired, and never with itself.
-- Every article has one language, and one contributor unless it is an external analysis. The two languages of an external analysis link to each other. Two language versions of Torgny's own articles are not connected.
+- Every article has one language, and one contributor unless it is an external analysis. The two languages of an external analysis link to each other by themselves. An editor links two of Torgny's own articles, which must be in different languages and keep them while they are linked.
 - An ad always shows the advertising label and its sponsor, and links over https.
 - The site does not track readers.
 - Receiving, correcting or withdrawing an analysis never changes or publishes an article.
@@ -113,29 +117,38 @@ An article that an editor has written can build on any analysis, also one that i
 
 ## Language versions (US-0103)
 
-In progress since 2026-12-22. An editor shall be able to connect a translated article with its original, and readers to go between them. `docs/epics/README.md:48` sets the frame: Swedish and English are equal, a translation is linked to its original and keeps its own text, address and metadata, and content may exist in one language only.
+Deployed 2026-12-22. An editor connects a translated article with its original, and readers go between them. `docs/epics/README.md:48` sets the frame: Swedish and English are equal, a translation is linked to its original and keeps its own text, address and metadata, and content may exist in one language only.
+
+Decided 2026-12-22 (EPIC-01), and built:
+
+- One of the two is the original. Readers see that the other is a translation and how it was made. An editor vouches for the author's approval, since contributors have no accounts.
+- When either text changes after the mark was set, the tool warns the editor. The mark stays until an editor sets it again. Approval of an exact text is US-0606.
+- A search without a language filter shows two linked, published versions as one hit, with a link to the other language.
+- A new, changed or removed link applies at once, without publishing.
+- Lists, the homepage and counts still show the versions separately (US-0503). External analyses keep their own link (US-0705).
+
+How it is built is in `architecture.md` under "Connecting Language Versions". US-0104 (below), US-0106 (saved articles), US-0203 and US-0204 (translations by contributors and with AI) and US-0503 (discovery in both languages) build on it.
+
+## Preferred language (US-0104)
+
+In progress since 2026-12-22. Torgny shall prioritize a reader's preferred language in navigation and recommendations, without hiding the other.
 
 | Part of the story | Status on 2026-12-22 |
 |---|---|
-| Each version has its own address and metadata | Works: two languages are two articles |
-| A relation between two of Torgny's own articles | Missing |
-| Readers can see and choose another language | Only for external analyses |
-| Nothing is shown when there is no other version, or when it is unpublished | Works that way for external analyses |
-| Mark for machine-produced, editor-reviewed or author-approved | Missing |
-| Search does not show versions as unrelated duplicates | Missing, also for external analyses |
+| The preference is not a restriction on access | Everything is open in both languages |
+| Readers can change their preferred language | Only the interface language exists, and it affects no choice of articles |
+| Readers can move between versions of a translated article | Works, on the article page and from a search hit |
+| The preference affects navigation and recommendations | Missing. The homepage, sections, search and related content do not consider it |
+| A shared address opens the version that was asked for | Works |
+| An explicit choice goes before the browser's language | The browser's language is not used at all |
 
-What the code offers is in `architecture.md` under "Language and Coverage" and "Connecting Language Versions".
+What other stories say about it:
 
-The story leaves these questions to the product owner:
+- US-0403 (deployed): the interface language and the language of content are separate values, and a preference does not prevent access. US-0402 (planned) keeps the preference in account settings.
+- US-0503 (planned) overlaps: the default prioritizes the preferred language, a strict filter gives only one, originals and translations are told apart, and there are no two isolated editions.
+- US-0505, US-0508, US-0405 and US-0805 (planned) expect a language preference for feeds, explanations, notifications and the subscription journey. US-1003 (planned) needs a list of what is stored on the device.
 
-- Must one of the two be named as the original, and can that be changed?
-- What does each mark mean, who may set "author-approved" while contributors have no accounts, and do readers see it?
-- Does a mark fall when the translation, or its original, is changed? EPIC-01 has the second as an open question, and US-0606 (review of translations, planned) asks for the first.
-- Does search show one hit with both languages, or two hits that say that they belong together?
-- Does a new link reach readers at once, or when the article is published?
-- Can external analyses and perspective pieces be linked by hand?
-
-US-0104 (preferred language), US-0106 (saved articles), US-0203 and US-0204 (translations by contributors and with AI) and US-0503 (discovery in both languages) build on the relation.
+Not decided in any document: whether the preferred language of content is the same choice as the interface language, and where US-0104 ends and US-0503 begins. How language works today is in `architecture.md` under "What a Reader's Language Affects".
 
 ## Archive and delete (US-0612)
 
@@ -147,7 +160,7 @@ Deployed 2026-12-18. Decided by the product owner on 2026-12-18, and built:
 - An archived article is kept until an administrator deletes it. It cannot be changed or published until it is restored, and it comes back as an unpublished draft at the same address.
 - Every archive, restore and delete is recorded with who, when and an optional reason. The record outlives the article.
 - Contributors have no accounts yet, so their rules wait for US-0201.
-- One criterion waits for US-0103: that archiving and deleting handle language versions without broken links.
+- Since US-0103, archiving one of two linked versions hides it from the other's readers, and deleting it removes the link.
 
 How it is built is in `architecture.md` under "Archive and Delete".
 
@@ -165,8 +178,8 @@ How it is built is in `architecture.md` under "Article Versions".
 
 | Status on 2026-12-22, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0101, US-0102, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress or partly live | US-0103 (language versions), US-0401 (accounts and sign-in), US-0605 (roles) |
+| Deployed | US-0001, US-0101, US-0102, US-0103, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
+| In progress or partly live | US-0104 (preferred language), US-0401 (accounts and sign-in), US-0605 (roles) |
 
 Everything else is a planned draft that has not been reviewed. Corrections (US-0108, US-0607), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 
@@ -197,4 +210,4 @@ Decided by the product owner:
 - How editors compare versions of an analysis (US-0707), and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.
 - Retention periods and legal hold for archived articles, translations among them (open question "Content lifecycle and retention").
-- The questions about language versions above.
+- The two questions about preferred language above.

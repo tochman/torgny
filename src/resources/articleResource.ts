@@ -44,15 +44,23 @@ export interface ArticleListFilters extends PageScope {
   offset?: number;
 }
 
+/**
+ * The language that the reader has the site in. Two versions of an article are shown as one, in this
+ * language; it filters nothing away (US-0104 FR2.1). Never log it (US-0104 NFR1).
+ */
+interface ReaderScope {
+  reader_language?: Language;
+}
+
 type InvokeBody =
   | { action: 'get'; slug: string }
-  | ({ action: 'list' } & ArticleListFilters)
+  | ({ action: 'list' } & ArticleListFilters & ReaderScope)
   | ({ action: 'filters' } & PageScope)
-  | { action: 'home' }
-  | { action: 'contributor'; slug: string }
-  | { action: 'contributors' }
-  | { action: 'search_contributors'; q: string }
-  | { action: 'related'; slug: string };
+  | ({ action: 'home' } & ReaderScope)
+  | ({ action: 'contributor'; slug: string } & ReaderScope)
+  | ({ action: 'contributors' } & ReaderScope)
+  | ({ action: 'search_contributors'; q: string } & ReaderScope)
+  | ({ action: 'related'; slug: string } & ReaderScope);
 
 /** Reads the HTTP status from a supabase-js FunctionsHttpError (error.context is the Response). */
 function httpStatusOf(error: unknown): number | undefined {
@@ -110,32 +118,56 @@ export function getArticleBySlug(slug: string): Promise<Result<Article, ArticleE
   return request({ action: 'get', slug }, 'article', toArticle);
 }
 
-export function getHome(): Promise<Result<HomeSlots, ArticleError>> {
-  return request({ action: 'home' }, 'home', toHomeSlots);
+export function getHome(reader?: Language): Promise<Result<HomeSlots, ArticleError>> {
+  return request({ action: 'home', reader_language: reader }, 'home', toHomeSlots);
 }
 
-export function listArticles(filters: ArticleListFilters = {}): Promise<Result<ArticlePage, ArticleError>> {
-  return request({ action: 'list', ...filters }, null, toArticlePage);
+export function listArticles(
+  filters: ArticleListFilters = {},
+  reader?: Language,
+): Promise<Result<ArticlePage, ArticleError>> {
+  return request({ action: 'list', ...filters, reader_language: reader }, null, toArticlePage);
 }
 
 export function getFilterOptions(page: PageScope): Promise<Result<FilterOptions, ArticleError>> {
   return request({ action: 'filters', ...page }, 'filters', toFilterOptions);
 }
 
-export function getContributor(slug: string): Promise<Result<Contributor, ArticleError>> {
-  return request({ action: 'contributor', slug }, 'contributor', toContributor);
+export function getContributor(
+  slug: string,
+  reader?: Language,
+): Promise<Result<Contributor, ArticleError>> {
+  return request(
+    { action: 'contributor', slug, reader_language: reader },
+    'contributor',
+    toContributor,
+  );
 }
 
-export function listContributors(): Promise<Result<Contributor[], ArticleError>> {
-  return request({ action: 'contributors' }, 'contributors', toContributorList);
+export function listContributors(reader?: Language): Promise<Result<Contributor[], ArticleError>> {
+  return request(
+    { action: 'contributors', reader_language: reader },
+    'contributors',
+    toContributorList,
+  );
 }
 
 /** The contributors that match a search text, at most three (FR2.3). */
-export function searchContributors(q: string): Promise<Result<Contributor[], ArticleError>> {
-  return request({ action: 'search_contributors', q }, 'contributors', toContributorList);
+export function searchContributors(
+  q: string,
+  reader?: Language,
+): Promise<Result<Contributor[], ArticleError>> {
+  return request(
+    { action: 'search_contributors', q, reader_language: reader },
+    'contributors',
+    toContributorList,
+  );
 }
 
 /** Articles and contributors to go on to from an article (FR1). */
-export function getRelated(slug: string): Promise<Result<RelatedContent, ArticleError>> {
-  return request({ action: 'related', slug }, 'related', toRelatedContent);
+export function getRelated(
+  slug: string,
+  reader?: Language,
+): Promise<Result<RelatedContent, ArticleError>> {
+  return request({ action: 'related', slug, reader_language: reader }, 'related', toRelatedContent);
 }

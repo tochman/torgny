@@ -32,7 +32,7 @@ export function LeadStory({ article }: { article: ArticleSummary }) {
         </div>
       )}
       <div className="relative flex flex-col gap-3 px-4 pt-4.5 pb-2 md:gap-4.5 md:py-8 md:pr-6 md:pl-6 lg:h-full lg:w-[29.5rem] lg:pt-9 lg:pr-6 lg:pb-8 lg:pl-10">
-        <ArticleLabels article={article} />
+        <ArticleLabels article={article} showOtherLanguage />
         <h1
           className={`m-0 text-lead-sm font-black tracking-headline lg:text-lead ${CARD_HEADLINE_HOVER}`}
           data-testid="lead-headline"

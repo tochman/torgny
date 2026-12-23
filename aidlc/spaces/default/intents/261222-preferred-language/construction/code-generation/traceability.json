@@ -1,0 +1,31 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": ["FR1.1", "FR1.2", "FR1.3", "FR1.4", "FR1.5", "FR2.1", "FR2.2", "FR2.3", "FR2.4", "FR2.5", "FR2.6", "FR3.1", "FR3.2", "FR3.3", "FR4.1", "FR4.2", "FR5.1", "FR6.1", "FR6.2", "FR6.3", "FR7.1", "NFR1", "NFR2", "NFR3", "NFR4"],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "src/resources/useArticle.ts" },
+    { "id": "FR1.2", "status": "OK", "target": "src/i18n/language.ts" },
+    { "id": "FR1.3", "status": "OK", "target": "src/i18n/language.ts" },
+    { "id": "FR1.4", "status": "OK", "target": "src/i18n/language.ts" },
+    { "id": "FR1.5", "status": "OK", "target": "src/i18n/language.ts" },
+    { "id": "FR2.1", "status": "OK", "target": "supabase/migrations/20261227090000_reader_language.sql" },
+    { "id": "FR2.2", "status": "OK", "target": "supabase/migrations/20261227090000_reader_language.sql" },
+    { "id": "FR2.3", "status": "OK", "target": "supabase/migrations/20261227090000_reader_language.sql" },
+    { "id": "FR2.4", "status": "OK", "target": "supabase/functions/_shared/articleHandler.ts" },
+    { "id": "FR2.5", "status": "OK", "target": "supabase/migrations/20261227090000_reader_language.sql" },
+    { "id": "FR2.6", "status": "OK", "target": "src/resources/useArticle.ts" },
+    { "id": "FR3.1", "status": "OK", "target": "supabase/functions/_shared/articleHandler.ts" },
+    { "id": "FR3.2", "status": "OK", "target": "supabase/functions/_shared/articleHandler.ts" },
+    { "id": "FR3.3", "status": "OK", "target": "src/components/ArticleLabels.tsx" },
+    { "id": "FR4.1", "status": "OK", "target": "supabase/functions/_shared/articleHandler.ts" },
+    { "id": "FR4.2", "status": "OK", "target": "supabase/functions/_shared/articleHandler.ts" },
+    { "id": "FR5.1", "status": "OK", "target": "supabase/migrations/20261227090000_reader_language.sql" },
+    { "id": "FR6.1", "status": "OK", "target": "cypress/e2e/home.cy.ts" },
+    { "id": "FR6.2", "status": "OK", "target": "cypress/e2e/article.cy.ts" },
+    { "id": "FR6.3", "status": "OK", "target": "supabase/migrations/20261227090000_reader_language.sql" },
+    { "id": "FR7.1", "status": "OK", "target": "docs/epics/EPIC-01-editorial-publishing.md" },
+    { "id": "NFR1", "status": "OK", "target": "src/resources/articleResource.ts" },
+    { "id": "NFR2", "status": "OK", "target": "supabase/functions/_shared/articleHandler.ts" },
+    { "id": "NFR3", "status": "OK", "target": "src/components/ArticleLabels.tsx" },
+    { "id": "NFR4", "status": "OK", "target": "supabase/migrations/20261227090000_reader_language.sql" }
+  ]
+}

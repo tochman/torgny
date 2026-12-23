@@ -14,18 +14,18 @@ Every query for articles in `supabase/functions/articles/index.ts` filters `stat
 
 | Body | Answer | Notes |
 |---|---|---|
-| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, and `language_version` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
-| `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first. With `q`: best match first, then newest. All filters must match. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
+| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, `language_version` or `null`, and `translation` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
+| `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first, then by id. With `q`: best match first, then newest. All filters must match; `language` is one of them, and nothing asks for one language first. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
 | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters" }` | Distinct `formats`, `coverage_areas`, `topics` and `languages` among the published articles in that scope. Without a scope: all published articles. |
-| `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty |
-| `{ "action": "related", "slug" }` | `{ "related": { "articles", "contributors" } }` | Up to three of each. First the same topic, then the same contributor. Leaves out the article itself and its opposing side, but not its other language. 404 when the article is not published. |
+| `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes no parameters, so language is not considered. |
+| `{ "action": "related", "slug" }` | `{ "related": { "articles", "contributors" } }` | Up to three of each. First the same topic, then the same contributor. Leaves out the article itself, its opposing side and its linked translation or original, but not the other language of an external analysis. 404 when the article is not published. |
 | `{ "action": "contributor", "slug" }` | `{ "contributor" }` | 404 when unknown |
 | `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts |
 | `{ "action": "search_contributors", "q" }` | `{ "contributors" }` | Matching contributors |
 
 Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 200 characters. The editor tool keeps that limit, but the table does not: a longer slug that is entered directly can never be opened.
 
-`q` is 2 to 100 characters after cleaning, and cannot be combined with `contributor`. It also finds an external analysis by the name of its source. Each language version is a hit of its own and counts in `total`.
+`q` is 2 to 100 characters after cleaning, and cannot be combined with `contributor`. It also finds an external analysis by the name of its source. Two linked language versions that both match are one hit and count once in `total`: the better match, or the original when they are equal. The two languages of an external analysis are two hits.
 
 ### Allowed values
 
@@ -40,11 +40,11 @@ Origin cannot be requested as a filter; the handler uses it internally for the h
 
 ### Summary and full article
 
-Lists and the homepage return summaries: `id`, `slug`, `language`, `origin`, `format`, `sections`, `coverage_area`, `topic`, `paired_article_id`, `headline`, `standfirst`, `body_word_count`, `lead_image_url`, `lead_image_alt`, `published_at`, `source_name` and a short `contributor`. For an external analysis `contributor` is null and `source_name` names its source. A summary says nothing about other languages.
+Lists and the homepage return summaries: `id`, `slug`, `language`, `origin`, `format`, `sections`, `coverage_area`, `topic`, `paired_article_id`, `headline`, `standfirst`, `body_word_count`, `lead_image_url`, `lead_image_alt`, `published_at`, `source_name` and a short `contributor`. For an external analysis `contributor` is null and `source_name` names its source. Only a search hit also has `other_language`: the `slug` and `language` of its linked, published version, or `null`. Summaries in other lists, on the homepage and in related content lack the field.
 
 Only `get` returns `body`, `lead_image_credit`, `lead_image_source_url`, `provenance` and `updated_at`. It also returns the deprecated `author_name`. The site does not show `updated_at`. `lead_image_source_url` is the page of an image from Wikimedia Commons; the credit links to it, and the site drops any other address.
 
-`provenance` is described below. `language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis` at each request. It is always `null` for Torgny's own articles. `pair` is for opposing views only. A `paired_article_id` that points at an article that is not published gives no `pair`.
+`provenance` is described below. `language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis` at each request. It is always `null` for Torgny's own articles. They have `translation` instead: `null` without a link, or `mark` (`machine`, `reviewed`, `author_approved`, or `null` on the original) and `other` (`slug`, `headline`, `language`, or `null` when the original is not published). `pair` is for opposing views only. A `paired_article_id` that points at an article that is not published gives no `pair`.
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
@@ -77,14 +77,14 @@ The `state` of a reference is `available`, `missing` (no address), `unusable` (n
 
 ## Editor tool functions
 
-Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are twenty-five. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions".
+Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are twenty-eight. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions".
 
 About articles and contributors:
 
 | Function | Arguments | Answer |
 |---|---|---|
 | `editorial_me` | none | The editor's name, or `null`. Nothing about rights. |
-| `editorial_list` | none | Every article, archived ones included, with `language`, `state`, `archived`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. Nothing connects two languages. |
+| `editorial_list` | none | Every article, archived ones included, with `language`, `state`, `archived`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. It does not say which articles are linked as translations. |
 | `editorial_get` | `p_id` | One working version, or `null`. Also who created, saved and last released it, whether it is archived and whether the caller may delete it, `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. A perspective piece has `draft`: its analysis, `written_from`, `newest_version`, `flagged`, `claims`, `marked_claims`, `model`, `line_version` and `attitudes` (version and when it was saved, or null). It has neither the published text nor the kept versions. |
 | `editorial_versions` | `p_id` | Every kept version of an article, newest first: `id`, `action`, `at`, `publish_at`, `actor` (null for an imported one) and `content` without `provenance`. An empty list for an unknown article or one that was never published. Works for an archived one. |
 | `editorial_save` | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected` or `not_found` |
@@ -94,6 +94,9 @@ About articles and contributors:
 | `editorial_archive` | `p_id`, `p_revision`, `p_reason` | `done` with the article, `conflict`, `already_archived` or `not_found`. Takes the public row down. |
 | `editorial_restore` | `p_id`, `p_revision`, `p_reason` | `done` with the article as a draft, `conflict`, `not_archived` or `not_found`. Out of the archive; nothing to do with versions. |
 | `editorial_delete` | `p_id`, `p_revision`, `p_reason` | `done` with `images`, the files the tool shall now remove, `conflict`, `not_allowed` for an editor who is not an administrator, `not_archived` or `not_found` |
+| `editorial_translation` | `p_id` | `done` with `translation` (role, the other article with its state, mark, who and when, and whether either text has changed since) or `null` and then `originals`, the articles it can be linked to; or `not_found` |
+| `editorial_set_translation` | `p_article`, `p_original`, `p_mark` | As `editorial_translation`, or `archived`, `origin_protected` (an external analysis), `already_linked` or `same_language`. Also sets the mark again. Applies at once, without a revision. |
+| `editorial_remove_translation` | `p_article` | As `editorial_translation`, or `archived`. Works from either side. |
 | `editorial_contributors` | none | Every contributor |
 | `editorial_save_contributor` | `p_id`, `p_updated_at`, `p_contributor` | `saved`, `conflict` (without who), `problems` or `not_found` |
 
@@ -261,22 +264,25 @@ Netlify answers every address with `index.html` and status 200, so a missing pag
 
 ### Tags of an article page
 
-Written twice, by `insertPreview` in `src/preview/linkPreview.ts` for the first answer and by `useDocumentMeta` in the browser: title, description, canonical address and the Open Graph tags, `og:locale` among them, which follows the article's language. There are no `hreflang` alternates and no `og:locale:alternate`. Only the link in the text to the other language of an analysis has `hreflang`.
+Written twice, by `insertPreview` in `src/preview/linkPreview.ts` for the first answer and by `useDocumentMeta` in the browser: title, description, canonical address and the Open Graph tags, `og:locale` among them, which follows the article's language. When the article has a linked version that is published, there is also one `hreflang` alternate for each language, itself included. An external analysis has none. There is no `x-default` and no `og:locale:alternate`.
+
+Fixed pages always get Swedish tags from the server, which cannot see the reader's choice. The preview's request to the content API carries the header `x-region: eu-central-1`.
 
 ## Internal interface
 
-`ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), list and search published summaries, filter options, newest active ad, find, list, search and count contributors. Every implementation must return published rows only.
+`ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), the links of own articles (`findTranslations(ids)`), list and search published summaries, filter options, newest active ad, find, list, search and count contributors. Every implementation must return published rows only.
 
 The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions. The handler for drafts has `DraftRepository`, with `material`, `start`, `writing`, `finish` and `fail`, implemented in `draftRepository.ts`.
 
 ## Database access
 
-The public roles can select published `articles` whose date has come, published `ads` within their period, and all `contributors`, every column of them. They can also run the functions below, which follow the same policies. Supabase's own REST interface is therefore also reachable with the anon key, under the same rules. No insert, update or delete policy exists for these tables.
+The public roles can select published `articles` whose date has come, published `ads` within their period, and all `contributors`, every column of them. They can also run the functions below, which follow the same policies, except `article_translations`, which checks by itself. Supabase's own REST interface is therefore also reachable with the anon key, under the same rules. No insert, update or delete policy exists for these tables.
 
 | Function | Does |
 |---|---|
 | `article_filter_options` | Distinct filter values in a section or coverage area, among rows with `status = 'published'` |
-| `search_articles` | Ranked article search with filters and paging, among rows with `status = 'published'`. Returns the ids of one page and the total. Also finds an external analysis by its source's name. |
+| `search_articles` | Ranked article search with filters and paging, among rows with `status = 'published'`. Returns the ids of one page and the total. Also finds an external analysis by its source's name. Two linked versions are one hit. |
+| `article_translations` | The links of the articles asked for, or all of them without ids: `article_id`, `mark` and the other version's id, slug, headline and language. Only articles that are public right now. |
 | `search_contributors` | Contributor search |
 | `search_words` | Prepares search text. The generated column `articles.search_vector` depends on it, so a role that saves articles must be allowed to run it. Today `anon`, `authenticated` and `service_role` are. |
 
@@ -318,6 +324,7 @@ And those that `commons-images` uses, in `20261224090000_commons_images.sql`:
 | `editors` | Who is an editor: `user_id` (no foreign key to `auth.users`, so the row outlives the account), name, when added and removed, `may_change_attitudes` and `is_admin` |
 | `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. `first_published_at` locks the address. `archived_at` marks an archived article. No state column. |
 | `article_events` | What happened to an article, with a copy of each published version. `article_id` is required; the actions are a fixed list (`imported`, `published`, `scheduled`, `changes_published`, `unscheduled`, `unpublished`, `changes_discarded`), all about publication. Indexed by article and newest first. |
+| `article_translations` | Which article is a translation of which: `translation_id` (key), `original_id` (unique), `mark`, `marked_by`, `marked_at`, and a fingerprint of each text at that time |
 | `article_removals` | Every archive, restore and delete: article id without a key, address, headline, who, when and why. Rows are only added, and outlive the article. |
 | `deleted_slugs` | Addresses of deleted articles, never given to another |
 | `image_deletions` | Files that a permanent delete left without use, which an administrator may remove |
@@ -341,14 +348,14 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 - In `public`: take it away from `public` and `anon`, and grant it to the one role that needs it. For a function that only the backend may call, take it from `authenticated` too.
 - Use `security definer` with an empty `search_path`, and check the caller first.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, and `commons_images.test.sql` the image functions.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, `article_translations.test.sql` the links between translations, and `commons_images.test.sql` the image functions.
 
 ### What the database requires of an article
 
 | Field | Rule |
 |---|---|
 | `slug` | Required, unique within each table, the pattern above. The tool checks both tables together, and the addresses of deleted articles. |
-| `language` | Required: `sv` or `en`. Can be changed after publication, except on an external analysis. |
+| `language` | Required: `sv` or `en`. Can be changed after publication, except on an external analysis and on an article that is linked to its translation or original. |
 | `headline`, `body` | Required, but may be empty text. The site rejects empty ones. |
 | `contributor_id` | Required, except when the origin is `external_analysis` |
 | `format`, `origin` | Allowed values; default `editorial` |
@@ -364,4 +371,4 @@ These are the rules of `public.articles`. A working version needs only a headlin
 
 ### What a delete clears
 
-No foreign key in the project deletes in cascade, except the two `paired_article_id` columns, which are set to null when the public row they point at is deleted. `editorial_delete` therefore names each table it clears, `article_events` with the kept versions among them. A new table that points at an article must be added there. Details are in `architecture.md` under "Archive and Delete".
+Only the two keys of `editorial.article_translations` delete in cascade, and the two `paired_article_id` columns are set to null when the public row they point at is deleted. No other key in the project does either. `editorial_delete` therefore names each table it clears, `article_events` with the kept versions among them. A new table that points at an article must be added there, or cascade. Details are in `architecture.md` under "Archive and Delete".

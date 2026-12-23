@@ -25,7 +25,7 @@
   - Basics: `ContentLabel`, `TreatedImage`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
 
-`ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards. `ArticleView` links to the opposing side with `PairLink` and to the other language of an external analysis with `LanguageVersionLink`; both take no space when there is nothing to link to.
+`ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards. `ArticleView` links to the opposing side with `PairLink` and to the other language of an external analysis with `LanguageVersionLink`. `TranslationInfo` shows how a translation was made and links to the other version of an own article. All three take no space when there is nothing to show. `ArticleCard` has a link to the other language below a search hit that has one. List cards name the article's language through `ArticleMeta`; the homepage cards only set `lang`.
 
 ## Editor tool
 
@@ -35,6 +35,7 @@
   - List of articles with state, search and filters: `ArticleListPage`
   - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `CommonsSearch`, `ArticlePreview`
   - Earlier versions, compared with the form and put back in it: `VersionsDialog`, `versions.ts`
+  - Linking a translation to its original, with a mark for how it was made: `TranslationLink`
   - Publishing, scheduling, discarding and unpublishing: `PublishPanel`, which asks with `ConfirmDialog` before discarding or unpublishing
   - Archiving, taking out of the archive and permanent deletion: `ArchiveSection`
   - Contributors: `ContributorsPage`, `ContributorDialog`
@@ -43,32 +44,32 @@
   - Types and checks of every answer: `model.ts`
 - **Uses**: Resource layer, Shared components (`ArticleView`, `AnalysisText`), Domain module, Interface language, Document metadata hook, Source analysis pages
 
-An article has one language, chosen in the form. Nothing in the tool shows or sets which article is the same text in another language (US-0103).
+An article has one language, chosen in the form and locked while the article is linked to its other version. The link is shown on the article's page, not in the list.
 
 ## Source analysis pages
 
 - **Location**: in `src/editorial/`: `AnalysesPage.tsx`, `AnalysisPage.tsx`, `AnalysisDecision.tsx`, `AnalysisPublishing.tsx`, `AnalysisDraft.tsx`, `DraftPanel.tsx`, `AnalysisReferences.tsx`, `AnalysisParts.tsx`, `AnalysisLinks.tsx`, `analysisModel.ts`
-- **Does**: the part of the editor tool for received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, records decisions, marks addresses that no longer work, prepares an article from a selected analysis, and links analyses to an article. An editor can mark a withdrawal as handled, ask for a draft, and check the claims of a draft. `AnalysisLinks` is the only panel on the article's page that stores each change at once, beside the text.
+- **Does**: the part of the editor tool for received analyses. Lists them with the state of each source and failed fetches, shows one with text, corrections, documents and evidence, records decisions, marks addresses that no longer work, prepares an article from a selected analysis, and links analyses to an article. An editor can mark a withdrawal as handled, ask for a draft, and check the claims of a draft. `AnalysisLinks` stores each change at once, beside the text, as `TranslationLink` does.
 - **Uses**: Resource layer, Editor tool (its shared parts), Shared components (`AnalysisText`), Domain module, Interface language
 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: the editorial line for the site, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion`; a summary has none.
+- **Does**: the editorial line for the site, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion` (external analyses) or `translation` (own articles). A summary has `otherLanguage` only as a search hit.
 - **Uses**: nothing
 
 ## Resource layer
 
 - **Location**: `src/resources/`
 - **Does**:
-  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache.
+  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. None sends the interface language or loads again when it changes.
   - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
 
 ## Interface language
 
 - **Location**: `src/i18n/`
-- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device; Swedish is the default. A test asserts that the public site stores nothing else. The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`. The choice does not affect which articles are shown or in which language.
+- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; Swedish is the default, whatever the browser's language is. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the public site stores nothing else. The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`, and which folding sections are open. The choice does not affect which articles are shown or in which language.
 - **Uses**: nothing
 
 ## Image treatment and motion helpers
@@ -80,13 +81,13 @@ An article has one language, chosen in the form. Nothing in the tool shows or se
 ## Document metadata hook
 
 - **Location**: `src/hooks/useDocumentMeta.ts`
-- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left. It keeps one element for each tag and has no support for `hreflang` alternates.
+- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left. It keeps one element for each tag, and one `hreflang` alternate for each language it is given (`alternates`).
 - **Uses**: nothing
 
 ## Link previews
 
 - **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
-- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The answer of `get` also holds the other language, which is not used. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails.
+- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. Fixed pages are always described in Swedish. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails.
 - **Uses**: Domain module, Interface language, Articles edge function over HTTP
 
 ## Page behaviour hooks
@@ -98,13 +99,13 @@ An article has one language, chosen in the form. Nothing in the tool shows or se
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language and contributor counts.
-- **Uses**: Article request handler, Database schema
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations`, which checks by itself. Lists are ordered by date and then id; language is only an exact filter.
+- **Uses**: Article request handler, Database schema, Article translations schema and functions
 
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs and the other language of an external analysis. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis and the linked version of an own article. Homepage slots and related content take no account of language. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -146,7 +147,7 @@ An article has one language, chosen in the form. Nothing in the tool shows or se
 ## Database schema
 
 - **Location**: `supabase/migrations/`
-- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing connects two rows in different languages. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not.
+- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing in these tables connects two rows in different languages. `search_articles` is newest in the migration of Article translations schema and functions. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not.
 - **Uses**: nothing
 
 ## Editorial schema and functions
@@ -160,6 +161,12 @@ An article has one language, chosen in the form. Nothing in the tool shows or se
 - **Location**: `supabase/migrations/20261225090000_article_versions.sql`
 - **Does**: `editorial_versions`, which gives editors every kept version of an article, newest first and without its sources. Only reads. Putting a version back is done in the tool's form and stored with `editorial_save`.
 - **Uses**: Editorial schema and functions
+
+## Article translations schema and functions
+
+- **Location**: `supabase/migrations/20261226090000_article_translations.sql`
+- **Does**: the table `editorial.article_translations` with one row for each link between a translation and its original; `editorial_translation`, `editorial_set_translation` and `editorial_remove_translation` for the tool; the trigger that locks the language of a linked article; `article_translations`, which gives readers the links between articles that are public right now; and `search_articles`, replaced so that two linked hits are one
+- **Uses**: Editorial schema and functions, Database schema
 
 ## Article archive schema and functions
 
@@ -210,7 +217,7 @@ An article has one language, chosen in the form. Nothing in the tool shows or se
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads; it runs the real handler over `cypress/fixtures/site.ts`. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions except archive and discard, `write-draft` and image upload, with one article and two sample analyses, and remembers what is saved and each published version.
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads; it runs the real handler over `cypress/fixtures/site.ts`, whose articles are Swedish except two. `SITE_WITH_TRANSLATION` adds a linked translation and `SITE_WITH_BOTH_LANGUAGES` an analysis in two languages. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions except archive and discard, `write-draft` and image upload, with one article and two sample analyses, and remembers what is saved and each published version.
 - **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment
