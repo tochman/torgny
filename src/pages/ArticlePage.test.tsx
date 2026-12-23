@@ -44,6 +44,15 @@ describe('ArticlePage', () => {
     expect(element.compareDocumentPosition(heading)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
+  it('has a way to report an error on every article, in the language of the site (corrections FR1.1)', () => {
+    const article = makeArticle({ slug: 'europa', headline: 'Europe', language: 'en' });
+    useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
+    renderAt('/articles/europa');
+    const link = screen.getByRole('link', { name: 'Anmäl felet till redaktionen' });
+    expect(new URL((link as HTMLAnchorElement).href).searchParams.get('subject')).toBe('Fel i artikeln: Europe');
+    expect(screen.getByTestId('article')).not.toContainElement(link);
+  });
+
   it.each([
     { state: 'loading', reload: vi.fn() },
     { state: 'error', error: 'network', reload: vi.fn() },

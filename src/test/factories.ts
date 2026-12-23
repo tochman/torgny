@@ -165,6 +165,7 @@ export function makeArticle(overrides: Partial<Article> = {}): Article {
     publishedAt: '2026-12-01T07:00:00Z',
     updatedAt: '2026-12-02T07:00:00Z',
     contributor: makeContributor(),
+    corrections: [],
     ...overrides,
   };
 }

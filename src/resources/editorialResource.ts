@@ -32,6 +32,13 @@ import {
   toAttitudesOverview,
 } from '../editorial/attitudesModel';
 import {
+  type CorrectionsOutcome,
+  type CorrectionsOverview,
+  type ReportDecisionOutcome,
+  toCorrectionsOutcome,
+  toCorrectionsOverview,
+} from '../editorial/correctionsModel';
+import {
   type ArchiveOutcome,
   type ArticleContent,
   type ArticleListItem,
@@ -335,6 +342,60 @@ export function setTranslation(
 /** Removes the link, from either of the two articles (translations FR1.4). */
 export function removeTranslation(articleId: string): Answer<TranslationOutcome> {
   return call('editorial_remove_translation', { p_article: articleId }, toTranslationOutcome);
+}
+
+// Reports and corrections (US-0607) --------------------------------------------------------
+
+/** The reports and corrections of one article (corrections FR5.1). */
+export function getCorrections(articleId: string): Answer<CorrectionsOverview> {
+  return call('editorial_corrections', { p_article: articleId }, toCorrectionsOverview);
+}
+
+/** Those of every article, also of deleted ones (corrections FR5.2, FR5.3). */
+export function listCorrections(): Answer<CorrectionsOverview> {
+  return call('editorial_corrections', {}, toCorrectionsOverview);
+}
+
+/** Enters a report. `receivedOn` is a day, such as "2026-12-23" (corrections FR2.1). */
+export function addReport(
+  articleId: string,
+  summary: string,
+  receivedOn: string,
+): Answer<CorrectionsOutcome> {
+  const args = { p_article: articleId, p_summary: summary, p_received_on: receivedOn };
+  return call('editorial_add_report', args, toCorrectionsOutcome);
+}
+
+/** Closes a report with its outcome and why, or opens it again (corrections FR2.2, FR2.4). */
+export function decideReport(
+  reportId: string,
+  outcome: ReportDecisionOutcome,
+  note: string,
+): Answer<CorrectionsOutcome> {
+  const args = { p_report: reportId, p_outcome: outcome, p_note: note };
+  return call('editorial_decide_report', args, toCorrectionsOutcome);
+}
+
+/** Publishes a correction. Readers see it at once (corrections FR3.1, FR3.3). */
+export function publishCorrection(
+  articleId: string,
+  whatChanged: string,
+  why: string,
+  reportId: string | null,
+): Answer<CorrectionsOutcome> {
+  const args = {
+    p_article: articleId,
+    p_what_changed: whatChanged,
+    p_why: why,
+    p_report: reportId,
+  };
+  return call('editorial_publish_correction', args, toCorrectionsOutcome);
+}
+
+/** Takes a correction away from the readers. It stays in the tool (corrections FR3.5). */
+export function withdrawCorrection(correctionId: string, note: string): Answer<CorrectionsOutcome> {
+  const args = { p_correction: correctionId, p_note: note };
+  return call('editorial_withdraw_correction', args, toCorrectionsOutcome);
 }
 
 // Contributors ---------------------------------------------------------------------------

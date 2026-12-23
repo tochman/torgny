@@ -5,10 +5,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   makeAnalysisSummary,
   makeArticleVersion,
+  makeCorrection,
   makeEditorialArticle,
   makeEditorialContributor,
   makeLinkedAnalysis,
   makeListItem,
+  makeReport,
   makeTranslationLink,
   makeWrittenDraft,
 } from '../test/editorialFactories';
@@ -37,6 +39,11 @@ const resource = vi.hoisted(() => ({
   getTranslation: vi.fn(),
   setTranslation: vi.fn(),
   removeTranslation: vi.fn(),
+  getCorrections: vi.fn(),
+  addReport: vi.fn(),
+  decideReport: vi.fn(),
+  publishCorrection: vi.fn(),
+  withdrawCorrection: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const { ArticleEditPage } = await import('./ArticleEditPage');
@@ -79,6 +86,7 @@ describe('writing an article (FR3)', () => {
     lastListSearch.articles = '';
     resource.listArticleAnalyses.mockImplementation(() => answered([]));
     resource.getTranslation.mockImplementation(() => answered({ originals: [] }));
+    resource.getCorrections.mockImplementation(() => answered({ reports: [], corrections: [] }));
     resource.listEditorialContributors.mockImplementation(() =>
       answered([
         makeEditorialContributor(),
@@ -684,6 +692,53 @@ describe('writing an article (FR3)', () => {
       openNew();
       expect(screen.queryByTestId('section-translation')).not.toBeInTheDocument();
       expect(resource.getTranslation).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('reports and corrections (US-0607)', () => {
+    it('sums them up, and previews only the corrections that readers see (FR4.6, FR5.1)', async () => {
+      vi.stubGlobal('scrollTo', vi.fn());
+      const withdrawn = { by: 'Erik', at: '2026-12-22T08:00:00Z', note: 'Fel.' };
+      resource.getCorrections.mockImplementation(() =>
+        answered({
+          reports: [makeReport(), makeReport({ id: 'r-2', open: false })],
+          corrections: [
+            makeCorrection(),
+            makeCorrection({ id: 'k-2', whatChanged: 'Borta.', withdrawn }),
+          ],
+        }),
+      );
+      await openStored(makeEditorialArticle({ state: 'published' }));
+      expect(await screen.findByTestId('section-corrections-summary')).toHaveTextContent(
+        'Öppna anmälningar: 1, rättelser som läsarna ser: 1',
+      );
+      await userEvent.click(screen.getByTestId('preview'));
+      expect(screen.getByTestId('article-correction')).toHaveTextContent('Siffran är 12 procent.');
+      vi.unstubAllGlobals();
+    });
+
+    it('is there for an external analysis, and warns before a written report is left (FR2.1, NFR5)', async () => {
+      const analysis = { id: 'n-1', version: 'v', sourceName: 'Riksdagsmonitor' };
+      resource.getEditorialArticle.mockImplementation(() =>
+        answered(makeEditorialArticle({ analysis }, { origin: 'external_analysis' })),
+      );
+      renderAsEditor(<ArticleEditPage id="a-1" isNew={false} />);
+      await userEvent.click(await screen.findByTestId('section-corrections-toggle'));
+      const leaving = () => {
+        const event = new Event('beforeunload', { cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      expect(leaving()).toBe(false);
+      await userEvent.type(screen.getByTestId('report-summary'), 'Fel.');
+      expect(leaving()).toBe(true);
+      expect(resource.getCorrections).toHaveBeenCalledWith('a-1');
+    });
+
+    it('is not there for an article that is not saved', () => {
+      openNew();
+      expect(screen.queryByTestId('section-corrections')).not.toBeInTheDocument();
+      expect(resource.getCorrections).not.toHaveBeenCalled();
     });
   });
 

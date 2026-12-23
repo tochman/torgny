@@ -1,6 +1,7 @@
 import { useParams } from 'react-router-dom';
 import { ArticleView } from '../components/ArticleView';
 import { RelatedContent } from '../components/RelatedContent';
+import { ReportError } from '../components/ReportError';
 import { StatusMessage } from '../components/StatusMessage';
 import type { Article } from '../domain/article';
 import { OG_LOCALES, useDocumentMeta } from '../hooks/useDocumentMeta';
@@ -23,6 +24,7 @@ function ArticleWithMeta({ article }: { article: Article }) {
   return (
     <>
       <ArticleView article={article} />
+      <ReportError article={article} />
       {/* Outside the article element, which has the article's language. A new article starts afresh. */}
       <RelatedContent key={article.slug} article={article} />
     </>

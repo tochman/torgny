@@ -105,6 +105,19 @@ export const sv = {
     'Den här artikeln är en översättning som författaren har godkänt.',
   'article.translation.unknown': 'Den här artikeln är en översättning.',
 
+  // Corrections and complaints (US-0607).
+  'article.corrected': 'Rättad {date}',
+  'article.corrections': 'Rättelser',
+  'article.correctionWhat': 'Vad som ändrades',
+  'article.correctionWhy': 'Varför',
+  // Promises neither anonymity nor protection of sources (US-1007).
+  'report.intro': 'Har du sett ett fel i artikeln?',
+  'report.link': 'Anmäl felet till redaktionen',
+  'report.address': 'Länken öppnar ett mejl. Du kan också skriva till {email}.',
+  'report.subject': 'Fel i artikeln: {headline}',
+  'report.article': 'Artikel: {headline}',
+  'report.question': 'Vad är fel?',
+
   // Where a text comes from (US-0703).
   'sources.statementLabel': 'Om texten',
   'sources.statement':
@@ -312,6 +325,17 @@ export const en: Dictionary = {
   'article.translation.author_approved':
     'This article is a translation that the author has approved.',
   'article.translation.unknown': 'This article is a translation.',
+
+  'article.corrected': 'Corrected {date}',
+  'article.corrections': 'Corrections',
+  'article.correctionWhat': 'What was changed',
+  'article.correctionWhy': 'Why',
+  'report.intro': 'Have you found an error in this article?',
+  'report.link': 'Report it to the editors',
+  'report.address': 'The link opens an e-mail. You can also write to {email}.',
+  'report.subject': 'Error in the article: {headline}',
+  'report.article': 'Article: {headline}',
+  'report.question': 'What is wrong?',
 
   'sources.statementLabel': 'About this text',
   'sources.statement':

@@ -750,6 +750,123 @@ describe('editorialResource', () => {
     });
   });
 
+  it('reads and changes the reports and corrections (US-0607 FR2, FR3, FR5)', async () => {
+    const article = { id: 'a-1', headline: 'Värmen', slug: 'varmen', deleted: false };
+    const at = '2026-12-21T08:00:00Z';
+    const row = {
+      reports: [
+        {
+          id: 'r-1',
+          article,
+          summary: 'Fel siffra.',
+          received_on: '2026-12-20',
+          created_by: 'Anna',
+          created_at: at,
+          open: true,
+          decisions: [{ outcome: 'reopened', note: null, actor: 'Erik', at }],
+        },
+      ],
+      corrections: [
+        {
+          id: 'k-1',
+          article,
+          report_id: 'r-1',
+          what_changed: 'Siffran.',
+          why: 'Läsfel.',
+          published_by: 'Anna',
+          published_at: at,
+          withdrawn_by: 'Erik',
+          withdrawn_at: at,
+          withdrawal_note: 'Fel igen.',
+        },
+        {
+          id: 'k-2',
+          article,
+          report_id: null,
+          what_changed: 'Namnet.',
+          why: 'Skrivfel.',
+          published_by: 'Anna',
+          published_at: at,
+          withdrawn_by: null,
+          withdrawn_at: null,
+          withdrawal_note: null,
+        },
+      ],
+    };
+    const overview = {
+      reports: [
+        {
+          id: 'r-1',
+          article,
+          summary: 'Fel siffra.',
+          receivedOn: '2026-12-20',
+          createdBy: 'Anna',
+          createdAt: at,
+          open: true,
+          decisions: [{ outcome: 'reopened', note: undefined, actor: 'Erik', at }],
+        },
+      ],
+      corrections: [
+        {
+          id: 'k-1',
+          article,
+          reportId: 'r-1',
+          whatChanged: 'Siffran.',
+          why: 'Läsfel.',
+          publishedBy: 'Anna',
+          publishedAt: at,
+          withdrawn: { by: 'Erik', at, note: 'Fel igen.' },
+        },
+        {
+          id: 'k-2',
+          article,
+          reportId: undefined,
+          whatChanged: 'Namnet.',
+          why: 'Skrivfel.',
+          publishedBy: 'Anna',
+          publishedAt: at,
+          withdrawn: undefined,
+        },
+      ],
+    };
+    rpc.mockResolvedValue(answer(row));
+    expect(await resource.getCorrections('a-1')).toEqual({ ok: true, data: overview });
+    expect(await resource.listCorrections()).toEqual({ ok: true, data: overview });
+    rpc.mockResolvedValue(answer({ outcome: 'done', ...row }));
+    const done = { ok: true, data: { outcome: 'done', overview } };
+    expect(await resource.addReport('a-1', 'Fel siffra.', '2026-12-20')).toEqual(done);
+    expect(await resource.decideReport('r-1', 'no_error', 'Den stämmer.')).toEqual(done);
+    expect(await resource.publishCorrection('a-1', 'Siffran.', 'Läsfel.', null)).toEqual(done);
+    expect(await resource.withdrawCorrection('k-1', 'Fel igen.')).toEqual(done);
+    expect(rpc.mock.calls).toEqual([
+      ['editorial_corrections', { p_article: 'a-1' }],
+      ['editorial_corrections', {}],
+      [
+        'editorial_add_report',
+        { p_article: 'a-1', p_summary: 'Fel siffra.', p_received_on: '2026-12-20' },
+      ],
+      [
+        'editorial_decide_report',
+        { p_report: 'r-1', p_outcome: 'no_error', p_note: 'Den stämmer.' },
+      ],
+      [
+        'editorial_publish_correction',
+        { p_article: 'a-1', p_what_changed: 'Siffran.', p_why: 'Läsfel.', p_report: null },
+      ],
+      ['editorial_withdraw_correction', { p_correction: 'k-1', p_note: 'Fel igen.' }],
+    ]);
+    rpc.mockResolvedValue(answer({ outcome: 'already_closed' }));
+    expect(await resource.decideReport('r-1', 'other', 'x')).toEqual({
+      ok: true,
+      data: { outcome: 'already_closed' },
+    });
+    rpc.mockResolvedValue(answer({ outcome: 'something else' }));
+    expect(await resource.decideReport('r-1', 'other', 'x')).toEqual({
+      ok: false,
+      error: 'invalid_data',
+    });
+  });
+
   it('links, removes and handles, and reads what is linked then (US-0710 FR6)', async () => {
     const linked = makeAnalysisRow({
       linked_at: '2026-12-16T08:00:00Z',

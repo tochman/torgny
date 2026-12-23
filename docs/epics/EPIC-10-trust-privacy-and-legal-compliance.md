@@ -138,7 +138,7 @@
   - [ ] **Business:** The page does not promise source protection or anonymity for tips beyond what has been legally and technically confirmed.
   - [ ] **Technical/product behaviour:** Contact information and routes are maintained by an authorized role and can be updated without a software release where appropriate.
   - [ ] **Business:** The published information is reviewed against applicable Swedish and EU requirements before public launch.
-- **Already in place:** US-0110 gives the About page a contact section with one e-mail address, and "Kontakt" / "Contact" in the footer opens it. The operator's details and the separate contact routes remain in this story.
+- **Already in place:** US-0110 gives the About page a contact section with one e-mail address, and "Kontakt" / "Contact" in the footer opens it. US-0607 gives every article a link for reporting an error to the same address. The operator's details and the separate contact routes remain in this story.
 - **Dependencies:** US-0607, US-1001, US-1002, US-1005, US-1010
 
 **US-1008: Manage policy versions and notify users of material changes** 📋 Planned

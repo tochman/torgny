@@ -24,8 +24,8 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Labels that show the format of an article and whether it is by a contributor, an external analysis or sponsored.
 - On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, a link to the same analysis in the other language when that is published, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
 - A list of contributors and a profile page for each.
-- An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address. It links to the page with the editorial line, `/redaktionell-linje`.
-- An interface in Swedish or English, remembered on the device. It is Swedish until the reader chooses; the browser's language is not used. Articles always stay in the language they were written in, and the choice does not affect which articles are shown.
+- An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address, which is the only way to reach the editors; there is no form. It links to the page with the editorial line, `/redaktionell-linje`.
+- A site in Swedish or English. The reader's choice is remembered on the device. Without a choice it is English when the browser asks for English and not Swedish, and otherwise Swedish; search engines always get Swedish. Articles keep the language they were written in, and of two language versions the one in the reader's language is shown.
 - Going between an article and its translation, with a line that says how the translation was made, and one search hit for the two (US-0103).
 - Torgny's own image look, applied automatically to ordinary photos.
 - Link previews: shared links to articles and contributors show their title, text and image.
@@ -125,30 +125,44 @@ Decided 2026-12-22 (EPIC-01), and built:
 - When either text changes after the mark was set, the tool warns the editor. The mark stays until an editor sets it again. Approval of an exact text is US-0606.
 - A search without a language filter shows two linked, published versions as one hit, with a link to the other language.
 - A new, changed or removed link applies at once, without publishing.
-- Lists, the homepage and counts still show the versions separately (US-0503). External analyses keep their own link (US-0705).
+- External analyses keep their own link (US-0705).
+- Lists, the homepage and counts showed the versions separately at first. Since US-0104 they show one.
 
 How it is built is in `architecture.md` under "Connecting Language Versions". US-0104 (below), US-0106 (saved articles), US-0203 and US-0204 (translations by contributors and with AI) and US-0503 (discovery in both languages) build on it.
 
 ## Preferred language (US-0104)
 
-In progress since 2026-12-22. Torgny shall prioritize a reader's preferred language in navigation and recommendations, without hiding the other.
+Deployed 2026-12-23. Decided 2026-12-22 (EPIC-01), and built:
 
-| Part of the story | Status on 2026-12-22 |
+- The language switch chooses both the language of the site and which language version is shown. There is no second setting.
+- Two language versions are shown as one, in the reader's language, on the homepage, in lists, on contributor pages, in counts, in related articles and in search. In search, the two languages of an external analysis are still two hits.
+- An article that exists only in the other language keeps its place, and its card on the homepage names its language. Related articles in the reader's language come first.
+- A reader who has never chosen gets a guess from the browser, which is not stored. A choice always goes before it.
+- A filter on one language shows every article in that language. A shared address opens the version that was asked for.
+
+US-0503 (planned) had four of its criteria met by this. US-0402 (planned) keeps the preference in account settings, and US-0505, US-0508, US-0405 and US-0805 expect one for feeds, explanations, notifications and the subscription journey. US-1003 (planned) needs a list of what is stored on the device.
+
+How it is built is in `architecture.md` under "What a Reader's Language Affects".
+
+## Corrections and complaints (US-0607)
+
+In progress since 2026-12-23. Nothing of it exists yet: readers have the contact address, and editors can publish changes to an article, which readers are not told about.
+
+What the story asks for: a clear way for readers to report a factual error, a recorded correction and a public notice of what changed and why, a history of material changes, a correction tied to the affected article and language version, and a recorded outcome of each complaint. "A complaint is not automatically treated as proof of an error."
+
+| Other source | What it says |
 |---|---|
-| The preference is not a restriction on access | Everything is open in both languages |
-| Readers can change their preferred language | Only the interface language exists, and it affects no choice of articles |
-| Readers can move between versions of a translated article | Works, on the article page and from a search hit |
-| The preference affects navigation and recommendations | Missing. The homepage, sections, search and related content do not consider it |
-| A shared address opens the version that was asked for | Works |
-| An explicit choice goes before the browser's language | The browser's language is not used at all |
+| US-0108 (planned, depends on US-0607) | Readers see the original publication date and a last-updated indication, can tell a material correction from a minor update, and reach the correction from the article. One language version is never said to be updated because the other was. |
+| US-1007 (planned, depends on US-0607) | Contact routes tell general enquiries, privacy requests and complaints apart, and promise no source protection or anonymity |
+| US-0603 (deployed), decisions | Published changes keep the original date and place in lists. Publishing again after unpublishing gives a new date. |
+| US-0608, US-0610, US-0611 (planned) | Appeals, planning and restrictions. US-0608 limits exposure of a reporter's identity. |
+| US-0709 (planned) | Editors decide what a source problem leads to; material corrections are shown "in accordance with the correction policy" |
+| US-1002, US-1005, US-1006 (planned) | Privacy policy, controller, legal basis and retention for personal data. None is in place. |
+| `docs/legal/ansvarig-utgivare.md` | With a publishing certificate, what was published must be kept at least six months after it is removed. A permanent delete today removes every kept version. |
 
-What other stories say about it:
+Open in the documents: which changes need a visible notice, the policy for correction notices, what readers are told after a correction or a withdrawal, which contact addresses there will be and who answers them, who the data controller is, and how long things are kept. No document mentions a right of reply.
 
-- US-0403 (deployed): the interface language and the language of content are separate values, and a preference does not prevent access. US-0402 (planned) keeps the preference in account settings.
-- US-0503 (planned) overlaps: the default prioritizes the preferred language, a strict filter gives only one, originals and translations are told apart, and there are no two isolated editions.
-- US-0505, US-0508, US-0405 and US-0805 (planned) expect a language preference for feeds, explanations, notifications and the subscription journey. US-1003 (planned) needs a list of what is stored on the device.
-
-Not decided in any document: whether the preferred language of content is the same choice as the interface language, and where US-0104 ends and US-0503 begins. How language works today is in `architecture.md` under "What a Reader's Language Affects".
+"Rättad" and "Rättelser" ("Corrected", "Corrections") already have a meaning in the editor tool: changes that a source has made to an analysis it sent. They are not about Torgny's own articles.
 
 ## Archive and delete (US-0612)
 
@@ -176,12 +190,12 @@ How it is built is in `architecture.md` under "Article Versions".
 
 `docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions.
 
-| Status on 2026-12-22, from `docs/FEATURES.md` | Stories |
+| Status on 2026-12-23, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0101, US-0102, US-0103, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress or partly live | US-0104 (preferred language), US-0401 (accounts and sign-in), US-0605 (roles) |
+| Deployed | US-0001, US-0101, US-0102, US-0103, US-0104, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
+| In progress or partly live | US-0607 (corrections and complaints), US-0401 (accounts and sign-in), US-0605 (roles) |
 
-Everything else is a planned draft that has not been reviewed. Corrections (US-0108, US-0607), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
+Everything else is a planned draft that has not been reviewed. What readers see of updates (US-0108), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 
 ### Analyses from other sites
 
@@ -210,4 +224,4 @@ Decided by the product owner:
 - How editors compare versions of an analysis (US-0707), and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.
 - Retention periods and legal hold for archived articles, translations among them (open question "Content lifecycle and retention").
-- The two questions about preferred language above.
+- The questions about corrections and complaints above.

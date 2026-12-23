@@ -2,42 +2,112 @@
 
 ## Run Record
 
-- Date: 2026-12-22T20:47:22Z
-- Commit: 0f77aea346322fa8dbd6f9f70d569990478052dd
-- Intent: preferred-language
+- Date: 2026-12-23T12:48:50Z
+- Commit: e7714735ece5d416c42b065d36bd9067a7952924
+- Intent: corrections-complaints
 
-Focused scan for reading in a preferred language (US-0104): how the interface language is chosen and kept, how the homepage, sections, search, related content and contributor pages choose and order articles, what shared addresses and link previews do, what readers get from linked translations, and the tests and stand-ins to reuse. It updates the store from the scan at commit e528073 (intent connect-translated-versi) and records what US-0103 and the pinned region of the link preview changed since then. That store's coverage was out of date and is kept below as shallow, apart from the files read again now. Text about areas outside the analyzed paths is kept from the earlier scans, except where the code now says otherwise. The editor tool's part of US-0103 was read only as changes, not as whole files. The function `commons-images` has not been read in any scan. Project files were read only; nothing was run.
+Focused scan for managing corrections and complaints (US-0607): the reader's article page, publishing and kept versions, the pattern for new editor data, the tool's screens, contact today, limits decided in the stories, and the tests and stand-ins to reuse. It updates the store from the scan at commit 0f77aea (intent preferred-language) and records what US-0104, deployed 2026-12-23, changed since then. That store's coverage was out of date and is kept below as shallow, apart from the files read again now. Text about areas outside the analyzed paths is kept from the earlier scans, except where the code now says otherwise. `docs/FEATURES.md` and EPIC-06 were read with uncommitted changes that mark US-0607 as in progress. Project files were read only; nothing was run.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: preferred-language
-fingerprint: fd408961e32809497dbbe3a7c18bcb349ebbb2cb
+intent: corrections-complaints
+fingerprint: ae83aa5ee8ec24e1e6eb5f2267fe91ad68557dbc
 analyzed:
   paths:
+    - src/app/contact.ts
+    - src/app/navigation.ts
+    - src/app/SiteFooter.tsx
+    - src/pages/ArticlePage.tsx
+    - src/pages/AboutPage.tsx
+    - src/pages/AboutPage.test.tsx
+    - src/components/ArticleView.tsx
+    - src/components/ArticleMeta.tsx
+    - src/components/ArticleLabels.tsx
+    - src/components/ArticleSources.tsx
+    - src/components/RelatedContent.tsx
+    - src/domain/article.ts
+    - src/i18n/dictionaries.ts
     - src/i18n/language.ts
     - src/i18n/LanguageProvider.tsx
+    - src/resources/articleResource.ts
+    - src/resources/useArticle.ts
+    - src/resources/editorialResource.ts
+    - src/resources/editorialClient.ts
+    - src/resources/supabaseClient.ts
+    - src/editorial/ArticleEditPage.tsx
+    - src/editorial/TranslationLink.tsx
+    - src/editorial/ArchiveSection.tsx
+    - src/editorial/VersionsDialog.tsx
+    - src/editorial/versions.ts
+    - src/editorial/PublishPanel.tsx
+    - src/editorial/ArticlePreview.tsx
+    - src/editorial/EditorialApp.tsx
+    - src/editorial/Dialog.tsx
+    - src/editorial/ui.tsx
+    - src/editorial/fieldProblems.ts
+    - src/editorial/stockholmTime.ts
+    - src/editorial/useLoaded.ts
+    - src/editorial/unsaved.ts
+    - src/editorial/paths.ts
+    - src/editorial/sessionContext.ts
+    - src/editorial/model.ts
+    - src/architecture.test.ts
+    - src/test/factories.ts
+    - src/test/editorialFactories.ts
+    - src/test/editorialRender.tsx
+    - src/test/render.tsx
+    - src/test/setup.ts
+    - supabase/functions/_shared/articleHandler.ts
+    - supabase/functions/articles/index.ts
+    - supabase/functions/feed/index.ts
+    - supabase/functions/write-draft/index.ts
+    - supabase/functions/commons-images/index.ts
+    - supabase/migrations/20261216090000_editor_tool.sql
+    - supabase/migrations/20261223090000_article_archive.sql
+    - supabase/migrations/20261225090000_article_versions.sql
+    - supabase/migrations/20261226090000_article_translations.sql
+    - supabase/migrations/20261227090000_reader_language.sql
+    - supabase/README.md
+    - supabase/tests/editor_tool.test.sql
+    - supabase/tests/article_translations.test.sql
+    - supabase/tests/article_versions.test.sql
+    - supabase/tests/reader_language.test.sql
+    - cypress/support/editorialStub.ts
+    - cypress/support/commands.ts
+    - cypress/support/e2e.ts
+    - cypress/e2e/about.cy.ts
+    - docs/FEATURES.md
+    - docs/epics/EPIC-01-editorial-publishing.md
+    - docs/epics/EPIC-06-editorial-operations-and-moderation.md
+    - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
+    - docs/epics/OPEN-QUESTIONS.md
+  components:
+    - Interface language
+    - Resource layer
+    - Articles edge function
+    - Article request handler
+    - Article versions function
+    - Article translations schema and functions
+    - Reader language functions
+    - Article archive schema and functions
+shallow:
+  paths:
     - src/i18n/language.test.tsx
     - src/app/App.tsx
     - src/app/App.test.tsx
     - src/app/Layout.tsx
     - src/app/LanguageSwitch.tsx
     - src/app/SiteHeader.tsx
-    - src/app/SiteFooter.tsx
     - src/app/SiteMenu.tsx
-    - src/app/navigation.ts
     - src/main.tsx
-    - src/domain/article.ts
-    - src/resources/articleResource.ts
-    - src/resources/useArticle.ts
     - src/resources/useArticle.test.tsx
     - src/hooks/useArticleFilters.ts
     - src/hooks/useDocumentMeta.ts
     - src/pages/HomePage.tsx
     - src/pages/HomePage.test.tsx
-    - src/pages/ArticlePage.tsx
     - src/pages/SectionPage.tsx
     - src/pages/SectionPage.test.tsx
     - src/pages/SearchPage.tsx
@@ -45,13 +115,9 @@ analyzed:
     - src/pages/ContributorPage.tsx
     - src/pages/ContributorPage.test.tsx
     - src/pages/ContributorsPage.tsx
-    - src/components/ArticleView.tsx
     - src/components/ArticleCard.tsx
     - src/components/ArticleFeedList.tsx
     - src/components/ArticleFilters.tsx
-    - src/components/ArticleLabels.tsx
-    - src/components/ArticleMeta.tsx
-    - src/components/RelatedContent.tsx
     - src/components/RelatedContent.test.tsx
     - src/components/SelectFilter.tsx
     - src/components/home/LeadStory.tsx
@@ -61,16 +127,9 @@ analyzed:
     - src/components/home/BigQuestionCard.tsx
     - src/preview/linkPreview.ts
     - src/preview/edge.ts
-    - src/test/factories.ts
-    - src/test/render.tsx
-    - src/test/setup.ts
-    - supabase/functions/_shared/articleHandler.ts
-    - supabase/functions/articles/index.ts
     - supabase/migrations/20261215120000_finish_partial_stories.sql
     - supabase/migrations/20261215150000_reader_discovery.sql
-    - supabase/migrations/20261226090000_article_translations.sql
     - cypress/fixtures/site.ts
-    - cypress/support/commands.ts
     - cypress/support/inMemoryRepository.ts
     - cypress/e2e/home.cy.ts
     - cypress/e2e/section.cy.ts
@@ -78,70 +137,29 @@ analyzed:
     - cypress/e2e/article.cy.ts
     - cypress/e2e/shell.cy.ts
     - cypress/e2e/contributor.cy.ts
-    - docs/epics/EPIC-01-editorial-publishing.md
     - docs/epics/EPIC-04-accounts-profiles-and-identity.md
     - docs/epics/EPIC-05-discovery-and-personalization.md
-    - docs/epics/OPEN-QUESTIONS.md
-  components:
-    - Application shell
-    - Interface language
-    - Document metadata hook
-    - Link previews
-    - Articles edge function
-    - Article request handler
-    - Article translations schema and functions
-shallow:
-  paths:
     - src/components/components.test.tsx
     - src/pages/ArticlePage.test.tsx
     - src/hooks/useDocumentMeta.test.tsx
     - src/preview/linkPreview.test.ts
-    - supabase/tests/article_translations.test.sql
     - supabase/tests/finish_partial_stories.test.sql
-    - src/editorial/TranslationLink.tsx
     - supabase/migrations/20261214130000_create_articles.sql
     - supabase/migrations/20261215090000_content_model.sql
-    - supabase/migrations/20261216090000_editor_tool.sql
     - supabase/migrations/20261220090000_analysis_languages.sql
-    - supabase/migrations/20261223090000_article_archive.sql
     - supabase/migrations/20261224090000_commons_images.sql
-    - supabase/migrations/20261225090000_article_versions.sql
     - supabase/tests/article_archive.test.sql
-    - supabase/tests/article_versions.test.sql
-    - src/editorial/ArticleEditPage.tsx
     - src/editorial/AnalysisLinks.tsx
     - src/editorial/ArticleFields.tsx
     - src/editorial/ArticleListPage.tsx
-    - src/editorial/ArticlePreview.tsx
-    - src/editorial/PublishPanel.tsx
-    - src/editorial/ArchiveSection.tsx
-    - src/editorial/VersionsDialog.tsx
-    - src/editorial/versions.ts
-    - src/editorial/model.ts
-    - src/resources/editorialResource.ts
-    - src/test/editorialFactories.ts
-    - src/test/editorialRender.tsx
-    - cypress/support/editorialStub.ts
-    - docs/FEATURES.md
-    - supabase/tests/editor_tool.test.sql
     - supabase/tests/commons_images.test.sql
     - src/editorial/ArchiveSection.test.tsx
-    - src/editorial/Dialog.tsx
-    - src/editorial/stockholmTime.ts
-    - src/editorial/ui.tsx
-    - src/editorial/paths.ts
-    - src/editorial/useLoaded.ts
-    - src/editorial/unsaved.ts
-    - src/editorial/EditorialApp.tsx
     - src/editorial/session.tsx
     - src/editorial/AttitudesPage.tsx
-    - src/resources/editorialClient.ts
     - src/domain/articleBody.ts
     - cypress/e2e/editor.cy.ts
-    - docs/epics/EPIC-06-editorial-operations-and-moderation.md
     - supabase/functions/_shared/articleHandler.test.ts
     - src/components/ArticleView.test.tsx
-    - src/i18n/dictionaries.ts
     - supabase/migrations/20261222090000_party_attitudes.sql
     - src/editorial/ArticleEditPage.test.tsx
     - src/resources/editorialResource.test.ts
@@ -158,8 +176,6 @@ shallow:
     - src/editorial/ContributorsPage.tsx
     - src/editorial/ContributorsPage.test.tsx
     - src/editorial/ContributorDialog.tsx
-    - src/editorial/fieldProblems.ts
-    - src/editorial/sessionContext.ts
     - src/editorial/DraftPanel.tsx
     - src/editorial/AnalysisDraft.tsx
     - src/editorial/attitudesModel.ts
@@ -167,7 +183,6 @@ shallow:
     - src/editorial/PublishPanel.test.tsx
     - src/domain/editorialLine.ts
     - src/pages/EditorialLinePage.tsx
-    - src/architecture.test.ts
     - src/preview/edge.test.ts
     - supabase/migrations/20261215090100_sample_content.sql
     - supabase/migrations/20261217090000_source_analyses.sql
@@ -176,7 +191,6 @@ shallow:
     - supabase/tests/analysis_review.test.sql
     - supabase/tests/reader_discovery.test.sql
     - supabase/tests/feed.integration.test.ts
-    - src/components/ArticleSources.tsx
     - src/components/ArticleSources.test.tsx
     - src/editorial/AnalysisPublishing.tsx
     - src/editorial/AnalysisPublishing.test.tsx
@@ -213,14 +227,12 @@ shallow:
     - supabase/functions/_shared/feedRepository.ts
     - supabase/tests/source_analyses.test.sql
     - supabase/config.jsonc
-    - supabase/README.md
     - docs/epics/README.md
     - docs/epics/EPIC-00-bug-fixes-and-minor-tasks.md
     - docs/epics/EPIC-02-contributor-publishing.md
     - docs/epics/EPIC-03-community-and-debate.md
     - docs/epics/EPIC-08-membership-and-subscriptions.md
     - docs/epics/EPIC-09-advertising-and-sponsorship.md
-    - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
     - docs/design/
     - docs/legal/
     - docs/user-stories/
@@ -244,4 +256,7 @@ shallow:
     - supabase/functions/_shared/draftHandler.test.ts
     - supabase/tests/editorTool.integration.test.ts
     - src/editorial/texts.ts
+    - docs/legal/ansvarig-utgivare.md
+    - supabase/functions/commons-images/
+    - supabase/functions/_shared/commonsHandler.ts
 ```

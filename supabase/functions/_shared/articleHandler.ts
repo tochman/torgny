@@ -153,6 +153,13 @@ export interface LanguageVersionLinkRow {
   other_id: string;
 }
 
+/** A row of the database function article_corrections: all that readers get of it (corrections FR4.2). */
+export interface CorrectionRow {
+  what_changed: string;
+  why: string;
+  published_at: string;
+}
+
 /** A row of public.ads. */
 export interface AdRow {
   id: string;
@@ -214,6 +221,8 @@ export interface ArticleRepository {
   findTranslations(ids: string[]): Promise<TranslationRow[]>;
   /** The other published language version of each of these articles that has one. */
   findLanguageVersions(ids: string[]): Promise<LanguageVersionLinkRow[]>;
+  /** The corrections of a published article, newest first, without those that are withdrawn. */
+  findCorrections(id: string): Promise<CorrectionRow[]>;
   listPublished(filter: ListFilter): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
   /** Published articles that match every word of `query`, best match first (FR2.2, FR2.4). */
   searchPublished(
@@ -461,11 +470,12 @@ async function handleGet(repo: ArticleRepository, slug: string): Promise<Handler
   // Unknown and unpublished slugs are indistinguishable to the caller (FR7.6).
   if (row === null || row.status !== 'published') return NOT_FOUND('Article');
 
-  const [contributorRow, pair, languageVersion, [translation]] = await Promise.all([
+  const [contributorRow, pair, languageVersion, [translation], corrections] = await Promise.all([
     row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
     findPair(repo, row),
     findLanguageVersion(repo, row),
     repo.findTranslations([row.id]),
+    repo.findCorrections(row.id),
   ]);
   const contributor = await contributorWithCount(repo, contributorRow);
   return {
@@ -497,6 +507,7 @@ async function handleGet(repo: ArticleRepository, slug: string): Promise<Handler
               },
             }
           : null,
+        corrections,
       },
     },
   };

@@ -1,7 +1,12 @@
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeContent, makeEditorialContributor, makeListItem } from '../test/editorialFactories';
+import {
+  makeContent,
+  makeCorrection,
+  makeEditorialContributor,
+  makeListItem,
+} from '../test/editorialFactories';
 import { makeAnalysisProvenance } from '../test/factories';
 import { renderWithProviders } from '../test/render';
 import { ArticlePreview, type ArticlePreviewProps } from './ArticlePreview';
@@ -81,5 +86,13 @@ describe('the preview (FR6)', () => {
       '_blank',
       'noopener,noreferrer',
     );
+  });
+
+  it('shows the corrections, and goes to them on the same page (corrections FR4.6)', async () => {
+    show({ corrections: [makeCorrection()], publishedAt: '2026-12-01T08:00:00Z' });
+    expect(screen.getByTestId('article-corrections')).toHaveTextContent('Siffran är 12 procent.');
+    await userEvent.click(screen.getByTestId('article-corrected'));
+    expect(screen.getByTestId('article-corrections')).toHaveFocus();
+    expect(open).not.toHaveBeenCalled();
   });
 });

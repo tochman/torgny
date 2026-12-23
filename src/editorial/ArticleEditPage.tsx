@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   type EditorialError,
   deleteArticle,
+  getCorrections,
   getEditorialArticle,
   getTranslation,
   listEditorialArticles,
@@ -19,6 +20,8 @@ import { ArchiveSection } from './ArchiveSection';
 import { DetailFields, ReceivedText, TextFields, type ArticleFieldsProps } from './ArticleFields';
 import { AiLabel } from './AnalysisParts';
 import { ArticlePreview } from './ArticlePreview';
+import type { CorrectionsOverview } from './correctionsModel';
+import { CorrectionsSection } from './CorrectionsSection';
 import { ConfirmDialog, ReasonField } from './Dialog';
 import { DraftPanel } from './DraftPanel';
 import {
@@ -306,7 +309,9 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
   const [articles, setArticles] = useState<ArticleListItem[]>([]);
 
   const hasUnsaved = !sameContent(content, stored?.content ?? EMPTY_CONTENT);
-  useUnsavedWarning(hasUnsaved);
+  /** A report or a correction is written and not sent: it is not part of the article's form. */
+  const [writingCorrection, setWritingCorrection] = useState(false);
+  useUnsavedWarning(hasUnsaved || writingCorrection);
 
   const show = useCallback((article: EditorialArticle) => {
     setStored(article);
@@ -381,6 +386,19 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
   const link = translation.data?.link;
   /** It must keep this language, or both versions would have the same one (translations FR1.6). */
   const lockedLanguage = (link && stored?.content.language) || undefined;
+
+  /** The reports about the article and its corrections (corrections FR5.1). A new article has none. */
+  const isStored = stored !== null;
+  const correctionsRequest = useCallback(
+    (): ReturnType<typeof getCorrections> | Promise<Result<null, never>> =>
+      isStored ? getCorrections(id) : Promise.resolve(ok(null)),
+    [id, isStored],
+  );
+  const corrections = useLoaded<CorrectionsOverview | null>(correctionsRequest);
+  /** Those that readers see (corrections FR4.6). */
+  const shownCorrections = (corrections.data?.corrections ?? []).filter(
+    ({ withdrawn }) => !withdrawn,
+  );
 
   const change = (part: Partial<ArticleContent>) => {
     if (part.slug !== undefined) setSlugProposed(false);
@@ -666,6 +684,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
           publishedAt={stored?.publishedAt}
           provenance={stored?.provenance}
           translationMark={link?.role === 'translation' ? link.mark : undefined}
+          corrections={shownCorrections}
           onBack={() => {
             flushSync(() => setPreviewing(false));
             previewButton.current?.focus();
@@ -802,6 +821,30 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
                 testId="section-translation"
               >
                 <TranslationLink articleId={id} loaded={translation} locked={archived} />
+              </Collapsible>
+            )}
+            {stored && (
+              <Collapsible
+                name="corrections"
+                title={text('section.corrections')}
+                summary={
+                  corrections.data
+                    ? text('section.correctionsSummary', {
+                        open: corrections.data.reports.filter(({ open }) => open).length,
+                        published: shownCorrections.length,
+                      })
+                    : undefined
+                }
+                defaultOpen={false}
+                testId="section-corrections"
+              >
+                <CorrectionsSection
+                  article={stored}
+                  hasUnsaved={hasUnsaved}
+                  link={link}
+                  loaded={corrections}
+                  onWriting={setWritingCorrection}
+                />
               </Collapsible>
             )}
             {stored && (
