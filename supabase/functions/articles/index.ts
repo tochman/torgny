@@ -9,6 +9,7 @@ import {
   type ArticleSummaryRow,
   type ContributorRow,
   type FilterOptionsRow,
+  type LanguageVersionLinkRow,
   type LanguageVersionRow,
   type ListFilter,
   type SearchFilter,
@@ -108,8 +109,33 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
       if (error) throw error;
       return (data as TranslationRow[] | null) ?? [];
     },
+    async findLanguageVersions(ids) {
+      const { data, error } = await supabase.rpc('language_versions', { p_ids: ids });
+      if (error) throw error;
+      return (data as LanguageVersionLinkRow[] | null) ?? [];
+    },
     async listPublished(filter: ListFilter) {
-      let query = publishedSummaries(supabase, true);
+      // With a reader's language, the database function also has the filters: which of two versions is
+      // shown depends on whether both match them.
+      let query = filter.readerLanguage
+        ? supabase
+            .rpc(
+              'articles_for_reader',
+              {
+                p_reader_language: filter.readerLanguage,
+                p_section: filter.section,
+                p_coverage: filter.coverage,
+                p_format: filter.format,
+                p_topic: filter.topic,
+                p_contributors: filter.contributorId && [filter.contributorId],
+                p_origin: filter.origin,
+                p_exclude_origin: filter.excludeOrigin,
+              },
+              { count: 'exact' },
+            )
+            .select(SUMMARY_COLUMNS)
+            .eq('status', 'published')
+        : publishedSummaries(supabase, true);
       if (filter.section) query = query.contains('sections', [filter.section]);
       if (filter.coverage) query = query.eq('coverage_area', filter.coverage);
       if (filter.format) query = query.eq('format', filter.format);
@@ -137,6 +163,7 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
           p_section: filter.section ?? null,
           p_limit: filter.limit,
           p_offset: filter.offset,
+          p_reader_language: filter.readerLanguage ?? null,
         })
         .single();
       if (error) throw error;
@@ -214,11 +241,17 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
       if (rowsError) throw rowsError;
       return inOrder((data as ContributorRow[] | null) ?? [], ids);
     },
-    async countPublishedByContributor(contributorIds) {
+    async countPublishedByContributor(contributorIds, readerLanguage) {
       if (contributorIds.length === 0) return {};
-      const { data, error } = await supabase
-        .from('articles')
-        .select('contributor_id')
+      const articles = readerLanguage
+        ? supabase
+            .rpc('articles_for_reader', {
+              p_reader_language: readerLanguage,
+              p_contributors: contributorIds,
+            })
+            .select('contributor_id')
+        : supabase.from('articles').select('contributor_id');
+      const { data, error } = await articles
         .eq('status', 'published')
         .in('contributor_id', contributorIds);
       if (error) throw error;

@@ -27,7 +27,7 @@ export function BigQuestionCard({ article }: { article: ArticleSummary }) {
         </div>
       )}
       <div className="relative flex min-w-0 flex-col gap-2.5 px-4 pt-4 pb-5 lg:order-1 lg:gap-3.5 lg:pt-7 lg:pr-5 lg:pb-6 lg:pl-7">
-        <ArticleLabels article={article} />
+        <ArticleLabels article={article} showOtherLanguage />
         <h2
           className={`m-0 text-4xl font-black tracking-card hyphens-auto lg:text-6xl ${CARD_HEADLINE_HOVER}`}
         >

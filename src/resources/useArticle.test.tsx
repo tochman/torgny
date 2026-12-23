@@ -1,5 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Language } from '../domain/article';
+import { LanguageProvider } from '../i18n/LanguageProvider';
+import { useLanguage } from '../i18n/language';
 import type { ArticleListFilters, PageScope } from './articleResource';
 import {
   makeArticle,
@@ -18,14 +21,35 @@ const getFilterOptions = vi.fn();
 const getRelated = vi.fn();
 const searchContributors = vi.fn();
 
+/** Every request that says which language the reader has the site in, and that language. */
+const asked = vi.fn();
+
 vi.mock('./articleResource', () => ({
-  getRelated: (slug: string) => getRelated(slug),
-  searchContributors: (q: string) => searchContributors(q),
+  getRelated: (slug: string, reader: Language) => {
+    asked('related', reader);
+    return getRelated(slug);
+  },
+  searchContributors: (q: string, reader: Language) => {
+    asked('contributorSearch', reader);
+    return searchContributors(q);
+  },
   getArticleBySlug: (slug: string) => getArticleBySlug(slug),
-  getHome: () => getHome(),
-  listArticles: (filters: ArticleListFilters) => listArticles(filters),
-  getContributor: (slug: string) => getContributor(slug),
-  listContributors: () => listContributors(),
+  getHome: (reader: Language) => {
+    asked('home', reader);
+    return getHome();
+  },
+  listArticles: (filters: ArticleListFilters, reader: Language) => {
+    asked('list', reader);
+    return listArticles(filters);
+  },
+  getContributor: (slug: string, reader: Language) => {
+    asked('contributor', reader);
+    return getContributor(slug);
+  },
+  listContributors: (reader: Language) => {
+    asked('contributors', reader);
+    return listContributors();
+  },
   getFilterOptions: (page: PageScope) => getFilterOptions(page),
 }));
 
@@ -89,6 +113,44 @@ describe('useArticle', () => {
     await waitFor(() => expect(result.current).toMatchObject({ state: 'error', error: 'network' }));
     expect(consoleError).toHaveBeenCalled();
     consoleError.mockRestore();
+  });
+});
+
+describe('the reader’s language (US-0104 FR2.6)', () => {
+  it('is in every request, which is made again on a switch, also for more articles', async () => {
+    getHome.mockResolvedValue({ ok: true, data: makeHomeSlots() });
+    getContributor.mockResolvedValue({ ok: true, data: makeContributor() });
+    listContributors.mockResolvedValue({ ok: true, data: [] });
+    searchContributors.mockResolvedValue({ ok: true, data: [] });
+    getRelated.mockResolvedValue({ ok: true, data: { articles: [], contributors: [] } });
+    listArticles.mockResolvedValue({ ok: true, data: { articles: [makeSummary()], total: 2 } });
+    asked.mockClear();
+
+    const { result } = renderHook(
+      () => {
+        const feed = useArticleFeed({ section: 'eu' }, 1);
+        useHome();
+        useContributor('bart-ketling');
+        useContributors();
+        useContributorSearch('bart');
+        useRelated('europa');
+        return { feed, setLanguage: useLanguage().setLanguage };
+      },
+      { wrapper: LanguageProvider },
+    );
+    const all = ['contributor', 'contributorSearch', 'contributors', 'home', 'list', 'related'];
+    const requests = () => asked.mock.calls.map((call) => call.join(' ')).sort();
+    await waitFor(() => expect(result.current.feed.state).toBe('ready'));
+    expect(requests()).toEqual(all.map((name) => `${name} sv`));
+
+    asked.mockClear();
+    act(() => result.current.setLanguage('en'));
+    await waitFor(() => expect(result.current.feed.state).toBe('ready'));
+    expect(requests()).toEqual(all.map((name) => `${name} en`));
+
+    asked.mockClear();
+    await act(async () => result.current.feed.loadMore());
+    expect(requests()).toEqual(['list en']);
   });
 });
 

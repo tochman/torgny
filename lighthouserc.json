@@ -15,7 +15,7 @@
         "screenEmulation": { "mobile": true, "width": 412, "height": 823, "deviceScaleFactor": 1.75, "disabled": false },
         "throttlingMethod": "simulate",
         "onlyCategories": ["performance", "accessibility"],
-        "chromeFlags": "--no-sandbox --headless=new"
+        "chromeFlags": "--no-sandbox --headless=new --accept-lang=sv-SE,sv"
       }
     },
     "assert": {

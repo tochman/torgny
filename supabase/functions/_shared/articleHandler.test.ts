@@ -6,6 +6,7 @@ import {
   type ArticleRow,
   type ArticleSummaryRow,
   type ContributorRow,
+  type Language,
   type ListFilter,
   type PageScope,
   type SearchFilter,
@@ -135,7 +136,30 @@ function fakeRepository(
         (row.provenance as { analysis?: { source: string } } | null)?.analysis?.source ?? null,
     };
   };
+  const analysisId = (row: ArticleRow) =>
+    (row.provenance as { analysis?: { id?: string } } | null)?.analysis?.id;
+  /** The published language version of a row, as the database function language_versions gives it. */
+  const versionOf = (row: ArticleRow) =>
+    published().find(
+      (other) =>
+        translations.some((link) => link.article_id === row.id && link.other_id === other.id) ||
+        (other.language !== row.language &&
+          analysisId(row) !== undefined &&
+          analysisId(other) === analysisId(row)),
+    );
+  /** Two versions that are both there are one, as in the database function articles_for_reader. */
+  const forReader = (matching: ArticleRow[], reader?: Language) =>
+    matching.filter((row) => {
+      const other = versionOf(row);
+      return !reader || row.language === reader || !other || !matching.includes(other);
+    });
   return {
+    findLanguageVersions: vi.fn(async (ids: string[]) =>
+      published().flatMap((row) => {
+        const other = versionOf(row);
+        return other && ids.includes(row.id) ? [{ article_id: row.id, other_id: other.id }] : [];
+      }),
+    ),
     findPublishedBySlug: vi.fn(
       async (slug: string) => published().find((r) => r.slug === slug) ?? null,
     ),
@@ -159,15 +183,18 @@ function fakeRepository(
       translations.filter((link) => ids.includes(link.article_id)),
     ),
     listPublished: vi.fn(async (filter: ListFilter) => {
-      const matching = published().filter(
-        (r) =>
-          onPage(r, filter) &&
-          (!filter.format || r.format === filter.format) &&
-          (filter.topic === undefined || r.topic === filter.topic) &&
-          (!filter.language || r.language === filter.language) &&
-          (!filter.contributorId || r.contributor_id === filter.contributorId) &&
-          (!filter.origin || r.origin === filter.origin) &&
-          (!filter.excludeOrigin || r.origin !== filter.excludeOrigin),
+      const matching = forReader(
+        published().filter(
+          (r) =>
+            onPage(r, filter) &&
+            (!filter.format || r.format === filter.format) &&
+            (filter.topic === undefined || r.topic === filter.topic) &&
+            (!filter.language || r.language === filter.language) &&
+            (!filter.contributorId || r.contributor_id === filter.contributorId) &&
+            (!filter.origin || r.origin === filter.origin) &&
+            (!filter.excludeOrigin || r.origin !== filter.excludeOrigin),
+        ),
+        filter.readerLanguage,
       );
       return {
         rows: matching.slice(filter.offset, filter.offset + filter.limit).map(toSummary),
@@ -220,9 +247,9 @@ function fakeRepository(
     searchContributors: vi.fn(async (query: string, limit: number) =>
       contributors.filter((c) => c.name.includes(query)).slice(0, limit),
     ),
-    countPublishedByContributor: vi.fn(async (ids: string[]) => {
+    countPublishedByContributor: vi.fn(async (ids: string[], reader?: Language) => {
       const counts: Record<string, number> = {};
-      for (const row of published()) {
+      for (const row of forReader(published(), reader)) {
         if (row.contributor_id !== null && ids.includes(row.contributor_id))
           counts[row.contributor_id] = (counts[row.contributor_id] ?? 0) + 1;
       }
@@ -1110,6 +1137,142 @@ describe('handleArticlesRequest: related (FR1)', () => {
     }
     const malformed = await handleArticlesRequest({ action: 'related', slug: '../x' }, repo);
     expect(malformed.status).toBe(400);
+  });
+});
+
+describe('handleArticlesRequest: the reader’s language (US-0104)', () => {
+  // Which of two versions a list has is the database's (supabase/tests/reader_language.test.sql).
+  const ask = async (input: Record<string, unknown>, repo: ArticleRepository) => {
+    const result = await handleArticlesRequest(input, repo, silentLogger, NOW);
+    expect(result.status).toBe(200);
+    return result.body as Home & {
+      articles: ArticleSummaryRow[];
+      total: number;
+      contributor: { article_count: number };
+      contributors: { slug: string; article_count: number }[];
+      related: { articles: ArticleSummaryRow[] };
+    };
+  };
+  const slugs = (articles: { slug: string }[]) => articles.map(({ slug }) => slug);
+
+  it.each(['list', 'home', 'related', 'contributor', 'contributors', 'search_contributors'])(
+    'refuses an unknown one in %s, without the database (NFR2)',
+    async (action) => {
+      const repo = fakeRepository([makeRow()]);
+      for (const reader_language of ['de', '', null, ['sv']]) {
+        const input = { action, slug: 'x', q: 'energi', reader_language };
+        expect(await handleArticlesRequest(input, repo, silentLogger)).toEqual({
+          status: 400,
+          body: { error: 'Unknown reader language.' },
+        });
+      }
+      for (const method of Object.values(repo)) expect(method).not.toHaveBeenCalled();
+    },
+  );
+
+  it('counts and pages a pair as one, but not with a language filter (FR2.4, FR2.5)', async () => {
+    const original = makeRow({ slug: 'frihet' });
+    const translation = makeRow({ slug: 'freedom', language: 'en' });
+    const repo = fakeRepository(
+      [original, translation, makeRow({ slug: 'only-english', language: 'en' })],
+      undefined,
+      undefined,
+      linked(translation, original),
+    );
+    const list = { action: 'list', reader_language: 'sv' };
+    const all = await ask(list, repo);
+    expect([slugs(all.articles), all.total]).toEqual([['only-english', 'frihet'], 2]);
+    const english = await ask({ ...list, language: 'en' }, repo);
+    expect([slugs(english.articles), english.total]).toEqual([['only-english', 'freedom'], 2]);
+
+    const contributor = { action: 'contributor', slug: bart.slug };
+    expect((await ask(contributor, repo)).contributor.article_count).toBe(3);
+    expect(
+      (await ask({ ...contributor, reader_language: 'sv' }, repo)).contributor.article_count,
+    ).toBe(2);
+    const { contributors } = await ask({ action: 'contributors', reader_language: 'en' }, repo);
+    expect(contributors.find(({ slug }) => slug === bart.slug)?.article_count).toBe(2);
+  });
+
+  it('is passed on to the search, unless a language is chosen (FR2.4, FR5.1)', async () => {
+    const repo = fakeRepository([]);
+    const search = { action: 'list', q: 'energi', reader_language: 'en' };
+    await ask(search, repo);
+    expect(vi.mocked(repo.searchPublished).mock.lastCall?.[1].readerLanguage).toBe('en');
+    await ask({ ...search, language: 'sv' }, repo);
+    expect(vi.mocked(repo.searchPublished).mock.lastCall?.[1].readerLanguage).toBeUndefined();
+  });
+
+  it('fills each place on the homepage with the newest article, in that language (FR3.1)', async () => {
+    const lead = makeRow({ slug: 'analys' });
+    const editorial = makeRow({ slug: 'ledare', format: 'editorial' });
+    const leadInEnglish = makeRow({ slug: 'analysis', language: 'en' });
+    const newerEditorial = makeRow({ slug: 'newer', format: 'editorial', language: 'en' });
+    const repo = fakeRepository(
+      [lead, editorial, leadInEnglish, newerEditorial],
+      undefined,
+      undefined,
+      linked(leadInEnglish, lead),
+    );
+    const { home } = await ask({ action: 'home', reader_language: 'sv' }, repo);
+    expect(home.lead?.slug).toBe('analys');
+    expect(home.editorial?.slug).toBe('newer');
+    expect(home.contributor?.article_count).toBe(3);
+    expect((await ask({ action: 'home', reader_language: 'en' }, repo)).home.lead?.slug).toBe(
+      'analysis',
+    );
+  });
+
+  it.each([
+    // The side that is translated, and what each reader gets. "ja" is the one linked to.
+    ['ja', { sv: ['ja', 'nej'], en: ['ja-en', 'nej'] }],
+    ['nej', { sv: ['ja', 'nej'], en: ['ja', 'nej-en'] }],
+  ] as const)(
+    'shows opposing views also when only “%s” is translated, without a pairing of its own (FR3.2)',
+    async (translated, expected) => {
+      const format = 'opposing_view';
+      const yes = makeRow({ slug: 'ja', format });
+      const no = makeRow({ slug: 'nej', format, paired_article_id: yes.id });
+      const translation = makeRow({ slug: `${translated}-en`, format, language: 'en' });
+      const repo = fakeRepository(
+        [yes, no, translation],
+        undefined,
+        undefined,
+        linked(translation, translated === 'ja' ? yes : no),
+      );
+      for (const reader_language of ['sv', 'en'] as const) {
+        const { opposing } = (await ask({ action: 'home', reader_language }, repo)).home;
+        expect([opposing?.first.slug, opposing?.second.slug]).toEqual(expected[reader_language]);
+      }
+    },
+  );
+
+  it('puts what the reader reads first among the related, one of each pair (FR4.1, FR4.2)', async () => {
+    const open = makeRow({ slug: 'denna' });
+    const openInEnglish = makeRow({ slug: 'this', language: 'en' });
+    // On the topic, and its translation on another one by somebody else: found through the link.
+    const pair = makeRow({ slug: 'par', contributor_id: erik.id });
+    const pairInEnglish = makeRow({
+      slug: 'pair',
+      language: 'en',
+      topic: 'Energy',
+      contributor_id: erik.id,
+    });
+    const sameContributor = makeRow({ slug: 'by-bart', language: 'en', topic: 'Schools' });
+    const swedish = makeRow({ slug: 'nyast', contributor_id: erik.id });
+    const repo = fakeRepository(
+      [open, openInEnglish, pair, pairInEnglish, sameContributor, swedish],
+      undefined,
+      undefined,
+      [...linked(openInEnglish, open), ...linked(pairInEnglish, pair)],
+    );
+    const related = async (reader_language?: string) =>
+      slugs(
+        (await ask({ action: 'related', slug: 'denna', reader_language }, repo)).related.articles,
+      );
+    expect(await related('en')).toEqual(['pair', 'by-bart', 'nyast']);
+    expect(await related('sv')).toEqual(['nyast', 'par', 'by-bart']);
+    expect(await related()).toEqual(['nyast', 'par', 'by-bart']);
   });
 });
 

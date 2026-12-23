@@ -69,15 +69,15 @@
   - When the headline, standfirst or text of either version changes after the mark was set, the tool warns the editor and says which one. The mark stays until an editor sets it again. Approval of an exact text is US-0606.
   - A search without a language filter shows two linked, published versions as one hit, with a link to the other language. With a language filter only that language is shown.
   - A new, changed or removed link applies to readers at once, without publishing either article again.
-  - Lists, the homepage and counts still show the versions separately (US-0503). External analyses keep their own link (US-0705).
+  - Lists, the homepage and counts still show the versions separately (changed by US-0104). External analyses keep their own link (US-0705).
 - **Dependencies:** TBD
 
-**US-0104: Read content in a preferred language** 📋 Planned
+**US-0104: Read content in a preferred language** 🚧 In progress
 
 - As a **reader**, in order to **I can find relevant content comfortably while retaining access to other-language material**, I would like to **Torgny to prioritize my preferred language**.
 
 - **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-22
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -87,6 +87,10 @@
   - [ ] **Technical/product behaviour:** The preference affects relevant navigation and content recommendations.
   - [ ] **Technical/product behaviour:** A reader can still discover and open content in the other language.
   - [ ] An explicit language choice made by the reader takes precedence over an inferred browser preference. Opening a language-specific shared URL does not silently replace the requested version.
+- **Decided 2026-12-22:**
+  - The language switch that is already there chooses both the language of the site and which language version is shown. There is no second setting.
+  - Two language versions are shown as one, in the reader's language, on the homepage, in lists, on contributor pages, in counts, in related articles and in search. An article that only exists in the other language keeps its place, and its card on the homepage names its language. Related articles in the reader's language come first. In search, the two languages of an external analysis are still two hits.
+  - A reader who has never chosen gets English when the browser asks for English and not for Swedish, and otherwise Swedish. The guess is not stored, and search engines always get Swedish.
 - **Dependencies:** TBD
 
 **US-0105: Present recurring editorial formats** 🚀 Deployed

@@ -27,7 +27,7 @@ export function NewsCard({ article, testId }: { article: ArticleSummary; testId:
         </div>
       )}
       <div className="relative flex min-w-0 flex-col gap-2 lg:h-full lg:gap-3 lg:px-5 lg:pt-5.5 lg:pb-5">
-        <ArticleLabels article={article} />
+        <ArticleLabels article={article} showOtherLanguage />
         <h3
           className={`m-0 text-2xl font-black tracking-tight hyphens-auto lg:text-ingress lg:leading-[1.04] ${CARD_HEADLINE_HOVER}`}
         >

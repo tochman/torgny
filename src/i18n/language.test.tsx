@@ -1,9 +1,10 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LanguageSwitch } from '../app/LanguageSwitch';
 import { en, sv } from './dictionaries';
 import { LanguageProvider } from './LanguageProvider';
-import { LANGUAGE_STORAGE_KEY, formatDate, readStoredLanguage, translate, useLanguage } from './language';
+import { LANGUAGE_STORAGE_KEY, formatDate, initialLanguage, translate, useLanguage } from './language';
 
 function Probe() {
   const { language, setLanguage, t } = useLanguage();
@@ -66,14 +67,54 @@ describe('interface language (FR5)', () => {
 
   it('falls back to Swedish for an unknown stored value or unavailable storage', () => {
     window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'de');
-    expect(readStoredLanguage()).toBe('sv');
+    expect(initialLanguage()).toBe('sv');
 
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
       throw new Error('blocked');
     });
-    expect(readStoredLanguage()).toBe('sv');
+    expect(initialLanguage()).toBe('sv');
     expect(warn).toHaveBeenCalled();
+  });
+
+  it.each([
+    [['en-GB', 'en'], 'en'],
+    [['de-DE', 'de', 'en-US'], 'en'],
+    [['en-US', 'en', 'sv'], 'sv'],
+    [['en-US', 'sv-FI'], 'sv'],
+    [['de-DE', 'de'], 'sv'],
+    [[], 'sv'],
+  ])('guesses from a browser that asks for %j that a first visit is in "%s" (US-0104 FR1.2)', (languages, expected) => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(languages);
+    expect(initialLanguage()).toBe(expected);
+  });
+
+  it('never stores a guess, and always puts a choice before it, also of the guessed language (US-0104 FR1.3, FR1.4)', async () => {
+    const languages = vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
+    const { unmount } = render(
+      <LanguageProvider>
+        <LanguageSwitch />
+        <Probe />
+      </LanguageProvider>,
+    );
+    expect(screen.getByTestId('current')).toHaveTextContent('en');
+    expect(window.localStorage.length).toBe(0);
+
+    await userEvent.click(screen.getByTestId('language-switch-en'));
+    languages.mockReturnValue(['sv-SE']);
+    unmount();
+    renderProbe();
+    expect(screen.getByTestId('current')).toHaveTextContent('en');
+  });
+
+  it.each([
+    'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+    'Mozilla/5.0 (compatible; Google-InspectionTool/1.0;)',
+    'Mozilla/5.0 (compatible; Yahoo! Slurp; http://help.yahoo.com/help/us/ysearch/slurp)',
+  ])('gives the robot %s Swedish, though it asks for English (US-0104 FR1.5)', (userAgent) => {
+    vi.spyOn(navigator, 'languages', 'get').mockReturnValue(['en-US']);
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(userAgent);
+    expect(initialLanguage()).toBe('sv');
   });
 
   it('still switches when storing the choice fails', async () => {

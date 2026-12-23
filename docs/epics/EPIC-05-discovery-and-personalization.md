@@ -53,11 +53,11 @@
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** The default experience prioritizes my preferred language while allowing discovery of the other language.
-  - [ ] **User experience:** I can switch to a strict language filter if I want only one language.
+  - [x] **User experience:** The default experience prioritizes my preferred language while allowing discovery of the other language. (US-0104)
+  - [x] **User experience:** I can switch to a strict language filter if I want only one language. (US-0104)
   - [ ] **Technical/product behaviour:** Search and discovery distinguish original content from translations.
-  - [ ] **Business:** The product does not create two isolated language editions.
-  - [ ] The same underlying article and its translation are identifiable as related versions. A strict language filter returns only the selected language while the default experience can still surface both languages.
+  - [x] **Business:** The product does not create two isolated language editions. (US-0104)
+  - [x] The same underlying article and its translation are identifiable as related versions. A strict language filter returns only the selected language while the default experience can still surface both languages. (US-0104)
 - **Dependencies:** TBD
 
 **US-0504: Follow topics** 📋 Planned

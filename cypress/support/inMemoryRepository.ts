@@ -8,6 +8,7 @@ import type {
   ArticleSummaryRow,
   ContributorRefRow,
   ContributorRow,
+  Language,
   ListFilter,
   PageScope,
   TranslationRow,
@@ -91,6 +92,24 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
       other_language: other?.language ?? null,
     }));
 
+  /** The published language version of a row, as in the database function language_versions. */
+  const versionOf = (row: ArticleRow) => {
+    const linkedId = translations.find((link) => link.article_id === row.id)?.other_id;
+    const analysisId = analysisOf(row)?.id;
+    return published.find(
+      (other) =>
+        other.id === linkedId ||
+        (analysisId !== undefined && other.language !== row.language && analysisOf(other)?.id === analysisId),
+    );
+  };
+
+  /** Two versions that are both there are one, as in the database function articles_for_reader. */
+  const forReader = (rows: ArticleRow[], reader?: Language) =>
+    rows.filter((row) => {
+      const other = versionOf(row);
+      return !reader || row.language === reader || !other || !rows.includes(other);
+    });
+
   const matches = (row: ArticleRow, filter: ListFilter) =>
     onPage(row, filter) &&
     (!filter.format || row.format === filter.format) &&
@@ -119,8 +138,14 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
     async findTranslations(ids) {
       return translations.filter((link) => ids.includes(link.article_id));
     },
+    async findLanguageVersions(ids) {
+      return published.flatMap((row) => {
+        const other = versionOf(row);
+        return other && ids.includes(row.id) ? [{ article_id: row.id, other_id: other.id }] : [];
+      });
+    },
     async listPublished(filter) {
-      const rows = published.filter((row) => matches(row, filter));
+      const rows = forReader(published.filter((row) => matches(row, filter)), filter.readerLanguage);
       return { rows: rows.slice(filter.offset, filter.offset + filter.limit).map(summary), total: rows.length };
     },
     async searchPublished(query, filter) {
@@ -143,10 +168,12 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
           return { row, everyWord, score };
         })
         .filter((hit) => searched.length > 0 && hit.everyWord)
-        // Of two language versions, the better hit, or the original when they are equal.
+        // Of two language versions, the one that the reader reads. Without a reader's language, the better
+        // hit, or the original when they are equal.
         .filter((hit, _index, all) => {
           const link = translations.find((item) => item.article_id === hit.row.id);
           const other = all.find((item) => item.row.id === link?.other_id);
+          if (other && filter.readerLanguage) return hit.row.language === filter.readerLanguage;
           return !other || hit.score > other.score || (hit.score === other.score && link?.mark === null);
         })
         .sort((a, b) => b.score - a.score || newestFirst(a.row, b.row));
@@ -206,9 +233,10 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
         .sort((a, b) => Number(inName(b)) - Number(inName(a)) || a.name.localeCompare(b.name, 'sv'))
         .slice(0, limit);
     },
-    async countPublishedByContributor(ids) {
+    async countPublishedByContributor(ids, readerLanguage) {
       const counts: Record<string, number> = {};
-      for (const id of ids) counts[id] = published.filter((row) => row.contributor_id === id).length;
+      const rows = forReader(published, readerLanguage);
+      for (const id of ids) counts[id] = rows.filter((row) => row.contributor_id === id).length;
       return counts;
     },
   };

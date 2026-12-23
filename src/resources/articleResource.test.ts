@@ -137,6 +137,24 @@ describe('articleResource', () => {
     expect(related.ok && related.data.articles).toHaveLength(1);
   });
 
+  it('sends the reader’s language beside the language filter, and never logs it (US-0104 FR2.4, NFR1)', async () => {
+    invoke.mockResolvedValue({ data: null, error: httpError(500) });
+    const requests: [() => Promise<unknown>, Record<string, unknown>][] = [
+      [() => getHome('en'), { action: 'home' }],
+      [() => listArticles({ language: 'sv' }, 'en'), { action: 'list', language: 'sv' }],
+      [() => getContributor('bart-ketling', 'en'), { action: 'contributor', slug: 'bart-ketling' }],
+      [() => listContributors('en'), { action: 'contributors' }],
+      [() => searchContributors('bart', 'en'), { action: 'search_contributors', q: 'bart' }],
+      [() => getRelated('europa', 'en'), { action: 'related', slug: 'europa' }],
+    ];
+    for (const [ask, body] of requests) {
+      await ask();
+      expect(invoke).toHaveBeenLastCalledWith('articles', { body: { ...body, reader_language: 'en' } });
+    }
+    expect(consoleError).toHaveBeenCalledTimes(requests.length);
+    expect(JSON.stringify(consoleError.mock.calls)).not.toMatch(/reader_language|"en"/);
+  });
+
   it('never logs the search text when a search fails (NFR5)', async () => {
     for (const outcome of [
       () => invoke.mockResolvedValueOnce({ data: null, error: httpError(500) }),

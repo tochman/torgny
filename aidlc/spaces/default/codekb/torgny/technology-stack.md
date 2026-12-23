@@ -1,6 +1,6 @@
 # Technology Stack
 
-Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scan of 2026-12-22 only the CI file was re-read; no package has been added since.
+Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the two scans of 2026-12-22 only the CI file and the version ranges in `package.json` were re-read; no package has been added since.
 
 ## Languages and runtimes
 
@@ -45,7 +45,7 @@ No library for forms, text editing, Markdown, translation or comparing texts (di
 | Wikimedia Commons API | | Image search in the tool, through the function `commons-images` |
 | Netlify Edge Functions and Image CDN | | Link previews (`src/preview/edge.ts`) and the preview image through `/.netlify/images` |
 
-Not in use: queues. Database triggers are used for `updated_at` and to refuse changes to an archived article, not for keeping versions. Search uses Postgres's own dictionaries for Swedish and English, chosen by the article's language. Tokens and costs of drafts are recorded in `editorial.draft_runs`, and of image help in `editorial.image_help_runs`. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
+Not in use: queues. Database triggers are used for `updated_at`, to refuse changes to an archived article and to lock the language of a linked one, not for keeping versions. Search uses Postgres's own dictionaries for Swedish and English, chosen by the article's language. Tokens and costs of drafts are recorded in `editorial.draft_runs`, and of image help in `editorial.image_help_runs`. The setting `openai_api_key` in `supabase/config.jsonc` belongs to Supabase's local admin page.
 
 The hosted database is shared with the project Fulcrum, which has a schema of its own. See "Releasing a change" in `architecture.md`.
 

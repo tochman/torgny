@@ -1,5 +1,5 @@
 // Homepage (FR6) end to end against the stubbed `articles` function.
-import { SITE } from '../fixtures/site.ts';
+import { SITE, SITE_WITH_TRANSLATION, TRANSLATION } from '../fixtures/site.ts';
 
 const EMPTY_SITE= { contributors: [], articles: [], ads: [] };
 
@@ -76,6 +76,55 @@ describe('Homepage', () => {
           }
         }
       }
+    });
+  }
+
+  it('opens in the browser’s language and shows each article once, in the reader’s (US-0104 FR1, FR2, FR3)', () => {
+    const swedish = '/articles/europas-energipolitik-kraver-nya-prioriteringar';
+    const english = `/articles/${TRANSLATION.slug}`;
+    const inEnglish = {
+      onBeforeLoad: (win: Cypress.AUTWindow) => {
+        Object.defineProperty(win.navigator, 'languages', { configurable: true, value: ['en-GB', 'en'] });
+      },
+    };
+    cy.stubArticlesApi({ site: SITE_WITH_TRANSLATION });
+    cy.visit('/', inEnglish);
+    cy.get('html').should('have.attr', 'lang', 'en');
+    cy.get('[data-testid="lead-story"]').should('have.attr', 'href', english);
+    cy.get('[data-testid="lead-story"] [data-testid="language-label"]').should('not.exist');
+    // Only in Swedish, so still there, and marked.
+    cy.get('[data-testid="notice-card"] [data-testid="language-label"]').should('have.text', 'Swedish');
+    cy.get('[data-testid="contributor-card"]').should('contain', '11 articles');
+
+    // One of the pair in a list, and the other one after a switch, without a reload.
+    cy.visit('/analys', inEnglish);
+    cy.get(`[data-testid="article-list"] a[href="${english}"]`).should('exist');
+    cy.get(`[data-testid="article-list"] a[href="${swedish}"]`).should('not.exist');
+    cy.get('[data-testid="header-language-switch-sv"]').click();
+    cy.get(`[data-testid="article-list"] a[href="${swedish}"]`).should('exist');
+    cy.get(`[data-testid="article-list"] a[href="${english}"]`).should('not.exist');
+
+    // The choice is kept, and a shared address opens its own version.
+    cy.visit(english, inEnglish);
+    cy.get('html').should('have.attr', 'lang', 'sv');
+    cy.get('h1').should('contain', TRANSLATION.headline);
+    cy.location('pathname').should('eq', english);
+  });
+
+  for (const [width, height] of [
+    [320, 640],
+    [834, 1112],
+    [1280, 800],
+    [1920, 1080],
+  ] as const) {
+    it(`fits and is accessible with languages marked at ${width} px (US-0104 NFR3)`, () => {
+      cy.viewport(width, height);
+      cy.stubArticlesApi({ site: SITE_WITH_TRANSLATION });
+      cy.visit('/');
+      cy.get('[data-testid="header-language-switch-en"]').click();
+      cy.get('[data-testid="language-label"]').should('be.visible');
+      cy.assertNoHorizontalScroll();
+      cy.checkSeriousA11y();
     });
   }
 
