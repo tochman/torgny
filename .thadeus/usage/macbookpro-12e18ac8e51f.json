@@ -2685,9 +2685,9 @@
       "totals": {
         "usd": 0,
         "tokens": {
-          "input": 176,
-          "output": 166675,
-          "cacheCreate5m": 1966649,
+          "input": 180,
+          "output": 169699,
+          "cacheCreate5m": 2329493,
           "cacheCreate1h": 330860,
           "cacheRead": 19591216
         }
@@ -2779,9 +2779,9 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 84,
-              "output": 88830,
-              "cacheCreate5m": 1160652,
+              "input": 88,
+              "output": 91854,
+              "cacheCreate5m": 1523496,
               "cacheCreate1h": 231343,
               "cacheRead": 8485789
             }
@@ -2790,9 +2790,9 @@
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 84,
-                "output": 88830,
-                "cacheCreate5m": 1160652,
+                "input": 88,
+                "output": 91854,
+                "cacheCreate5m": 1523496,
                 "cacheCreate1h": 231343,
                 "cacheRead": 8485789
               }
@@ -2822,9 +2822,9 @@
             "aidlc-developer-agent": {
               "usd": 0,
               "tokens": {
-                "input": 60,
-                "output": 71604,
-                "cacheCreate5m": 1160652,
+                "input": 64,
+                "output": 74628,
+                "cacheCreate5m": 1523496,
                 "cacheCreate1h": 0,
                 "cacheRead": 5608515
               }
@@ -2836,9 +2836,9 @@
         "claude-opus-5-6": {
           "usd": 0,
           "tokens": {
-            "input": 176,
-            "output": 166675,
-            "cacheCreate5m": 1966649,
+            "input": 180,
+            "output": 169699,
+            "cacheCreate5m": 2329493,
             "cacheCreate1h": 330860,
             "cacheRead": 19591216
           }
@@ -2868,9 +2868,9 @@
         "aidlc-developer-agent": {
           "usd": 0,
           "tokens": {
-            "input": 98,
-            "output": 128624,
-            "cacheCreate5m": 1966649,
+            "input": 102,
+            "output": 131648,
+            "cacheCreate5m": 2329493,
             "cacheCreate1h": 0,
             "cacheRead": 9069269
           }
