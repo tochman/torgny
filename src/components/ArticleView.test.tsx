@@ -233,6 +233,39 @@ describe('ArticleView (FR7)', () => {
     expect(screen.queryByTestId('article-translation-mark')).not.toBeInTheDocument();
   });
 
+  it.each([
+    ['sv', 'Rättad 9 december 2026', 'Rättelser', ['Vad som ändrades', 'Varför']],
+    ['en', 'Corrected 9 December 2026', 'Corrections', ['What was changed', 'Why']],
+  ] as const)('leads from the date to the corrections under the text, with the interface in %s (corrections FR4.1 to FR4.3)', (shown, line, title, labels) => {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, shown);
+    const corrections = [
+      { whatChanged: 'Namnet är Ek.', why: 'Fel i källan.', publishedAt: '2026-12-09T08:00:00Z' },
+      { whatChanged: 'Årtalet är 1994.', why: 'Skrivfel.', publishedAt: '2026-12-05T08:00:00Z' },
+    ];
+    renderWithProviders(<ArticleView article={makeArticle({ language: 'sv', corrections })} />);
+
+    const section = screen.getByRole('region', { name: title });
+    const link = within(screen.getByTestId('article-byline')).getByRole('link', { name: line });
+    expect(link).toHaveAttribute('href', `#${section.id}`);
+    expect(screen.getByTestId('article-date')).toHaveAttribute('datetime', '2026-12-01T07:00:00Z');
+
+    expect(screen.getByTestId('article-body').compareDocumentPosition(section)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const items = within(section).getAllByTestId('article-correction');
+    expect(items.map((item) => item.querySelector('time')?.dateTime)).toEqual(corrections.map(({ publishedAt }) => publishedAt));
+    const [first] = items as [HTMLElement];
+    expect(within(first).getAllByRole('term').map((term) => term.textContent)).toEqual(labels);
+    expect(within(first).getAllByRole('definition').map((item) => item.textContent)).toEqual(['Namnet är Ek.', 'Fel i källan.']);
+    // The headings are in the interface language and the correction in that of the article.
+    expect(section).toHaveAttribute('lang', shown);
+    expect(within(first).getByText('Namnet är Ek.')).toHaveAttribute('lang', 'sv');
+  });
+
+  it('says nothing about corrections on an article without any (corrections FR4.1)', () => {
+    renderWithProviders(<ArticleView article={makeArticle()} />);
+    expect(screen.queryByTestId('article-corrected')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('article-corrections')).not.toBeInTheDocument();
+  });
+
   it('links the credit of an image from Wikimedia Commons to its page, in the same tab (commons FR3.3, FR3.4)', () => {
     const page = 'https://commons.wikimedia.org/wiki/File:Riksdagshuset.jpg';
     renderWithProviders(

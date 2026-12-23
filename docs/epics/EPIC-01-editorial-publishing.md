@@ -153,6 +153,7 @@
   - [ ] A published correction notice explains what was corrected without obscuring the original publication context.
   - [ ] Readers can access the correction information from the article itself.
   - [ ] Update and correction information is retained for each language version without implying that one version was updated when only another was changed.
+- **Already in place:** US-0607 gives an article with a correction a line by its date of publication, which leads to what was changed and why below the text. It belongs to one language version. A last-updated indication for other changes remains in this story.
 - **Dependencies:** US-0101, US-0603, US-0607
 
 **US-0109: Give article images the Torgny style automatically** 📋 Planned

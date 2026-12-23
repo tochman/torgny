@@ -198,6 +198,7 @@ function Byline({ article }: { article: ViewedArticle }) {
   const { t, language, formatDate } = useLanguage();
   const { contributor } = article;
   const source = article.provenance?.analysis?.source;
+  const [latestCorrection] = article.corrections;
   return (
     <div
       lang={language}
@@ -235,6 +236,15 @@ function Byline({ article }: { article: ViewedArticle }) {
         >
           {formatDate(article.publishedAt)}
         </time>
+      )}
+      {latestCorrection && (
+        <a
+          href={`#${CORRECTIONS_ID}`}
+          className="text-meta font-bold underline decoration-accent decoration-2 underline-offset-3"
+          data-testid="article-corrected"
+        >
+          {t('article.corrected', { date: formatDate(latestCorrection.publishedAt) })}
+        </a>
       )}
       <span className="text-meta font-semibold text-text-meta" data-testid="article-reading-time">
         <span aria-hidden="true">◷ </span>
@@ -359,6 +369,58 @@ function TranslationInfo({ article }: { article: ViewedArticle }) {
   );
 }
 
+const CORRECTIONS_ID = 'corrections';
+
+/**
+ * What Torgny has corrected and why, the newest first (corrections FR4.2). The headings are in the
+ * interface language and the corrections in that of the article.
+ */
+function Corrections({ article }: { article: ViewedArticle }) {
+  const { t, language, formatDate } = useLanguage();
+  if (article.corrections.length === 0) return null;
+  return (
+    <section
+      id={CORRECTIONS_ID}
+      tabIndex={-1}
+      lang={language}
+      aria-labelledby="corrections-title"
+      className="flex min-w-0 flex-col gap-4 border-l-6 border-accent bg-surface-muted p-5 font-sans text-base focus:outline-none md:p-7"
+      data-testid="article-corrections"
+    >
+      <h2 id="corrections-title" className="m-0 text-2xl font-black">
+        {t('article.corrections')}
+      </h2>
+      <ul className="m-0 flex list-none flex-col gap-5 p-0">
+        {article.corrections.map(({ whatChanged, why, publishedAt }, index) => (
+          <li key={index} className="flex flex-col gap-2" data-testid="article-correction">
+            <time dateTime={publishedAt} className="text-meta font-semibold text-text-meta">
+              {formatDate(publishedAt)}
+            </time>
+            <dl className="m-0 flex flex-col gap-2">
+              {(
+                [
+                  ['article.correctionWhat', whatChanged],
+                  ['article.correctionWhy', why],
+                ] as const
+              ).map(([label, value]) => (
+                <div key={label}>
+                  <dt className="text-meta font-extrabold">{t(label)}</dt>
+                  <dd
+                    lang={article.language}
+                    className="m-0 font-medium whitespace-pre-line wrap-anywhere"
+                  >
+                    {value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 function AuthorBox({ contributor }: { contributor: NonNullable<ViewedArticle['contributor']> }) {
   const { t, language } = useLanguage();
   return (
@@ -428,6 +490,7 @@ export function ArticleView({ article }: ArticleViewProps) {
             ))}
           </div>
         )}
+        <Corrections article={article} />
         {analysis && <AnalysisSources analysis={analysis} language={article.language} />}
         {builtOn && builtOn.length > 0 && (
           <BuiltOnSources

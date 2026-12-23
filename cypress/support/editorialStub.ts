@@ -406,7 +406,69 @@ Cypress.Commands.add('stubEditorial', () => {
     if (link) translations.splice(translations.indexOf(link), 1);
   };
 
+  /** The reports and corrections, the newest first, as the database answers with them (US-0607). */
+  const reports: (Row & { decisions: Row[] })[] = [];
+  const corrections: Row[] = [];
+  const correctionsOf = (article?: unknown): Row => {
+    const isAsked = (row: Row) => article === undefined || (row.article as Row).id === article;
+    return { reports: reports.filter(isAsked), corrections: corrections.filter(isAsked) };
+  };
+  const correctionsAnswer = (row: Row): Row => ({
+    outcome: 'done',
+    ...correctionsOf((row.article as Row).id),
+  });
+  const corrected = (id: unknown): Row => ({ ...articles.get(id as string), deleted: false });
+
   const functions: Record<string, (args: Row) => unknown> = {
+    editorial_corrections: (args) => correctionsOf(args.p_article),
+    editorial_add_report: (args) => {
+      const report = {
+        id: `r-${reports.length + 1}`,
+        article: corrected(args.p_article),
+        summary: args.p_summary,
+        received_on: args.p_received_on,
+        created_by: EDITOR.name,
+        created_at: NOW,
+        open: true,
+        decisions: [],
+      };
+      reports.unshift(report);
+      return correctionsAnswer(report);
+    },
+    editorial_decide_report: (args) => {
+      const report = reports.find(({ id }) => id === args.p_report);
+      if (!report) return { outcome: 'not_found' };
+      const { p_outcome: outcome, p_note: note } = args;
+      report.open = outcome === 'reopened';
+      report.decisions.unshift({ outcome, note: note || null, actor: EDITOR.name, at: NOW });
+      return correctionsAnswer(report);
+    },
+    editorial_publish_correction: (args) => {
+      const correction = {
+        id: `k-${corrections.length + 1}`,
+        article: corrected(args.p_article),
+        report_id: args.p_report,
+        what_changed: args.p_what_changed,
+        why: args.p_why,
+        published_by: EDITOR.name,
+        published_at: NOW,
+        withdrawn_by: null,
+        withdrawn_at: null,
+        withdrawal_note: null,
+      };
+      corrections.unshift(correction);
+      return correctionsAnswer(correction);
+    },
+    editorial_withdraw_correction: (args) => {
+      const correction = corrections.find(({ id }) => id === args.p_correction);
+      if (!correction) return { outcome: 'not_found' };
+      Object.assign(correction, {
+        withdrawn_by: EDITOR.name,
+        withdrawn_at: NOW,
+        withdrawal_note: args.p_note,
+      });
+      return correctionsAnswer(correction);
+    },
     editorial_translation: (args) => translationAnswer(args.p_id),
     editorial_set_translation: (args) => {
       const translation = args.p_article as string;

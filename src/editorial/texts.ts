@@ -728,6 +728,90 @@ const sv = {
   'flag.handleNamed': 'Markera som hanterad: {title}',
   'flag.handled': 'Återkallelsen hanterades {time} av {name}',
   'flag.doneHandled': 'Återkallelsen är markerad som hanterad.',
+
+  // Reports of errors, and Torgny's own corrections (US-0607). Always "rättelse till läsarna": "Rättad"
+  // and "Rättelser" above are what a source has changed in an analysis.
+  'section.corrections': 'Anmälningar och rättelser',
+  'section.correctionsSummary': 'Öppna anmälningar: {open}, rättelser som läsarna ser: {published}',
+  'reports.title': 'Anmälningar',
+  'reports.text':
+    'Fel och klagomål som har kommit in om artiklarna. Läsarna ser aldrig anmälningarna.',
+  'reports.show': 'Visa',
+  'reports.all': 'Alla anmälningar',
+  'reports.onlyOpen': 'Bara öppna',
+  'reports.none': 'Det finns inga anmälningar.',
+  'reports.noneOpen': 'Det finns inga öppna anmälningar.',
+  'reports.count': 'Anmälningar: {shown}, varav öppna: {open}',
+  'reports.failed': 'Anmälningarna och rättelserna kunde inte hämtas.',
+  'reports.deleted': 'Artikeln är raderad. Den hade adressen {address}',
+  'reports.open': 'Öppen',
+  'reports.closed': 'Avslutad: {outcome}',
+  'reports.received': 'Kom in {day}. Införd {time} av {name}.',
+  'reports.outcome.corrected': 'Artikeln är rättad',
+  'reports.outcome.no_error': 'Inget fel',
+  'reports.outcome.other': 'Annan åtgärd',
+  'reports.outcome.reopened': 'Öppnad igen',
+  'reports.add': 'För in en anmälan',
+  'reports.summary': 'Vad anmälan gäller',
+  'reports.privacy':
+    'Skriv inte namn på eller kontaktuppgifter till den som anmälde. De ska inte sparas här.',
+  'reports.day': 'Dagen den kom in',
+  'reports.save': 'Spara anmälan',
+  'reports.close': 'Avsluta',
+  'reports.closeTitle': 'Avsluta anmälan?',
+  'reports.closeText': 'Utfallet och motiveringen syns bara här i redaktionen.',
+  'reports.chooseOutcome': 'Välj utfall',
+  'reports.outcomeLabel': 'Utfall',
+  'reports.note': 'Motivering',
+  'reports.reopen': 'Öppna igen',
+  'corrections.title': 'Rättelser till läsarna',
+  'corrections.none': 'Det finns inga rättelser till läsarna.',
+  'corrections.what': 'Vad som ändrades',
+  'corrections.why': 'Varför',
+  'corrections.published': 'Publicerad {time} av {name}.',
+  'corrections.fromReport': 'Efter anmälan: {summary}',
+  'corrections.withdrawn': 'Borttagen från läsarna {time} av {name}.',
+  'corrections.write': 'Skriv en rättelse till läsarna',
+  'corrections.guideline':
+    'Sakfel som påverkar förståelsen rättas synligt. Stavfel och språkputs behöver ingen rättelse till läsarna.',
+  'corrections.language': 'Skriv på artikelns språk. Texten kan inte ändras när den är publicerad.',
+  'corrections.report': 'Anmälan som ledde till rättelsen',
+  'corrections.noReport': 'Ingen anmälan',
+  'corrections.notPublished':
+    'Artikeln är inte publicerad, så det går inte att skriva en rättelse till läsarna nu.',
+  'corrections.publish': 'Publicera rättelsen',
+  'corrections.publishTitle': 'Publicera rättelsen till läsarna?',
+  'corrections.publishText':
+    'Läsarna ser den direkt, vid artikelns datum och under texten. Publiceringsdatumet ändras inte.',
+  'corrections.unpublishedChanges':
+    'Artikeln har ändringar som inte är publicerade. Läsarna ser fortfarande den gamla texten.',
+  'corrections.otherVersion':
+    'Artikeln är kopplad till sin andra språkversion, ”{headline}”. Den kan ha samma fel och ändras inte av det här.',
+  'corrections.withdraw': 'Ta bort från läsarna',
+  'corrections.withdrawTitle': 'Ta bort rättelsen från läsarna?',
+  'corrections.withdrawText':
+    'Den går inte att lägga tillbaka, men du kan skriva en ny. Den borttagna och din motivering finns kvar här i redaktionen.',
+  'corrections.missing.summary': 'Skriv vad anmälan gäller.',
+  'corrections.missing.day': 'Ange vilken dag anmälan kom in, senast i dag.',
+  'corrections.missing.outcome': 'Välj ett utfall.',
+  'corrections.missing.note': 'Skriv en motivering.',
+  'corrections.missing.what': 'Skriv vad som ändrades.',
+  'corrections.missing.why': 'Skriv varför.',
+  'corrections.doneAdded': 'Anmälan är sparad.',
+  'corrections.doneClosed': 'Anmälan är avslutad.',
+  'corrections.doneReopened': 'Anmälan är öppen igen.',
+  'corrections.donePublished': 'Rättelsen är publicerad. Läsarna ser den nu.',
+  'corrections.doneWithdrawn': 'Rättelsen är borttagen från läsarna.',
+  'corrections.kept': 'Det du skrev finns kvar. Se efter i listan om det ändå sparades.',
+  'corrections.not_found':
+    'Artikeln, anmälan eller rättelsen finns inte längre. Inget har sparats.',
+  'corrections.already_closed':
+    'Någon annan har redan avslutat anmälan. Inget har sparats. Här visas hur det är nu.',
+  'corrections.already_open': 'Anmälan är redan öppen. Här visas hur det är nu.',
+  'corrections.not_published':
+    'Artikeln är inte publicerad längre, så rättelsen har inte publicerats. Det du skrev finns kvar.',
+  'corrections.already_withdrawn':
+    'Någon annan har redan tagit bort rättelsen från läsarna. Här visas hur det är nu.',
 } as const;
 
 export type TextKey = keyof typeof sv;
@@ -1460,6 +1544,89 @@ const en: Record<TextKey, string> = {
   'flag.handleNamed': 'Mark as handled: {title}',
   'flag.handled': 'The withdrawal was handled {time} by {name}',
   'flag.doneHandled': 'The withdrawal is marked as handled.',
+
+  'section.corrections': 'Reports and corrections',
+  'section.correctionsSummary': 'Open reports: {open}, corrections that readers see: {published}',
+  'reports.title': 'Reports',
+  'reports.text':
+    'Errors and complaints that have come in about the articles. Readers never see the reports.',
+  'reports.show': 'Show',
+  'reports.all': 'All reports',
+  'reports.onlyOpen': 'Only open ones',
+  'reports.none': 'There are no reports.',
+  'reports.noneOpen': 'There are no open reports.',
+  'reports.count': 'Reports: {shown}, of which open: {open}',
+  'reports.failed': 'The reports and corrections could not be loaded.',
+  'reports.deleted': 'The article has been deleted. Its address was {address}',
+  'reports.open': 'Open',
+  'reports.closed': 'Closed: {outcome}',
+  'reports.received': 'Came in {day}. Entered {time} by {name}.',
+  'reports.outcome.corrected': 'The article has been corrected',
+  'reports.outcome.no_error': 'No error',
+  'reports.outcome.other': 'Other action',
+  'reports.outcome.reopened': 'Opened again',
+  'reports.add': 'Enter a report',
+  'reports.summary': 'What the report is about',
+  'reports.privacy':
+    'Do not write the name or contact details of the person who reported it. They must not be stored here.',
+  'reports.day': 'The day it came in',
+  'reports.save': 'Save the report',
+  'reports.close': 'Close',
+  'reports.closeTitle': 'Close the report?',
+  'reports.closeText': 'The outcome and the reason are only shown here in the editorial tool.',
+  'reports.chooseOutcome': 'Choose an outcome',
+  'reports.outcomeLabel': 'Outcome',
+  'reports.note': 'Reason',
+  'reports.reopen': 'Open again',
+  'corrections.title': 'Corrections to readers',
+  'corrections.none': 'There are no corrections to readers.',
+  'corrections.what': 'What was changed',
+  'corrections.why': 'Why',
+  'corrections.published': 'Published {time} by {name}.',
+  'corrections.fromReport': 'After the report: {summary}',
+  'corrections.withdrawn': 'Taken away from readers {time} by {name}.',
+  'corrections.write': 'Write a correction to readers',
+  'corrections.guideline':
+    'Factual errors that affect understanding are corrected visibly. Spelling mistakes and polished wording need no correction to readers.',
+  'corrections.language':
+    'Write in the language of the article. The text cannot be changed once it is published.',
+  'corrections.report': 'The report that led to the correction',
+  'corrections.noReport': 'No report',
+  'corrections.notPublished':
+    'The article is not published, so a correction to readers cannot be written now.',
+  'corrections.publish': 'Publish the correction',
+  'corrections.publishTitle': 'Publish the correction to readers?',
+  'corrections.publishText':
+    'Readers see it at once, by the date of the article and below the text. The date of publication does not change.',
+  'corrections.unpublishedChanges':
+    'The article has changes that are not published. Readers still see the old text.',
+  'corrections.otherVersion':
+    'The article is linked to its other language version, “{headline}”. It may have the same error and is not changed by this.',
+  'corrections.withdraw': 'Take away from readers',
+  'corrections.withdrawTitle': 'Take the correction away from readers?',
+  'corrections.withdrawText':
+    'It cannot be put back, but you can write a new one. The one taken away and your reason stay here in the editorial tool.',
+  'corrections.missing.summary': 'Write what the report is about.',
+  'corrections.missing.day': 'Say which day the report came in, at the latest today.',
+  'corrections.missing.outcome': 'Choose an outcome.',
+  'corrections.missing.note': 'Write a reason.',
+  'corrections.missing.what': 'Write what was changed.',
+  'corrections.missing.why': 'Write why.',
+  'corrections.doneAdded': 'The report is saved.',
+  'corrections.doneClosed': 'The report is closed.',
+  'corrections.doneReopened': 'The report is open again.',
+  'corrections.donePublished': 'The correction is published. Readers see it now.',
+  'corrections.doneWithdrawn': 'The correction is taken away from readers.',
+  'corrections.kept': 'What you wrote is still here. See in the list whether it was saved anyway.',
+  'corrections.not_found':
+    'The article, report or correction no longer exists. Nothing has been saved.',
+  'corrections.already_closed':
+    'Somebody else has already closed the report. Nothing has been saved. This is how it is now.',
+  'corrections.already_open': 'The report is already open. This is how it is now.',
+  'corrections.not_published':
+    'The article is no longer published, so the correction has not been published. What you wrote is still here.',
+  'corrections.already_withdrawn':
+    'Somebody else has already taken the correction away from readers. This is how it is now.',
 };
 
 const TEXTS = { sv, en };

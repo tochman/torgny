@@ -142,6 +142,13 @@ export interface Translation {
   other?: LanguageVersion;
 }
 
+/** What Torgny has corrected in an article, and why (corrections FR3.1). */
+export interface Correction {
+  whatChanged: string;
+  why: string;
+  publishedAt: string;
+}
+
 export interface Article {
   id: string;
   slug: string;
@@ -168,6 +175,8 @@ export interface Article {
   languageVersion?: LanguageVersion;
   translation?: Translation;
   provenance?: Provenance;
+  /** The newest first (corrections FR4.2). */
+  corrections: Correction[];
 }
 
 export interface Ad {
@@ -540,6 +549,15 @@ export function toProvenance(value: unknown): Provenance | undefined {
   );
 }
 
+function toCorrection(input: unknown): Correction {
+  const row = asRow(input, 'Correction');
+  return {
+    whatChanged: requiredString(row, 'what_changed'),
+    why: requiredString(row, 'why'),
+    publishedAt: requiredString(row, 'published_at'),
+  };
+}
+
 /** Maps the full article returned by `get` (FR2, FR7). */
 export function toArticle(input: unknown): Article {
   const row = asRow(input, 'Article');
@@ -553,6 +571,8 @@ export function toArticle(input: unknown): Article {
     body: requiredString(row, 'body'),
     publishedAt: requiredString(row, 'published_at'),
     updatedAt: requiredString(row, 'updated_at'),
+    // None when the function is older than this field (corrections NFR4).
+    corrections: row.corrections === undefined ? [] : list(row, 'corrections', toCorrection),
   };
   const isExternal = base.origin === 'external_analysis';
   return withOptional(base, {

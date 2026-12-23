@@ -1,6 +1,6 @@
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { ArticleView, type ViewedArticle } from '../components/ArticleView';
-import type { Provenance, TranslationMark } from '../domain/article';
+import type { Correction, Provenance, TranslationMark } from '../domain/article';
 import type { ArticleContent, ArticleListItem, EditorialContributor } from './model';
 import { isImageAddress } from './publishCheck';
 import { type Text, useTexts } from './texts';
@@ -17,6 +17,7 @@ function toViewed(
     publishedAt,
     provenance,
     translationMark,
+    corrections = [],
   }: ArticlePreviewProps,
   text: Text,
 ): ViewedArticle {
@@ -38,6 +39,7 @@ function toViewed(
     leadImageSourceUrl: optional(content.leadImageSourceUrl),
     publishedAt,
     provenance,
+    corrections,
     translation: translationMark && { isTranslation: true, mark: translationMark },
     contributor: contributor && {
       ...contributor,
@@ -62,6 +64,8 @@ export interface ArticlePreviewProps {
   provenance?: Provenance;
   /** How it was translated, when it is a translation (translations FR3.2). */
   translationMark?: TranslationMark;
+  /** Those that readers see, the newest first (corrections FR4.6). */
+  corrections?: Correction[];
   onBack: () => void;
 }
 
@@ -80,6 +84,13 @@ export function ArticlePreview(props: ArticlePreviewProps) {
     if (!link) return;
     event.preventDefault();
     event.stopPropagation();
+    // A link to a part of this page, such as from the date to the corrections. Without a step in the
+    // browser's history, which the warning for unsaved text counts.
+    const hash = link.getAttribute('href')?.match(/^#(.+)$/)?.[1];
+    if (hash) {
+      document.getElementById(hash)?.focus();
+      return;
+    }
     window.open(link.href, '_blank', 'noopener,noreferrer');
   };
 

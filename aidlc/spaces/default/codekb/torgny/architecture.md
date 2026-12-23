@@ -182,8 +182,8 @@ The tool asks every five seconds how it goes. An attempt that has not ended in t
 
 ### Language and Coverage
 
-- Every article has one language, and two language versions are two articles with their own address. The interface language is a separate choice and never changes an article. `/articles/:slug` has no language in it, and `<html lang>` follows the interface while the article element carries its own. How a reader's language is known and what it affects is under "What a Reader's Language Affects" below.
-- The two articles from one analysis share `analysis_id` in the private schema, where a unique index allows one article for each language (`20261218090000_analysis_review.sql:75-77`). The public provenance holds the same id. `findLanguageVersion` in `articleHandler.ts:420-426` uses it to find the other language each time an article is read, among published rows only. The link is therefore gone as soon as the other article is taken down, and nobody has to update anything. `built_on` also holds ids, but those do not join articles; a test says so.
+- Every article has one language, and two language versions are two articles with their own address. The reader's language decides which version is offered, but never changes an article or an address. `/articles/:slug` has no language in it, and `<html lang>` follows the interface while the article element carries its own. How a reader's language is known and what it affects is under "What a Reader's Language Affects" below.
+- The two articles from one analysis share `analysis_id` in the private schema, where a unique index allows one article for each language (`20261218090000_analysis_review.sql:75-77`). The public provenance holds the same id. `findLanguageVersion` in `articleHandler.ts:451-457` uses it to find the other language each time an article is read, among published rows only. The link is therefore gone as soon as the other article is taken down, and nobody has to update anything. `built_on` also holds ids, but those do not join articles; a test says so.
 - The two can be on different versions of the analysis, because each is moved by itself.
 - The feed has the fields `sv` and `en` and nothing about original language or translation. Torgny cannot know which one came first, so the texts say "the same analysis in English" and never "translation" or "original" (`dictionaries.ts:96-98`).
 - Coverage area is a column of its own, with no tie to language. `/sverige` is a scope by coverage area; `/eu` is a scope by section. A section page offers the coverage filter, so European coverage is reached through it.
@@ -206,27 +206,50 @@ Built in US-0103, live since 2026-12-22, in `20261226090000_article_translations
 **What readers get.** `public.article_translations(p_ids)` runs with the owner's rights and mentions only articles that are public right now (lines 273-298). Anybody may call it, and without ids it gives every public link.
 
 - `get` answers `translation`, and `TranslationInfo` (`ArticleView.tsx:335-360`) shows the mark in the interface language and the link in the language it leads to. The preview in the tool shows the mark but not the link.
-- Search makes two linked hits one, before counting and paging: the better match, or the original when they are equal (lines 385-396). The hit gets `other_language`, a link under the card. With a language filter only that language is a hit.
-- `related` leaves out the article's own linked version (`articleHandler.ts:533`).
+- Search makes two linked hits one, before counting and paging: the one in the reader's language, or without one the better match, or the original when they are equal (newest in `20261227090000`). The hit gets `other_language`, a link under the card. With a language filter only that language is a hit.
+- `related` leaves out the article's own linked version (`articleHandler.ts`, `handleRelated`).
 - The article page and the link preview write `hreflang` alternates for a linked pair. There is no `x-default` and no `og:locale:alternate`.
 
-**What it does not do.** Lists, the homepage, contributor pages and counts still treat the versions as two articles; US-0103 left that to US-0503. For an external analysis, search gives two hits, `related` can offer the other language, and there are no alternates. Two linked versions of a third article can both be related.
+**What it does not do.** External analyses are joined in another way: search gives two hits for the two languages of one, and there are no alternates. Lists, the homepage, counts and related content treat both kinds alike since US-0104.
 
 ### What a Reader's Language Affects
 
-From the focused scan for US-0104 on 2026-12-22.
+Built in US-0104, live since 2026-12-23.
 
 | Question | Today |
 |---|---|
-| Where the choice is | localStorage, `torgny.interfaceLanguage`, read once at start (`language.ts:51-59`, `LanguageProvider.tsx:17`). Not in the address, a cookie or any request. Other open tabs do not follow. |
-| Without a choice | Swedish. The browser's language is not read anywhere. |
-| Chosen Swedish or no choice | The same to the code. Only `setLanguage` writes the key, so a missing key means that nothing was chosen. |
-| What it affects | Interface texts, labels and dates. No article is chosen, ordered or hidden by it, and switching fetches nothing again. |
-| What language does to articles | Only the exact filter `?language=` on section pages and search. It is not remembered, and navigation links do not carry it. |
-| What the server knows | Only that filter. `home`, `related` and contributor lists have no language in the request, so link previews of fixed pages are always Swedish. |
+| Where the choice is | localStorage, `torgny.interfaceLanguage`, read once at start (`language.ts:65-74`). Not in the address or a cookie. Other open tabs do not follow. |
+| Without a choice | English when the browser asks for English in any form, not for Swedish, and is no robot. Otherwise Swedish. The guess is not stored, so a stored value is always a choice. |
+| How the server knows | `reader_language` in the request, on every action except `get` and `filters`. The hooks send it, and ask again when it is switched. |
+| What it affects | Interface texts and dates, and which of two published versions stands in lists, homepage slots, counts, related content and search. An article without a version in the reader's language stays. |
+| What goes before it | The filter `?language=` in a list, which shows every article in that language |
 | Opening the other language's address | Shows exactly that article; the interface keeps its language. Nothing redirects. |
+| Link previews of fixed pages | Always Swedish |
 
-Where order is decided matters for any change to it: the homepage takes the newest one of each format, lists are ordered by date and then id in the query, and search by score, date and id in SQL. Lists and search page by offset and answer with a total, so the browser cannot reorder beyond the page that it has. A translation published after its original is the newer one, and takes its slot on the homepage. The homepage cards do not name an article's language in words, unlike list cards.
+**In the database.** `language_versions` joins both kinds of versions: linked translations and the two languages of an analysis. `articles_for_reader` gives the published articles that match the filters, without those that also match in the reader's language; the caller sorts, counts and pages. `search_articles` has the reader's language as its last parameter. All three run with the caller's rights, so the read policy still applies.
+
+**In the handler.** The other side of an opposing pair and related articles are changed one by one to the reader's version (`inReaderLanguage` in `articleHandler.ts`). Related articles that can be read in the reader's language come first. Without `reader_language` everything answers as before.
+
+Homepage cards name an article's language when it is not the reader's. Lists page by offset and answer with a total, so the choice of version must be made before paging.
+
+### Updates, Corrections and Contact Today
+
+From the focused scan for US-0607 on 2026-12-23.
+
+**What readers can see.** Only `published_at`, in the byline. `updated_at` is sent and mapped but not shown, and it changes on any row update, so it is no correction date. Published changes replace the text without a sign to readers. The box on an external analysis shows the source's own changed date.
+
+**What is recorded.** `editorial.article_events` keeps a copy at each publication, with who and when. It has no reason and no mark for a material change, and its list of actions is closed. The original date survives a republish only in `editorial.articles.first_published_at`, which readers cannot reach. Only editors can read the history, and the tool compares a kept version with the text in the form, not two kept versions with each other.
+
+**How editor data reaches readers.** There are two ways, since the content function has only the anon key:
+
+| Way | Example | When it applies |
+|---|---|---|
+| A public function with the owner's rights, which checks by itself that the article is public | `article_translations` | At once, without publishing |
+| A column in `public.articles`, filled by `editorial.release` | `provenance` | At publication |
+
+**What comes in from readers.** Nothing is stored. The footer links to the contact section of the About page, which has a `mailto:` link. No database function or policy lets a person who is not signed in write. There is no mail sending, rate limit or spam protection to build on; `feed` is the only entry without sign-in that stores data, and it needs a signature or a key.
+
+**External analyses.** Their text cannot be changed in the tool, so an error in one can only be corrected by a new version from the source.
 
 ### Access Model
 
@@ -235,10 +258,11 @@ Where order is decided matters for any change to it: the homepage takes the newe
 | Public pages | Always send the public anon key (`src/resources/supabaseClient.ts`) |
 | Function `articles` | Uses the anon key and ignores who is calling (`articles/index.ts`) |
 | Link preview at Netlify | Calls `articles` with the same anon key. Anything but an article in the answer gives the general preview, without a canonical address. The call is pinned to the region `eu-central-1`, near the database, without failover (`linkPreview.ts:24-30`). |
+| `public.language_versions`, `articles_for_reader`, `search_articles` | Run with the caller's rights, so the read policy applies. Open to `anon` and `authenticated`. |
 | `public.article_translations` | Runs with the owner's rights and may be called by anybody. Its own check that both articles are public is the only guard. |
 | Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It uses the service role key. |
 | Function `write-draft` | The platform's key check is off. The function itself checks the editor's sign-in, and the database that the person is an editor. It uses the service role key and the key to Anthropic. |
-| Function `commons-images` | Checks the editor's sign-in itself and asks the database whether the person is an editor right now, like `write-draft` (from `supabase/README.md`) |
+| Function `commons-images` | The platform's key check is off. The function itself checks the editor's sign-in and asks the database whether the person is an editor right now, like `write-draft`. |
 | Public tables | Row level security on `articles`, `contributors` and `ads`. Select policies are the same for `anon` and `authenticated`, and the grant covers every column. No write policy exists. |
 | Schema `editorial` | Not exposed by the API. No role has rights on its tables, not even `service_role`, and row level security is on without policies. Two of its functions can be run by a signed-in person, for the storage rules: `is_editor` and `may_remove_image`. |
 | Database functions `editorial_*` | Run with the owner's rights. Only `authenticated` may call them, and each checks the caller against `editorial.editors` and `auth.users` at every request. |
@@ -307,8 +331,9 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 
 ### Improvement Opportunities
 
-- A reader's language does not affect which articles are shown (US-0104, US-0503), and both versions of an article appear in lists and on the homepage. Addresses do not carry the interface language.
-- Two mechanisms join language versions: a link for own articles, a shared id for external analyses. Search, related content and alternates know only the first.
+- Readers are not told that an article has been changed or corrected, and there is no way to report an error except e-mail (US-0607, US-0108).
+- Addresses do not carry the interface language.
+- Two mechanisms join language versions: a link for own articles, a shared id for external analyses. Search and alternates know only the first.
 - Drafts have no history: only published versions are kept.
 - A link that an editor makes between an article and an analysis does not say which version the article was written from, and a new version is not pointed out. Perspective pieces have both. US-0707 needs them for the rest.
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.

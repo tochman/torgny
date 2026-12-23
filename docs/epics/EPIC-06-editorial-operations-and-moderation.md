@@ -111,12 +111,12 @@
   - [ ] An approved translation is tied to the exact language version reviewed. Editing the translation after approval changes its review state or otherwise makes the need for re-review visible.
 - **Dependencies:** TBD
 
-**US-0607: Manage corrections and complaints** 📋 Planned
+**US-0607: Manage corrections and complaints** 🚧 In progress
 
 - As an **editor**, in order to **ensure that readers can trust Torgny's handling of errors and concerns**, I would like to **manage corrections and complaints about published material**.
 
 - **Epic:** EPIC-06
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-23
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -125,6 +125,11 @@
   - [ ] **Technical/product behaviour:** Material changes and correction history are recorded.
   - [ ] **Business:** Corrections preserve transparency about what changed and why.
   - [ ] A correction is associated with the affected publication and language version. A complaint is not automatically treated as proof of an error, and the editorial outcome is recorded.
+- **Decided 2026-12-23:**
+  - Readers report an error by e-mail, with a link on every article that fills in its headline and address. There is no form, and Torgny stores nothing about the person who reports.
+  - Factual errors that affect understanding are corrected visibly. Spelling mistakes and polished wording are not. The editor decides, and the tool shows this guideline.
+  - Readers see a line by the date of publication and the correction below the text. There is no "last updated" for other changes (US-0108).
+  - Reports and corrections are kept when an article is permanently deleted, with its headline and address but not its text.
 - **Dependencies:** TBD
 
 **US-0608: Review a moderation appeal** 📋 Planned
@@ -277,4 +282,4 @@ Made 2026-12-15, with the editor tool:
   - [ ] What is the exact publication policy for direct self-publishing versus editorial review?
   - [ ] Who may appoint, suspend and remove editors, moderators and commercial users?
   - [ ] Should appeals be reviewed by a different moderator whenever staffing allows?
-  - [ ] Which editorial changes require a visible correction notice rather than a routine update?
+  - [x] Which editorial changes require a visible correction notice rather than a routine update? **Decided 2026-12-23:** factual errors that affect understanding. Spelling mistakes and polished wording do not. The editor decides in each case (US-0607).

@@ -100,7 +100,7 @@ From `supabase/config.jsonc`. CI does not push this file, so the hosted project 
 |---|---|
 | Schemas open to the API | `public` and `graphql_public`, not `editorial` |
 | Most rows in one API answer | 1000 |
-| JWT check per function | Off for `feed` and `write-draft`. Not set for `articles`, so the platform's default applies. `commons-images` was not checked. |
+| JWT check per function | Off for `feed`, `write-draft` and `commons-images`, which check the caller themselves. Not set for `articles`, so the platform's default applies. |
 | Function secrets and Vault | Commented-out examples only |
 | Sign-up | Closed. The deploy also checks that it is closed in the hosted project. |
 | E-mail confirmation | Off |

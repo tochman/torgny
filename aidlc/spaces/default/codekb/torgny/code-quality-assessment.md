@@ -4,7 +4,7 @@ This assessment comes from reading the code. No test, build or linter was run.
 
 ## Summary
 
-The code is small, consistent and well tested for its size. The editor tool, the receipt of analyses and their review have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, linked versions of an article know each other on the article page and in search but not in lists, on the homepage or in counts, external analyses are joined in another way, and a reader's language has no effect on what is shown.
+The code is small, consistent and well tested for its size. The editor tool, the receipt of analyses and their review have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For corrections, readers are not told of any change, and nothing records why one was made.
 
 ## Tests
 
@@ -13,7 +13,7 @@ The code is small, consistent and well tested for its size. The editor tool, the
 | Unit and component | `src/**/*.test.ts(x)` | Mappers, allowed values that agree with the handler and database, resource layer, hooks, language, pages, components, image and motion helpers, link previews, and the editor tool with earlier versions, archive, image search, the review of analyses and the attitudes |
 | Handlers | `supabase/functions/_shared/*.test.ts` | Articles: every action, validation, hidden drafts, the other language of an analysis, generic 500. Feed: format, signatures, time limits, fetching, the hourly read, a second source. Drafts: the request and its refusals, the prompt, the check of the answer, cost, and the line with its version. Commons images have tests of their own (not read). |
 | Architecture | `src/architecture.test.ts` | Supabase imports stay in `src/resources/`; public pages never load the editor tool; only the tool uses `partyAttitudes`; nothing in the site imports the AI library; no file gives a party an attitude |
-| Database | `supabase/tests/*.test.sql` | Read policies, no public inserts, constraints, search, sample content. For the tool: who may do what (every `editorial_*` called as a visitor, a stranger, a removed, deleted and blocked user, and an editor, who must be refused by none), saving, publishing, scheduling, unpublishing, discarding and the record with its copies. For versions: which copies are listed, in which order and to whom. For translations: the link, its mark, what readers get, and the pair as one search hit. For the archive: archive, restore, delete, the administrator right, images and the record. For analyses: access, versions, failures, links, withdrawal, the hourly job, decisions, marks, publishing, languages and what readers see. For drafts: access, refusals, budget, locked label and source, and the flag. For the attitudes: the right, versions, conflicts, and a draft started without the new parameter. For Commons: the new field through save, publish and discard, and the shared budget |
+| Database | `supabase/tests/*.test.sql` | Read policies, no public inserts, constraints, search, sample content. For the tool: who may do what (every `editorial_*` called as a visitor, a stranger, a removed, deleted and blocked user, and an editor, who must be refused by none), saving, publishing, scheduling, unpublishing, discarding and the record with its copies. For versions: which copies are listed, in which order and to whom. For translations: the link, its mark, what readers get, and the pair as one search hit. For the reader's language: which version is given in lists, counts and search. For the archive: archive, restore, delete, the administrator right, images and the record. For analyses: access, versions, failures, links, withdrawal, the hourly job, decisions, marks, publishing, languages and what readers see. For drafts: access, refusals, budget, locked label and source, and the flag. For the attitudes: the right, versions, conflicts, and a draft started without the new parameter. For Commons: the new field through save, publish and discard, and the shared budget |
 | Integration | `editorTool.integration.test.ts`, `feed.integration.test.ts` in `supabase/tests/` | The tool's, the feed's and the writer's own code against a local Supabase, with an invented answer instead of Claude's, from a signed notification to what a reader gets. The tool's test runs until an editor's access is taken away. |
 | Browser | `cypress/e2e/` | Homepage, article, section, search, about, contributors, shell, the editor tool and its analyses; axe at 390 and 1440 px on public pages and at every tested width in the tool; no sideways scroll at 320, 834, 1280 and 1920 px |
 | Speed | `lighthouserc.json` | Largest paint within 2.5 s and layout shift within 0.1 on the homepage, the lead article and `/eu` |
@@ -22,10 +22,10 @@ How they run: `checks` runs the unit tests with coverage, `e2e` Cypress, `lighth
 
 Patterns for a new test in the tool:
 
-- **Database**: one file for each feature, in a transaction that is rolled back, with helpers in `pg_temp` (`become`, `article`, `id`, `revision`) and ids with a prefix of their own (`b2…` for the archive, `b3…` for versions).
+- **Database**: one file for each feature, in a transaction that is rolled back, with helpers in `pg_temp` (`become`, `article`, `id`, `revision`) and ids with a prefix of their own (`b2…` for the archive, `b3…` for versions and translations, `b4…` for the reader's language).
 - **Component**: the resource is mocked with `vi.hoisted` and `vi.mock`, and the page is rendered with `renderAsEditor` from `src/test/editorialRender.tsx` and data from `editorialFactories.ts`.
 - **Browser**: `cy.stubEditorial()` answers in place of Supabase and records every call. For public pages, `cy.stubArticlesApi({ site })` takes other sample data; `SITE_WITH_BOTH_LANGUAGES` has one analysis in two languages and `SITE_WITH_TRANSLATION` an own article with a linked translation, published an hour after it.
-- **Reader's language**: tests start in Swedish, because `src/test/setup.ts` clears localStorage. `window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')` before rendering, or a click on `header-language-switch-en`, gives English. In the handler tests, `linked(translation, original)` gives `fakeRepository` a link.
+- **Reader's language**: tests start in Swedish, because `src/test/setup.ts` clears localStorage and makes the browser ask for Swedish. `window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')` before rendering, or a click on `header-language-switch-en`, gives English. In the handler tests, `linked(translation, original)` gives `fakeRepository` a link.
 
 Work that calls another service is tested without the network: `handleFeedRequest` gets `fetch`, the clock, the log, the secrets and the storage from outside. `feed.integration.test.ts` uses the same seam with a fake source and the real database. The writer is tested the same way: no test calls Claude, so how well it follows the line and the attitudes is judged only by the editor who reads the draft.
 
@@ -38,7 +38,6 @@ Gaps:
 - The kept copies are tested by headline, text and action. No test checks every field of a copy.
 - No test publishes an article of Torgny's own that is linked to a withdrawn analysis. It is possible today.
 - No test follows an unpublished article through every public read path (related content of another article, the opposing side, the other language, search, filters, link preview). Each hides it because each query filters published rows, which the handler tests check with their fake repository only.
-- No test looks at two language versions in lists or on the homepage, or at a third article's two versions in related content.
 - The order of lists and search is written three times: in SQL or the query, in the Cypress repository and in the handler tests' fake. Only the database tests try the real search order, and none tries the real list query.
 - Lighthouse collects the accessibility score but does not require one, and nothing limits the size of the bundle.
 - Nothing tests text resizing.
@@ -46,11 +45,12 @@ Gaps:
 Some tests describe the product as it is and fail when it changes on purpose:
 
 - `App.test.tsx`: the homepage does not mention "konto" or "prenumerera".
-- `language.test.tsx`: only the language is stored on the device, and without a known value the interface is Swedish.
-- `SectionPage.test.tsx:81-88`: a page filters on no language by itself. It, `SearchPage.test.tsx`, `ContributorPage.test.tsx` and `useArticle.test.tsx` compare whole arguments, so a language added to a request fails them. `useArticle.test.tsx` calls `getHome` without arguments.
+- `language.test.tsx`: only the language is stored on the device, and a browser that asks for neither language, or for both, gets Swedish.
+- `SectionPage.test.tsx:81-88`: a page filters on no language by itself. It, `SearchPage.test.tsx`, `ContributorPage.test.tsx` and `useArticle.test.tsx` compare whole arguments, so something added to a request can fail them.
 - `articleHandler.test.ts:694-761` and `home.cy.ts`: each homepage slot is the newest of its format. `articleHandler.test.ts:1015-1031` and `article.cy.ts:55-75`: the exact order of related content.
 - `article.cy.ts:98-106,152-179` and `ArticlePage.test.tsx:127`: an address shows its own version, and the interface keeps its language.
-- `section.cy.ts`, `search.cy.ts` and `contributor.cy.ts`: numbers of cards that count both languages.
+- `section.cy.ts`, `search.cy.ts` and `contributor.cy.ts`: numbers of cards.
+- `AboutPage.test.tsx` and `about.cy.ts`: the exact contact texts and the address, and no words about accounts, newsletters, anonymity or source protection.
 - The Cypress shell test: no public page has a disabled button.
 - `editor_tool.test.sql`: the tool has twenty-eight functions, an editor is refused by none of them, and only two functions in `editorial` can be run by a signed-in person.
 - `source_analyses.test.sql`: there are six `feed_*` functions, and receiving a new version changes no article.
@@ -71,10 +71,10 @@ Some tests describe the product as it is and fail when it changes on purpose:
 
 The READMEs, API table and design guidelines are good, and comments explain why rather than what. Migrations open with how their parts fit together, and the SQL calls for an administrator are written out in them (`add_editor` in `20261216090000`, `allow_attitudes` in `20261222090000`, `allow_admin` in `20261223090000`). `supabase/README.md` explains the tool, the analyses and their decisions, how to add an editor, how to recover a text, and release and rollback. The migration `20261217090000` explains at its top how to add a source and its secret. These places are out of date:
 
-- `supabase/README.md:39` says that nobody can delete an image. An administrator can since `20261223090000`.
+- `supabase/README.md:40` says that nobody can delete an image. An administrator can since `20261223090000`.
 - The list of migrations in `supabase/README.md` lacks `20261223090000_article_archive.sql`.
-- `supabase/README.md:232` says `author_name` is dropped. It is not.
-- `supabase/README.md:257` lists the homepage slots without `editorial`.
+- `supabase/README.md:235` says `author_name` is dropped. It is not.
+- `supabase/README.md:262` lists the homepage slots without `editorial`.
 - `README.md` described an older seed with two published articles (from an earlier scan; the file has changed since). There are eight, and one draft.
 - `supabase/README.md` does not mention that the database is shared with Fulcrum. Only a comment in `ci.yml` does.
 
@@ -82,15 +82,12 @@ The READMEs, API table and design guidelines are good, and comments explain why 
 
 ### Language versions
 
-US-0103 solved most of what the scan before it found. What remains, from the scan for US-0104 on 2026-12-22. How it works is in `architecture.md` under "Connecting Language Versions" and "What a Reader's Language Affects".
+US-0103 and US-0104 solved most of what earlier scans found. What remains is below. How it works is in `architecture.md` under "Connecting Language Versions" and "What a Reader's Language Affects".
 
 | Issue | Where | Effect |
 |---|---|---|
-| Lists, the homepage and counts take each version as an article | `listPublished` and `countPublishedByContributor` in `articles/index.ts:111-127,217-230`; `handleHome` | Both versions can stand in the same list, and a contributor's count includes both. A translation published after its original takes its homepage slot. |
-| Related content can hold two versions of one article | `handleRelated`, `articleHandler.ts:533-541` | Only the linked version of the article being read is left out. The other language of an external analysis can also be offered. |
-| Two mechanisms for language versions | `editorial.article_translations`; `provenance->analysis->>id` in `articles/index.ts:93-104`, without an index | External analyses are not merged in search and have no `hreflang` alternates. Slow lookups are possible if many are published. |
-| Search works out every public link for each search | `search_articles` calls `article_translations()` without ids, `20261226090000_article_translations.sql:385-396` | Fine at today's size; slower as links grow |
-| No choice and a chosen Swedish look the same | `readStoredLanguage`, `language.ts:51-59` | The code cannot tell an explicit choice from the default, though the stored key can |
+| Two mechanisms for language versions | `editorial.article_translations`; `provenance->analysis->>id` in `articles/index.ts:94` and `language_versions`, without an index | External analyses are not merged in search and have no `hreflang` alternates. Slow lookups are possible if many are published. |
+| Lists and search work out every public link for each request | `articles_for_reader` calls `language_versions()`, and `search_articles` calls `article_translations()`, both without ids (`20261227090000_reader_language.sql`) | Fine at today's size; slower as links grow |
 | Topics are free text in each language | `articles.topic` | Related content by topic seldom crosses languages, and the topic filter mixes them |
 | The preview lacks the other language | `ArticlePreview.tsx` | Editors see the mark of a translation but not the link that readers get |
 
@@ -106,6 +103,21 @@ Most of what the scan of 2026-12-21 found was solved by US-0609. What remains:
 | Overwritten working text is lost | `editorial_save`, `editorial_discard` in `20261224090000_commons_images.sql` | The tool asks before a version replaces text that is in no kept version |
 | The list of actions is closed | `article_events_action_check`, `20261216090000_editor_tool.sql:83` | A new kind of event there needs a changed constraint, and `editorial.last_change` would report it as the latest change |
 | "Restore" and "version" have several meanings | See "Naming" in `code-structure.md` | New names must be chosen with care |
+
+### Corrections and complaints
+
+From the scan for US-0607 on 2026-12-23. How it works today is in `architecture.md` under "Updates, Corrections and Contact Today".
+
+| Issue | Where | Effect |
+|---|---|---|
+| Readers cannot see that an article was changed | `ViewedArticle` leaves out `updatedAt`, `ArticleView.tsx:23-29` | A corrected article looks as if it had always been so |
+| No reason and no mark for a material change | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | The history shows what differs, not why |
+| Two kept versions cannot be compared with each other | `VersionsDialog.tsx`: `Comparison` gets a version and the text in the form | What one publication changed is not shown directly |
+| The first publication date is hidden from readers | `first_published_at` in `editorial.articles` only | An article that was unpublished and published again looks new |
+| Kept copies are not proof of what was public | Scheduled copies are kept too, and unpublishing keeps none | A history for readers cannot be taken straight from them |
+| A permanent delete removes all copies | `editorial_delete`, `20261223090000_article_archive.sql` | It conflicts with the six-month documentation in `docs/legal/ansvarig-utgivare.md`, if Torgny gets a certificate |
+| Reports of errors arrive only by e-mail | `src/app/contact.ts` | They need not name the article, and no outcome is recorded |
+| "Correction" already has a meaning in the tool | `src/editorial/texts.ts:586, 630-631` | Used for changes that a source made to an analysis; the same word for Torgny's articles could be misread |
 
 ### Archive and delete
 
@@ -159,10 +171,10 @@ Line numbers here are from earlier scans and may have moved.
 | The record belongs to articles only | `editorial.article_events`, `editorial.article_removals` | Nothing else that happens in the editorial work can be recorded there, such as a change of a contributor or a setting |
 | Functions are replaced in later migrations | Over twenty functions so far, listed in `code-structure.md`. `article_json` has been replaced five times and `editorial_save` four. | The current text of a function is in the last migration that names it. Each change copies the whole function. |
 | Contributors have no record of who saved them | `20261216090000_editor_tool.sql:1079` | The notice about somebody else's change cannot say who |
-| Migration dates are ahead of time | Up to `20261226090000_article_translations.sql` | A new migration named after today's date would sort before it. `supabase db push` then refuses it or applies it out of order (platform knowledge). |
+| Migration dates are ahead of time | Up to `20261227090000_reader_language.sql` | A new migration named after today's date would sort before it. `supabase db push` then refuses it or applies it out of order (platform knowledge). |
 | The list of migrations is shared with another project | `ci.yml:169-189` | Fulcrum's migrations are accepted by the beginning of their name. A migration there with another name stops Torgny's deploy, and their dates can interfere with the order. |
 | `updated_at` changes on any row update | `20261214130000_create_articles.sql:36-50` | Cannot be shown as a correction date |
-| HTTP errors are merged | `articleResource.ts`, `invoke` | For public content, refused access or an invalid request looks like a network problem |
+| HTTP errors are merged | `articleResource.ts`, `invoke` | For public content, refused access or an invalid request looks like a network problem. Only 404 is told apart. It matters for the first form that readers send (US-0607). |
 | Removal of `author_name` is unfinished | `20261215090000_content_model.sql:91-94`, `articleHandler.ts:428-430` | An unused column and response field |
 | Counting reads one row per article | `articles/index.ts:210-223` | Counts can be too low above the 1000-row limit in `supabase/config.jsonc:20` |
 | The tool's lists are read whole | `editorial_list`, `editorial_analyses` | Fine at today's size. Analyses may arrive every day, so their list will need paging first. Drafts made by a job would do the same to the list of articles. |
@@ -187,12 +199,12 @@ The code had no TODO, FIXME or HACK comments when last counted. It had two `reac
 - A right beyond being an editor is checked in the database by the function that needs it, not in the tool. `remove_editor` takes the rights away together with the access, so they do not return if the person is added again.
 - An administrator can remove only image files that a permanent delete has listed.
 - Provenance is copied to the public table without notes, editors' names or attitudes. A test checks it.
-- New database functions are open to everybody until a migration closes them. The tests catch this for the schema `editorial` and for names that start with `editorial_`, `feed_` or `draft_`, but not for other functions in `public`. `article_translations` is one that is open on purpose and runs with the owner's rights, so its own check for public articles is all that protects drafts; `article_translations.test.sql` covers it. Functions for another job need a test of their own.
+- New database functions are open to everybody until a migration closes them. The tests catch this for the schema `editorial` and for names that start with `editorial_`, `feed_` or `draft_`, but not for other functions in `public`. `language_versions` and `articles_for_reader` are open on purpose and run with the caller's rights, so the read policy covers them. `article_translations` is open on purpose too and runs with the owner's rights, so its own check for public articles is all that protects drafts; `article_translations.test.sql` covers it. Functions for another job need a test of their own.
 - Sign-up is closed, and the deploy stops if it is open. There is no two-step verification, which matters more now that an administrator's account can delete for good.
 - The deploy gives each secret to single steps only, because `npm ci` and `npx` run other people's code.
 - Input is validated before any query. Text is rendered as plain text, never as HTML. Links in articles are limited to safe addresses, and in analyses to https.
 - The public site's mapper accepts an image address that starts with `//`, which points to another site. The editor tool refuses such an address, and the link preview uses only images on the site or in the bucket.
-- The function `articles` accepts calls from any origin and has no rate limit or size limit of its own.
+- The function `articles` accepts calls from any origin and has no rate limit or size limit of its own. There is no spam protection either: nothing the site offers readers today stores or sends anything.
 - `netlify.toml` stops other sites from framing any page, and keeps the tool out of search engines. The preview function sets the same framing headers on its answers. There is no wider content security policy.
 - An unpublished article cannot be told from one that never existed: the content API answers 404 for both, and the link preview gives both the general preview without a canonical address. One exception: the id of an opposing article that is not published can be read from the published one. An uploaded image stays reachable at its address after its article is taken down.
 

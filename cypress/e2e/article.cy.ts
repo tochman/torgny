@@ -5,6 +5,7 @@ import {
   ENGLISH_ANALYSIS,
   SITE_WITH_AI_PIECE,
   SITE_WITH_BOTH_LANGUAGES,
+  SITE_WITH_CORRECTION,
   SITE_WITH_TRANSLATION,
   TRANSLATION,
 } from '../fixtures/site.ts';
@@ -178,6 +179,20 @@ describe('Article page', () => {
     cy.get('head link[rel="alternate"][hreflang]').should('not.exist');
   });
 
+  it('goes from the date to the correction, and offers to report an error by e-mail (US-0607 FR1, FR4)', () => {
+    cy.stubArticlesApi({ site: SITE_WITH_CORRECTION });
+    cy.visit(`/articles/${LEAD}`);
+    cy.get('[data-testid="article-date"]').should('have.attr', 'datetime', '2026-12-01T07:00:00Z');
+    cy.get('[data-testid="article-corrected"]').should('contain', '3 december 2026').focus();
+    cy.press(Cypress.Keyboard.Keys.ENTER);
+    cy.get('[data-testid="article-corrections"]')
+      .should('be.visible')
+      .and('contain', 'Andelen vindkraft är 17 procent')
+      .and('contain', 'Siffrorna hade bytt plats.');
+    cy.location('hash').should('eq', '#corrections');
+    cy.get('[data-testid="report-error-link"]').should('have.attr', 'href').and('match', /^mailto:/);
+  });
+
   it('names the analysis that an own article builds on (US-0703 FR6)', () => {
     cy.visit('/articles/karnkraften-ar-en-europeisk-fraga');
     cy.get('[data-testid="built-on-sources"]').should('contain', 'Ledamöter frågar om värmen').and('contain', 'Riksdagsmonitor');
@@ -271,6 +286,21 @@ describe('Article page', () => {
         cy.get('html').should('have.attr', 'lang', language);
         cy.get('[data-testid="article-translation-mark"]').should('be.visible').and('have.attr', 'lang', language);
         cy.get('[data-testid="article-translation-link"]').should('be.visible');
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
+      }
+    });
+
+    it(`shows a correction at ${width} px, accessible in both languages (US-0607 NFR3)`, () => {
+      cy.viewport(width, height);
+      cy.stubArticlesApi({ site: SITE_WITH_CORRECTION });
+      cy.visit(`/articles/${LEAD}`);
+      for (const language of ['en', 'sv']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.get('[data-testid="article-corrected"]').should('be.visible');
+        cy.get('[data-testid="article-corrections"]').scrollIntoView().should('be.visible');
+        cy.get('[data-testid="report-error"]').scrollIntoView().should('be.visible');
         cy.assertNoHorizontalScroll();
         cy.checkSeriousA11y();
       }

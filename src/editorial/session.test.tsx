@@ -32,6 +32,8 @@ const resource = vi.hoisted(() => ({
   linkAnalysis: vi.fn(),
   handleWithdrawal: vi.fn(),
   getTranslation: vi.fn(),
+  getCorrections: vi.fn(),
+  listCorrections: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 
@@ -64,6 +66,8 @@ describe('signing in to the editor tool (FR1)', () => {
     resource.getEditorialArticle.mockImplementation(() => answered(makeEditorialArticle()));
     resource.listArticleAnalyses.mockImplementation(() => answered([]));
     resource.getTranslation.mockImplementation(() => answered({ originals: [] }));
+    resource.getCorrections.mockImplementation(() => answered({ reports: [], corrections: [] }));
+    resource.listCorrections.mockImplementation(() => answered({ reports: [], corrections: [] }));
     resource.listAnalyses.mockImplementation(() =>
       answered({ sources: [], analyses: [makeAnalysisSummary()], failures: [] }),
     );
@@ -71,6 +75,14 @@ describe('signing in to the editor tool (FR1)', () => {
       answered({ drafts: [], monthCostUsd: 0, budgetUsd: 10 }),
     );
     resource.getAnalysis.mockImplementation(() => answered(makeAnalysis()));
+  });
+
+  it('leads from the menu to all reports (US-0607 FR5.2)', async () => {
+    resource.hasSession.mockResolvedValue(true);
+    openTool();
+    await userEvent.click(await screen.findByTestId('nav-reports'));
+    expect(await screen.findByTestId('reports-count')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Anmälningar');
   });
 
   it('leads from the menu to the analyses and on to one of them (US-0701)', async () => {
@@ -91,6 +103,7 @@ describe('signing in to the editor tool (FR1)', () => {
     expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Artiklar',
       'Analyser',
+      'Anmälningar',
       'Skribenter',
       'Partier',
     ]);

@@ -6,6 +6,7 @@ import type {
   AdRow,
   ArticleRow,
   ContributorRow,
+  CorrectionRow,
 } from '../../supabase/functions/_shared/articleHandler.ts';
 
 export interface StoredAd extends AdRow {
@@ -21,6 +22,8 @@ export interface SiteData {
   ads: StoredAd[];
   /** Links between Torgny's own articles in two languages (US-0103), as editorial.article_translations. */
   translations?: { translation_id: string; original_id: string; mark: string }[];
+  /** What the database function article_corrections gives for an article, by its id (US-0607). */
+  corrections?: Record<string, CorrectionRow[]>;
 }
 
 const IMG = '/images/sample';
@@ -464,4 +467,16 @@ export const SITE_WITH_TRANSLATION: SiteData = {
   ...SITE,
   articles: [...ARTICLES, TRANSLATION],
   translations: [{ translation_id: TRANSLATION.id, original_id: 'a-lead', mark: 'machine' }],
+};
+export const SITE_WITH_CORRECTION: SiteData = {
+  ...SITE,
+  corrections: {
+    'a-lead': [
+      {
+        what_changed: 'Andelen vindkraft är 17 procent, inte 71 procent.',
+        why: 'Siffrorna hade bytt plats.',
+        published_at: '2026-12-03T09:00:00Z',
+      },
+    ],
+  },
 };

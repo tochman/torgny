@@ -15,17 +15,19 @@ Every query for articles in `supabase/functions/articles/index.ts` filters `stat
 | Body | Answer | Notes |
 |---|---|---|
 | `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, `language_version` or `null`, and `translation` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
-| `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first, then by id. With `q`: best match first, then newest. All filters must match; `language` is one of them, and nothing asks for one language first. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
+| `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first, then by id. With `q`: best match first, then newest. All filters must match; `language` is one of them. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
 | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters" }` | Distinct `formats`, `coverage_areas`, `topics` and `languages` among the published articles in that scope. Without a scope: all published articles. |
-| `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes no parameters, so language is not considered. |
-| `{ "action": "related", "slug" }` | `{ "related": { "articles", "contributors" } }` | Up to three of each. First the same topic, then the same contributor. Leaves out the article itself, its opposing side and its linked translation or original, but not the other language of an external analysis. 404 when the article is not published. |
+| `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes only `reader_language`. |
+| `{ "action": "related", "slug" }` | `{ "related": { "articles", "contributors" } }` | Up to three of each. First the same topic, then the same contributor. Leaves out the article itself, its opposing side and its linked translation or original, and with a `reader_language` also the other language of an external analysis. Articles that can be read in that language then come first. 404 when the article is not published. |
 | `{ "action": "contributor", "slug" }` | `{ "contributor" }` | 404 when unknown |
 | `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts |
 | `{ "action": "search_contributors", "q" }` | `{ "contributors" }` | Matching contributors |
 
 Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 200 characters. The editor tool keeps that limit, but the table does not: a longer slug that is entered directly can never be opened.
 
-`q` is 2 to 100 characters after cleaning, and cannot be combined with `contributor`. It also finds an external analysis by the name of its source. Two linked language versions that both match are one hit and count once in `total`: the better match, or the original when they are equal. The two languages of an external analysis are two hits.
+`q` is 2 to 100 characters after cleaning, and cannot be combined with `contributor`. It also finds an external analysis by the name of its source. Two linked language versions that both match are one hit and count once in `total`: the one in the reader's language, or without one the better match, or the original when they are equal. The two languages of an external analysis are two hits.
+
+`reader_language` (`sv` or `en`) can be sent with every action except `get` and `filters`, which do not use it. Of two published language versions that both match, only the one in that language is then given and counted. Another value gives 400, "Unknown reader language." Without it, each version is an article of its own. `list` ignores it when `language` is given. The site always sends it.
 
 ### Allowed values
 
@@ -73,7 +75,7 @@ The `state` of a reference is `available`, `missing` (no address), `unusable` (n
 
 ### Errors
 
-`{ "error": "..." }` with 400 for an invalid request, 404 for not found, 405 for a wrong method and 500 for a failure. A 500 never includes details; those go to the function log. The function itself never answers 401, 403 or 409, and errors do not name a field.
+`{ "error": "..." }` with 400 for an invalid request, 404 for not found, 405 for a wrong method and 500 for a failure. A 500 never includes details; those go to the function log. The function itself never answers 401, 403 or 409, and errors do not name a field. On the site, `invoke` in `articleResource.ts` tells only 404 apart (`not_found`); every other error status becomes `network`, so a refused request looks like a lost connection.
 
 ## Editor tool functions
 
@@ -227,7 +229,7 @@ How the tool uses it: `requestDraft` in `editorialResource.ts`. An `outcome` tha
 
 ## Finding images on Wikimedia Commons
 
-`POST {VITE_SUPABASE_URL}/functions/v1/commons-images`, with the editor's sign-in. From `supabase/README.md`, `editorialResource.ts` and `model.ts`; the function itself has not been read in any scan.
+`POST {VITE_SUPABASE_URL}/functions/v1/commons-images`, with the editor's sign-in. From `supabase/README.md`, `editorialResource.ts` and `model.ts`; of the function itself, the entry file has been read and the handler skimmed.
 
 | Body | Answer |
 |---|---|
@@ -249,7 +251,7 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 | `/skribenter` | All contributors |
 | `/skribenter/:slug` | Contributor profile |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
-| `/om-torgny` | About Torgny; `#kontakt` is the contact section |
+| `/om-torgny` | About Torgny; `#kontakt` is the contact section, with a `mailto:` link and no form |
 | `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=`, `?status=` (`draft`, `scheduled`, `published`, `changes`, `archived`), `?lang=`, `?format=`, `?by=` (contributor) and `?attention=1`. Archived articles are shown only when chosen. |
 | `/redaktion/artiklar/:id` | Editor tool: one article; `ny` instead of the id starts a new one |
 | `/redaktion/analyser` | Editor tool: received analyses; accepts `?q=`, `?status=` and `?decision=` |
@@ -270,7 +272,7 @@ Fixed pages always get Swedish tags from the server, which cannot see the reader
 
 ## Internal interface
 
-`ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), the links of own articles (`findTranslations(ids)`), list and search published summaries, filter options, newest active ad, find, list, search and count contributors. Every implementation must return published rows only.
+`ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), the links of own articles (`findTranslations(ids)`), the other version of either kind (`findLanguageVersions(ids)`), list and search published summaries, filter options, newest active ad, find, list and search contributors, and count their articles (`countPublishedByContributor(ids, readerLanguage)`). Every implementation must return published rows only.
 
 The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions. The handler for drafts has `DraftRepository`, with `material`, `start`, `writing`, `finish` and `fail`, implemented in `draftRepository.ts`.
 
@@ -281,7 +283,9 @@ The public roles can select published `articles` whose date has come, published 
 | Function | Does |
 |---|---|
 | `article_filter_options` | Distinct filter values in a section or coverage area, among rows with `status = 'published'` |
-| `search_articles` | Ranked article search with filters and paging, among rows with `status = 'published'`. Returns the ids of one page and the total. Also finds an external analysis by its source's name. Two linked versions are one hit. |
+| `search_articles` | Ranked article search with filters and paging, among rows with `status = 'published'`. Returns the ids of one page and the total. Also finds an external analysis by its source's name. Two linked versions are one hit. The last of its nine parameters, `p_reader_language`, can be left out. |
+| `language_versions` | For the ids asked for, or every article without ids: `article_id` and `other_id`, for linked translations and for the two languages of an analysis. Published articles only. |
+| `articles_for_reader` | The published articles that match section, coverage, format, topic, contributors and origin, without those that also match in the language `p_reader_language`. The caller sorts and pages. |
 | `article_translations` | The links of the articles asked for, or all of them without ids: `article_id`, `mark` and the other version's id, slug, headline and language. Only articles that are public right now. |
 | `search_contributors` | Contributor search |
 | `search_words` | Prepares search text. The generated column `articles.search_vector` depends on it, so a role that saves articles must be allowed to run it. Today `anon`, `authenticated` and `service_role` are. |

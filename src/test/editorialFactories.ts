@@ -2,6 +2,7 @@
 import { TEST_ATTITUDES } from '../../supabase/functions/_shared/draftTestData';
 import type { Analysis, AnalysisSummary, LinkedAnalysis } from '../editorial/analysisModel';
 import type { AttitudesOverview, AttitudesVersion } from '../editorial/attitudesModel';
+import type { ArticleCorrection, ArticleReport } from '../editorial/correctionsModel';
 import {
   type ArticleContent,
   type ArticleListItem,
@@ -127,6 +128,34 @@ export function makeTranslationLink(overrides: Partial<TranslationLink> = {}): T
     markedBy: 'Anna',
     translationChanged: false,
     originalChanged: false,
+    ...overrides,
+  };
+}
+
+/** An open report about the article a-1 (US-0607). */
+export function makeReport(overrides: Partial<ArticleReport> = {}): ArticleReport {
+  return {
+    id: 'r-1',
+    article: { id: 'a-1', headline: 'En rubrik', slug: 'en-rubrik', deleted: false },
+    summary: 'Siffran i andra stycket är fel.',
+    receivedOn: '2026-12-20',
+    createdBy: 'Anna',
+    createdAt: '2026-12-21T08:00:00Z',
+    open: true,
+    decisions: [],
+    ...overrides,
+  };
+}
+
+/** A correction that readers of the article a-1 see. */
+export function makeCorrection(overrides: Partial<ArticleCorrection> = {}): ArticleCorrection {
+  return {
+    id: 'k-1',
+    article: { id: 'a-1', headline: 'En rubrik', slug: 'en-rubrik', deleted: false },
+    whatChanged: 'Siffran är 12 procent.',
+    why: 'Vi läste fel rad i tabellen.',
+    publishedBy: 'Anna',
+    publishedAt: '2026-12-21T09:00:00Z',
     ...overrides,
   };
 }

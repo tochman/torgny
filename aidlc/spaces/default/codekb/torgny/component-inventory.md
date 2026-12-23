@@ -3,13 +3,13 @@
 ## Application shell
 
 - **Location**: `src/main.tsx`, `src/app/`
-- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to About and Contact, language switch, and the contact address. Loads the editor tool on demand, outside the public header and footer.
+- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to About and Contact, language switch, and the contact address (`contact.ts`, one e-mail address). Loads the editor tool on demand, outside the public header and footer.
 - **Uses**: Pages, Editor tool, Interface language, Shared components
 
 ## Pages
 
 - **Location**: `src/pages/`
-- **Does**: one component per kind of page: home, article, section, search, contributor, contributors, about, editorial line and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error.
+- **Does**: one component per kind of page: home, article, section, search, contributor, contributors, about, editorial line and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the only contact section, with a `mailto:` link.
 - **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
 ## Shared components
@@ -20,7 +20,7 @@
   - Sources: `ArticleSources` with the statement before an external analysis, its sources, the analyses that an own article builds on, and the statement that a piece is Torgny's opinion and written with AI; `AnalysisText`, which shows the text of an analysis and links to other sites
   - Lists: `ArticleCard`, `ArticleFeedList`, `ArticleFilters`, `FormatFilter`, `SelectFilter`, `LoadMore`, `ContributorLink`
   - Search: `SearchForm`, the only public form with a text field
-  - Homepage: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
+  - Homepage, where article cards name an article's language when it is not the reader's: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
   - Feedback: `Skeleton`, `StatusMessage`, `EmptyState`
   - Basics: `ContentLabel`, `TreatedImage`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
@@ -34,7 +34,7 @@
   - Sign-in, sign-out and the page for accounts without access: `session.tsx`, `SignInForm`
   - List of articles with state, search and filters: `ArticleListPage`
   - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `CommonsSearch`, `ArticlePreview`
-  - Earlier versions, compared with the form and put back in it: `VersionsDialog`, `versions.ts`
+  - Earlier versions, one at a time compared with the form (never with each other) and put back in it: `VersionsDialog`, `versions.ts`
   - Linking a translation to its original, with a mark for how it was made: `TranslationLink`
   - Publishing, scheduling, discarding and unpublishing: `PublishPanel`, which asks with `ConfirmDialog` before discarding or unpublishing
   - Archiving, taking out of the archive and permanent deletion: `ArchiveSection`
@@ -62,14 +62,14 @@ An article has one language, chosen in the form and locked while the article is 
 
 - **Location**: `src/resources/`
 - **Does**:
-  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. None sends the interface language or loads again when it changes.
+  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request.
   - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
 - **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
 
 ## Interface language
 
 - **Location**: `src/i18n/`
-- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; Swedish is the default, whatever the browser's language is. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the public site stores nothing else. The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`, and which folding sections are open. The choice does not affect which articles are shown or in which language.
+- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; without a choice it guesses English or Swedish from the browser, and does not store the guess. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the public site stores nothing else. The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`, and which folding sections are open. The Resource layer sends the language with its requests, and it decides which of two language versions is shown.
 - **Uses**: nothing
 
 ## Image treatment and motion helpers
@@ -99,13 +99,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations`, which checks by itself. Lists are ordered by date and then id; language is only an exact filter.
-- **Uses**: Article request handler, Database schema, Article translations schema and functions
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations`, which checks by itself. Lists are ordered by date and then id; with a reader's language they come from `articles_for_reader`. Only reads, and has no limit of rate or size.
+- **Uses**: Article request handler, Database schema, Article translations schema and functions, Reader language functions
 
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis and the linked version of an own article. Homepage slots and related content take no account of language. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis and the linked version of an own article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -135,7 +135,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Commons images edge function
 
 - **Location**: `supabase/functions/commons-images/`, and in `supabase/functions/_shared/`: `commons.ts`, `commonsHandler.ts`, `imageHelp.ts`
-- **Does**: searches Wikimedia Commons for freely licensed images, copies a chosen one to the bucket `images` with its credit, and asks Claude for search words and alt text. Described from `supabase/README.md`; the code has not been read in any scan.
+- **Does**: searches Wikimedia Commons for freely licensed images, copies a chosen one to the bucket `images` with its credit, and asks Claude for search words and alt text. The entry file checks the editor's sign-in, since the platform's key check is off; the handler was only skimmed, and the rest is described from `supabase/README.md`.
 - **Uses**: Commons images schema and functions, Wikimedia Commons, Anthropic's API, Supabase Auth and Storage
 
 ## Editorial line and party attitudes
@@ -147,7 +147,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Database schema
 
 - **Location**: `supabase/migrations/`
-- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing in these tables connects two rows in different languages. `search_articles` is newest in the migration of Article translations schema and functions. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not.
+- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing in these tables connects two rows in different languages. `search_articles` is newest in the migration of Reader language functions. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not.
 - **Uses**: nothing
 
 ## Editorial schema and functions
@@ -165,8 +165,14 @@ An article has one language, chosen in the form and locked while the article is 
 ## Article translations schema and functions
 
 - **Location**: `supabase/migrations/20261226090000_article_translations.sql`
-- **Does**: the table `editorial.article_translations` with one row for each link between a translation and its original; `editorial_translation`, `editorial_set_translation` and `editorial_remove_translation` for the tool; the trigger that locks the language of a linked article; `article_translations`, which gives readers the links between articles that are public right now; and `search_articles`, replaced so that two linked hits are one
+- **Does**: the table `editorial.article_translations` with one row for each link between a translation and its original; `editorial_translation`, `editorial_set_translation` and `editorial_remove_translation` for the tool; the trigger that locks the language of a linked article; `article_translations`, which gives readers the links between articles that are public right now; and a version of `search_articles`, since replaced, that made two linked hits one
 - **Uses**: Editorial schema and functions, Database schema
+
+## Reader language functions
+
+- **Location**: `supabase/migrations/20261227090000_reader_language.sql`
+- **Does**: `language_versions`, which joins linked translations and the two languages of an external analysis; `articles_for_reader`, the published articles that match, without those that also match in the reader's language; and `search_articles` with a last parameter for that language. All run with the caller's rights and are open to readers.
+- **Uses**: Database schema, Article translations schema and functions
 
 ## Article archive schema and functions
 

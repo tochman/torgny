@@ -341,6 +341,77 @@ describe('The editor tool', () => {
     get('section-translation-summary').should('have.text', 'Inte kopplad till någon annan artikel');
   });
 
+  it('enters a report, publishes a correction, closes the report and finds both in the list (US-0607)', () => {
+    open(FIRST_ARTICLE);
+    get('section-corrections-toggle').click();
+    get('report-summary').type('Andelen vindkraft är fel.');
+    get('report-save').click();
+    get('corrections-message').should('have.text', 'Anmälan är sparad.');
+    get('report').should('contain', 'Andelen vindkraft är fel.');
+
+    get('correction-what').type('Andelen är 17 procent, inte 71 procent.');
+    get('correction-why').type('Siffrorna hade bytt plats.');
+    get('correction-report').find('option').should('have.length', 2);
+    get('correction-report')
+      .find('option')
+      .eq(1)
+      .invoke('val')
+      .then((id) => {
+        get('correction-report').select(String(id));
+      });
+    get('correction-publish').click();
+    get('confirm-dialog').should('be.visible');
+    cy.checkSeriousA11y();
+    get('confirm-ok').click();
+    get('corrections-message').should('contain', 'Läsarna ser den nu.');
+    // The correction stands beside the article, which is not changed by it (FR4.3).
+    cy.then(() => {
+      expect(callsOf('editorial_save')).to.have.length(0);
+      expect(callsOf('editorial_publish')).to.have.length(0);
+    });
+
+    get('report-close').click();
+    get('report-outcome').select('corrected');
+    get('report-note').type('Rättat i texten.');
+    cy.checkSeriousA11y();
+    get('confirm-ok').click();
+    get('report-state').should('have.text', 'Avslutad: Artikeln är rättad');
+    get('section-corrections-summary').should('contain', 'Öppna anmälningar: 0');
+
+    const sizes = [
+      [320, 640],
+      [834, 1112],
+      [1280, 800],
+      [1920, 1080],
+    ] as const;
+    const checkEverySize = (testId: string) => {
+      for (const [width, height] of sizes) {
+        cy.viewport(width, height);
+        for (const language of ['en', 'sv']) {
+          get(`language-switch-${language}`).click();
+          cy.get('html').should('have.attr', 'lang', language);
+          get(testId).scrollIntoView().should('be.visible');
+          cy.assertNoHorizontalScroll();
+          cy.checkSeriousA11y();
+        }
+      }
+    };
+    checkEverySize('correction');
+
+    // In the preview the link by the date leads to the correction on the same page (FR4.6).
+    get('preview').click();
+    get('article-corrected').click();
+    cy.focused().should('have.attr', 'data-testid', 'article-corrections');
+    get('preview-back').click();
+
+    get('nav-reports').click();
+    get('report-row').should('have.length', 1);
+    get('correction-row').should('contain', 'Efter anmälan: Andelen vindkraft är fel.');
+    checkEverySize('correction-row');
+    get('reports-show').select('open');
+    get('report-row').should('not.exist');
+  });
+
   it('compares two entirely different texts of 5,000 words within a second (US-0609 NFR4)', () => {
     // Timed here: the limit is for a browser, and coverage measurement slows the code in Vitest.
     const text = (word: string) => Array.from({ length: 5_000 }, (_, n) => `${word}${n}`).join(' ');

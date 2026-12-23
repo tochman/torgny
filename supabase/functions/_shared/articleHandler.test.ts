@@ -182,6 +182,7 @@ function fakeRepository(
     findTranslations: vi.fn(async (ids: string[]) =>
       translations.filter((link) => ids.includes(link.article_id)),
     ),
+    findCorrections: vi.fn(async () => []),
     listPublished: vi.fn(async (filter: ListFilter) => {
       const matching = forReader(
         published().filter(
@@ -369,7 +370,27 @@ describe('handleArticlesRequest: get', () => {
         pair: null,
         language_version: null,
         translation: null,
+        corrections: [],
       },
+    });
+  });
+
+  it('gives the corrections of the article asked for, in the order they came (corrections FR4.2)', async () => {
+    const row = makeRow({ slug: 'europa' });
+    // Which of them readers may see is tested in supabase/tests/article_corrections.test.sql.
+    const corrections = [
+      { what_changed: 'Namnet.', why: 'Fel i källan.', published_at: '2026-12-09T08:00:00Z' },
+      { what_changed: 'Årtalet.', why: 'Skrivfel.', published_at: '2026-12-08T08:00:00Z' },
+    ];
+    const repo = { ...fakeRepository([row]), findCorrections: vi.fn(async () => corrections) };
+    const result = await handleArticlesRequest(
+      { action: 'get', slug: 'europa' },
+      repo,
+      silentLogger,
+    );
+    expect(repo.findCorrections).toHaveBeenCalledExactlyOnceWith(row.id);
+    expect(result.body).toMatchObject({
+      article: { corrections, published_at: row.published_at },
     });
   });
 

@@ -8,6 +8,7 @@ import {
   type ArticleRow,
   type ArticleSummaryRow,
   type ContributorRow,
+  type CorrectionRow,
   type FilterOptionsRow,
   type LanguageVersionLinkRow,
   type LanguageVersionRow,
@@ -113,6 +114,11 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
       const { data, error } = await supabase.rpc('language_versions', { p_ids: ids });
       if (error) throw error;
       return (data as LanguageVersionLinkRow[] | null) ?? [];
+    },
+    async findCorrections(id) {
+      const { data, error } = await supabase.rpc('article_corrections', { p_article: id });
+      if (error) throw error;
+      return (data as CorrectionRow[] | null) ?? [];
     },
     async listPublished(filter: ListFilter) {
       // With a reader's language, the database function also has the filters: which of two versions is

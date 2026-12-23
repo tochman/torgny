@@ -28,8 +28,10 @@ import {
   NEW_ARTICLE,
   PEOPLE_PATH,
   type PlaceState,
+  REPORTS_PATH,
   articlePath,
 } from './paths';
+import { ReportsPage } from './ReportsPage';
 import { SessionProvider } from './session';
 import type { Session } from './sessionContext';
 import { useTexts } from './texts';
@@ -87,6 +89,9 @@ function Frame({ session, children }: { session: Session | null; children: React
               </Link>
               <NavLink to={ANALYSES_PATH} className={linkClass} data-testid="nav-analyses">
                 {text('analyses.title')}
+              </NavLink>
+              <NavLink to={REPORTS_PATH} className={linkClass} data-testid="nav-reports">
+                {text('reports.title')}
               </NavLink>
               <NavLink to={PEOPLE_PATH} className={linkClass} data-testid="nav-contributors">
                 {text('people.title')}
@@ -191,6 +196,7 @@ export default function EditorialApp() {
         <Route path="skribenter" element={<ContributorsPage />} />
         <Route path="analyser" element={<AnalysesPage />} />
         <Route path="analyser/:id" element={<AnalysisRoute />} />
+        <Route path="anmalningar" element={<ReportsPage />} />
         <Route path="partier" element={<AttitudesPage />} />
         <Route path="*" element={<UnknownPage />} />
       </Routes>

@@ -101,6 +101,16 @@ describe('toArticle', () => {
     expect(() => read({ mark: null, other: { ...other, language: 'de' } })).toThrow(InvalidArticleDataError);
   });
 
+  it('maps corrections, and has none with an answer without that field (corrections FR4.2, NFR4)', () => {
+    const row = { what_changed: 'Årtalet är 1994.', why: 'Fel i källan.', published_at: '2026-12-09T08:00:00Z' };
+    const read = (corrections: unknown) => toArticle(makeArticleRow({ corrections })).corrections;
+    expect(read([row])).toEqual([
+      { whatChanged: 'Årtalet är 1994.', why: 'Fel i källan.', publishedAt: '2026-12-09T08:00:00Z' },
+    ]);
+    expect(toArticle(makeArticleRow()).corrections).toEqual([]);
+    expect(() => read([{ ...row, why: '' }])).toThrow(InvalidArticleDataError);
+  });
+
   it('omits missing optional fields instead of keeping null or blank values', () => {
     const article = toArticle(
       makeArticleRow({ standfirst: null, topic: '   ', lead_image_url: null, coverage_area: null }),

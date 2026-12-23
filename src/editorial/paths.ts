@@ -4,6 +4,8 @@ export const PEOPLE_PATH = '/redaktion/skribenter';
 export const ANALYSES_PATH = '/redaktion/analyser';
 /** Torgny's attitude to the parties (US-0713). */
 export const ATTITUDES_PATH = '/redaktion/partier';
+/** Reports of errors, and the corrections (US-0607). */
+export const REPORTS_PATH = '/redaktion/anmalningar';
 export const analysisPath = (id: string) => `${ANALYSES_PATH}/${id}`;
 /** Stands in the address of an article that is not saved yet. */
 export const NEW_ARTICLE = 'ny';
