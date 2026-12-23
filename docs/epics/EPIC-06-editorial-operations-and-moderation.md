@@ -111,20 +111,20 @@
   - [ ] An approved translation is tied to the exact language version reviewed. Editing the translation after approval changes its review state or otherwise makes the need for re-review visible.
 - **Dependencies:** TBD
 
-**US-0607: Manage corrections and complaints** 🚧 In progress
+**US-0607: Manage corrections and complaints** 🚀 Deployed
 
 - As an **editor**, in order to **ensure that readers can trust Torgny's handling of errors and concerns**, I would like to **manage corrections and complaints about published material**.
 
 - **Epic:** EPIC-06
-- **Status:** In progress since 2026-12-23
+- **Status:** Deployed 2026-12-23 (pull request #37)
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Readers can find a clear route to report a factual concern.
-  - [ ] **User experience:** Editors can record a correction and publish an appropriate notice.
-  - [ ] **Technical/product behaviour:** Material changes and correction history are recorded.
-  - [ ] **Business:** Corrections preserve transparency about what changed and why.
-  - [ ] A correction is associated with the affected publication and language version. A complaint is not automatically treated as proof of an error, and the editorial outcome is recorded.
+  - [x] **User experience:** Readers can find a clear route to report a factual concern.
+  - [x] **User experience:** Editors can record a correction and publish an appropriate notice.
+  - [x] **Technical/product behaviour:** Material changes and correction history are recorded.
+  - [x] **Business:** Corrections preserve transparency about what changed and why.
+  - [x] A correction is associated with the affected publication and language version. A complaint is not automatically treated as proof of an error, and the editorial outcome is recorded.
 - **Decided 2026-12-23:**
   - Readers report an error by e-mail, with a link on every article that fills in its headline and address. There is no form, and Torgny stores nothing about the person who reports.
   - Factual errors that affect understanding are corrected visibly. Spelling mistakes and polished wording are not. The editor decides, and the tool shows this guideline.
