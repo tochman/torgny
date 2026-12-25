@@ -8,7 +8,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(15);
+select plan(16);
 
 -- People, articles and helpers -----------------------------------------------------------------
 
@@ -135,11 +135,9 @@ select results_eq(
 -- Scheduled (FR1.5, NFR1) --------------------------------------------------------------------------------------
 
 select pg_temp.become('bertil');
-select results_eq(
-  $$ select pg_temp.publish(4, 'reschedule', now() + interval '2 days'), pg_temp.publish(4, 'update') $$,
-  $$ values ('done', 'done') $$,
-  'FR1.5: a scheduled article gets a new time and a new text'
-);
+-- Two statements: within one, the second call would still see the old revision.
+select is(pg_temp.publish(4, 'reschedule', now() + interval '2 days'), 'done', 'FR1.5: a scheduled article gets a new time');
+select is(pg_temp.publish(4, 'update'), 'done', 'FR1.5: and a new text');
 select pg_temp.become('visitor');
 select is_empty(
   $$ select d.* from unnest(array[3, 4, 99]) as n, public.article_dates(pg_temp.id(n)) as d $$,
