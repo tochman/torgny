@@ -111,6 +111,19 @@ describe('toArticle', () => {
     expect(() => read([{ ...row, why: '' }])).toThrow(InvalidArticleDataError);
   });
 
+  it('maps when it was first published and last updated, and works with an answer without those fields (updates FR1.1, FR2.1, NFR3)', () => {
+    const dates = { first_published_at: '2026-11-20T08:00:00Z', changed_at: '2026-12-08T08:00:00Z' };
+    expect(toArticle(makeArticleRow(dates))).toMatchObject({
+      publishedAt: '2026-12-01T07:00:00Z',
+      firstPublishedAt: '2026-11-20T08:00:00Z',
+      changedAt: '2026-12-08T08:00:00Z',
+    });
+    for (const row of [makeArticleRow(), makeArticleRow({ first_published_at: null, changed_at: null })]) {
+      expect(toArticle(row)).not.toHaveProperty('firstPublishedAt');
+      expect(toArticle(row)).not.toHaveProperty('changedAt');
+    }
+  });
+
   it('omits missing optional fields instead of keeping null or blank values', () => {
     const article = toArticle(
       makeArticleRow({ standfirst: null, topic: '   ', lead_image_url: null, coverage_area: null }),

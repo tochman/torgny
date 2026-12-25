@@ -14,7 +14,7 @@ Every query for articles in `supabase/functions/articles/index.ts` filters `stat
 
 | Body | Answer | Notes |
 |---|---|---|
-| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, `language_version` or `null`, and `translation` or `null`. 404 for an unknown slug, a draft and a scheduled article. |
+| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, `language_version` or `null`, `translation` or `null`, and `corrections`. 404 for an unknown slug, a draft and a scheduled article. |
 | `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first, then by id. With `q`: best match first, then newest. All filters must match; `language` is one of them. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
 | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters" }` | Distinct `formats`, `coverage_areas`, `topics` and `languages` among the published articles in that scope. Without a scope: all published articles. |
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes only `reader_language`. |
@@ -44,9 +44,11 @@ Origin cannot be requested as a filter; the handler uses it internally for the h
 
 Lists and the homepage return summaries: `id`, `slug`, `language`, `origin`, `format`, `sections`, `coverage_area`, `topic`, `paired_article_id`, `headline`, `standfirst`, `body_word_count`, `lead_image_url`, `lead_image_alt`, `published_at`, `source_name` and a short `contributor`. For an external analysis `contributor` is null and `source_name` names its source. Only a search hit also has `other_language`: the `slug` and `language` of its linked, published version, or `null`. Summaries in other lists, on the homepage and in related content lack the field.
 
-Only `get` returns `body`, `lead_image_credit`, `lead_image_source_url`, `provenance` and `updated_at`. It also returns the deprecated `author_name`. The site does not show `updated_at`. `lead_image_source_url` is the page of an image from Wikimedia Commons; the credit links to it, and the site drops any other address.
+Only `get` returns `body`, `lead_image_credit`, `lead_image_source_url`, `provenance` and `updated_at`. It also returns the deprecated `author_name`. The site requires `updated_at` but does not show it, and it is no date of a change that readers would notice (see `architecture.md`, "Updates, Corrections and Contact Today"). `lead_image_source_url` is the page of an image from Wikimedia Commons; the credit links to it, and the site drops any other address.
 
 `provenance` is described below. `language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis` at each request. It is always `null` for Torgny's own articles. They have `translation` instead: `null` without a link, or `mark` (`machine`, `reviewed`, `author_approved`, or `null` on the original) and `other` (`slug`, `headline`, `language`, or `null` when the original is not published). `pair` is for opposing views only. A `paired_article_id` that points at an article that is not published gives no `pair`.
+
+`corrections` is a list, the newest first, of `what_changed`, `why` and `published_at`; empty without any. The site reads a missing list as empty.
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
@@ -79,7 +81,7 @@ The `state` of a reference is `available`, `missing` (no address), `unusable` (n
 
 ## Editor tool functions
 
-Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are twenty-eight. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions".
+Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are thirty-three. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions".
 
 About articles and contributors:
 
@@ -101,6 +103,18 @@ About articles and contributors:
 | `editorial_remove_translation` | `p_article` | As `editorial_translation`, or `archived`. Works from either side. |
 | `editorial_contributors` | none | Every contributor |
 | `editorial_save_contributor` | `p_id`, `p_updated_at`, `p_contributor` | `saved`, `conflict` (without who), `problems` or `not_found` |
+
+About reports and corrections (`20261228090000_article_corrections.sql`). All but the first answer `done` with the same fields as it, for the article:
+
+| Function | Arguments | Answer |
+|---|---|---|
+| `editorial_corrections` | `p_article` (default null, for all) | The reports with their decisions and the corrections, the newest first, also of deleted articles |
+| `editorial_add_report` | `p_article`, `p_summary`, `p_received_on` | `done` or `not_found` |
+| `editorial_decide_report` | `p_report`, `p_outcome`, `p_note` | `done`, `not_found`, `already_open` or `already_closed`. Outcomes: `corrected`, `no_error`, `other`, `reopened`. A note is required to close. |
+| `editorial_publish_correction` | `p_article`, `p_what_changed`, `p_why`, `p_report` (may be null) | `done`, `not_found` or `not_published`. Applies at once, without a revision, and does not publish the text. |
+| `editorial_withdraw_correction` | `p_correction`, `p_note` | `done`, `not_found` or `already_withdrawn` |
+
+A text is at most 2,000 characters. An empty or too long one raises 22023.
 
 About analyses:
 
@@ -257,6 +271,7 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 | `/redaktion/analyser` | Editor tool: received analyses; accepts `?q=`, `?status=` and `?decision=` |
 | `/redaktion/analyser/:id` | Editor tool: one analysis |
 | `/redaktion/skribenter` | Editor tool: contributors |
+| `/redaktion/anmalningar` | Editor tool: all reports and corrections; can show only the open reports |
 | `/redaktion/partier` | Editor tool: the attitudes to the parties |
 | anything else | Not found, marked `noindex` |
 
@@ -266,19 +281,19 @@ Netlify answers every address with `index.html` and status 200, so a missing pag
 
 ### Tags of an article page
 
-Written twice, by `insertPreview` in `src/preview/linkPreview.ts` for the first answer and by `useDocumentMeta` in the browser: title, description, canonical address and the Open Graph tags, `og:locale` among them, which follows the article's language. When the article has a linked version that is published, there is also one `hreflang` alternate for each language, itself included. An external analysis has none. There is no `x-default` and no `og:locale:alternate`.
+Written twice, by `insertPreview` in `src/preview/linkPreview.ts` for the first answer and by `useDocumentMeta` in the browser: title, description, canonical address and the Open Graph tags, `og:locale` among them, which follows the article's language. When the article has a linked version that is published, there is also one `hreflang` alternate for each language, itself included. An external analysis has none. There is no `x-default`, no `og:locale:alternate`, no `article:published_time` or `article:modified_time`, and no structured data.
 
 Fixed pages always get Swedish tags from the server, which cannot see the reader's choice. The preview's request to the content API carries the header `x-region: eu-central-1`.
 
 ## Internal interface
 
-`ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), the links of own articles (`findTranslations(ids)`), the other version of either kind (`findLanguageVersions(ids)`), list and search published summaries, filter options, newest active ad, find, list and search contributors, and count their articles (`countPublishedByContributor(ids, readerLanguage)`). Every implementation must return published rows only.
+`ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), the links of own articles (`findTranslations(ids)`), the corrections of one article (`findCorrections(id)`), the other version of either kind (`findLanguageVersions(ids)`), list and search published summaries, filter options, newest active ad, find, list and search contributors, and count their articles (`countPublishedByContributor(ids, readerLanguage)`). Every implementation must return published rows only.
 
 The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions. The handler for drafts has `DraftRepository`, with `material`, `start`, `writing`, `finish` and `fail`, implemented in `draftRepository.ts`.
 
 ## Database access
 
-The public roles can select published `articles` whose date has come, published `ads` within their period, and all `contributors`, every column of them. They can also run the functions below, which follow the same policies, except `article_translations`, which checks by itself. Supabase's own REST interface is therefore also reachable with the anon key, under the same rules. No insert, update or delete policy exists for these tables.
+The public roles can select published `articles` whose date has come, published `ads` within their period, and all `contributors`, every column of them. They can also run the functions below, which follow the same policies, except `article_translations` and `article_corrections`, which check by themselves. Supabase's own REST interface is therefore also reachable with the anon key, under the same rules. No insert, update or delete policy exists for these tables.
 
 | Function | Does |
 |---|---|
@@ -287,6 +302,7 @@ The public roles can select published `articles` whose date has come, published 
 | `language_versions` | For the ids asked for, or every article without ids: `article_id` and `other_id`, for linked translations and for the two languages of an analysis. Published articles only. |
 | `articles_for_reader` | The published articles that match section, coverage, format, topic, contributors and origin, without those that also match in the language `p_reader_language`. The caller sorts and pages. |
 | `article_translations` | The links of the articles asked for, or all of them without ids: `article_id`, `mark` and the other version's id, slug, headline and language. Only articles that are public right now. |
+| `article_corrections` | `what_changed`, `why` and `published_at` of one article's corrections, the newest first. Only for an article that is public right now, and without withdrawn ones. |
 | `search_contributors` | Contributor search |
 | `search_words` | Prepares search text. The generated column `articles.search_vector` depends on it, so a role that saves articles must be allowed to run it. Today `anon`, `authenticated` and `service_role` are. |
 
@@ -330,6 +346,8 @@ And those that `commons-images` uses, in `20261224090000_commons_images.sql`:
 | `article_events` | What happened to an article, with a copy of each published version. `article_id` is required; the actions are a fixed list (`imported`, `published`, `scheduled`, `changes_published`, `unscheduled`, `unpublished`, `changes_discarded`), all about publication. Indexed by article and newest first. |
 | `article_translations` | Which article is a translation of which: `translation_id` (key), `original_id` (unique), `mark`, `marked_by`, `marked_at`, and a fingerprint of each text at that time |
 | `article_removals` | Every archive, restore and delete: article id without a key, address, headline, who, when and why. Rows are only added, and outlive the article. |
+| `article_reports`, `article_report_decisions` | What has been reported about an article and the day it came in, and each time it was closed or opened again. Rows are only added. No key to the article, and nothing about who reported. |
+| `article_corrections` | What readers are told was changed and why, who published it and when, the report it came from, and who withdrew it, when and why. No key to the article. |
 | `deleted_slugs` | Addresses of deleted articles, never given to another |
 | `image_deletions` | Files that a permanent delete left without use, which an administrator may remove |
 | `image_help_runs` | One row for each request to Claude about images, with its cost |
@@ -352,7 +370,7 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 - In `public`: take it away from `public` and `anon`, and grant it to the one role that needs it. For a function that only the backend may call, take it from `authenticated` too.
 - Use `security definer` with an empty `search_path`, and check the caller first.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, `article_translations.test.sql` the links between translations, and `commons_images.test.sql` the image functions.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, `article_translations.test.sql` the links between translations, `article_corrections.test.sql` reports and corrections, and `commons_images.test.sql` the image functions.
 
 ### What the database requires of an article
 
@@ -375,4 +393,4 @@ These are the rules of `public.articles`. A working version needs only a headlin
 
 ### What a delete clears
 
-Only the two keys of `editorial.article_translations` delete in cascade, and the two `paired_article_id` columns are set to null when the public row they point at is deleted. No other key in the project does either. `editorial_delete` therefore names each table it clears, `article_events` with the kept versions among them. A new table that points at an article must be added there, or cascade. Details are in `architecture.md` under "Archive and Delete".
+Only the two keys of `editorial.article_translations` delete in cascade, and the two `paired_article_id` columns are set to null when the public row they point at is deleted. No other key in the project does either. `editorial_delete` therefore names each table it clears, `article_events` with the kept versions among them. A new table that points at an article must be added there, or cascade, or have no key and outlive it, as reports and corrections do. Details are in `architecture.md` under "Archive and Delete".

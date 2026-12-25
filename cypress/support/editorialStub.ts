@@ -687,6 +687,13 @@ Cypress.Commands.add('stubEditorial', () => {
       }
       return answer;
     },
+    // A list with one row, or none for an article that readers cannot see (US-0108).
+    article_dates: (args) => {
+      if (articles.get(args.p_article as string)?.state !== 'published') return [];
+      const newest = versions.find(({ article }) => article === args.p_article);
+      const isUpdated = newest?.row.action === 'changes_published';
+      return [{ first_published_at: null, changed_at: isUpdated ? NOW : null }];
+    },
     editorial_versions: (args) =>
       versions.filter(({ article }) => article === args.p_id).map(({ row }) => row),
     editorial_unpublish: (args) =>

@@ -5,7 +5,7 @@ Overview of all epics. Each epic lives in its own file under [epics/](epics/), w
 | Epic | Topic | Status |
 |------|-------|--------|
 | [EPIC-00](epics/EPIC-00-bug-fixes-and-minor-tasks.md) | Bug fixes and minor tasks: defects and small, self-contained corrections | 🚀 US-0001 |
-| [EPIC-01](epics/EPIC-01-editorial-publishing.md) | Editorial publishing: editorial content, the reading experience and language versions | 🚀 US-0101 · 🚀 US-0102 · 🚀 US-0103 · 🚀 US-0104 · 🚀 US-0105 · 📋 US-0106 · 📋 US-0107 · 📋 US-0108 · 📋 US-0109 · 🚀 US-0110 · 🚀 US-0111 |
+| [EPIC-01](epics/EPIC-01-editorial-publishing.md) | Editorial publishing: editorial content, the reading experience and language versions | 🚀 US-0101 · 🚀 US-0102 · 🚀 US-0103 · 🚀 US-0104 · 🚀 US-0105 · 📋 US-0106 · 📋 US-0107 · ✅ US-0108 · 📋 US-0109 · 🚀 US-0110 · 🚀 US-0111 |
 | [EPIC-02](epics/EPIC-02-contributor-publishing.md) | Contributor publishing: contributor publishing, profiles and audience building | 📋 US-0201 · 📋 US-0202 · 📋 US-0203 · 📋 US-0204 · 🚀 US-0205 · 📋 US-0206 · 📋 US-0207 · 📋 US-0208 · 📋 US-0209 · 📋 US-0210 · 📋 US-0211 · 📋 US-0212 |
 | [EPIC-03](epics/EPIC-03-community-and-debate.md) | Community and debate: comments, structured debate and participation | 📋 US-0301 · 📋 US-0302 · 📋 US-0303 · 📋 US-0304 · 📋 US-0305 · 📋 US-0306 · 📋 US-0307 · 📋 US-0308 · 📋 US-0309 · 📋 US-0310 |
 | [EPIC-04](epics/EPIC-04-accounts-profiles-and-identity.md) | Accounts, profiles and identity: accounts, identity, profiles and preferences | 🚧 US-0401 · 📋 US-0402 · 🚀 US-0403 · 📋 US-0404 · 📋 US-0405 · 📋 US-0406 · 📋 US-0407 · 📋 US-0408 |

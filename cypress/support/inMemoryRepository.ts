@@ -147,6 +147,9 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
     async findCorrections(id) {
       return site.corrections?.[id] ?? [];
     },
+    async findDates(id) {
+      return site.dates?.[id] ?? null;
+    },
     async listPublished(filter) {
       const rows = forReader(published.filter((row) => matches(row, filter)), filter.readerLanguage);
       return { rows: rows.slice(filter.offset, filter.offset + filter.limit).map(summary), total: rows.length };

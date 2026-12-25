@@ -1,7 +1,7 @@
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { ArticleView, type ViewedArticle } from '../components/ArticleView';
 import type { Correction, Provenance, TranslationMark } from '../domain/article';
-import type { ArticleContent, ArticleListItem, EditorialContributor } from './model';
+import type { ArticleContent, ArticleDates, ArticleListItem, EditorialContributor } from './model';
 import { isImageAddress } from './publishCheck';
 import { type Text, useTexts } from './texts';
 import { Button } from './ui';
@@ -18,6 +18,7 @@ function toViewed(
     provenance,
     translationMark,
     corrections = [],
+    dates,
   }: ArticlePreviewProps,
   text: Text,
 ): ViewedArticle {
@@ -38,6 +39,7 @@ function toViewed(
     leadImageCredit: optional(content.leadImageCredit),
     leadImageSourceUrl: optional(content.leadImageSourceUrl),
     publishedAt,
+    ...dates,
     provenance,
     corrections,
     translation: translationMark && { isTranslation: true, mark: translationMark },
@@ -66,6 +68,8 @@ export interface ArticlePreviewProps {
   translationMark?: TranslationMark;
   /** Those that readers see, the newest first (corrections FR4.6). */
   corrections?: Correction[];
+  /** When it was first published and last updated, as readers see it now (updates FR4.3). */
+  dates?: ArticleDates;
   onBack: () => void;
 }
 

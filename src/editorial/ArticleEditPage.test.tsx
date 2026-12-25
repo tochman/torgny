@@ -39,6 +39,7 @@ const resource = vi.hoisted(() => ({
   getTranslation: vi.fn(),
   setTranslation: vi.fn(),
   removeTranslation: vi.fn(),
+  getArticleDates: vi.fn(),
   getCorrections: vi.fn(),
   addReport: vi.fn(),
   decideReport: vi.fn(),
@@ -86,6 +87,7 @@ describe('writing an article (FR3)', () => {
     lastListSearch.articles = '';
     resource.listArticleAnalyses.mockImplementation(() => answered([]));
     resource.getTranslation.mockImplementation(() => answered({ originals: [] }));
+    resource.getArticleDates.mockImplementation(() => answered({}));
     resource.getCorrections.mockImplementation(() => answered({ reports: [], corrections: [] }));
     resource.listEditorialContributors.mockImplementation(() =>
       answered([
@@ -692,6 +694,33 @@ describe('writing an article (FR3)', () => {
       openNew();
       expect(screen.queryByTestId('section-translation')).not.toBeInTheDocument();
       expect(resource.getTranslation).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('when it was first published and last updated (US-0108)', () => {
+    it('previews it as readers see it, and gets it again with every revision (FR4.3)', async () => {
+      vi.stubGlobal('scrollTo', vi.fn());
+      await openStored(
+        makeEditorialArticle({ state: 'published', publishedAt: '2026-12-01T08:00:00Z' }),
+      );
+      await waitFor(() => expect(resource.getArticleDates).toHaveBeenCalledTimes(1));
+      resource.getArticleDates.mockImplementation(() =>
+        answered({ changedAt: '2026-12-08T08:00:00Z' }),
+      );
+      await userEvent.type(screen.getByTestId('edit-headline'), '!');
+      await save();
+      await waitFor(() => expect(resource.getArticleDates).toHaveBeenCalledTimes(2));
+      expect(resource.getArticleDates).toHaveBeenLastCalledWith('a-1');
+      await userEvent.click(screen.getByTestId('preview'));
+      expect(await screen.findByTestId('article-updated')).toHaveTextContent(
+        'Uppdaterad 8 december 2026',
+      );
+      vi.unstubAllGlobals();
+    });
+
+    it('is not asked for before the article is saved', () => {
+      openNew();
+      expect(resource.getArticleDates).not.toHaveBeenCalled();
     });
   });
 

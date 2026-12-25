@@ -88,6 +88,18 @@ describe('the preview (FR6)', () => {
     );
   });
 
+  it('shows when it was first published and last updated, as readers see it (updates FR4.3)', () => {
+    show({
+      publishedAt: '2026-12-01T08:00:00Z',
+      dates: { firstPublishedAt: '2026-11-20T08:00:00Z', changedAt: '2026-12-08T08:00:00Z' },
+    });
+    expect(screen.getByTestId('article-date')).toHaveTextContent('1 december 2026');
+    expect(screen.getByTestId('article-first-published')).toHaveTextContent(
+      'Först publicerad 20 november 2026',
+    );
+    expect(screen.getByTestId('article-updated')).toHaveTextContent('Uppdaterad 8 december 2026');
+  });
+
   it('shows the corrections, and goes to them on the same page (corrections FR4.6)', async () => {
     show({ corrections: [makeCorrection()], publishedAt: '2026-12-01T08:00:00Z' });
     expect(screen.getByTestId('article-corrections')).toHaveTextContent('Siffran är 12 procent.');

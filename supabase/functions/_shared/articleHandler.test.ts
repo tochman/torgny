@@ -183,6 +183,7 @@ function fakeRepository(
       translations.filter((link) => ids.includes(link.article_id)),
     ),
     findCorrections: vi.fn(async () => []),
+    findDates: vi.fn(async () => null),
     listPublished: vi.fn(async (filter: ListFilter) => {
       const matching = forReader(
         published().filter(
@@ -371,7 +372,28 @@ describe('handleArticlesRequest: get', () => {
         language_version: null,
         translation: null,
         corrections: [],
+        first_published_at: null,
+        changed_at: null,
       },
+    });
+  });
+
+  it('gives when the article was first published and last updated, and its other dates as before (updates FR1.1, FR2.1, FR2.3)', async () => {
+    const row = makeRow({ slug: 'europa' });
+    // Which times these are is tested in supabase/tests/article_dates.test.sql.
+    const dates = {
+      first_published_at: '2026-11-20T08:00:00Z',
+      changed_at: '2026-12-08T08:00:00Z',
+    };
+    const repo = { ...fakeRepository([row]), findDates: vi.fn(async () => dates) };
+    const result = await handleArticlesRequest(
+      { action: 'get', slug: 'europa' },
+      repo,
+      silentLogger,
+    );
+    expect(repo.findDates).toHaveBeenCalledExactlyOnceWith(row.id);
+    expect(result.body).toMatchObject({
+      article: { ...dates, published_at: row.published_at, updated_at: row.updated_at },
     });
   });
 

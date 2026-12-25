@@ -4,7 +4,7 @@ This assessment comes from reading the code. No test, build or linter was run.
 
 ## Summary
 
-The code is small, consistent and well tested for its size. The editor tool, the receipt of analyses and their review have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For corrections, readers are not told of any change, and nothing records why one was made.
+The code is small, consistent and well tested for its size. The editor tool, the receipt of analyses and their review have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material.
 
 ## Tests
 
@@ -24,7 +24,8 @@ Patterns for a new test in the tool:
 
 - **Database**: one file for each feature, in a transaction that is rolled back, with helpers in `pg_temp` (`become`, `article`, `id`, `revision`) and ids with a prefix of their own (`b2…` for the archive, `b3…` for versions and translations, `b4…` for the reader's language).
 - **Component**: the resource is mocked with `vi.hoisted` and `vi.mock`, and the page is rendered with `renderAsEditor` from `src/test/editorialRender.tsx` and data from `editorialFactories.ts`.
-- **Browser**: `cy.stubEditorial()` answers in place of Supabase and records every call. For public pages, `cy.stubArticlesApi({ site })` takes other sample data; `SITE_WITH_BOTH_LANGUAGES` has one analysis in two languages and `SITE_WITH_TRANSLATION` an own article with a linked translation, published an hour after it.
+- **Browser**: `cy.stubEditorial()` answers in place of Supabase and records every call. For public pages, `cy.stubArticlesApi({ site })` takes other sample data; `SITE_WITH_BOTH_LANGUAGES` has one analysis in two languages and `SITE_WITH_TRANSLATION` an own article with a linked translation, published an hour after it. `SITE_WITH_CORRECTION` has an article with a correction.
+- **Dates**: in pgTAP `now()` stands still within a transaction, so events in one test share a time. `makeArticle` and `makeArticleRow` have an `updatedAt` one day after `publishedAt`, and most Cypress articles have an `updated_at` earlier than `published_at`, so a page that showed `updated_at` as it is would change many tests.
 - **Reader's language**: tests start in Swedish, because `src/test/setup.ts` clears localStorage and makes the browser ask for Swedish. `window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')` before rendering, or a click on `header-language-switch-en`, gives English. In the handler tests, `linked(translation, original)` gives `fakeRepository` a link.
 
 Work that calls another service is tested without the network: `handleFeedRequest` gets `fetch`, the clock, the log, the secrets and the storage from outside. `feed.integration.test.ts` uses the same seam with a fake source and the real database. The writer is tested the same way: no test calls Claude, so how well it follows the line and the attitudes is judged only by the editor who reads the draft.
@@ -52,7 +53,7 @@ Some tests describe the product as it is and fail when it changes on purpose:
 - `section.cy.ts`, `search.cy.ts` and `contributor.cy.ts`: numbers of cards.
 - `AboutPage.test.tsx` and `about.cy.ts`: the exact contact texts and the address, and no words about accounts, newsletters, anonymity or source protection.
 - The Cypress shell test: no public page has a disabled button.
-- `editor_tool.test.sql`: the tool has twenty-eight functions, an editor is refused by none of them, and only two functions in `editorial` can be run by a signed-in person.
+- `editor_tool.test.sql`: the tool has thirty-three functions, an editor is refused by none of them, and only two functions in `editorial` can be run by a signed-in person.
 - `source_analyses.test.sql`: there are six `feed_*` functions, and receiving a new version changes no article.
 - `perspective_drafts.test.sql`: there are five `draft_*` functions, and the whole answers of `draft_material`, of `draft` in an article and of the provenance are compared.
 - `editorialLine.test.ts`: each version of the line has a fingerprint (from an earlier scan; how it treats the attitudes now was not re-read).
@@ -60,6 +61,9 @@ Some tests describe the product as it is and fail when it changes on purpose:
 - `articleHandler.test.ts:438-444`: two own articles that build on the same analysis are not joined as language versions.
 - `ArticleView.test.tsx:176-193`: the link to the other language of an analysis has exactly the text "Samma analys på …", with nothing about a translation or an original.
 - `ArticleListPage.test.tsx`: the states and their order in a row.
+- `PublishPanel.test.tsx:192-203`: publishing changes asks nothing and sends exactly the id, the revision, `update` and no time.
+- `editor_tool.test.sql`: publishing changes keeps the original date, and publishing again gives a new one.
+- `article_corrections.test.sql`: a correction leaves the public row as it is.
 
 ## Checks
 
@@ -106,18 +110,22 @@ Most of what the scan of 2026-12-21 found was solved by US-0609. What remains:
 
 ### Corrections and complaints
 
-From the scan for US-0607 on 2026-12-23. How it works today is in `architecture.md` under "Updates, Corrections and Contact Today".
+US-0607 solved most of what the scan for it found. What remains, with what the scan for US-0108 on 2026-12-23 added. How it works is in `architecture.md` under "Updates, Corrections and Contact Today".
 
 | Issue | Where | Effect |
 |---|---|---|
-| Readers cannot see that an article was changed | `ViewedArticle` leaves out `updatedAt`, `ArticleView.tsx:23-29` | A corrected article looks as if it had always been so |
-| No reason and no mark for a material change | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | The history shows what differs, not why |
+| Readers cannot see a change that has no correction | `ViewedArticle` leaves out `updatedAt`, `ArticleView.tsx:23-30` | The text can be another than the one that was published on the date shown (US-0108) |
+| `updated_at` changes on any row update | `20261214130000_create_articles.sql:36-50` | Cannot be shown as the date of a change. `changes_published` in `editorial.article_events` can. |
+| Nothing says whether a change was small or material | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | It can only be known from the day it is recorded |
+| A corrected text and its correction are two steps | `PublishPanel.tsx`, `CorrectionsSection.tsx` | One can be forgotten, and nothing ties them together. The publish panel does not mention corrections. |
+| An update can be published without a difference | `editorial_publish`, `20261219090000_perspective_drafts.sql:1080-1094` | It becomes `changes_published` all the same. The tool offers it only when something differs. |
+| The first publication date is hidden from readers | `first_published_at` in `editorial.articles` only | An article that was unpublished and published again looks new, and a correction can be older than its date |
+| `first_published_at` is filled late for a scheduled article | `editorial.lock_article`, `20261216090000_editor_tool.sql:427-431` | Empty until the next change in the tool, although the article is public |
+| A change on the day of publication has the same date | `DATE_OPTIONS`, `language.ts:37-41` | No style shows both date and time |
 | Two kept versions cannot be compared with each other | `VersionsDialog.tsx`: `Comparison` gets a version and the text in the form | What one publication changed is not shown directly |
-| The first publication date is hidden from readers | `first_published_at` in `editorial.articles` only | An article that was unpublished and published again looks new |
 | Kept copies are not proof of what was public | Scheduled copies are kept too, and unpublishing keeps none | A history for readers cannot be taken straight from them |
-| A permanent delete removes all copies | `editorial_delete`, `20261223090000_article_archive.sql` | It conflicts with the six-month documentation in `docs/legal/ansvarig-utgivare.md`, if Torgny gets a certificate |
-| Reports of errors arrive only by e-mail | `src/app/contact.ts` | They need not name the article, and no outcome is recorded |
-| "Correction" already has a meaning in the tool | `src/editorial/texts.ts:586, 630-631` | Used for changes that a source made to an analysis; the same word for Torgny's articles could be misread |
+| A permanent delete removes all copies | `editorial_delete`, `20261223090000_article_archive.sql` | It conflicts with the six-month documentation in `docs/legal/ansvarig-utgivare.md`, if Torgny gets a certificate. Corrections stay. |
+| "Correction" has two meanings in the tool | `src/editorial/texts.ts` | A source's changes to an analysis, and Torgny's own, which are always "rättelse till läsarna" |
 
 ### Archive and delete
 
@@ -171,10 +179,9 @@ Line numbers here are from earlier scans and may have moved.
 | The record belongs to articles only | `editorial.article_events`, `editorial.article_removals` | Nothing else that happens in the editorial work can be recorded there, such as a change of a contributor or a setting |
 | Functions are replaced in later migrations | Over twenty functions so far, listed in `code-structure.md`. `article_json` has been replaced five times and `editorial_save` four. | The current text of a function is in the last migration that names it. Each change copies the whole function. |
 | Contributors have no record of who saved them | `20261216090000_editor_tool.sql:1079` | The notice about somebody else's change cannot say who |
-| Migration dates are ahead of time | Up to `20261227090000_reader_language.sql` | A new migration named after today's date would sort before it. `supabase db push` then refuses it or applies it out of order (platform knowledge). |
+| Migration dates are ahead of time | Up to `20261228090000_article_corrections.sql` | A new migration named after today's date would sort before it. `supabase db push` then refuses it or applies it out of order (platform knowledge). |
 | The list of migrations is shared with another project | `ci.yml:169-189` | Fulcrum's migrations are accepted by the beginning of their name. A migration there with another name stops Torgny's deploy, and their dates can interfere with the order. |
-| `updated_at` changes on any row update | `20261214130000_create_articles.sql:36-50` | Cannot be shown as a correction date |
-| HTTP errors are merged | `articleResource.ts`, `invoke` | For public content, refused access or an invalid request looks like a network problem. Only 404 is told apart. It matters for the first form that readers send (US-0607). |
+| HTTP errors are merged | `articleResource.ts`, `invoke` | For public content, refused access or an invalid request looks like a network problem. Only 404 is told apart. It matters for the first form that readers send. |
 | Removal of `author_name` is unfinished | `20261215090000_content_model.sql:91-94`, `articleHandler.ts:428-430` | An unused column and response field |
 | Counting reads one row per article | `articles/index.ts:210-223` | Counts can be too low above the 1000-row limit in `supabase/config.jsonc:20` |
 | The tool's lists are read whole | `editorial_list`, `editorial_analyses` | Fine at today's size. Analyses may arrive every day, so their list will need paging first. Drafts made by a job would do the same to the list of articles. |

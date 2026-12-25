@@ -194,11 +194,58 @@ function Hero({ article }: { article: ViewedArticle }) {
   );
 }
 
+/**
+ * When the article was published, first published, updated and corrected. Two times are from the same day
+ * when their dates read the same, and then only one is shown: a correction rather than the update that
+ * it came with (updates FR3.1), and no first date that is also the date of publication (updates FR2.2).
+ */
+function Dates({ article }: { article: ViewedArticle }) {
+  const { t, formatDate } = useLanguage();
+  const { publishedAt, firstPublishedAt, changedAt } = article;
+  const correctedAt = article.corrections[0]?.publishedAt;
+  const published = publishedAt && formatDate(publishedAt);
+  const firstPublished = firstPublishedAt && formatDate(firstPublishedAt);
+  const updated = changedAt && formatDate(changedAt);
+  const corrected = correctedAt && formatDate(correctedAt);
+  const className = 'text-meta font-semibold text-text-meta';
+  return (
+    <>
+      {published && (
+        <time dateTime={publishedAt} className={className} data-testid="article-date">
+          {published}
+        </time>
+      )}
+      {firstPublished && firstPublished !== published && (
+        <time
+          dateTime={firstPublishedAt}
+          className={className}
+          data-testid="article-first-published"
+        >
+          {t('article.firstPublished', { date: firstPublished })}
+        </time>
+      )}
+      {updated && updated !== corrected && (
+        <time dateTime={changedAt} className={className} data-testid="article-updated">
+          {t('article.updated', { date: updated })}
+        </time>
+      )}
+      {corrected && (
+        <a
+          href={`#${CORRECTIONS_ID}`}
+          className="text-meta font-bold underline decoration-accent decoration-2 underline-offset-3"
+          data-testid="article-corrected"
+        >
+          <time dateTime={correctedAt}>{t('article.corrected', { date: corrected })}</time>
+        </a>
+      )}
+    </>
+  );
+}
+
 function Byline({ article }: { article: ViewedArticle }) {
-  const { t, language, formatDate } = useLanguage();
+  const { t, language } = useLanguage();
   const { contributor } = article;
   const source = article.provenance?.analysis?.source;
-  const [latestCorrection] = article.corrections;
   return (
     <div
       lang={language}
@@ -228,24 +275,7 @@ function Byline({ article }: { article: ViewedArticle }) {
           {source}
         </span>
       )}
-      {article.publishedAt && (
-        <time
-          dateTime={article.publishedAt}
-          className="text-meta font-semibold text-text-meta"
-          data-testid="article-date"
-        >
-          {formatDate(article.publishedAt)}
-        </time>
-      )}
-      {latestCorrection && (
-        <a
-          href={`#${CORRECTIONS_ID}`}
-          className="text-meta font-bold underline decoration-accent decoration-2 underline-offset-3"
-          data-testid="article-corrected"
-        >
-          {t('article.corrected', { date: formatDate(latestCorrection.publishedAt) })}
-        </a>
-      )}
+      <Dates article={article} />
       <span className="text-meta font-semibold text-text-meta" data-testid="article-reading-time">
         <span aria-hidden="true">◷ </span>
         {t('article.readingTime', { minutes: readingTimeMinutes(article.body) })}

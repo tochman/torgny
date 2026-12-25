@@ -105,6 +105,9 @@ export const sv = {
     'Den här artikeln är en översättning som författaren har godkänt.',
   'article.translation.unknown': 'Den här artikeln är en översättning.',
 
+  // By the date of publication (US-0108).
+  'article.firstPublished': 'Först publicerad {date}',
+  'article.updated': 'Uppdaterad {date}',
   // Corrections and complaints (US-0607).
   'article.corrected': 'Rättad {date}',
   'article.corrections': 'Rättelser',
@@ -326,6 +329,8 @@ export const en: Dictionary = {
     'This article is a translation that the author has approved.',
   'article.translation.unknown': 'This article is a translation.',
 
+  'article.firstPublished': 'First published {date}',
+  'article.updated': 'Updated {date}',
   'article.corrected': 'Corrected {date}',
   'article.corrections': 'Corrections',
   'article.correctionWhat': 'What was changed',
