@@ -9,14 +9,14 @@
 ## Pages
 
 - **Location**: `src/pages/`
-- **Does**: one component per kind of page: home, article, section, search, contributor, contributors, about, editorial line and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the only contact section, with a `mailto:` link.
+- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, about, editorial line and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section, with a `mailto:` link.
 - **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
 ## Shared components
 
 - **Location**: `src/components/`, `src/components/home/`
 - **Does**:
-  - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`
+  - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`, and `ReportError`, an e-mail link with the article filled in
   - Sources: `ArticleSources` with the statement before an external analysis, its sources, the analyses that an own article builds on, and the statement that a piece is Torgny's opinion and written with AI; `AnalysisText`, which shows the text of an analysis and links to other sites
   - Lists: `ArticleCard`, `ArticleFeedList`, `ArticleFilters`, `FormatFilter`, `SelectFilter`, `LoadMore`, `ContributorLink`
   - Search: `SearchForm`, the only public form with a text field
@@ -25,7 +25,7 @@
   - Basics: `ContentLabel`, `TreatedImage`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
 
-`ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards. `ArticleView` links to the opposing side with `PairLink` and to the other language of an external analysis with `LanguageVersionLink`. `TranslationInfo` shows how a translation was made and links to the other version of an own article. All three take no space when there is nothing to show. `ArticleCard` has a link to the other language below a search hit that has one. List cards name the article's language through `ArticleMeta`; the homepage cards only set `lang`.
+`ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards. `ArticleView` links to the opposing side with `PairLink` and to the other language of an external analysis with `LanguageVersionLink`. `TranslationInfo` shows how a translation was made and links to the other version of an own article. All three take no space when there is nothing to show, and neither do the line by the date and the section that `ArticleView` has for corrections. `ArticleCard` has a link to the other language below a search hit that has one. List cards name the article's language through `ArticleMeta`; the homepage cards only set `lang`.
 
 ## Editor tool
 
@@ -38,6 +38,7 @@
   - Linking a translation to its original, with a mark for how it was made: `TranslationLink`
   - Publishing, scheduling, discarding and unpublishing: `PublishPanel`, which asks with `ConfirmDialog` before discarding or unpublishing
   - Archiving, taking out of the archive and permanent deletion: `ArchiveSection`
+  - Reports of errors and corrections to readers, for one article and for all: `CorrectionsSection`, `ReportsPage`, `correctionsModel.ts`
   - Contributors: `ContributorsPage`, `ContributorDialog`
   - Attitudes to the parties: `AttitudesPage`, `attitudesModel.ts`
   - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`, `stockholmTime.ts`
@@ -55,7 +56,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: the editorial line for the site, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion` (external analyses) or `translation` (own articles). A summary has `otherLanguage` only as a search hit.
+- **Does**: the editorial line for the site, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion` (external analyses) or `translation` (own articles), and a list of `corrections`. A summary has `otherLanguage` only as a search hit.
 - **Uses**: nothing
 
 ## Resource layer
@@ -63,8 +64,8 @@ An article has one language, chosen in the form and locked while the article is 
 - **Location**: `src/resources/`
 - **Does**:
   - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request.
-  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
+  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, reports and corrections, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article corrections schema and functions, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
 
 ## Interface language
 
@@ -99,13 +100,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations`, which checks by itself. Lists are ordered by date and then id; with a reader's language they come from `articles_for_reader`. Only reads, and has no limit of rate or size.
-- **Uses**: Article request handler, Database schema, Article translations schema and functions, Reader language functions
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations` and corrections from `article_corrections`, which check by themselves. Only `get` returns `updated_at`. Lists are ordered by date and then id; with a reader's language they come from `articles_for_reader`. Only reads, and has no limit of rate or size.
+- **Uses**: Article request handler, Database schema, Article translations schema and functions, Article corrections schema and functions, Reader language functions
 
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis and the linked version of an own article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis, the linked version of an own article and the corrections of an article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -168,6 +169,12 @@ An article has one language, chosen in the form and locked while the article is 
 - **Does**: the table `editorial.article_translations` with one row for each link between a translation and its original; `editorial_translation`, `editorial_set_translation` and `editorial_remove_translation` for the tool; the trigger that locks the language of a linked article; `article_translations`, which gives readers the links between articles that are public right now; and a version of `search_articles`, since replaced, that made two linked hits one
 - **Uses**: Editorial schema and functions, Database schema
 
+## Article corrections schema and functions
+
+- **Location**: `supabase/migrations/20261228090000_article_corrections.sql`
+- **Does**: the tables `article_reports`, `article_report_decisions` and `article_corrections` in the private schema, without keys to the article so that they outlive it; five `editorial_*` functions for entering, closing and opening reports and for publishing and withdrawing corrections; and `article_corrections`, which gives readers the corrections of an article that is public right now. Changes no article.
+- **Uses**: Editorial schema and functions, Database schema
+
 ## Reader language functions
 
 - **Location**: `supabase/migrations/20261227090000_reader_language.sql`
@@ -223,7 +230,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads; it runs the real handler over `cypress/fixtures/site.ts`, whose articles are Swedish except two. `SITE_WITH_TRANSLATION` adds a linked translation and `SITE_WITH_BOTH_LANGUAGES` an analysis in two languages. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions except archive and discard, `write-draft` and image upload, with one article and two sample analyses, and remembers what is saved and each published version.
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads; it runs the real handler over `cypress/fixtures/site.ts`, whose articles are Swedish except two. `SITE_WITH_CORRECTION` adds a correction, `SITE_WITH_TRANSLATION` a linked translation and `SITE_WITH_BOTH_LANGUAGES` an analysis in two languages. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions except archive and discard, `write-draft` and image upload, with one article and two sample analyses, and remembers what is saved and each published version.
 - **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment

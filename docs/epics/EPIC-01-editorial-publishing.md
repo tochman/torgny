@@ -140,20 +140,25 @@
   - [ ] References remain associated with the correct language version and are available to editorial review.
 - **Dependencies:** US-0101, US-0603, US-0607
 
-**US-0108: See article update and correction information** 📋 Planned
+**US-0108: See article update and correction information** ✅ Done
 
 - As a **reader**, in order to **understand whether an article has changed since publication**, I would like to **see relevant update and correction information**.
 - **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-25
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] An article displays its original publication date and, where applicable, a clear last-updated indication.
-  - [ ] A material correction can be distinguished from a minor editorial or typographical update.
-  - [ ] A published correction notice explains what was corrected without obscuring the original publication context.
-  - [ ] Readers can access the correction information from the article itself.
-  - [ ] Update and correction information is retained for each language version without implying that one version was updated when only another was changed.
-- **Already in place:** US-0607 gives an article with a correction a line by its date of publication, which leads to what was changed and why below the text. It belongs to one language version. A last-updated indication for other changes remains in this story.
+  - [x] An article displays its original publication date and, where applicable, a clear last-updated indication.
+  - [x] A material correction can be distinguished from a minor editorial or typographical update.
+  - [x] A published correction notice explains what was corrected without obscuring the original publication context.
+  - [x] Readers can access the correction information from the article itself.
+  - [x] Update and correction information is retained for each language version without implying that one version was updated when only another was changed.
+- **Already in place:** US-0607 gives an article with a correction a line by its date of publication, which leads to what was changed and why below the text. It belongs to one language version.
+- **Decided 2026-12-24:**
+  - Every change that is published on an article that readers can already see counts as an update, whatever was changed. The editor gets no extra question. The article shows "Updated" with the date of the latest one.
+  - Changes published before this release are shown too, as far back as the editor tool has kept them.
+  - An article that is unpublished and published again keeps getting a new date (US-0603), and also shows "First published" with its original date.
+  - When the latest correction and the latest update are from the same day, Swedish time, only "Corrected" is shown. From different days, both are shown.
 - **Dependencies:** US-0101, US-0603, US-0607
 
 **US-0109: Give article images the Torgny style automatically** 📋 Planned

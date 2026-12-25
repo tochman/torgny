@@ -128,7 +128,7 @@
 - **Decided 2026-12-23:**
   - Readers report an error by e-mail, with a link on every article that fills in its headline and address. There is no form, and Torgny stores nothing about the person who reports.
   - Factual errors that affect understanding are corrected visibly. Spelling mistakes and polished wording are not. The editor decides, and the tool shows this guideline.
-  - Readers see a line by the date of publication and the correction below the text. There is no "last updated" for other changes (US-0108).
+  - Readers see a line by the date of publication and the correction below the text. Other changes have their own "Updated" date (US-0108).
   - Reports and corrections are kept when an article is permanently deleted, with its headline and address but not its text.
 - **Dependencies:** TBD
 

@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import type { Article } from '../domain/article';
 import { parseArticleBody } from '../domain/articleBody';
 import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import { makeArticle, makeContributor, makeExternalArticle } from '../test/factories';
@@ -264,6 +265,54 @@ describe('ArticleView (FR7)', () => {
     renderWithProviders(<ArticleView article={makeArticle()} />);
     expect(screen.queryByTestId('article-corrected')).not.toBeInTheDocument();
     expect(screen.queryByTestId('article-corrections')).not.toBeInTheDocument();
+  });
+
+  describe('the dates by the author (US-0108)', () => {
+    /** The texts by the date of publication, in order, for an article published on 1 December. */
+    const shownDates = (article: Partial<Article>) => {
+      renderWithProviders(<ArticleView article={makeArticle(article)} />);
+      return [...screen.getByTestId('article-byline').querySelectorAll('time')].map((time) => time.textContent);
+    };
+    const correctedAt = (publishedAt: string) => ({ corrections: [{ whatChanged: 'Namnet.', why: 'Fel.', publishedAt }] });
+
+    it.each([
+      ['sv', ['1 december 2026', 'Först publicerad 20 november 2026', 'Uppdaterad 8 december 2026', 'Rättad 5 december 2026']],
+      ['en', ['1 December 2026', 'First published 20 November 2026', 'Updated 8 December 2026', 'Corrected 5 December 2026']],
+    ] as const)('shows each with its own date, with the interface in %s (FR1.1, FR2.1, FR3.2, FR3.3, FR4.2)', (language, texts) => {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      const dates = { firstPublishedAt: '2026-11-20T08:00:00Z', changedAt: '2026-12-08T08:00:00Z' };
+      expect(shownDates({ ...dates, ...correctedAt('2026-12-05T08:00:00Z') })).toEqual(texts);
+      expect(screen.getByTestId('article-first-published')).toHaveAttribute('datetime', dates.firstPublishedAt);
+      const updated = screen.getByTestId('article-updated');
+      expect(updated).toHaveAttribute('datetime', dates.changedAt);
+      // The correction leads to its text. An update is only a date.
+      expect(updated.closest('a')).toBeNull();
+      expect(screen.getByTestId('article-corrected')).toHaveAttribute('href', '#corrections');
+    });
+
+    it('shows only the date of publication on an article that has not changed, whatever its row says (FR1.4, FR1.5)', () => {
+      expect(shownDates({ updatedAt: '2026-12-09T08:00:00Z' })).toEqual(['1 december 2026']);
+    });
+
+    // 22.30 and 23.30 UTC are before and after midnight in Sweden, and on the same day in UTC.
+    it.each([
+      ['the update first', '2026-12-05T08:00:00Z', '2026-12-05T09:00:00Z', false],
+      ['the correction first', '2026-12-05T09:00:00Z', '2026-12-05T08:00:00Z', false],
+      ['the same day only in Sweden', '2026-12-04T23:30:00Z', '2026-12-05T09:00:00Z', false],
+      ['the same day only in UTC', '2026-12-05T23:30:00Z', '2026-12-05T22:30:00Z', true],
+    ])('shows an update beside a correction only from another Swedish day: %s (FR3.1, FR3.2)', (_, changedAt, corrected, isShown) => {
+      const texts = shownDates({ changedAt, ...correctedAt(corrected) });
+      expect(texts).toContain('Rättad 5 december 2026');
+      expect(texts.some((text) => text?.startsWith('Uppdaterad'))).toBe(isShown);
+    });
+
+    it('shows the update when the correction is gone (FR3.4)', () => {
+      expect(shownDates({ changedAt: '2026-12-05T08:00:00Z', corrections: [] })).toEqual(['1 december 2026', 'Uppdaterad 5 december 2026']);
+    });
+
+    it('does not show the first date when it is the day of publication (FR2.2)', () => {
+      expect(shownDates({ firstPublishedAt: '2026-12-01T05:00:00Z' })).toEqual(['1 december 2026']);
+    });
   });
 
   it('links the credit of an image from Wikimedia Commons to its page, in the same tab (commons FR3.3, FR3.4)', () => {

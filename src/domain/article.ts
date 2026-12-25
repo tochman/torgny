@@ -168,7 +168,12 @@ export interface Article {
   /** The lead image's page on Wikimedia Commons, which its credit links to (commons FR3.3). */
   leadImageSourceUrl?: string;
   publishedAt: string;
+  /** When the row last changed, also for technical reasons. Never shown: see `changedAt`. */
   updatedAt: string;
+  /** Only when the article has been published again since (updates FR2.1). */
+  firstPublishedAt?: string;
+  /** The latest published change after `publishedAt` (updates FR1.1, FR1.4). */
+  changedAt?: string;
   /** Left out only for an external analysis, whose author is its source (review FR4.5). */
   contributor?: Contributor;
   pair?: ArticlePair;
@@ -592,6 +597,9 @@ export function toArticle(input: unknown): Article {
     languageVersion: toLanguageVersion(row.language_version),
     translation: toTranslation(row.translation),
     provenance: toProvenance(row.provenance),
+    // Missing when the function is older than these fields (updates NFR3).
+    firstPublishedAt: optionalString(row, 'first_published_at'),
+    changedAt: optionalString(row, 'changed_at'),
   });
 }
 

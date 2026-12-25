@@ -46,7 +46,7 @@
 - **Results, not exceptions**: the resource layer returns a typed success or error and logs the cause. For public content only 404 is told apart; every other HTTP error becomes `network`. The editorial resource tells five errors apart, see `api-documentation.md`.
 - **Optional means absent**: mappers drop empty values, so components only check whether a field exists. In the tool's forms, empty text stands for a missing value.
 - **Not given means null**: in an analysis, what the source did not give is null, and the page says so. It is never filled in. A document without an id, or a reference without a name, has empty text there instead.
-- **New fields are optional in the mappers**: a field that an older function or database does not send is read as missing (`toLanguageVersion`, `toTranslation` and `toOtherLanguage` in `src/domain/article.ts`, `archived` and `leadImageSourceUrl` in `model.ts`), so the site works before the backend is updated.
+- **New fields are optional in the mappers**: a field that an older function or database does not send is read as missing (`toLanguageVersion`, `toTranslation`, `toOtherLanguage` and `corrections` in `src/domain/article.ts`, `archived` and `leadImageSourceUrl` in `model.ts`), so the site works before the backend is updated.
 - **Texts**: every interface text is a key present in both dictionaries. A test keeps the public ones in step, and the type checker the tool's.
 - **Two languages on one page**: an article or analysis carries its own `lang`; interface parts inside it carry the interface language. A link to another language version is written in the language that it leads to.
 - **Filters in the address**: `?format=`, `?coverage=`, `?topic=`, `?language=` and, on the search page, `?q=`, so a view can be shared. Unknown values are ignored, and the canonical address leaves the filters out. The tool's lists do the same; their parameters are in `api-documentation.md` under "Browser addresses".
@@ -56,7 +56,7 @@
 - **Safe to try again**: an id for something new is made once in the browser, so a lost answer followed by another try cannot make two.
 - **Only added**: records (`article_events`, `article_removals`, decisions, links, marks, draft runs, attitude versions) get new rows; a removal is a date on the row. The exceptions are `editorial_delete`, which removes an archived article with its events and links, and the link to a translation, which is one row that is changed or removed.
 - **A right answers, it does not refuse**: a function that needs more than being an editor answers `not_allowed` (`editorial_save_attitudes`, `editorial_delete`), so that the access test and the tool's "no access" page stay for people who are not editors.
-- **Comments cite requirements**: `FR` and `NFR` ids refer to the requirements of earlier AI-DLC work. The same number means different things in different files; "review FR" means the review of analyses, "drafts FR" perspective pieces, "languages FR" language versions of analyses, "translations FR" the link between own articles (US-0103), "attitudes FR" the attitudes to the parties, "archive FR" archive and delete, "commons FR" the image search, "versions FR" earlier versions of an article and "US-0613 FR" the redesign.
+- **Comments cite requirements**: `FR` and `NFR` ids refer to the requirements of earlier AI-DLC work. The same number means different things in different files; "review FR" means the review of analyses, "drafts FR" perspective pieces, "languages FR" language versions of analyses, "translations FR" the link between own articles (US-0103), "attitudes FR" the attitudes to the parties, "archive FR" archive and delete, "commons FR" the image search, "corrections FR" reports and corrections (US-0607), "versions FR" earlier versions of an article and "US-0613 FR" the redesign.
 
 ### Article body
 
@@ -111,11 +111,12 @@ The side column has the publish panel and then folding sections:
 
 | Section | Starts near line | Shows |
 |---|---|---|
-| `section-details` | 749 | The fields that are not the text |
-| `section-ai` | 761 | A perspective piece's claims |
-| `section-sources` | 781 | `AnalysisLinks`, for a stored article that is not archived |
-| `section-translation` | 798 | `TranslationLink`: links to the original, sets the mark, warns when a text has changed, removes the link. Not for an external analysis or before the first save. Loaded again with every revision. |
-| `section-history` | 809 | Who created, last saved and last published, and the button for earlier versions. Shown for archived articles too. |
+| `section-details` | 772 | The fields that are not the text |
+| `section-ai` | 785 | A perspective piece's claims |
+| `section-sources` | 804 | `AnalysisLinks`, for a stored article that is not archived |
+| `section-translation` | 821 | `TranslationLink`: links to the original, sets the mark, warns when a text has changed, removes the link. Not for an external analysis or before the first save. Loaded again with every revision. |
+| `section-corrections` | 839 | `CorrectionsSection`: reports and their outcome, and corrections to readers |
+| `section-history` | 855 | Who created, last saved and last published, and the button for earlier versions. Shown for archived articles too. |
 
 An archived article's fields are inside a disabled `fieldset`. The list of all articles is loaded only for an opposing view, to choose the other side among those that are not drafts (`choosablePairs`).
 
@@ -187,21 +188,24 @@ Functions that have been replaced. The others stand where they were made.
 
 ### Where updates, corrections and contact are handled
 
-Places that exist today, for US-0607 and US-0108.
-
 | Place | What is there |
 |---|---|
-| Reader's article page | `Byline` in `ArticleView.tsx:197-250` with the one date; between the translation line and the body, boxes like `AnalysisStatement` and `OpinionStatement`; `ArticleSources.tsx` after the body |
-| Editor's preview | `ArticlePreview.tsx` builds the article for `ArticleView` itself, so anything new on the page must be passed on there too |
-| Publishing changes | `PublishPanel.tsx`: "Publicera ändringar" sends `update` at once, without a question or a note |
+| Reader's article page | `Byline` in `ArticleView.tsx:197-255`: the date (`article-date`), then the link to the newest correction (`article-corrected`). `Corrections` (`:378-422`) below the text. `ReportError.tsx` is drawn by `ArticlePage`, not by `ArticleView`. |
+| Date formats | `formatDate` in `language.ts:37-48`: `long`, `short` and `time`, always in Swedish time. None has both date and time. |
+| Dates on cards | `ArticleMeta.tsx:33`, and `NewsCard.tsx`, which shows only the time of day |
+| The article's fields | `ArticleRow` and `handleGet` in `articleHandler.ts`, `toArticle` and `toCorrection` in `src/domain/article.ts`. `ViewedArticle` leaves out `updatedAt`. |
+| Editor's preview | `ArticlePreview.tsx` builds the article for `ArticleView` itself, so anything new on the page must be passed on there too, as `corrections` is |
+| Publishing changes | `PublishPanel.tsx:256`: "Publicera ändringar" sends `update` at once, without a question or a note, and says nothing about corrections. The button says "Publicera de nya källorna" when only sources differ. |
+| Which event is written | `editorial_publish`, `20261219090000_perspective_drafts.sql:1084-1100` |
+| Corrections and reports in the tool | `CorrectionsSection.tsx` on the article's page, `ReportsPage.tsx` for all articles, `correctionsModel.ts` for the answers |
 | Comparing versions | `VersionsDialog.tsx` compares the chosen kept version with the text in the form (`content`), not two kept versions with each other |
 | A decision with a note | `editorial_decide` in `20261218090000` and `AnalysisDecision.tsx`: add-only, note of at most 2,000 characters |
 | A reason in one line | `ReasonField` in `Dialog.tsx` and `editorial.removal_reason`, at most 1,000 characters |
-| Something beside an article that applies at once | `editorial.article_translations`, `TranslationLink.tsx` |
+| Something beside an article that applies at once | `editorial.article_translations` with `TranslationLink.tsx`, and `editorial.article_corrections` |
 | Contact | `src/app/contact.ts`, `CONTACT_PATH` in `navigation.ts`, `SiteFooter.tsx`, `AboutPage.tsx`, and `about.contactText` in both dictionaries. The About texts are approved and change only with the product owner's approval. |
 | Errors in the public site | `invoke` in `articleResource.ts` turns every error status but 404 into `network`. A refused form would therefore look like a network failure. The tool's `editorialResource.ts` does tell `invalid` apart. |
 
-`editorial_delete` names each table it clears. A new table with an article's id must cascade, be named there, or be meant to outlive the article as `article_removals` does. The guard on archived articles is a trigger on three named tables.
+`editorial_delete` names each table it clears. A new table with an article's id must cascade, be named there, or be meant to outlive the article as `article_removals` and `article_corrections` do. The guard on archived articles is a trigger on three named tables.
 
 ### Forms on the public site
 
@@ -209,7 +213,7 @@ Places that exist today, for US-0607 and US-0108.
 
 ### Reusable for a preview
 
-`ArticleView` draws a whole article from a `ViewedArticle` and fetches nothing; related content and metadata belong to `ArticlePage`. Date, language and contributor may be missing, so the tool uses it to preview unfinished articles. Anything new that readers see on the article page must also be given to it by `ArticlePreview.tsx`, or the preview will lack it; today it passes on the pair and the mark of a translation, but no link to another language. `ArticleSources.tsx` has the statement before an external analysis and both boxes with sources. `useDocumentMeta` can mark a page `noindex`.
+`ArticleView` draws a whole article from a `ViewedArticle` and fetches nothing; related content and metadata belong to `ArticlePage`. Date, language and contributor may be missing, so the tool uses it to preview unfinished articles. Anything new that readers see on the article page must also be given to it by `ArticlePreview.tsx`, or the preview will lack it; today it passes on the pair, the mark of a translation and the corrections, but no link to another language. `ArticleSources.tsx` has the statement before an external analysis and both boxes with sources. `useDocumentMeta` can mark a page `noindex`.
 
 ## Naming
 
@@ -221,7 +225,7 @@ Three words are easily mixed up:
 - "Version": `editorial_versions` and `ArticleVersion` are earlier versions of one article; `analysis_versions` those of an analysis; `LanguageVersion` and `language_version` the same external analysis in the other language. For own articles the names are `translation` (on the article) and `other_language` (on a search hit).
 - "Origin": where content comes from, not the original of a translation.
 
-"Rättad" and "Rättelser" (`analysisStatus.corrected`, `analysis.changes`, `analysis.correctedOn` in `src/editorial/texts.ts:586, 630-631`), with the status `corrected` in `analysisModel.ts`, mean that a source has changed an analysis it sent. A correction of Torgny's own article has no word in the code yet.
+"Rättad" and "Rättelser" (`analysisStatus.corrected`, `analysis.changes`, `analysis.correctedOn` in `src/editorial/texts.ts`), with the status `corrected` in `analysisModel.ts`, mean that a source has changed an analysis it sent. A correction of Torgny's own article is `corrections.*` in the tool's texts ("rättelse till läsarna"), `Correction` in `src/domain/article.ts` and `article.corrected` in the public texts.
 
 ## Where a new field or filter goes
 
@@ -252,11 +256,11 @@ Three words are easily mixed up:
   - checks in the smoke test and in `monitor.yml`
   - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it
 - **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`.
-- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261227090000_reader_language.sql`, which is later than the day it was made; `20261228090000` is the next free one in the pattern. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before". Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
+- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261228090000_article_corrections.sql`, which is later than the day it was made; `20261229090000` is the next free one in the pattern. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before". Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration
-  - the number of functions in `supabase/tests/editor_tool.test.sql`, twenty-eight today
+  - the number of functions in `supabase/tests/editor_tool.test.sql`, thirty-three today
   - a call in `editorialResource.ts` and a mapper in `model.ts`, `analysisModel.ts` or `attitudesModel.ts`
   - the mocked functions at the top of the page's test, such as `ArticleEditPage.test.tsx`
   - a stand-in in `cypress/support/editorialStub.ts`, which answers 404 for an unknown name

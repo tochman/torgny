@@ -1,6 +1,6 @@
 # Technology Stack
 
-Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the two scans of 2026-12-22 only the CI file and the version ranges in `package.json` were re-read; no package has been added since.
+Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scans since 2026-12-22 only the CI file and the version ranges in `package.json` were re-read; no package has been added since.
 
 ## Languages and runtimes
 
@@ -25,7 +25,7 @@ Versions are those locked in `package-lock.json` unless noted. They come from th
 | Fontsource Source Serif 4 | 5.3.2 | Article text |
 | Vite, `@vitejs/plugin-react` | 8.4.3, 6.3.1 | Development server and build |
 
-No library for forms, text editing, Markdown, translation or comparing texts (diff) is in use. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library.
+No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library.
 
 ## Backend
 

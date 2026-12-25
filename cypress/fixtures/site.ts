@@ -4,6 +4,7 @@
 import type {
   AdPlacement,
   AdRow,
+  ArticleDatesRow,
   ArticleRow,
   ContributorRow,
   CorrectionRow,
@@ -24,6 +25,8 @@ export interface SiteData {
   translations?: { translation_id: string; original_id: string; mark: string }[];
   /** What the database function article_corrections gives for an article, by its id (US-0607). */
   corrections?: Record<string, CorrectionRow[]>;
+  /** What the database function article_dates gives for an article, by its id (US-0108). */
+  dates?: Record<string, ArticleDatesRow>;
 }
 
 const IMG = '/images/sample';
@@ -478,5 +481,12 @@ export const SITE_WITH_CORRECTION: SiteData = {
         published_at: '2026-12-03T09:00:00Z',
       },
     ],
+  },
+};
+/** Published again, corrected, and updated on a later day (US-0108). */
+export const SITE_WITH_DATES: SiteData = {
+  ...SITE_WITH_CORRECTION,
+  dates: {
+    'a-lead': { first_published_at: '2026-11-20T07:00:00Z', changed_at: '2026-12-08T09:00:00Z' },
   },
 };

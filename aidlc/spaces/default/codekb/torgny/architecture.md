@@ -234,22 +234,44 @@ Homepage cards name an article's language when it is not the reader's. Lists pag
 
 ### Updates, Corrections and Contact Today
 
-From the focused scan for US-0607 on 2026-12-23.
+Corrections were built in US-0607, live since 2026-12-23. The rest is from the focused scan for US-0108 the same day. Where each part stands in the code is in `code-structure.md` under "Where updates, corrections and contact are handled".
 
-**What readers can see.** Only `published_at`, in the byline. `updated_at` is sent and mapped but not shown, and it changes on any row update, so it is no correction date. Published changes replace the text without a sign to readers. The box on an external analysis shows the source's own changed date.
+**What readers can see.** The date of `published_at`, and on an article with a correction a link beside it, "Rättad" with the date of the newest one, which leads to a section below the text with what was changed and why. Any other published change replaces the text without a sign. The box on an external analysis shows the source's own changed date. Cards, link previews and meta tags say nothing about changes, and no page has structured data with dates.
 
-**What is recorded.** `editorial.article_events` keeps a copy at each publication, with who and when. It has no reason and no mark for a material change, and its list of actions is closed. The original date survives a republish only in `editorial.articles.first_published_at`, which readers cannot reach. Only editors can read the history, and the tool compares a kept version with the text in the form, not two kept versions with each other.
+**What happens to the dates**
+
+| Step | `published_at` | `updated_at` | Event |
+|---|---|---|---|
+| First publication | now | the same | `published` |
+| Scheduling | the chosen time | when it was scheduled, so earlier than `published_at` | `scheduled` |
+| New time, or changed text, while scheduled | the new time, or as before | now | `scheduled` |
+| Publishing changes, also when an earlier version was put back or an analysis was moved to a newer version | as before | now | `changes_published` |
+| Unpublishing, archiving | null | now | `unpublished` or `unscheduled`, without a copy |
+| Taking out of the archive | null still | as before | none |
+| Publishing again | now, not the original | now | `published` |
+| Saving, discarding | as before | as before | none, or `changes_discarded` |
+| Correction, link between languages | as before | as before | none |
+
+**Why `updated_at` is not a date for readers.** A trigger sets it on every update of the row: migrations that filled or changed columns, a new time, taking down and publishing again, a pair that is cut when the other side is deleted, and an update where only the sources or nothing at all differ. `20261220090000_analysis_languages.sql:116-130` turns the trigger off for that reason. The function must still send the field, because `toArticle` requires it.
+
+**What says that readers got another text.** Only the event `changes_published`, which `editorial_publish` writes when the article was public. It has a time, a person and a copy, and exists for every such change since the tool came. Earlier changes are unknown: those articles have one event, `imported`, with the time of the import. An event does not say whether the change was small or material, and it is also written when only sources differ. Two copies in a row can be compared, but older ones lack later fields.
+
+**The original date.** After publishing again it is left only in `editorial.articles.first_published_at`, which readers cannot reach. For a scheduled article that field is empty until somebody next changes it in the tool (`lock_article`). Corrections belong to the article's id and stay, so a correction can then be older than the date shown as published.
+
+**Corrections.** `editorial.article_corrections` holds what was changed and why, beside the article. Publishing one applies at once and changes neither the text, the date nor the place in lists; the corrected text is published by itself, before or after. A correction cannot be edited, only withdrawn with a note. Reports of errors are entered by an editor from e-mail and closed with an outcome. Neither says who reported.
 
 **How editor data reaches readers.** There are two ways, since the content function has only the anon key:
 
 | Way | Example | When it applies |
 |---|---|---|
-| A public function with the owner's rights, which checks by itself that the article is public | `article_translations` | At once, without publishing |
+| A public function with the owner's rights, which checks by itself that the article is public | `article_translations`, `article_corrections` | At once, without publishing |
 | A column in `public.articles`, filled by `editorial.release` | `provenance` | At publication |
 
-**What comes in from readers.** Nothing is stored. The footer links to the contact section of the About page, which has a `mailto:` link. No database function or policy lets a person who is not signed in write. There is no mail sending, rate limit or spam protection to build on; `feed` is the only entry without sign-in that stores data, and it needs a signature or a key.
+**Language versions.** Each is an article of its own with its own dates, events and corrections. The answer about the other version has only its address, headline and language, so nothing about its changes can be shown by mistake.
 
-**External analyses.** Their text cannot be changed in the tool, so an error in one can only be corrected by a new version from the source.
+**What comes in from readers.** Nothing is stored. Every article has a link that opens an e-mail with its headline and address filled in, and the footer links to the contact section of the About page. No database function or policy lets a person who is not signed in write. There is no mail sending, rate limit or spam protection to build on; `feed` is the only entry without sign-in that stores data, and it needs a signature or a key.
+
+**External analyses.** Their text cannot be changed in the tool, so an error in one can only be put right by a new version from the source. A correction can be published on one, since nothing checks the origin.
 
 ### Access Model
 
@@ -260,6 +282,7 @@ From the focused scan for US-0607 on 2026-12-23.
 | Link preview at Netlify | Calls `articles` with the same anon key. Anything but an article in the answer gives the general preview, without a canonical address. The call is pinned to the region `eu-central-1`, near the database, without failover (`linkPreview.ts:24-30`). |
 | `public.language_versions`, `articles_for_reader`, `search_articles` | Run with the caller's rights, so the read policy applies. Open to `anon` and `authenticated`. |
 | `public.article_translations` | Runs with the owner's rights and may be called by anybody. Its own check that both articles are public is the only guard. |
+| `public.article_corrections` | The same. It gives only corrections that are not withdrawn, of an article that is public right now, and never anything about reports. |
 | Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It uses the service role key. |
 | Function `write-draft` | The platform's key check is off. The function itself checks the editor's sign-in, and the database that the person is an editor. It uses the service role key and the key to Anthropic. |
 | Function `commons-images` | The platform's key check is off. The function itself checks the editor's sign-in and asks the database whether the person is an editor right now, like `write-draft`. |
@@ -281,7 +304,7 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 
 **No changes while archived.** The trigger function `editorial.refuse_archived_change` guards the three tables that every writing function goes through: the working version, the public row and new links to analyses. It raises 22023, except when `archived_at` itself is cleared or a pair is cut. No writing function has to check by itself.
 
-**Delete.** `editorial_delete` is for an administrator and only for an archived article. In one transaction it removes the article's rows and every kept version, keeps the address in `editorial.deleted_slugs`, and lists the images that nothing else uses in `editorial.image_deletions`. The search for other uses includes the text of every other article and its kept versions, so an image that two language versions share stays. A link to a translation is not named there; its keys cascade. The tool then removes the files through the Storage API, which a policy allows for listed files only. A draft run keeps its cost and loses its claims.
+**Delete.** `editorial_delete` is for an administrator and only for an archived article. In one transaction it removes the article's rows and every kept version, keeps the address in `editorial.deleted_slugs`, and lists the images that nothing else uses in `editorial.image_deletions`. The search for other uses includes the text of every other article and its kept versions, so an image that two language versions share stays. A link to a translation is not named there; its keys cascade. Reports and corrections are not named either: they have no key to the article and are kept, with the headline and address from `article_removals`. The tool then removes the files through the Storage API, which a policy allows for listed files only. A draft run keeps its cost and loses its claims.
 
 **Record.** `editorial.article_removals` holds who, when and why for every archive, restore and delete, with no key to the article, so it stays after a delete. It is apart from `article_events`, which is about publication and goes with the article.
 
@@ -328,10 +351,11 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 | Images are styled in the browser | Ordinary photos can be used; every visit repeats the work |
 | Records are only added, and foreign keys do not cascade, except those of `article_translations` | A delete must name each table it clears. Permanent delete is the only thing that removes an article. |
 | A link between languages stands beside the articles, not in them | It applies at once, and no version, save or publication can change it by accident |
+| A correction stands beside the article, without a key to it | It reaches readers without publishing the text, no save or earlier version can change it, and it outlives a permanent delete. Nothing ties it to the publication that changed the text. |
 
 ### Improvement Opportunities
 
-- Readers are not told that an article has been changed or corrected, and there is no way to report an error except e-mail (US-0607, US-0108).
+- Readers are told of a correction but not of any other change, and an article that is published again loses its original date (US-0108).
 - Addresses do not carry the interface language.
 - Two mechanisms join language versions: a link for own articles, a shared id for external analyses. Search and alternates know only the first.
 - Drafts have no history: only published versions are kept.
@@ -359,7 +383,7 @@ sequenceDiagram
   F->>D: Find published article by slug
   alt Article is published
     D-->>F: Article row with its sources
-    F->>D: Contributor, article count, opposing view and other language
+    F->>D: Contributor, article count, opposing view, other language and corrections
     D-->>F: Rows
     F-->>S: 200 with article
     S-->>P: Validated article
@@ -495,7 +519,7 @@ sequenceDiagram
   end
 ```
 
-Text fallback: the editor chooses to unpublish and confirms in a dialog. The function locks the working version and compares the revision the editor had. If somebody saved in between, it answers with a conflict. If the article is already a draft, it answers that the state has changed. Otherwise it sets the public row to draft without a date, records who took it down and raises the revision. The working version and its text are untouched, and the address now answers 404. Archiving takes the public row down in the same way.
+Text fallback: the editor chooses to unpublish and confirms in a dialog. The function locks the working version and compares the revision the editor had. If somebody saved in between, it answers with a conflict. If the article is already a draft, it answers that the state has changed. Otherwise it sets the public row to draft without a date, records who took it down and raises the revision. The working version and its text are untouched, and the address now answers 404. Corrections are hidden with the article and shown again if it is published again. Archiving takes the public row down in the same way.
 
 ### Reviewing and publishing an analysis
 

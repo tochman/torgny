@@ -1,6 +1,7 @@
 // What the editor tool works with, and the checks of what the database answers.
 // Form fields are always strings; an empty one means that nothing is chosen or written yet.
 import {
+  type Article,
   type ContentOrigin,
   type CoverageArea,
   type Format,
@@ -398,6 +399,20 @@ export interface ArticleVersion {
   /** Missing for an imported version, which nobody published in the tool (versions FR1.2). */
   actor?: string;
   content: ArticleContent;
+}
+
+/** When readers see that an article was first published and last updated (updates FR4.3). */
+export type ArticleDates = Pick<Article, 'firstPublishedAt' | 'changedAt'>;
+
+/** The answer is a list with one row, or none for an article that readers cannot see. */
+export function toArticleDates(value: unknown): ArticleDates {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('dates');
+  if (value.length === 0) return {};
+  const row = asRow(value[0], 'dates');
+  return {
+    firstPublishedAt: optional(row, 'first_published_at'),
+    changedAt: optional(row, 'changed_at'),
+  };
 }
 
 export function toArticleVersions(value: unknown): ArticleVersion[] {

@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import {
   type EditorialError,
   deleteArticle,
+  getArticleDates,
   getCorrections,
   getEditorialArticle,
   getTranslation,
@@ -26,6 +27,7 @@ import { ConfirmDialog, ReasonField } from './Dialog';
 import { DraftPanel } from './DraftPanel';
 import {
   type ArticleContent,
+  type ArticleDates,
   type ArticleListItem,
   type Conflict,
   EMPTY_CONTENT,
@@ -387,6 +389,18 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
   /** It must keep this language, or both versions would have the same one (translations FR1.6). */
   const lockedLanguage = (link && stored?.content.language) || undefined;
 
+  /**
+   * When readers see that it was first published and last updated. Loaded again with every new
+   * revision, since a publication is one (updates FR4.3). An article that is not saved has neither.
+   */
+  const storedRevision = stored?.revision ?? null;
+  const datesRequest = useCallback(
+    (): ReturnType<typeof getArticleDates> | Promise<Result<null, never>> =>
+      storedRevision === null ? Promise.resolve(ok(null)) : getArticleDates(id),
+    [id, storedRevision],
+  );
+  const dates = useLoaded<ArticleDates | null>(datesRequest);
+
   /** The reports about the article and its corrections (corrections FR5.1). A new article has none. */
   const isStored = stored !== null;
   const correctionsRequest = useCallback(
@@ -685,6 +699,7 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
           provenance={stored?.provenance}
           translationMark={link?.role === 'translation' ? link.mark : undefined}
           corrections={shownCorrections}
+          dates={dates.data ?? undefined}
           onBack={() => {
             flushSync(() => setPreviewing(false));
             previewButton.current?.focus();

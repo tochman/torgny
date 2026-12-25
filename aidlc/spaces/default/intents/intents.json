@@ -142,5 +142,13 @@
     "scope": "express",
     "status": "complete",
     "request": "dbffd6da"
+  },
+  {
+    "uuid": "01a2a357-c497-74de-a383-4895b791c0aa",
+    "slug": "article-update-info",
+    "dirName": "261223-article-update-info",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "5405111e"
   }
 ]

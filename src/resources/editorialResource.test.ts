@@ -280,6 +280,28 @@ describe('editorialResource', () => {
     });
   });
 
+  it('reads when readers see that an article was first published and last updated (updates FR4.3)', async () => {
+    const row = {
+      first_published_at: '2026-11-20T08:00:00Z',
+      changed_at: '2026-12-08T08:00:00Z',
+    };
+    rpc.mockResolvedValueOnce(answer([row]));
+    expect(await resource.getArticleDates('a-1')).toEqual({
+      ok: true,
+      data: { firstPublishedAt: '2026-11-20T08:00:00Z', changedAt: '2026-12-08T08:00:00Z' },
+    });
+    expect(rpc.mock.calls).toEqual([['article_dates', { p_article: 'a-1' }]]);
+    // Neither published again nor updated, and an article that readers cannot see.
+    for (const rows of [[{ first_published_at: null, changed_at: null }], []]) {
+      rpc.mockResolvedValueOnce(answer(rows));
+      expect(await resource.getArticleDates('a-1')).toEqual({ ok: true, data: {} });
+    }
+    for (const wrong of [null, [{ ...row, changed_at: 8 }]]) {
+      rpc.mockResolvedValueOnce(answer(wrong));
+      expect(await resource.getArticleDates('a-1')).toEqual({ ok: false, error: 'invalid_data' });
+    }
+  });
+
   it('reads an article, a missing article and the lists', async () => {
     rpc.mockResolvedValueOnce(answer(makeEditorialRow()));
     expect(await resource.getEditorialArticle('a-1')).toMatchObject({

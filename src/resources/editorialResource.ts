@@ -41,6 +41,7 @@ import {
 import {
   type ArchiveOutcome,
   type ArticleContent,
+  type ArticleDates,
   type ArticleListItem,
   type ArticleVersion,
   type CommonsPick,
@@ -59,6 +60,7 @@ import {
   type TranslationOutcome,
   type TranslationOverview,
   toArchiveOutcome,
+  toArticleDates,
   toArticleList,
   toArticleRow,
   toArticleVersions,
@@ -228,6 +230,14 @@ export function getEditorialArticle(id: string): Answer<EditorialArticle | null>
 /** Every kept version of an article with its text, the newest first (versions FR1.1). */
 export function listArticleVersions(id: string): Answer<ArticleVersion[]> {
   return call('editorial_versions', { p_id: id }, toArticleVersions);
+}
+
+/**
+ * When readers see that an article was first published and last updated, from the function that the
+ * site itself uses (updates FR4.3).
+ */
+export function getArticleDates(id: string): Answer<ArticleDates> {
+  return call('article_dates', { p_article: id }, toArticleDates);
 }
 
 export interface SaveRequest {

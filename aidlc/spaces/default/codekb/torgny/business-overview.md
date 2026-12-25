@@ -9,7 +9,7 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change, take down, archive and restore articles, to compare an article with its earlier versions and put one back, to link a translation to its original, to find images on Wikimedia Commons, to add and change contributors, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
+| Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change, take down, archive and restore articles, to compare an article with its earlier versions and put one back, to link a translation to its original, to find images on Wikimedia Commons, to add and change contributors, to enter reports of errors and publish corrections, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
 | Administrator in the tool | An editor with the administrator right (US-0612). Can also delete an archived article permanently. |
 | Administrator of Supabase | Add and remove editors, give and take away the administrator right and the right to change the attitudes, enter ads, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
 
@@ -24,9 +24,10 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Labels that show the format of an article and whether it is by a contributor, an external analysis or sponsored.
 - On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, a link to the same analysis in the other language when that is published, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
 - A list of contributors and a profile page for each.
-- An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address, which is the only way to reach the editors; there is no form. It links to the page with the editorial line, `/redaktionell-linje`.
+- An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address; there is no form. It links to the page with the editorial line, `/redaktionell-linje`.
 - A site in Swedish or English. The reader's choice is remembered on the device. Without a choice it is English when the browser asks for English and not Swedish, and otherwise Swedish; search engines always get Swedish. Articles keep the language they were written in, and of two language versions the one in the reader's language is shown.
 - Going between an article and its translation, with a line that says how the translation was made, and one search hit for the two (US-0103).
+- Corrections: a line by an article's date and the correction below the text, and a link on every article to report an error by e-mail (US-0607).
 - Torgny's own image look, applied automatically to ordinary photos.
 - Link previews: shared links to articles and contributors show their title, text and image.
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article. It was redesigned as a whole in US-0613.
@@ -76,6 +77,8 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Working version | The text that editors see and change. Readers see the published version until the changes are published. |
 | Draft, scheduled, published | The states of an article. A published article can also have changes that are not published. Unpublishing means going back to draft. |
 | Archived | A mark on an article, not a state. An archived article is a draft that cannot be changed until it is restored. |
+| Correction | Torgny's own text to readers about what was wrong in an article and has changed. Called "rättelse till läsarna" in the tool. Not the same as a source's correction of an analysis. |
+| Report | What somebody has said is wrong in an article, entered by an editor. Readers never see it. The tool calls it "anmälan". |
 | Restore | To take an article out of the archive. Bringing back an earlier version is called "Lägg tillbaka den här versionen" in the tool. |
 
 ## Business rules in force
@@ -146,23 +149,39 @@ How it is built is in `architecture.md` under "What a Reader's Language Affects"
 
 ## Corrections and complaints (US-0607)
 
-In progress since 2026-12-23. Nothing of it exists yet: readers have the contact address, and editors can publish changes to an article, which readers are not told about.
+Deployed 2026-12-23. Decided the same day (EPIC-06), and built:
 
-What the story asks for: a clear way for readers to report a factual error, a recorded correction and a public notice of what changed and why, a history of material changes, a correction tied to the affected article and language version, and a recorded outcome of each complaint. "A complaint is not automatically treated as proof of an error."
+- Readers report an error by e-mail, with a link on every article that fills in its headline and address. There is no form, and Torgny stores nothing about the person who reports.
+- An editor enters the report in the tool and closes it with an outcome: corrected, no error, or other. It can be opened again. A report never leads to a correction by itself.
+- Factual errors that affect understanding are corrected visibly. Spelling mistakes and polished wording are not. The editor decides, and the tool shows this guideline.
+- Readers see a line by the date of publication and the correction below the text, with what was changed and why. The date of publication and the place in lists stay.
+- A correction belongs to one language version. The tool reminds the editor that the other can have the same error.
+- A correction cannot be edited, only taken away from readers with a note.
+- Reports and corrections are kept when an article is permanently deleted, with its headline and address but not its text.
 
-| Other source | What it says |
+How it is built is in `architecture.md` under "Updates, Corrections and Contact Today".
+
+Related, and not built:
+
+| Source | What it says |
 |---|---|
-| US-0108 (planned, depends on US-0607) | Readers see the original publication date and a last-updated indication, can tell a material correction from a minor update, and reach the correction from the article. One language version is never said to be updated because the other was. |
-| US-1007 (planned, depends on US-0607) | Contact routes tell general enquiries, privacy requests and complaints apart, and promise no source protection or anonymity |
-| US-0603 (deployed), decisions | Published changes keep the original date and place in lists. Publishing again after unpublishing gives a new date. |
+| US-1007 (planned) | Contact routes tell general enquiries, privacy requests and complaints apart, and promise no source protection or anonymity |
 | US-0608, US-0610, US-0611 (planned) | Appeals, planning and restrictions. US-0608 limits exposure of a reporter's identity. |
 | US-0709 (planned) | Editors decide what a source problem leads to; material corrections are shown "in accordance with the correction policy" |
 | US-1002, US-1005, US-1006 (planned) | Privacy policy, controller, legal basis and retention for personal data. None is in place. |
 | `docs/legal/ansvarig-utgivare.md` | With a publishing certificate, what was published must be kept at least six months after it is removed. A permanent delete today removes every kept version. |
 
-Open in the documents: which changes need a visible notice, the policy for correction notices, what readers are told after a correction or a withdrawal, which contact addresses there will be and who answers them, who the data controller is, and how long things are kept. No document mentions a right of reply.
+Open in the documents: what readers are told after a withdrawal, which contact addresses there will be and who answers them, who the data controller is, and how long things are kept. No document mentions a right of reply.
 
-"Rättad" and "Rättelser" ("Corrected", "Corrections") already have a meaning in the editor tool: changes that a source has made to an analysis it sent. They are not about Torgny's own articles.
+The tool uses "Rättad" and "Rättelser" for changes that a source has made to an analysis it sent. Torgny's own are always "rättelse till läsarna" there. On the public site "Rättad" and "Rättelser" are Torgny's own.
+
+## Update information (US-0108)
+
+In progress since 2026-12-23. The story asks for the original publication date and, where applicable, a clear last-updated indication, a difference between a material correction and a minor update, and information that belongs to one language version. US-0607 gives the correction, what it says and the way to it. The last-updated indication remains.
+
+Rules in force that it meets: published changes keep the date and place in lists, and publishing again after unpublishing gives a new date (US-0603). The second goes against showing the original date.
+
+Not decided: which changes count as an update and who chooses, whether changed sources, images or tags do, which date a republished article shows, what to say about changes from before the release, how a correction and an update are shown together, whether a newer version of an external analysis counts, whether the time is shown for a change on the same day, and whether cards and metadata say it too.
 
 ## Archive and delete (US-0612)
 
@@ -192,10 +211,10 @@ How it is built is in `architecture.md` under "Article Versions".
 
 | Status on 2026-12-23, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0101, US-0102, US-0103, US-0104, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress or partly live | US-0607 (corrections and complaints), US-0401 (accounts and sign-in), US-0605 (roles) |
+| Deployed | US-0001, US-0101, US-0102, US-0103, US-0104, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
+| In progress or partly live | US-0108 (update information), US-0401 (accounts and sign-in), US-0605 (roles) |
 
-Everything else is a planned draft that has not been reviewed. What readers see of updates (US-0108), sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
+Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 
 ### Analyses from other sites
 
@@ -224,4 +243,4 @@ Decided by the product owner:
 - How editors compare versions of an analysis (US-0707), and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.
 - Retention periods and legal hold for archived articles, translations among them (open question "Content lifecycle and retention").
-- The questions about corrections and complaints above.
+- The questions about update information, corrections and complaints above.

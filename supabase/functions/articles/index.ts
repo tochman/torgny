@@ -4,6 +4,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   type AdRow,
+  type ArticleDatesRow,
   type ArticleRepository,
   type ArticleRow,
   type ArticleSummaryRow,
@@ -119,6 +120,11 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
       const { data, error } = await supabase.rpc('article_corrections', { p_article: id });
       if (error) throw error;
       return (data as CorrectionRow[] | null) ?? [];
+    },
+    async findDates(id) {
+      const { data, error } = await supabase.rpc('article_dates', { p_article: id }).maybeSingle();
+      if (error) throw error;
+      return (data as ArticleDatesRow | null) ?? null;
     },
     async listPublished(filter: ListFilter) {
       // With a reader's language, the database function also has the filters: which of two versions is

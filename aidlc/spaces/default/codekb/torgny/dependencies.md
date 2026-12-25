@@ -66,6 +66,8 @@ Rules:
 | `editorial.article_translations` `translation_id`, `original_id` | `editorial.articles` | cascade | A translation and its original. Each article is in one link at most. |
 | `editorial.article_translations` `marked_by` | `editorial.editors` | no action | |
 | `editorial.article_removals`, `editorial.image_deletions` | `editorial.editors` | no action | Name the article by id without a key, so they outlive it |
+| `editorial.article_reports`, `editorial.article_corrections` | nothing, for the article | | Name the article by id without a key, so they outlive it |
+| `editorial.article_reports`, `editorial.article_report_decisions`, `editorial.article_corrections` | `editorial.editors` | no action | Who entered, decided, published and withdrew. A decision and a correction also point at the report. |
 | `editorial.article_analyses` | `editorial.articles`, `editorial.analyses`, `editorial.editors` | no action, `article_id` required | What an article builds on. Names no version, and must name the editor who linked. |
 | `editorial.analysis_versions` | `editorial.analyses` | no action | One row for each version |
 | `editorial.analysis_decisions` | `editorial.analysis_versions`, `editorial.editors` | no action | Every decision is about one version |

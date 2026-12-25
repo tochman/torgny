@@ -6,6 +6,7 @@ import {
   SITE_WITH_AI_PIECE,
   SITE_WITH_BOTH_LANGUAGES,
   SITE_WITH_CORRECTION,
+  SITE_WITH_DATES,
   SITE_WITH_TRANSLATION,
   TRANSLATION,
 } from '../fixtures/site.ts';
@@ -301,6 +302,26 @@ describe('Article page', () => {
         cy.get('[data-testid="article-corrected"]').should('be.visible');
         cy.get('[data-testid="article-corrections"]').scrollIntoView().should('be.visible');
         cy.get('[data-testid="report-error"]').scrollIntoView().should('be.visible');
+        cy.assertNoHorizontalScroll();
+        cy.checkSeriousA11y();
+      }
+    });
+
+    it(`shows when an article was first published, updated and corrected at ${width} px, accessible in both languages (US-0108 NFR2)`, () => {
+      cy.viewport(width, height);
+      cy.stubArticlesApi({ site: SITE_WITH_DATES });
+      cy.visit(`/articles/${LEAD}`);
+      const texts = {
+        en: ['1 December 2026', 'First published 20 November 2026', 'Updated 8 December 2026', 'Corrected 3 December 2026'],
+        sv: ['1 december 2026', 'Först publicerad 20 november 2026', 'Uppdaterad 8 december 2026', 'Rättad 3 december 2026'],
+      };
+      const testIds = ['article-date', 'article-first-published', 'article-updated', 'article-corrected'];
+      for (const language of ['en', 'sv'] as const) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        testIds.forEach((testId, index) => {
+          cy.get(`[data-testid="${testId}"]`).scrollIntoView().should('be.visible').and('have.text', texts[language][index]);
+        });
         cy.assertNoHorizontalScroll();
         cy.checkSeriousA11y();
       }

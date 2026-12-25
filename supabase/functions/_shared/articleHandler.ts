@@ -160,6 +160,15 @@ export interface CorrectionRow {
   published_at: string;
 }
 
+/**
+ * The row of the database function article_dates (updates FR1.1, FR2.1). Null when the article has not
+ * been published again, or not been updated since.
+ */
+export interface ArticleDatesRow {
+  first_published_at: string | null;
+  changed_at: string | null;
+}
+
 /** A row of public.ads. */
 export interface AdRow {
   id: string;
@@ -223,6 +232,8 @@ export interface ArticleRepository {
   findLanguageVersions(ids: string[]): Promise<LanguageVersionLinkRow[]>;
   /** The corrections of a published article, newest first, without those that are withdrawn. */
   findCorrections(id: string): Promise<CorrectionRow[]>;
+  /** When a published article was first published and last updated. */
+  findDates(id: string): Promise<ArticleDatesRow | null>;
   listPublished(filter: ListFilter): Promise<{ rows: ArticleSummaryRow[]; total: number }>;
   /** Published articles that match every word of `query`, best match first (FR2.2, FR2.4). */
   searchPublished(
@@ -470,13 +481,15 @@ async function handleGet(repo: ArticleRepository, slug: string): Promise<Handler
   // Unknown and unpublished slugs are indistinguishable to the caller (FR7.6).
   if (row === null || row.status !== 'published') return NOT_FOUND('Article');
 
-  const [contributorRow, pair, languageVersion, [translation], corrections] = await Promise.all([
-    row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
-    findPair(repo, row),
-    findLanguageVersion(repo, row),
-    repo.findTranslations([row.id]),
-    repo.findCorrections(row.id),
-  ]);
+  const [contributorRow, pair, languageVersion, [translation], corrections, dates] =
+    await Promise.all([
+      row.contributor_id === null ? null : repo.findContributorById(row.contributor_id),
+      findPair(repo, row),
+      findLanguageVersion(repo, row),
+      repo.findTranslations([row.id]),
+      repo.findCorrections(row.id),
+      repo.findDates(row.id),
+    ]);
   const contributor = await contributorWithCount(repo, contributorRow);
   return {
     status: 200,
@@ -508,6 +521,9 @@ async function handleGet(repo: ArticleRepository, slug: string): Promise<Handler
             }
           : null,
         corrections,
+        // Not updated_at, which also moves for technical reasons (updates FR1.5).
+        first_published_at: dates?.first_published_at ?? null,
+        changed_at: dates?.changed_at ?? null,
       },
     },
   };
