@@ -1009,3 +1009,412 @@
 **Recommended**: ["Ja, öppna pull request"]
 
 ---
+
+## Subagent Completed
+**Timestamp**: 2026-12-25T09:32:08Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a4df992dec22d9710
+**Message**: We're adding "Updated" and "First published" dates to articles (US-0108). The code is approved, and CI, including the first database tests, was running on https://github.com/tochman/torgny/pull/38 whe
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-25T09:35:23Z
+**Event**: HOST_TURN
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-25T09:39:13Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a55426d47ad577cea
+**Message**: Målet är att läsare ska se när en artikel uppdaterats (US-0108). Koden är klar, och CI kör om alla kontroller på https://github.com/tochman/torgny/pull/38 efter ett rättat databastest. Härnäst läser j
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-25T09:41:45Z
+**Event**: HOST_TURN
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T09:42:02Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261223-article-update-info/construction/build-and-test/test-results.md
+**Context**: construction > build-and-test > test-results.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T09:42:09Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261223-article-update-info/construction/build-and-test/build-and-test-summary.md
+**Context**: construction > build-and-test > build-and-test-summary.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-25T09:42:18Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: build-and-test
+**Next Stage**: deployment-pipeline
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261223-article-update-info/construction/build-and-test/build-instructions.md=not-run; required-sections@aidlc/spaces/default/intents/261223-article-update-info/construction/build-and-test/build-and-test-summary.md=not-run; required-sections@aidlc/spaces/default/intents/261223-article-update-info/construction/build-and-test/test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261223-article-update-info/construction/build-and-test/cross-unit-traceability.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261223-article-update-info/construction/build-and-test/build-instructions.md=not-run
+**Open Decisions**: 0
+**Question Id**: 8769991b
+**Question Type**: gate
+**Question Chat**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Question Shows**: sha256:eb56e7440bc70086d8c99b15a1ba45ba427cb3831f59e0c63478a36a12543a2d
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T09:51:50Z
+**Event**: HUMAN_TURN
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: aed055bf
+**Open Questions**: 8769991b
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-25T09:51:50Z
+**Event**: QUESTION_REPLIED
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Question**: Bygge och test för US-0108 är klart, och alla kontroller är gröna i CI på pull request #38. Hur vill du gå vidare? Ett godkännande slår inte ihop eller driftsätter något.
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-25T09:51:56Z
+**Event**: GATE_APPROVED
+**Stage**: build-and-test
+**User Input**: Approve
+**Person Reply**: Ja, öppna pull request (Recommended)\nApprove
+**Message Id**: aed055bf
+**Message Ids**: 0c7f54b3,aed055bf
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-25T09:51:56Z
+**Event**: STAGE_COMPLETED
+**Stage**: build-and-test
+**Validation Basis**: {"graphContract":"sha256:1aed809bd5f1f235d6ab1b1495c41997dd8cc201478d4991c474c4f1638a2b55","inputs":[{"artifact":"code-generation-plan","contentHash":"sha256:9a97c3793c532b18b4662bafa7daeefd8b425a22753e574572ff6d18300e7ae7","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:e6762113ca254e7b2768789a29802ee02f161b855ddd2256b584351be5fa02d2"},{"artifact":"code-summary","contentHash":"sha256:d33031c46f0ba2e4839928d832c8ed1fcb6b4d4cc643cccfcea473b277a80eca","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:5de1d512e783f2658020ba478e0d16f689e88d182563474f680a74ab598f0af3"},{"artifact":"unit-test-instructions","contentHash":"sha256:45aadd5b064db44fd35f0a99a044c9f46f8bdd0c4a76de7bcf7bac663eb764af","instanceCount":1,"presentCount":1,"producer":"code-generation","required":true,"structureHash":"sha256:330ed9afe5c592bd3d92f5276c897074ea4e2d7b1b4cd4657e184d132d7a1874"}],"outputs":[{"artifact":"build-and-test-summary","contentHash":"sha256:f29e2a411999d29ae88f98a2986cb389c55eb918563d74f54ad98d9e6fe0f3e3","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:5c016f90fcc0b58537919ba45147a60958525cbab35e9a98793910ff9e98ff72"},{"artifact":"build-instructions","contentHash":"sha256:5953c9f4b621b43e0f352cdf8302fc2b383dae5417a1ccc54e6bc619a3611470","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:e1c881412f4154e5d02620573e8cb278ea8bae023bff58b8f7211709b4c4a0ed"},{"artifact":"build-test-results","contentHash":"sha256:b907a6ca2d5f6d43fac340292a0940eae63290a1a3f196adb57532241112effa","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:63fd68c81620617ee9b7fe8f5f1ab7bae5e5745bf56986fece3404fafb36e361"},{"artifact":"cross-unit-traceability","contentHash":"sha256:01a530bdd4f851151749f6f0ab7bc1fa188895e4cc021b22484aa766c01c5ea5","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:fbbb310f5babfff3c1ae282e18ea84ac2c41ffcc7651c935bc1569003fab01b4"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Build and Test approved by gate
+**Tokens In**: 50
+**Tokens Out**: 17337
+**Cache Read**: 5528874
+**Cache Write**: 258398
+**Cost USD**: null
+**By Model**: claude-opus-5-6=null
+**Tokens By Model**: claude-opus-5-6=50/17.3k/5.5M/258.4k
+**Tokens By Agent**: main=50/17.3k/5.5M/258.4k
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-25T09:51:56Z
+**Event**: PHASE_COMPLETED
+**From phase**: construction
+**To phase**: operation
+**Stages completed**: 7
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-25T09:51:56Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: construction → operation
+
+---
+
+## Phase Start
+**Timestamp**: 2026-12-25T09:51:56Z
+**Event**: PHASE_STARTED
+**Phase**: operation
+**Scope**: express
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-25T09:51:56Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-pipeline
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Stage Skip
+**Timestamp**: 2026-12-25T09:52:18Z
+**Event**: STAGE_SKIPPED
+**Stage**: deployment-pipeline
+**Reason**: Ingen ändring av flödet behövs: ci.yml kör redan migrationerna, sedan funktionerna och sedan sajten när main uppdateras, och avslutar med en kontroll av den nya versionen. US-0108 lägger bara till en migration och ändrar en befintlig funktion.
+**Skip Kind**: conditional-runtime
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-25T09:52:18Z
+**Event**: STAGE_STARTED
+**Stage**: deployment-execution
+**Agent**: aidlc-pipeline-deploy-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T09:52:40Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/deployment-execution-questions.md
+**Context**: operation > deployment-execution > deployment-execution-questions.md
+
+---
+
+## Decision Recorded
+**Timestamp**: 2026-12-25T09:52:43Z
+**Event**: DECISION_RECORDED
+**Stage**: deployment-execution
+**Decision**: Q1: När ska US-0108 slås ihop och driftsättas?
+**Options**: Nu,Senare
+**Question Id**: 74f5066f
+**Question Type**: stage-question
+**Question Chat**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Question Shows**: sha256:59fe08d3800df2134fcdaba7c4d421c8b085108a4c3ee2e7ce0bd619cdd4498f
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T10:26:33Z
+**Event**: HUMAN_TURN
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Origin**: person
+**Source**: picker
+**Picked**: ["Nu"]
+**Message Id**: 72134286
+**Open Questions**: 74f5066f
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/deployment-execution-questions.md","entries":{"Q1":"c0555e1511b114a1"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-25T10:26:33Z
+**Event**: QUESTION_REPLIED
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Question**: Ska jag slå ihop pull request #38 med main nu och därmed driftsätta US-0108 i produktion (databasen, funktionerna och sajten torgnymagasin.se)?
+**Reply**: Nu
+**Options**: ["Nu","Senare"]
+
+---
+
+## Question Answered
+**Timestamp**: 2026-12-25T10:26:39Z
+**Event**: QUESTION_ANSWERED
+**Stage**: deployment-execution
+**Details**: Q1: Nu
+**Person Reply**: Nu
+**Message Id**: 72134286
+
+---
+
+## Artifact Updated
+**Timestamp**: 2026-12-25T10:26:55Z
+**Event**: ARTIFACT_UPDATED
+**Tool**: Edit
+**File**: <project-dir>/aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/deployment-execution-questions.md
+**Context**: operation > deployment-execution > deployment-execution-questions.md
+
+---
+
+## Subagent Completed
+**Timestamp**: 2026-12-25T10:27:03Z
+**Event**: SUBAGENT_COMPLETED
+**Agent Type**: unknown
+**Agent ID**: a3170b48b24e84e0d
+
+---
+
+## Host Turn
+**Timestamp**: 2026-12-25T10:34:23Z
+**Event**: HOST_TURN
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Origin**: host
+**Reason**: claude task notification
+**Source**: template
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T10:35:21Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/deployment-log.md
+**Context**: operation > deployment-execution > deployment-log.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T10:35:26Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/smoke-test-results.md
+**Context**: operation > deployment-execution > smoke-test-results.md
+
+---
+
+## Artifact Created
+**Timestamp**: 2026-12-25T10:35:29Z
+**Event**: ARTIFACT_CREATED
+**Tool**: Write
+**File**: <project-dir>/aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/health-check-report.md
+**Context**: operation > deployment-execution > health-check-report.md
+
+---
+
+## Stage Awaiting Approval
+**Timestamp**: 2026-12-25T10:35:32Z
+**Event**: STAGE_AWAITING_APPROVAL
+**Stage**: deployment-execution
+**Next Stage**: observability-setup
+**Brief Digest**: none
+**Sensor State**: required-sections@aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/deployment-log.md=not-run; required-sections@aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/smoke-test-results.md=not-run; required-sections@aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/health-check-report.md=not-run; required-sections@aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/deployment-execution-questions.md=not-run; upstream-coverage@aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/deployment-log.md=not-run
+**Open Decisions**: 0
+**Question Id**: f63a3612
+**Question Type**: gate
+**Question Chat**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Question Shows**: sha256:55ca1724ff1fc48c371881b63394eac1637813464024894424b0c37505613a26
+
+---
+
+## Human Turn
+**Timestamp**: 2026-12-25T10:57:44Z
+**Event**: HUMAN_TURN
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Origin**: person
+**Source**: picker
+**Picked**: ["Approve"]
+**Message Id**: 5958463b
+**Open Questions**: 74f5066f, f63a3612
+**Questions Digest**: {"file":"aidlc/spaces/default/intents/261223-article-update-info/operation/deployment-execution/deployment-execution-questions.md","entries":{"Q1":"c0555e1511b114a1"}}
+
+---
+
+## Question Replied
+**Timestamp**: 2026-12-25T10:57:44Z
+**Event**: QUESTION_REPLIED
+**Session**: dae83c6b-e7f4-45be-8fff-4ed7d2310e55
+**Question**: US-0108 är driftsatt på torgnymagasin.se och kontrollerad. Hur vill du gå vidare?
+**Reply**: Approve
+**Options**: ["Approve","Request Changes"]
+
+---
+
+## Gate Approved
+**Timestamp**: 2026-12-25T10:57:49Z
+**Event**: GATE_APPROVED
+**Stage**: deployment-execution
+**User Input**: Approve
+**Person Reply**: Approve
+**Message Id**: 5958463b
+**Brief Digest**: none
+**Git Name**: tochman
+
+---
+
+## Stage Completion
+**Timestamp**: 2026-12-25T10:57:49Z
+**Event**: STAGE_COMPLETED
+**Stage**: deployment-execution
+**Validation Basis**: {"graphContract":"sha256:9324fac9ed5362e892b6f0c448c7cd3701eec134e2e24178d842efc36efe955a","inputs":[{"artifact":"build-test-results","contentHash":"sha256:b907a6ca2d5f6d43fac340292a0940eae63290a1a3f196adb57532241112effa","instanceCount":1,"presentCount":1,"producer":"build-and-test","required":true,"structureHash":"sha256:63fd68c81620617ee9b7fe8f5f1ab7bae5e5745bf56986fece3404fafb36e361"},{"artifact":"cd-config","contentHash":"sha256:ba14a694585af62a8455a1b99909c965356303d98dbb995ca27238d7f89d7791","instanceCount":1,"presentCount":0,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:174991cdeae7048e64501f75ff8d960e49652f7834a9d743b7f9c9e67dc95957"},{"artifact":"deployment-strategy","contentHash":"sha256:3a0521b06e08f54e8a0f2700c6043ad397abfa505fe4101e8e32123ddf8e4495","instanceCount":1,"presentCount":0,"producer":"deployment-pipeline","required":true,"structureHash":"sha256:fb103bdef39c7448219b693a3d47af6e2ac909c4cf5c725f055b03b2373c7fd3"},{"artifact":"environment-inventory","contentHash":"sha256:57fa0e7bf99ee675c5d837728879ac5af281b279309fd04ded3bdcca27951bbf","instanceCount":1,"presentCount":0,"producer":"environment-provisioning","required":true,"structureHash":"sha256:fc2eb764dfffa45b75e3f3f1681e0e7dbd7085c3a044f6ce003d8dfe4cd96104"}],"outputs":[{"artifact":"deployment-execution-questions","contentHash":"sha256:ff2734ee2ac2bb6a8203a390abf558d47417f244bfe981330fe5ea5d29e403ba","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:1cdaaa04404688eea398604350787b187c61026732792a7e20dd1be4d818f858"},{"artifact":"deployment-log","contentHash":"sha256:1328e30cff6e2e7c9bcfa8718567c8d26474a4062f43b9245f445595152c7167","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:5fc80907a47513d3175247895712dcd42fbb2cee138e5cdf9865003b90f8b73f"},{"artifact":"health-check-report","contentHash":"sha256:12a890b87872568f7c38108a8634f2b905993a6d9f9d42991823727720216e00","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:f919210ce6ba7d5d1f8e575039db9335cf355158d22a0ecfe5a23a178ab025cb"},{"artifact":"smoke-test-results","contentHash":"sha256:e9e9b189fb4d6dd5879bc03a58a65bd729680f346fc3a88b0c62029b07abf07a","instanceCount":1,"presentCount":1,"producer":"deployment-execution","required":true,"structureHash":"sha256:fed81fb562d86cdc3fd8c3c548eaec42dd387f73cd8154a3445f2475dbad40f1"}],"projectType":"brownfield","schema":3}
+**Details**: Stage Deployment Execution approved by gate
+**Tokens In**: 26
+**Tokens Out**: 8201
+**Cache Read**: 3652359
+**Cache Write**: 27906
+**Cost USD**: null
+**By Model**: claude-opus-5-6=null
+**Tokens By Model**: claude-opus-5-6=26/8.2k/3.7M/27.9k
+**Tokens By Agent**: main=26/8.2k/3.7M/27.9k
+
+---
+
+## Stage Start
+**Timestamp**: 2026-12-25T10:57:49Z
+**Event**: STAGE_STARTED
+**Stage**: observability-setup
+**Agent**: aidlc-operations-agent
+**Answer Mode**: guide (reused from requirements-analysis)
+
+---
+
+## Session Compacted
+**Timestamp**: 2026-12-25T10:57:58Z
+**Event**: SESSION_COMPACTED
+**Current Stage**: observability-setup
+**State Validity**: valid
+
+---
+
+## Stage Skip
+**Timestamp**: 2026-12-25T10:58:03Z
+**Event**: STAGE_SKIPPED
+**Stage**: observability-setup
+**Reason**: Ingen ny övervakning behövs: monitor.yml hämtar två gånger om dagen förhandsvisningen av den nyaste artikeln, som använder samma anrop (get) som nu även hämtar datumen. Faller det anropet saknas rubriken och ett larm öppnas. Verktygets hämtning av datumen övervakas inte för sig; vid fel visas förhandsvisningen utan dem.
+**Skip Kind**: conditional-runtime
+
+---
+
+## Phase Completion
+**Timestamp**: 2026-12-25T10:58:03Z
+**Event**: PHASE_COMPLETED
+**From phase**: operation
+**To phase**: (end)
+**Stages completed**: 8
+
+---
+
+## Phase Verification
+**Timestamp**: 2026-12-25T10:58:03Z
+**Event**: PHASE_VERIFIED
+**Phase boundary**: operation → end
+
+---
+
+## Workflow Completion
+**Timestamp**: 2026-12-25T10:58:03Z
+**Event**: WORKFLOW_COMPLETED
+**Scope**: express
+**Details**: Scope: express, final stage observability-setup skipped
+**Reason**: Ingen ny övervakning behövs: monitor.yml hämtar två gånger om dagen förhandsvisningen av den nyaste artikeln, som använder samma anrop (get) som nu även hämtar datumen. Faller det anropet saknas rubriken och ett larm öppnas. Verktygets hämtning av datumen övervakas inte för sig; vid fel visas förhandsvisningen utan dem.
+**Tokens In**: 258
+**Tokens Out**: 162003
+**Cache Read**: 27147521
+**Cache Write**: 1924316
+**Cost USD**: null
+**By Model**: claude-opus-5-6=null
+**Tokens By Model**: claude-opus-5-6=258/162k/27.1M/1.9M
+**Tokens By Agent**: main=186/74.8k/20.2M/992.4k; aidlc-developer-agent=72/87.2k/6.9M/931.9k
+
+---

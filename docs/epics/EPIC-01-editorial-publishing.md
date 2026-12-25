@@ -140,11 +140,11 @@
   - [ ] References remain associated with the correct language version and are available to editorial review.
 - **Dependencies:** US-0101, US-0603, US-0607
 
-**US-0108: See article update and correction information** ✅ Done
+**US-0108: See article update and correction information** 🚀 Deployed
 
 - As a **reader**, in order to **understand whether an article has changed since publication**, I would like to **see relevant update and correction information**.
 - **Epic:** EPIC-01
-- **Status:** Done 2026-12-25
+- **Status:** Deployed 2026-12-25
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

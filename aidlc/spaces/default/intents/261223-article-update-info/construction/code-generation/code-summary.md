@@ -1,6 +1,6 @@
 # Kodsammanfattning: se uppdateringar och rättelser på en artikel (US-0108)
 
-Alla 11 steg i planen är byggda. Det här arbetets enhetstester, typer och lint är gröna. Databastesterna och webbläsarscenariot är skrivna men har inte körts, så den nya SQL-koden är ännu inte provkörd. Inget är incheckat eller driftsatt.
+Alla 11 steg i planen är byggda. Det här arbetets enhetstester, typer och lint är gröna. Databastesterna och webbläsarscenariot kördes i nästa steg och är gröna i CI (se `../build-and-test/test-results.md`). Inget är driftsatt.
 
 ## Files
 
@@ -40,11 +40,9 @@ Alla 11 steg i planen är byggda. Det här arbetets enhetstester, typer och lint
 | Typer och lint | gröna |
 | Format | 7 av de ändrade filerna följer inte Prettier. De gjorde det inte före arbetet heller och har inte formaterats om |
 
-### Not executed
+### Körda i nästa steg
 
-- `supabase/tests/article_dates.test.sql` (15 kontroller): kräver Docker, som inte finns på den här datorn. Körs i CI på en pull request. Vilka ändringar som räknas, och att inget om opublicerade artiklar lämnas ut (NFR1), prövas bara där.
-- Det nya scenariot i `cypress/e2e/article.cy.ts`: körs i CI. Tillgänglighet och de fyra bredderna (NFR2) prövas bara där.
-- Hela enhetstestsviten och täckningen: körs i nästa steg, Build and Test.
+- `supabase/tests/article_dates.test.sql` (16 kontroller), det nya scenariot i `cypress/e2e/article.cy.ts` och hela enhetstestsviten med täckning kunde inte köras eller hörde inte till det här steget. Resultaten står i test-results.md.
 
 ## Reader-facing texts to approve
 
@@ -58,5 +56,5 @@ Alla 11 steg i planen är byggda. Det här arbetets enhetstester, typer och lint
 - `src/editorial/model.ts` ändrades utöver planen: där ligger typen och kontrollen av svaret, bredvid de andra.
 - EPIC-06 ändrades utöver planen, eftersom en rad där sade att "last updated" saknas.
 - Om tiderna inte kan hämtas i verktyget visas förhandsvisningen utan dem, och redaktören får inget meddelande.
-- FR5.1: besluten är noterade. Status och kryss för US-0108 sätts när arbetet är godkänt.
+- FR5.1: besluten är noterade, och US-0108 är markerad som klar efter godkännandet.
 - Ordning vid driftsättning: databasen, sedan funktionen, sedan sajten. Om funktionen driftsätts före databasen kan artikelsidorna inte visas.
