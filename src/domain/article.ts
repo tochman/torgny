@@ -223,6 +223,16 @@ export interface RelatedContent {
   contributors: ContributorSummary[];
 }
 
+/** An asked article that is public (US-0106 FR3.2). One that is not has no answer, whatever the reason. */
+export interface SavedArticle {
+  /** The address that was asked for. */
+  slug: string;
+  /** The addresses of its public language versions, itself included. */
+  versions: string[];
+  /** In the reader's language when there is such a version. */
+  article: ArticleSummary;
+}
+
 /** The values that the published articles on one page have (FR3.4). */
 export interface FilterOptions {
   formats: Format[];
@@ -667,6 +677,18 @@ export function toRelatedContent(input: unknown): RelatedContent {
     articles: row.articles.map(toArticleSummary),
     contributors: row.contributors.map(toContributorSummary),
   };
+}
+
+/** Maps the list of a `saved` payload (US-0106 FR3.2). */
+export function toSavedArticles(input: unknown): SavedArticle[] {
+  return list({ saved: input }, 'saved', (item) => {
+    const row = asRow(item, 'Saved article');
+    return {
+      slug: requiredString(row, 'slug'),
+      versions: stringArray(row, 'versions'),
+      article: toArticleSummary(row.article),
+    };
+  });
 }
 
 /** The known values that occur in the row's list, in the site's own order. */

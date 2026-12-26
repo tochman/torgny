@@ -234,9 +234,18 @@ Homepage cards name an article's language when it is not the reader's. Lists pag
 
 ### Updates, Corrections and Contact Today
 
-Corrections were built in US-0607, live since 2026-12-23. The rest is from the focused scan for US-0108 the same day. Where each part stands in the code is in `code-structure.md` under "Where updates, corrections and contact are handled".
+Corrections were built in US-0607, live since 2026-12-23, and the dates of updates and first publication in US-0108, live since 2026-12-25. Where each part stands in the code is in `code-structure.md` under "Where updates, corrections and contact are handled".
 
-**What readers can see.** The date of `published_at`, and on an article with a correction a link beside it, "Rättad" with the date of the newest one, which leads to a section below the text with what was changed and why. Any other published change replaces the text without a sign. The box on an external analysis shows the source's own changed date. Cards, link previews and meta tags say nothing about changes, and no page has structured data with dates.
+**What readers can see.** On the article's page, in the byline (`Dates` in `ArticleView.tsx:202-243`):
+
+- the date of `published_at`
+- "Först publicerad", when the article has been published again and the first date is another day
+- "Uppdaterad", with the date of the latest published change
+- "Rättad", with the date of the newest correction, a link to a section below the text with what was changed and why
+
+An update and a correction from the same day, Swedish time, show only the correction. The box on an external analysis shows the source's own changed date. Cards, link previews and meta tags say nothing about changes, and no page has structured data with dates.
+
+**Where the dates come from.** `public.article_dates` (`20261229090000_article_dates.sql`) works them out at each request and stores nothing: `first_published_at` when it is earlier than `published_at`, and `changed_at`, the time of the latest `changes_published` after `published_at`. `get` passes both on, and the tool's preview asks the same function.
 
 **What happens to the dates**
 
@@ -256,7 +265,7 @@ Corrections were built in US-0607, live since 2026-12-23. The rest is from the f
 
 **What says that readers got another text.** Only the event `changes_published`, which `editorial_publish` writes when the article was public. It has a time, a person and a copy, and exists for every such change since the tool came. Earlier changes are unknown: those articles have one event, `imported`, with the time of the import. An event does not say whether the change was small or material, and it is also written when only sources differ. Two copies in a row can be compared, but older ones lack later fields.
 
-**The original date.** After publishing again it is left only in `editorial.articles.first_published_at`, which readers cannot reach. For a scheduled article that field is empty until somebody next changes it in the tool (`lock_article`). Corrections belong to the article's id and stay, so a correction can then be older than the date shown as published.
+**The original date.** After publishing again it is left only in `editorial.articles.first_published_at`, which readers get through `article_dates`. For a scheduled article that field is empty until somebody next changes it in the tool (`lock_article`). Corrections belong to the article's id and stay, so a correction can then be older than the date shown as published.
 
 **Corrections.** `editorial.article_corrections` holds what was changed and why, beside the article. Publishing one applies at once and changes neither the text, the date nor the place in lists; the corrected text is published by itself, before or after. A correction cannot be edited, only withdrawn with a note. Reports of errors are entered by an editor from e-mail and closed with an outcome. Neither says who reported.
 
@@ -264,7 +273,7 @@ Corrections were built in US-0607, live since 2026-12-23. The rest is from the f
 
 | Way | Example | When it applies |
 |---|---|---|
-| A public function with the owner's rights, which checks by itself that the article is public | `article_translations`, `article_corrections` | At once, without publishing |
+| A public function with the owner's rights, which checks by itself that the article is public | `article_translations`, `article_corrections`, `article_dates` | At once, without publishing |
 | A column in `public.articles`, filled by `editorial.release` | `provenance` | At publication |
 
 **Language versions.** Each is an article of its own with its own dates, events and corrections. The answer about the other version has only its address, headline and language, so nothing about its changes can be shown by mistake.
@@ -283,6 +292,7 @@ Corrections were built in US-0607, live since 2026-12-23. The rest is from the f
 | `public.language_versions`, `articles_for_reader`, `search_articles` | Run with the caller's rights, so the read policy applies. Open to `anon` and `authenticated`. |
 | `public.article_translations` | Runs with the owner's rights and may be called by anybody. Its own check that both articles are public is the only guard. |
 | `public.article_corrections` | The same. It gives only corrections that are not withdrawn, of an article that is public right now, and never anything about reports. |
+| `public.article_dates` | The same. It gives two times of an article that is public right now, and never who changed it. |
 | Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It uses the service role key. |
 | Function `write-draft` | The platform's key check is off. The function itself checks the editor's sign-in, and the database that the person is an editor. It uses the service role key and the key to Anthropic. |
 | Function `commons-images` | The platform's key check is off. The function itself checks the editor's sign-in and asks the database whether the person is an editor right now, like `write-draft`. |
@@ -295,6 +305,44 @@ Corrections were built in US-0607, live since 2026-12-23. The rest is from the f
 | Image storage | Anyone can open an image by its address. Only editors can add one. Only an administrator can delete one, and only a file that a permanent delete has listed. Nobody can list or replace through the API. |
 
 There is one role, editor, with two extra rights. An account that is not an editor sees what every reader sees. A removed editor is refused at the next request, although the token is valid for up to an hour. Accounts are created by an administrator, and a release stops if public sign-up is open. `editorial_me` returns only the editor's name, so the tool learns about a right only from the answer of the page that needs it (`may_change` in `editorial_attitudes`, and a field in `editorial_get` for deleting).
+
+### Accounts Today
+
+From the focused scan for US-0106 on 2026-12-25. Only editors have accounts, and readers can store nothing.
+
+**Sign-in.** E-mail and password only (`signInWithPassword` in `editorialResource.ts:161`). The session is kept in localStorage as `torgny.editorial`, and `detectSessionInUrl: false` (`editorialClient.ts:30`) means that a link from a confirmation, recovery or magic-link message, or an answer from an outside provider, is not picked up. There is no code for registration, confirmation, a forgotten or changed password, or closing an account.
+
+**Who a person is.** An account is a row in `auth.users`. An editor is also a row in `editorial.editors`, whose `user_id` has no key to it. There is no profile, reader or role table, and no place for a reader's settings.
+
+**A signed-in person who is not an editor** can exist: a removed editor, or an account made by hand. This is what `authenticated` gives such a person:
+
+| Surface | Answer |
+|---|---|
+| Public tables and functions | The same as for `anon` |
+| `editorial_me` | Null. The tool then shows "no access" (`session.tsx:46`). |
+| Every other `editorial_*` | Refused with 42501 by `require_editor` |
+| `editorial.is_editor`, `editorial.may_remove_image` | May be run, and answer no. The API does not expose the schema. |
+| Files in `images` | Cannot be added, listed or removed; each policy asks one of the two functions |
+| `write-draft`, `commons-images` | 401 without a valid sign-in, 403 for a person who is not an editor |
+| `articles` | Does not look at who is calling |
+
+No policy, grant or function of Torgny's treats `authenticated` alone as trusted, and `editor_tool.test.sql` calls every `editorial_*` as such a person. Fulcrum shares the database and Supabase Auth, so an account made for Torgny is also `authenticated` there. Its rules are not in this repository.
+
+**What closed sign-up protects.** `editorial.add_editor` finds a person by e-mail address and refuses only an address that is not confirmed (`20261216090000_editor_tool.sql:142-168`). If sign-up were open and confirmation off, a stranger could register an editor's address first and keep the password. Therefore the deploy stops when sign-up is open (`ci.yml:147-162`), and `supabase/README.md:180-184` tells the administrator to delete an account that is already there. With readers' accounts, both rules would have to change. Whether the hosted project requires confirmation cannot be seen here; the local setting is off.
+
+### What a Reference to an Article Meets
+
+There is no id for an article across languages. `public.articles.id` names one language version, and it is the same as in `editorial.articles`. What joins two versions is in "Connecting Language Versions". An editor can make, change or remove a link at any time, so two versions can become one article, and one can become two, after somebody has referred to them.
+
+| Event | The row in `public.articles` | What a reader can find out from the id |
+|---|---|---|
+| Unpublished or archived | Stays as a draft without a date | Nothing. It cannot be told from an unknown id. |
+| Published again | Same id and address, new date | Visible again |
+| Deleted permanently | Gone, with the link to the other language | Nothing. The headline and address are left only in private tables. |
+
+- An ordinary foreign key to `public.articles` would stop `editorial_delete`, which deletes the row at `20261223090000_article_archive.sql:484` and clears only the tables it names. With `on delete cascade` the reference disappears without a word.
+- `article_translations` and `language_versions` start only from articles that are public. From a version that has been taken down, neither leads to the other language, even when that one is public.
+- The content API has no action that takes a list of ids. `articles/index.ts:185` reads summaries by id, for search.
 
 ### Archive and Delete
 
@@ -355,7 +403,8 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 
 ### Improvement Opportunities
 
-- Readers are told of a correction but not of any other change, and an article that is published again loses its original date (US-0108).
+- An article has no id that is common to its language versions, which anything that refers to an article over time would need (US-0106).
+- Accounts exist only for editors, and closed sign-up is part of what protects an editor's access. See "Accounts Today".
 - Addresses do not carry the interface language.
 - Two mechanisms join language versions: a link for own articles, a shared id for external analyses. Search and alternates know only the first.
 - Drafts have no history: only published versions are kept.
@@ -383,7 +432,7 @@ sequenceDiagram
   F->>D: Find published article by slug
   alt Article is published
     D-->>F: Article row with its sources
-    F->>D: Contributor, article count, opposing view, other language and corrections
+    F->>D: Contributor, article count, opposing view, other language, corrections and dates
     D-->>F: Rows
     F-->>S: 200 with article
     S-->>P: Validated article
@@ -402,7 +451,36 @@ sequenceDiagram
   end
 ```
 
-Text fallback: the reader opens an article address. The page asks the resource layer, which posts a `get` request. If the slug belongs to a published article, the function also fetches its contributor, the contributor's article count, any opposing view and the other language, by the link for an own article and by the shared id for an external analysis, and the page shows the validated article with its sources. An external analysis has no contributor. When the reader nears the end, a second request fetches related articles and contributors; if it fails, nothing is shown. If the slug is unknown, a draft, scheduled or archived, the function answers 404 and the reader sees the not-found page. The cases cannot be told apart.
+Text fallback: the reader opens an article address. The page asks the resource layer, which posts a `get` request. If the slug belongs to a published article, the function also fetches its contributor, the contributor's article count, any opposing view and the other language, by the link for an own article and by the shared id for an external analysis, its corrections, and when it was first published and last updated. The page shows the validated article with its sources. An external analysis has no contributor. When the reader nears the end, a second request fetches related articles and contributors; if it fails, nothing is shown. If the slug is unknown, a draft, scheduled or archived, the function answers 404 and the reader sees the not-found page. The cases cannot be told apart.
+
+### Signing in
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant T as Editor tool
+  participant A as Supabase Auth
+  participant D as Postgres
+  P->>T: E-mail and password at /redaktion
+  T->>A: signInWithPassword
+  alt Wrong address or password
+    A-->>T: Refused
+    T-->>P: The same message for both
+  else Correct
+    A-->>T: Session, kept on the device
+    T->>D: editorial_me
+    D->>D: is_editor looks in editors and auth.users
+    alt Editor right now
+      D-->>T: Name
+      T-->>P: The tool
+    else Any other account
+      D-->>T: Null
+      T-->>P: No access, with sign-out
+    end
+  end
+```
+
+Text fallback: a person enters an e-mail address and a password at `/redaktion`. Supabase Auth refuses a wrong address and a wrong password alike, and the tool says the same for both. When they are correct, the session is kept on the device and the tool asks the database for the editor's name. The database looks in the table of editors and in `auth.users`. An editor gets the tool. Any other account gets a page that says there is no access, and can sign out. Readers have no sign-in of their own.
 
 ### A shared link
 

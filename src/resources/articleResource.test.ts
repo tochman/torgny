@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { MAX_SAVED } from '../../supabase/functions/_shared/articleHandler.ts';
 import {
   makeAdRow,
   makeArticleRow,
@@ -18,6 +19,7 @@ const {
   getFilterOptions,
   getHome,
   getRelated,
+  getSavedArticles,
   listArticles,
   listContributors,
   searchContributors,
@@ -168,6 +170,43 @@ describe('articleResource', () => {
     }
     expect(consoleError).toHaveBeenCalledTimes(6);
     expect(consoleError.mock.calls.flat().map(String).join(' ')).not.toContain('hemligtord');
+  });
+
+  describe('saved articles (US-0106)', () => {
+    const slugs = Array.from({ length: MAX_SAVED + 1 }, (_, index) => `artikel-${index}`);
+    const answer = (_name: string, { body }: { body: { slugs: string[] } }) =>
+      Promise.resolve({
+        data: {
+          saved: body.slugs.map((slug) => ({ slug, versions: [slug], article: makeSummaryRow({ slug }) })),
+        },
+        error: null,
+      });
+
+    it('asks for a long list in several requests that the function takes (FR2.2)', async () => {
+      invoke.mockImplementation(answer);
+      const result = await getSavedArticles(slugs, 'en');
+      expect(result.ok && result.data.map(({ slug }) => slug)).toEqual(slugs);
+      expect(invoke).toHaveBeenCalledTimes(2);
+      expect(invoke).toHaveBeenLastCalledWith('articles', {
+        body: { action: 'saved', slugs: slugs.slice(MAX_SAVED), reader_language: 'en' },
+      });
+    });
+
+    it('fails as a whole when one request fails, also from an older function (FR2.6, NFR6)', async () => {
+      invoke.mockImplementationOnce(answer).mockResolvedValueOnce({ data: null, error: httpError(400) });
+      expect(await getSavedArticles(slugs)).toEqual({ ok: false, error: 'network' });
+    });
+
+    it('never logs the addresses (NFR1)', async () => {
+      invoke.mockResolvedValueOnce({ data: null, error: httpError(500) });
+      await getSavedArticles(['hemlig-artikel']);
+      invoke.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+      await getSavedArticles(['hemlig-artikel']);
+      invoke.mockResolvedValueOnce({ data: { nope: true }, error: null });
+      await getSavedArticles(['hemlig-artikel']);
+      expect(consoleError).toHaveBeenCalledTimes(3);
+      expect(consoleError.mock.calls.flat().map(String).join(' ')).not.toContain('hemlig-artikel');
+    });
   });
 
   it('returns not_found when the function answers 404', async () => {

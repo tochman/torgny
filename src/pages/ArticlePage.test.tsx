@@ -53,6 +53,13 @@ describe('ArticlePage', () => {
     expect(screen.getByTestId('article')).not.toContainElement(link);
   });
 
+  it('can be saved on every article, outside its language (US-0106 FR1.1)', () => {
+    useArticle.mockReturnValue({ state: 'ready', data: makeArticle({ language: 'en' }), reload: vi.fn() });
+    renderAt('/articles/europa');
+    const button = screen.getByRole('button', { name: /^Spara artikeln/ });
+    expect(screen.getByTestId('article')).not.toContainElement(button);
+  });
+
   it.each([
     { state: 'loading', reload: vi.fn() },
     { state: 'error', error: 'network', reload: vi.fn() },

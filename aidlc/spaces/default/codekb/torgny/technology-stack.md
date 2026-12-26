@@ -108,4 +108,5 @@ From `supabase/config.jsonc`. CI does not push this file, so the hosted project 
 | Anonymous and external sign-in, two-step verification | Off |
 | Token lifetime | One hour, with rotating refresh tokens |
 | E-mail | No SMTP; two messages an hour |
-| Site address | `http://127.0.0.1:3000`, though the development server uses 5173 |
+| Site address | `http://127.0.0.1:3000`, though the development server uses 5173. One redirect address, `https://127.0.0.1:3000`. |
+| Limits per address and five minutes | 30 sign-ins and sign-ups, 30 verifications. No captcha. |

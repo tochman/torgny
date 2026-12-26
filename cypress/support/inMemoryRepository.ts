@@ -127,6 +127,9 @@ export function createInMemoryRepository(site: SiteData): ArticleRepository {
       const row = published.find((candidate) => candidate.id === id);
       return row ? summary(row) : null;
     },
+    async findPublishedSummaries(column, values) {
+      return published.filter((row) => values.includes(row[column])).map(summary);
+    },
     async findPublishedPairingTo(id) {
       const row = published.find((candidate) => candidate.paired_article_id === id && candidate.format === 'opposing_view');
       return row ? summary(row) : null;

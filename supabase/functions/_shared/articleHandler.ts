@@ -14,6 +14,8 @@
 //   contributors every contributor with article counts
 //   search_contributors  the contributors that match a search text, with article counts
 //   related      articles and contributors to go on to from one article
+//   saved        those of the asked articles that are public, for a list that a reader keeps in the
+//                browser (US-0106). The addresses are never logged.
 //
 // With a `reader_language`, every action but get and filters counts and shows two language versions
 // of an article as one, in that language (reader language FR2.1). It is not a filter: an article that
@@ -219,6 +221,8 @@ export type SearchFilter = Omit<ListFilter, 'contributorId' | 'origin' | 'exclud
 export interface ArticleRepository {
   findPublishedBySlug(slug: string): Promise<ArticleRow | null>;
   findPublishedSummaryById(id: string): Promise<ArticleSummaryRow | null>;
+  /** The published articles whose `column` is one of `values`, in any order. */
+  findPublishedSummaries(column: 'slug' | 'id', values: string[]): Promise<ArticleSummaryRow[]>;
   /** The published opposing view whose paired_article_id points at `id`. */
   findPublishedPairingTo(id: string): Promise<ArticleSummaryRow | null>;
   /** The published article with the same external analysis in another language than `language`. */
@@ -278,7 +282,8 @@ export type ArticlesRequest =
   | (ReaderScope & { action: 'contributor'; slug: string })
   | (ReaderScope & { action: 'contributors' })
   | (ReaderScope & { action: 'search_contributors'; q: string })
-  | (ReaderScope & { action: 'related'; slug: string });
+  | (ReaderScope & { action: 'related'; slug: string })
+  | (ReaderScope & { action: 'saved'; slugs: string[] });
 
 export interface HandlerResponse {
   status: number;
@@ -302,6 +307,8 @@ export const MAX_SEARCH_LENGTH = 100;
 const CONTRIBUTOR_HITS = 3;
 /** Related articles, and related contributors (FR1.1, FR1.4). */
 const RELATED_LIMIT = 3;
+/** Saved articles in one request (US-0106 NFR2). Keep in step with src/resources/articleResource.ts. */
+export const MAX_SAVED = 50;
 
 type ParseResult = { ok: true; request: ArticlesRequest } | { ok: false; message: string };
 type Body = Record<string, unknown>;
@@ -428,6 +435,15 @@ export function parseArticlesRequest(input: unknown): ParseResult {
       return isSlug(body.slug)
         ? { ok: true, request: { action: body.action, slug: body.slug, ...reader } }
         : { ok: false, message: 'Invalid slug.' };
+    case 'saved': {
+      const { slugs } = body;
+      return Array.isArray(slugs) &&
+        slugs.length >= 1 &&
+        slugs.length <= MAX_SAVED &&
+        slugs.every(isSlug)
+        ? { ok: true, request: { action: 'saved', slugs: [...new Set(slugs)], ...reader } }
+        : { ok: false, message: `slugs must be a list of 1 to ${MAX_SAVED} valid slugs.` };
+    }
     default:
       return { ok: false, message: 'Unknown action.' };
   }
@@ -668,6 +684,38 @@ async function handleRelated(
   };
 }
 
+/**
+ * The asked articles that are public, each in the reader's language when there is such a version, with
+ * the addresses of its public versions (US-0106 FR3.2, FR3.4). One that is unknown, unpublished, archived
+ * or deleted is left out, so that the answer does not tell them apart (US-0106 FR4.2).
+ */
+async function handleSaved(
+  repo: ArticleRepository,
+  slugs: string[],
+  readerLanguage?: Language,
+): Promise<HandlerResponse> {
+  const asked = await repo.findPublishedSummaries('slug', slugs);
+  if (asked.length === 0) return { status: 200, body: { saved: [] } };
+
+  const byId = new Map(asked.map((row) => [row.id, row]));
+  const links = await repo.findLanguageVersions([...byId.keys()]);
+  const missing = links.map((link) => link.other_id).filter((id) => !byId.has(id));
+  if (missing.length > 0) {
+    for (const row of await repo.findPublishedSummaries('id', missing)) byId.set(row.id, row);
+  }
+  const otherId = new Map(links.map((link) => [link.article_id, link.other_id]));
+  const saved = asked.map((row) => {
+    const other = byId.get(otherId.get(row.id) ?? '');
+    const versions = other ? [row, other] : [row];
+    return {
+      slug: row.slug,
+      versions: versions.map(({ slug }) => slug),
+      article: versions.find(({ language }) => language === readerLanguage) ?? row,
+    };
+  });
+  return { status: 200, body: { saved } };
+}
+
 async function handleFilters(repo: ArticleRepository, scope: PageScope): Promise<HandlerResponse> {
   return { status: 200, body: { filters: await repo.filterOptions(scope) } };
 }
@@ -810,6 +858,8 @@ function dispatch(
         .then((rows) => contributorList(repo, rows, request.reader_language));
     case 'related':
       return handleRelated(repo, request.slug, request.reader_language);
+    case 'saved':
+      return handleSaved(repo, request.slugs, request.reader_language);
   }
 }
 
@@ -828,7 +878,11 @@ export async function handleArticlesRequest(
     return await dispatch(parsed.request, repo, now);
   } catch (error) {
     // Log the details server-side, never leak them to the client.
-    logger.error(`articles handler: repository error (${parsed.request.action})`, error);
+    // An error can quote the address of the database request, which holds what a reader has saved: then
+    // only its code is logged (US-0106 NFR1).
+    const { action } = parsed.request;
+    const details = action === 'saved' ? (error as { code?: unknown } | null)?.code : error;
+    logger.error(`articles handler: repository error (${action})`, details);
     return { status: 500, body: { error: 'Internal error.' } };
   }
 }

@@ -84,6 +84,11 @@ function createRepository(supabase: SupabaseClient): ArticleRepository {
       if (error) throw error;
       return (data as ArticleSummaryRow | null) ?? null;
     },
+    async findPublishedSummaries(column, values) {
+      const { data, error } = await publishedSummaries(supabase).in(column, values);
+      if (error) throw error;
+      return (data as unknown as ArticleSummaryRow[] | null) ?? [];
+    },
     async findPublishedPairingTo(id) {
       const { data, error } = await publishedSummaries(supabase)
         .eq('paired_article_id', id)

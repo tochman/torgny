@@ -120,7 +120,7 @@ The site loads no third-party scripts, and its fonts and sample images come from
 
 ### Fulcrum
 
-Another project with its own schema in the same hosted database. Neither uses the other's tables, as far as this repository shows. They depend on each other in one way: the list of applied migrations is common, so Torgny's deploy has to accept Fulcrum's. How is in `architecture.md` under "Releasing a change".
+Another project with its own schema in the same hosted database. Neither uses the other's tables, as far as this repository shows. They depend on each other in one way: the list of applied migrations is common, so Torgny's deploy has to accept Fulcrum's. How is in `architecture.md` under "Releasing a change". A hosted Supabase project also has one Auth, so accounts, sign-up and e-mail settings are common to both (platform knowledge; not checked in the hosted project).
 
 ### Riksdagsmonitor
 

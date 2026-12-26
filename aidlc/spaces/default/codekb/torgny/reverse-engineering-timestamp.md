@@ -2,33 +2,90 @@
 
 ## Run Record
 
-- Date: 2026-12-23T15:08:51Z
-- Commit: 54dc30a5902e830c6656b77e3edffe79f35406ee
-- Intent: article-update-info
+- Date: 2026-12-25T21:51:45Z
+- Commit: 96caeb9fbc12f0861244574f5c8edc145f414be6
+- Intent: save-article
 
-Focused scan for update and correction information (US-0108): how publication and update dates are stored, set, returned and shown, what is known about earlier changes, what the editor chooses when publishing changes, and the tests and stand-ins to reuse. It updates the store from the scan for US-0607 (intent corrections-complaints), which was made before US-0607 was built, and corrects what that release changed. That store's coverage was out of date and is kept below as shallow, apart from the files read again now. Several migrations were read only in the parts that matter here, so they are listed as shallow. Text about areas outside the analyzed paths is kept from the earlier scans. `docs/FEATURES.md` and EPIC-01 were read with uncommitted changes that mark US-0108 as in progress. Project files were read only; nothing was run.
+Focused scan for saving an article (US-0106): what accounts exist and what a reader's account lacks, what a signed-in person who is not an editor can do, how language versions are identified, what happens to an article that is taken down or deleted, what is stored on the device, and the pages and tests to build on. It updates the store from the scan for US-0108 (intent article-update-info), which was made before US-0108 was built, and corrects what that release changed. That store's coverage was out of date and is kept below as shallow, apart from the files read again now. Files read only in part are listed as shallow, among them `20261216090000_editor_tool.sql`, `editorialResource.ts` and `supabase/README.md`. Text about areas outside the analyzed paths is kept from the earlier scans. `docs/FEATURES.md` and EPIC-01 were read with uncommitted changes that mark US-0106 as in progress. Project files were read only; nothing was run, and the hosted Supabase project was not looked at.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: article-update-info
-fingerprint: ca338e3f9974814aed8962aaa5d830cfad7d108e
+intent: save-article
+fingerprint: 1d7cf8712ef1e8bd34d34af5a9a8cab1728a74d2
 analyzed:
   paths:
+    - src/main.tsx
+    - src/app/App.tsx
+    - src/app/App.test.tsx
+    - src/app/Layout.tsx
+    - src/app/SiteHeader.tsx
+    - src/app/SiteMenu.tsx
+    - src/app/SiteFooter.tsx
+    - src/app/LanguageSwitch.tsx
+    - src/app/navigation.ts
+    - src/app/contact.ts
+    - src/architecture.test.ts
+    - src/resources/supabaseClient.ts
+    - src/resources/editorialClient.ts
+    - src/resources/articleResource.ts
+    - src/resources/useArticle.ts
+    - src/editorial/session.tsx
+    - src/editorial/sessionContext.ts
+    - src/editorial/SignInForm.tsx
+    - src/i18n/language.ts
+    - src/i18n/LanguageProvider.tsx
     - src/domain/article.ts
     - src/components/ArticleView.tsx
-    - src/components/ArticleMeta.tsx
-    - src/components/ArticleSources.tsx
-    - src/components/ReportError.tsx
     - src/components/ArticleCard.tsx
-    - src/components/home/NewsCard.tsx
+    - src/components/ArticleFeedList.tsx
+    - src/components/ArticleMeta.tsx
+    - src/components/EmptyState.tsx
+    - src/components/StatusMessage.tsx
+    - src/components/Skeleton.tsx
+    - src/components/LoadMore.tsx
+    - src/components/ReportError.tsx
     - src/pages/ArticlePage.tsx
-    - src/resources/articleResource.ts
-    - src/i18n/language.ts
+    - src/pages/ContributorsPage.tsx
+    - src/pages/ContributorPage.tsx
+    - src/pages/NotFoundPage.tsx
+    - src/pages/AboutPage.test.tsx
     - src/hooks/useDocumentMeta.ts
+    - src/preview/edge.ts
     - src/preview/linkPreview.ts
+    - src/test/setup.ts
+    - src/test/render.tsx
+    - src/test/factories.ts
+    - supabase/config.jsonc
+    - supabase/functions/articles/index.ts
+    - supabase/functions/_shared/articleHandler.ts
+    - supabase/functions/write-draft/index.ts
+    - supabase/migrations/20261214130000_create_articles.sql
+    - supabase/migrations/20261223090000_article_archive.sql
+    - supabase/migrations/20261226090000_article_translations.sql
+    - supabase/migrations/20261227090000_reader_language.sql
+    - supabase/migrations/20261229090000_article_dates.sql
+    - supabase/tests/article_dates.test.sql
+    - cypress/support/commands.ts
+    - cypress/support/e2e.ts
+    - cypress/support/inMemoryRepository.ts
+    - cypress/e2e/shell.cy.ts
+  components:
+    - Application shell
+    - Document metadata hook
+    - Link previews
+    - Articles edge function
+    - Article request handler
+    - Article translations schema and functions
+    - Reader language functions
+    - Article dates function
+    - Article archive schema and functions
+shallow:
+  paths:
+    - src/components/ArticleSources.tsx
+    - src/components/home/NewsCard.tsx
     - src/editorial/ArticleEditPage.tsx
     - src/editorial/PublishPanel.tsx
     - src/editorial/CorrectionsSection.tsx
@@ -37,38 +94,20 @@ analyzed:
     - src/editorial/versions.ts
     - src/editorial/stockholmTime.ts
     - src/editorial/model.ts
-    - src/test/factories.ts
     - src/test/editorialFactories.ts
-    - supabase/functions/articles/index.ts
-    - supabase/functions/_shared/articleHandler.ts
     - supabase/README.md
-    - supabase/migrations/20261214130000_create_articles.sql
     - supabase/migrations/20261220090000_analysis_languages.sql
     - supabase/migrations/20261221090000_drafts_as_analysis.sql
     - supabase/migrations/20261225090000_article_versions.sql
-    - supabase/migrations/20261226090000_article_translations.sql
     - supabase/migrations/20261228090000_article_corrections.sql
     - supabase/tests/article_versions.test.sql
     - supabase/tests/article_corrections.test.sql
     - cypress/support/editorialStub.ts
-    - cypress/support/inMemoryRepository.ts
-  components:
-    - Document metadata hook
-    - Link previews
-    - Articles edge function
-    - Article request handler
-    - Article versions function
-    - Article translations schema and functions
-    - Article corrections schema and functions
-shallow:
-  paths:
     - supabase/migrations/20261215090000_content_model.sql
     - supabase/migrations/20261216090000_editor_tool.sql
     - supabase/migrations/20261218090000_analysis_review.sql
     - supabase/migrations/20261219090000_perspective_drafts.sql
-    - supabase/migrations/20261223090000_article_archive.sql
     - supabase/migrations/20261224090000_commons_images.sql
-    - supabase/migrations/20261227090000_reader_language.sql
     - supabase/seed.sql
     - supabase/tests/editor_tool.test.sql
     - supabase/tests/analysis_languages.test.sql
@@ -94,18 +133,11 @@ shallow:
     - docs/epics/EPIC-01-editorial-publishing.md
     - docs/epics/EPIC-06-editorial-operations-and-moderation.md
     - .github/workflows/ci.yml
+    - .github/workflows/monitor.yml
     - package.json
-    - src/app/contact.ts
-    - src/app/navigation.ts
-    - src/app/SiteFooter.tsx
     - src/pages/AboutPage.tsx
-    - src/pages/AboutPage.test.tsx
     - src/components/ArticleLabels.tsx
     - src/components/RelatedContent.tsx
-    - src/i18n/LanguageProvider.tsx
-    - src/resources/useArticle.ts
-    - src/resources/editorialClient.ts
-    - src/resources/supabaseClient.ts
     - src/editorial/TranslationLink.tsx
     - src/editorial/ArchiveSection.tsx
     - src/editorial/EditorialApp.tsx
@@ -115,28 +147,14 @@ shallow:
     - src/editorial/useLoaded.ts
     - src/editorial/unsaved.ts
     - src/editorial/paths.ts
-    - src/editorial/sessionContext.ts
-    - src/architecture.test.ts
     - src/test/editorialRender.tsx
-    - src/test/render.tsx
-    - src/test/setup.ts
     - supabase/functions/feed/index.ts
-    - supabase/functions/write-draft/index.ts
     - supabase/functions/commons-images/index.ts
     - supabase/tests/article_translations.test.sql
     - supabase/tests/reader_language.test.sql
-    - cypress/support/commands.ts
-    - cypress/support/e2e.ts
     - cypress/e2e/about.cy.ts
     - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
     - docs/epics/OPEN-QUESTIONS.md
-    - src/app/App.tsx
-    - src/app/App.test.tsx
-    - src/app/Layout.tsx
-    - src/app/LanguageSwitch.tsx
-    - src/app/SiteHeader.tsx
-    - src/app/SiteMenu.tsx
-    - src/main.tsx
     - src/resources/useArticle.test.tsx
     - src/hooks/useArticleFilters.ts
     - src/pages/HomePage.tsx
@@ -145,10 +163,7 @@ shallow:
     - src/pages/SectionPage.test.tsx
     - src/pages/SearchPage.tsx
     - src/pages/SearchPage.test.tsx
-    - src/pages/ContributorPage.tsx
     - src/pages/ContributorPage.test.tsx
-    - src/pages/ContributorsPage.tsx
-    - src/components/ArticleFeedList.tsx
     - src/components/ArticleFilters.tsx
     - src/components/RelatedContent.test.tsx
     - src/components/SelectFilter.tsx
@@ -156,13 +171,11 @@ shallow:
     - src/components/home/OpposingViewsCard.tsx
     - src/components/home/ContributorCard.tsx
     - src/components/home/BigQuestionCard.tsx
-    - src/preview/edge.ts
     - supabase/migrations/20261215120000_finish_partial_stories.sql
     - supabase/migrations/20261215150000_reader_discovery.sql
     - cypress/e2e/home.cy.ts
     - cypress/e2e/section.cy.ts
     - cypress/e2e/search.cy.ts
-    - cypress/e2e/shell.cy.ts
     - cypress/e2e/contributor.cy.ts
     - docs/epics/EPIC-04-accounts-profiles-and-identity.md
     - docs/epics/EPIC-05-discovery-and-personalization.md
@@ -176,7 +189,6 @@ shallow:
     - src/editorial/ArticleListPage.tsx
     - supabase/tests/commons_images.test.sql
     - src/editorial/ArchiveSection.test.tsx
-    - src/editorial/session.tsx
     - src/editorial/AttitudesPage.tsx
     - src/domain/articleBody.ts
     - supabase/migrations/20261222090000_party_attitudes.sql
@@ -237,7 +249,6 @@ shallow:
     - supabase/functions/_shared/feedHandler.ts
     - supabase/functions/_shared/feedRepository.ts
     - supabase/tests/source_analyses.test.sql
-    - supabase/config.jsonc
     - docs/epics/README.md
     - docs/epics/EPIC-00-bug-fixes-and-minor-tasks.md
     - docs/epics/EPIC-02-contributor-publishing.md

@@ -94,6 +94,19 @@ describe('App routes and site shell (FR4)', () => {
     expect(screen.getByTestId('search-page')).toBeInTheDocument();
   });
 
+  it('opens the reading list from the footer and the menu (US-0106 FR2.1)', async () => {
+    renderAt('/');
+    await userEvent.click(
+      within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Läslista' }),
+    );
+    expect(screen.getByTestId('reading-list-page')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId('home-link'));
+    await userEvent.click(screen.getByTestId('menu-button'));
+    await userEvent.click(screen.getByTestId('menu-reading-list'));
+    expect(screen.getByTestId('reading-list-page')).toBeInTheDocument();
+  });
+
   it('marks the current section (FR4.1)', () => {
     renderAt('/eu');
     expect(screen.getByTestId('nav-eu')).toHaveAttribute('aria-current', 'page');
@@ -147,6 +160,7 @@ describe('App routes and site shell (FR4)', () => {
     ['/ideer', 'section-page-ideer'],
     ['/sverige', 'section-page-sverige'],
     ['/sok', 'search-page'],
+    ['/laslista', 'reading-list-page'],
     ['/om-torgny', 'about-page'],
     ['/nagot/annat', 'not-found'],
   ])('routes %s', (path, testId) => {

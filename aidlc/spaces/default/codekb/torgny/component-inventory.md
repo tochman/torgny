@@ -65,7 +65,7 @@ An article has one language, chosen in the form and locked while the article is 
 - **Does**:
   - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request.
   - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, reports and corrections, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article corrections schema and functions, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
+- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article corrections schema and functions, Article dates function, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
 
 ## Interface language
 
@@ -100,13 +100,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations` and corrections from `article_corrections`, which check by themselves. Only `get` returns `updated_at`. Lists are ordered by date and then id; with a reader's language they come from `articles_for_reader`. Only reads, and has no limit of rate or size.
-- **Uses**: Article request handler, Database schema, Article translations schema and functions, Article corrections schema and functions, Reader language functions
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations` and corrections from `article_corrections` and dates from `article_dates`, which check by themselves. Only `get` returns `updated_at`. Lists are ordered by date and then id; with a reader's language they come from `articles_for_reader`. Only reads, and has no limit of rate or size.
+- **Uses**: Article request handler, Database schema, Article translations schema and functions, Article corrections schema and functions, Article dates function, Reader language functions
 
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis, the linked version of an own article and the corrections of an article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis, the linked version of an own article, and the corrections and dates of an article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -173,6 +173,12 @@ An article has one language, chosen in the form and locked while the article is 
 
 - **Location**: `supabase/migrations/20261228090000_article_corrections.sql`
 - **Does**: the tables `article_reports`, `article_report_decisions` and `article_corrections` in the private schema, without keys to the article so that they outlive it; five `editorial_*` functions for entering, closing and opening reports and for publishing and withdrawing corrections; and `article_corrections`, which gives readers the corrections of an article that is public right now. Changes no article.
+- **Uses**: Editorial schema and functions, Database schema
+
+## Article dates function
+
+- **Location**: `supabase/migrations/20261229090000_article_dates.sql`
+- **Does**: `article_dates`, which gives readers and the tool's preview the first date of publication, if the article has been published again, and the time of the latest published change. Reads the working version and the record of publications with the owner's rights, checks by itself that the article is public, and stores nothing.
 - **Uses**: Editorial schema and functions, Database schema
 
 ## Reader language functions

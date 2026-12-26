@@ -2,11 +2,19 @@ import { type KeyboardEvent, type RefObject, useEffect, useRef } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useT } from '../i18n/language';
 import { LanguageSwitch } from './LanguageSwitch';
-import { ABOUT_PATH, NAV_ITEMS, type NavItem, SEARCH_PATH, WORDMARK_URL } from './navigation';
+import {
+  ABOUT_PATH,
+  NAV_ITEMS,
+  type NavItem,
+  READING_LIST_PATH,
+  SEARCH_PATH,
+  WORDMARK_URL,
+} from './navigation';
 
 /** Below the sections: pages that the header or footer link to on a wide screen (FR2.1, FR3.3). */
 const MORE_ITEMS: NavItem[] = [
   { to: SEARCH_PATH, labelKey: 'control.search', testId: 'search' },
+  { to: READING_LIST_PATH, labelKey: 'readingList.title', testId: 'reading-list' },
   { to: ABOUT_PATH, labelKey: 'footer.about', testId: 'about' },
 ];
 

@@ -33,7 +33,7 @@
 - Browser: `index.html`, `src/main.tsx`, `src/app/App.tsx`
 - Editor tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`. Routes: the list, `artiklar/:id`, `skribenter`, `analyser`, `analyser/:id`, `partier`.
 - Backend for readers: `supabase/functions/articles/index.ts`
-- Backend for the tool: the `editorial_*` functions in the migrations from `20261216090000_editor_tool.sql` to `20261226090000_article_translations.sql` (the one after it, `20261227090000_reader_language.sql`, is for readers only). Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
+- Backend for the tool: the `editorial_*` functions in the migrations from `20261216090000_editor_tool.sql` to `20261226090000_article_translations.sql` (the one after it, `20261227090000_reader_language.sql`, is for readers only), and those for reports and corrections in `20261228090000_article_corrections.sql`. The newest migration is `20261229090000_article_dates.sql`, for readers. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
 - Link previews: `src/preview/edge.ts`
 - Receiving: `supabase/functions/feed/index.ts`, and the job `feed-read` in the database
 - Writing drafts: `supabase/functions/write-draft/index.ts`, called by `requestDraft` in `editorialResource.ts`
@@ -190,11 +190,11 @@ Functions that have been replaced. The others stand where they were made.
 
 | Place | What is there |
 |---|---|
-| Reader's article page | `Byline` in `ArticleView.tsx:197-255`: the date (`article-date`), then the link to the newest correction (`article-corrected`). `Corrections` (`:378-422`) below the text. `ReportError.tsx` is drawn by `ArticlePage`, not by `ArticleView`. |
+| Reader's article page | `Dates` in `ArticleView.tsx:202-243`, drawn by `Byline`: `article-date`, `article-first-published`, `article-updated` and the link `article-corrected`. `Corrections` (from line 408) below the text. `ReportError.tsx` is drawn by `ArticlePage`, not by `ArticleView`. |
 | Date formats | `formatDate` in `language.ts:37-48`: `long`, `short` and `time`, always in Swedish time. None has both date and time. |
 | Dates on cards | `ArticleMeta.tsx:33`, and `NewsCard.tsx`, which shows only the time of day |
-| The article's fields | `ArticleRow` and `handleGet` in `articleHandler.ts`, `toArticle` and `toCorrection` in `src/domain/article.ts`. `ViewedArticle` leaves out `updatedAt`. |
-| Editor's preview | `ArticlePreview.tsx` builds the article for `ArticleView` itself, so anything new on the page must be passed on there too, as `corrections` is |
+| The article's fields | `ArticleRow` and `handleGet` in `articleHandler.ts`, `toArticle` and `toCorrection` in `src/domain/article.ts`. `ViewedArticle` leaves out `updatedAt`. `firstPublishedAt` and `changedAt` come from `article_dates` (`articles/index.ts:125`). |
+| Editor's preview | `ArticlePreview.tsx` builds the article for `ArticleView` itself, so anything new on the page must be passed on there too, as `corrections` and the dates are. The dates come from `article_dates` too (`editorialResource.ts:240`, `ArticleDates` in `model.ts`). |
 | Publishing changes | `PublishPanel.tsx:256`: "Publicera ändringar" sends `update` at once, without a question or a note, and says nothing about corrections. The button says "Publicera de nya källorna" when only sources differ. |
 | Which event is written | `editorial_publish`, `20261219090000_perspective_drafts.sql:1084-1100` |
 | Corrections and reports in the tool | `CorrectionsSection.tsx` on the article's page, `ReportsPage.tsx` for all articles, `correctionsModel.ts` for the answers |
@@ -207,13 +207,29 @@ Functions that have been replaced. The others stand where they were made.
 
 `editorial_delete` names each table it clears. A new table with an article's id must cascade, be named there, or be meant to outlive the article as `article_removals` and `article_corrections` do. The guard on archived articles is a trigger on three named tables.
 
+### Where something for a signed-in reader would touch the code
+
+Nothing of this kind exists. These are the places and limits that are there today.
+
+| Place | What is there |
+|---|---|
+| Client | Public pages use only `@supabase/functions-js`, with the anon key fixed in the header (`supabaseClient.ts`). `architecture.test.ts:97` allows the full client in `editorialClient.ts` alone, `:62-73` stops public code from mentioning the tool or its resources outside the lazy import in `App.tsx`, and ESLint keeps Supabase imports in `src/resources/`. |
+| Sign-in form and session | `SignInForm.tsx`, `session.tsx` and `sessionContext.ts` belong to the tool and use its `ui.tsx` and `texts.ts`, so public pages cannot reuse them as they are |
+| Routes | `App.tsx:59-70`, inside `Layout` and loaded at once. Only `/redaktion` is loaded on demand. |
+| Navigation | The right-hand group in `SiteHeader.tsx:74-99`, `MORE_ITEMS` in `SiteMenu.tsx:8`, the footer, and the addresses in `navigation.ts`. `shell.cy.ts` checks that every header item fits from 305 px, in both languages. |
+| Page headers | `netlify.toml` sets `noindex` and `no-referrer` only for `/redaktion`. `useDocumentMeta` can set `robots`. The link preview function runs for every other page and gives an unknown address the general preview. |
+| Something beside an article that is not part of it | `ArticlePage.tsx:13-29` adds `ReportError` and `RelatedContent` around `ArticleView`, so the tool's preview does not get them |
+| Something on a card | `ArticleCard.tsx:36-70` is one link. The link to the other language stands after it (`:76-88`), since a control cannot be inside a link. |
+| A page with a list | `ContributorsPage.tsx`: heading, `Skeleton`, `StatusMessage` with a retry, list. `EmptyState` for an empty one, and `ArticleFeedList` with `LoadMore`, which moves focus to the first new card. |
+| Reading data | `useResource` in `useArticle.ts` is private to the file, only reads, and keeps nothing. No public code writes. |
+
 ### Forms on the public site
 
 `SearchForm` is the only form, and the model for a text field: visible label, hint announced as a status, `aria-invalid`, and focus on the field after an error. `SelectFilter` wraps a native select, and `FormatFilter` shows toggle buttons. No form library is installed. The tool has its own fields in `ui.tsx`.
 
 ### Reusable for a preview
 
-`ArticleView` draws a whole article from a `ViewedArticle` and fetches nothing; related content and metadata belong to `ArticlePage`. Date, language and contributor may be missing, so the tool uses it to preview unfinished articles. Anything new that readers see on the article page must also be given to it by `ArticlePreview.tsx`, or the preview will lack it; today it passes on the pair, the mark of a translation and the corrections, but no link to another language. `ArticleSources.tsx` has the statement before an external analysis and both boxes with sources. `useDocumentMeta` can mark a page `noindex`.
+`ArticleView` draws a whole article from a `ViewedArticle` and fetches nothing; related content and metadata belong to `ArticlePage`. Date, language and contributor may be missing, so the tool uses it to preview unfinished articles. Anything new that readers see on the article page must also be given to it by `ArticlePreview.tsx`, or the preview will lack it; today it passes on the pair, the mark of a translation, the corrections and the dates, but no link to another language. `ArticleSources.tsx` has the statement before an external analysis and both boxes with sources. `useDocumentMeta` can mark a page `noindex`.
 
 ## Naming
 
