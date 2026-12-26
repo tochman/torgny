@@ -44,7 +44,7 @@ Alla 13 steg i planen är byggda. Det här arbetets enhetstester, webbläsarscen
 ### Inte körda här
 
 - Hela enhetstestsviten med täckning och övriga webbläsartester hör till nästa steg och CI.
-- `supabase/functions/articles/index.ts` körs bara i Supabase. Den nya databasfrågan där är inte provad mot en riktig databas, eftersom Docker saknas på datorn.
+- `supabase/functions/articles/index.ts` körs bara i Supabase. Den nya databasfrågan där provades därför först i nästa steg, i CI.
 
 ## Reader-facing texts to approve
 

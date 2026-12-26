@@ -114,7 +114,7 @@
 - As a **registered reader**, in order to **ensure that I can return to it later**, I would like to **save an article**.
 
 - **Epic:** EPIC-01
-- **Status:** In progress since 2026-12-25. Built, not yet deployed: a reading list in the reader's browser. Missing: the list in the reader's account, which needs accounts for readers (US-0401).
+- **Status:** In progress since 2026-12-25. Deployed 2026-12-26: a reading list in the reader's browser. Missing: the list in the reader's account, which needs accounts for readers (US-0401).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

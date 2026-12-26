@@ -139,6 +139,7 @@ jobs:
             if [ -n "$slug" ]; then
               check_preview "/articles/$slug" "$headline" || { ok=false; detail="$detail a shared article link has no preview of its own;"; }
               call_fn related "{\"action\":\"related\",\"slug\":\"$slug\"}" || { ok=false; detail="$detail function related failed;"; }
+              call_fn saved "{\"action\":\"saved\",\"slugs\":[\"$slug\"]}" || { ok=false; detail="$detail function saved failed;"; }
             fi
           else
             ok=false; detail="$detail function list failed;"
