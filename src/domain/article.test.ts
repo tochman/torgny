@@ -19,6 +19,7 @@ import {
   toFilterOptions,
   toHomeSlots,
   toRelatedContent,
+  toSavedArticles,
 } from './article';
 import {
   makeAdRow,
@@ -400,6 +401,19 @@ describe('toRelatedContent (FR1)', () => {
     expect(() => toRelatedContent(undefined)).toThrow(InvalidArticleDataError);
     expect(() => toRelatedContent({ articles: [] })).toThrow(InvalidArticleDataError);
     expect(() => toRelatedContent({ articles: [{}], contributors: [] })).toThrow(InvalidArticleDataError);
+  });
+});
+
+describe('toSavedArticles (US-0106)', () => {
+  it('maps an answer, and rejects a malformed one', () => {
+    const versions = ['frihet', 'freedom'];
+    expect(toSavedArticles([{ slug: 'frihet', versions, article: makeSummaryRow() }])).toMatchObject([
+      { slug: 'frihet', versions, article: { readingMinutes: 8 } },
+    ]);
+    expect(toSavedArticles([])).toEqual([]);
+    for (const malformed of [undefined, {}, [{}], [{ slug: 'frihet', versions, article: null }]]) {
+      expect(() => toSavedArticles(malformed)).toThrow(InvalidArticleDataError);
+    }
   });
 });
 

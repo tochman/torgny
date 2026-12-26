@@ -109,21 +109,24 @@
   - [x] A format can be assigned independently of topic, coverage area and content origin. Removing or renaming a format does not orphan published articles or make their content inaccessible.
 - **Dependencies:** TBD
 
-**US-0106: Save an article** 📋 Planned
+**US-0106: Save an article** 🚧 In progress
 
 - As a **registered reader**, in order to **ensure that I can return to it later**, I would like to **save an article**.
 
 - **Epic:** EPIC-01
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-25. Built, not yet deployed: a reading list in the reader's browser. Missing: the list in the reader's account, which needs accounts for readers (US-0401).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** A reader can save and remove an article from a personal reading list.
+  - [x] **User experience:** A reader can save and remove an article from a personal reading list.
   - [ ] **User experience:** Saved articles are available from the reader's account.
-  - [ ] **Technical/product behaviour:** A saved item points to the content identity and opens the appropriate available language version.
-  - [ ] **Technical/product behaviour:** Unpublished or deleted content is not presented as if it were still publicly available.
-  - [ ] The same article cannot appear multiple times in the reading list merely because the reader saved different language versions. If an item becomes unavailable, its state is explained and the reader can remove it.
-- **Dependencies:** TBD
+  - [x] **Technical/product behaviour:** A saved item points to the content identity and opens the appropriate available language version.
+  - [x] **Technical/product behaviour:** Unpublished or deleted content is not presented as if it were still publicly available.
+  - [x] The same article cannot appear multiple times in the reading list merely because the reader saved different language versions. If an item becomes unavailable, its state is explained and the reader can remove it.
+- **Decided 2026-12-26:**
+  - Until readers have accounts (US-0401), the reading list is only in the reader's browser, without an account. It moves to the account later.
+  - A saved article that is no longer public keeps its headline in the list, with a text saying that it is not available. The text is the same whether the article is unpublished, archived or deleted.
+- **Dependencies:** US-0401 (the list in the account)
 
 **US-0107: Present sources and references** 📋 Planned
 

@@ -13,7 +13,7 @@ The code is small, consistent and well tested for its size. The editor tool, the
 | Unit and component | `src/**/*.test.ts(x)` | Mappers, allowed values that agree with the handler and database, resource layer, hooks, language, pages, components, image and motion helpers, link previews, and the editor tool with earlier versions, archive, image search, the review of analyses and the attitudes |
 | Handlers | `supabase/functions/_shared/*.test.ts` | Articles: every action, validation, hidden drafts, the other language of an analysis, generic 500. Feed: format, signatures, time limits, fetching, the hourly read, a second source. Drafts: the request and its refusals, the prompt, the check of the answer, cost, and the line with its version. Commons images have tests of their own (not read). |
 | Architecture | `src/architecture.test.ts` | Supabase imports stay in `src/resources/`; public pages never load the editor tool; only the tool uses `partyAttitudes`; nothing in the site imports the AI library; no file gives a party an attitude |
-| Database | `supabase/tests/*.test.sql` | Read policies, no public inserts, constraints, search, sample content. For the tool: who may do what (every `editorial_*` called as a visitor, a stranger, a removed, deleted and blocked user, and an editor, who must be refused by none), saving, publishing, scheduling, unpublishing, discarding and the record with its copies. For versions: which copies are listed, in which order and to whom. For translations: the link, its mark, what readers get, and the pair as one search hit. For the reader's language: which version is given in lists, counts and search. For the archive: archive, restore, delete, the administrator right, images and the record. For analyses: access, versions, failures, links, withdrawal, the hourly job, decisions, marks, publishing, languages and what readers see. For drafts: access, refusals, budget, locked label and source, and the flag. For the attitudes: the right, versions, conflicts, and a draft started without the new parameter. For Commons: the new field through save, publish and discard, and the shared budget |
+| Database | `supabase/tests/*.test.sql` | Read policies, no public inserts, constraints, search, sample content. For the tool: who may do what (every `editorial_*` called as a visitor, a stranger, a removed, deleted and blocked user, and an editor, who must be refused by none), saving, publishing, scheduling, unpublishing, discarding and the record with its copies. For dates: what counts as an update, and that readers get only two times, of public articles. For versions: which copies are listed, in which order and to whom. For translations: the link, its mark, what readers get, and the pair as one search hit. For the reader's language: which version is given in lists, counts and search. For the archive: archive, restore, delete, the administrator right, images and the record. For analyses: access, versions, failures, links, withdrawal, the hourly job, decisions, marks, publishing, languages and what readers see. For drafts: access, refusals, budget, locked label and source, and the flag. For the attitudes: the right, versions, conflicts, and a draft started without the new parameter. For Commons: the new field through save, publish and discard, and the shared budget |
 | Integration | `editorTool.integration.test.ts`, `feed.integration.test.ts` in `supabase/tests/` | The tool's, the feed's and the writer's own code against a local Supabase, with an invented answer instead of Claude's, from a signed notification to what a reader gets. The tool's test runs until an editor's access is taken away. |
 | Browser | `cypress/e2e/` | Homepage, article, section, search, about, contributors, shell, the editor tool and its analyses; axe at 390 and 1440 px on public pages and at every tested width in the tool; no sideways scroll at 320, 834, 1280 and 1920 px |
 | Speed | `lighthouserc.json` | Largest paint within 2.5 s and layout shift within 0.1 on the homepage, the lead article and `/eu` |
@@ -22,7 +22,7 @@ How they run: `checks` runs the unit tests with coverage, `e2e` Cypress, `lighth
 
 Patterns for a new test in the tool:
 
-- **Database**: one file for each feature, in a transaction that is rolled back, with helpers in `pg_temp` (`become`, `article`, `id`, `revision`) and ids with a prefix of their own (`b2…` for the archive, `b3…` for versions and translations, `b4…` for the reader's language).
+- **Database**: one file for each feature, in a transaction that is rolled back, with helpers in `pg_temp` (`become`, `article`, `id`, `revision`) and ids with a prefix of their own (`b2…` for the archive, `b3…` for versions and translations, `b4…` for the reader's language, `b6…` for the dates). `editor_tool.test.sql` can act as a visitor, an editor and `nobody`, a signed-in person who is not an editor.
 - **Component**: the resource is mocked with `vi.hoisted` and `vi.mock`, and the page is rendered with `renderAsEditor` from `src/test/editorialRender.tsx` and data from `editorialFactories.ts`.
 - **Browser**: `cy.stubEditorial()` answers in place of Supabase and records every call. For public pages, `cy.stubArticlesApi({ site })` takes other sample data; `SITE_WITH_BOTH_LANGUAGES` has one analysis in two languages and `SITE_WITH_TRANSLATION` an own article with a linked translation, published an hour after it. `SITE_WITH_CORRECTION` has an article with a correction.
 - **Dates**: in pgTAP `now()` stands still within a transaction, so events in one test share a time. `makeArticle` and `makeArticleRow` have an `updatedAt` one day after `publishedAt`, and most Cypress articles have an `updated_at` earlier than `published_at`, so a page that showed `updated_at` as it is would change many tests.
@@ -45,7 +45,9 @@ Gaps:
 
 Some tests describe the product as it is and fail when it changes on purpose:
 
-- `App.test.tsx`: the homepage does not mention "konto" or "prenumerera".
+- `App.test.tsx:78`: nothing on the homepage, header, menu and footer included, mentions "konto" or "prenumerera". `:236-249`: five public pages do not link to the editor tool.
+- `architecture.test.ts:97`: only `editorialClient.ts` imports the full Supabase client.
+- `editorTool.integration.test.ts`: a visitor who tries to sign up is refused.
 - `language.test.tsx`: only the language is stored on the device, and a browser that asks for neither language, or for both, gets Swedish.
 - `SectionPage.test.tsx:81-88`: a page filters on no language by itself. It, `SearchPage.test.tsx`, `ContributorPage.test.tsx` and `useArticle.test.tsx` compare whole arguments, so something added to a request can fail them.
 - `articleHandler.test.ts:694-761` and `home.cy.ts`: each homepage slot is the newest of its format. `articleHandler.test.ts:1015-1031` and `article.cy.ts:55-75`: the exact order of related content.
@@ -110,22 +112,33 @@ Most of what the scan of 2026-12-21 found was solved by US-0609. What remains:
 
 ### Corrections and complaints
 
-US-0607 solved most of what the scan for it found. What remains, with what the scan for US-0108 on 2026-12-23 added. How it works is in `architecture.md` under "Updates, Corrections and Contact Today".
+US-0607 and US-0108 solved most of what the scans for them found. What remains is below. How it works is in `architecture.md` under "Updates, Corrections and Contact Today".
 
 | Issue | Where | Effect |
 |---|---|---|
-| Readers cannot see a change that has no correction | `ViewedArticle` leaves out `updatedAt`, `ArticleView.tsx:23-30` | The text can be another than the one that was published on the date shown (US-0108) |
-| `updated_at` changes on any row update | `20261214130000_create_articles.sql:36-50` | Cannot be shown as the date of a change. `changes_published` in `editorial.article_events` can. |
-| Nothing says whether a change was small or material | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | It can only be known from the day it is recorded |
+| `updated_at` changes on any row update | `20261214130000_create_articles.sql:36-50` | Cannot be shown as the date of a change. Readers get `changed_at` instead, from `changes_published`. |
+| Nothing says whether a change was small or material | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | By decision, every published change counts as an update. Only a correction says what it was. |
 | A corrected text and its correction are two steps | `PublishPanel.tsx`, `CorrectionsSection.tsx` | One can be forgotten, and nothing ties them together. The publish panel does not mention corrections. |
-| An update can be published without a difference | `editorial_publish`, `20261219090000_perspective_drafts.sql:1080-1094` | It becomes `changes_published` all the same. The tool offers it only when something differs. |
-| The first publication date is hidden from readers | `first_published_at` in `editorial.articles` only | An article that was unpublished and published again looks new, and a correction can be older than its date |
+| An update can be published without a difference | `editorial_publish`, `20261219090000_perspective_drafts.sql:1080-1094` | It becomes `changes_published` all the same, and readers see "Uppdaterad". The tool offers it only when something differs. |
 | `first_published_at` is filled late for a scheduled article | `editorial.lock_article`, `20261216090000_editor_tool.sql:427-431` | Empty until the next change in the tool, although the article is public |
 | A change on the day of publication has the same date | `DATE_OPTIONS`, `language.ts:37-41` | No style shows both date and time |
 | Two kept versions cannot be compared with each other | `VersionsDialog.tsx`: `Comparison` gets a version and the text in the form | What one publication changed is not shown directly |
 | Kept copies are not proof of what was public | Scheduled copies are kept too, and unpublishing keeps none | A history for readers cannot be taken straight from them |
 | A permanent delete removes all copies | `editorial_delete`, `20261223090000_article_archive.sql` | It conflicts with the six-month documentation in `docs/legal/ansvarig-utgivare.md`, if Torgny gets a certificate. Corrections stay. |
 | "Correction" has two meanings in the tool | `src/editorial/texts.ts` | A source's changes to an analysis, and Torgny's own, which are always "rättelse till läsarna" |
+
+### Accounts and references to articles
+
+From the scan for US-0106 on 2026-12-25. The facts behind it are in `architecture.md` under "Accounts Today" and "What a Reference to an Article Meets".
+
+| Issue | Where | Effect |
+|---|---|---|
+| Closed sign-up is a condition for safe editors' accounts | `ci.yml:147-162`, `add_editor` in `20261216090000_editor_tool.sql:142-168`, `supabase/README.md:180-184` | Opening it for readers stops every deploy until the check is changed. The instructions would also have an administrator delete a reader's account when that reader becomes an editor. |
+| Settings for sign-in are not in the release | `supabase/config.jsonc`, set by hand in the hosted project | Whether confirmation, e-mail sending and redirect addresses are right there cannot be tested or reviewed in the repository |
+| Nothing sends e-mail | No SMTP in `config.jsonc`, where the limit is two messages an hour | Confirmation and recovery for readers need a sender |
+| One Auth for two projects | Fulcrum, `ci.yml:169-172` | Open sign-up for Torgny would be open for Fulcrum too. What `authenticated` may do there is unknown here. |
+| A refused request looks like a network failure | `articleResource.ts:82-86` | A reader whose session has ended would be told that the connection failed |
+| No reader's data has been stored before | | There are no rules for retention, closing an account or handing out data, and no privacy policy |
 
 ### Archive and delete
 
@@ -179,7 +192,7 @@ Line numbers here are from earlier scans and may have moved.
 | The record belongs to articles only | `editorial.article_events`, `editorial.article_removals` | Nothing else that happens in the editorial work can be recorded there, such as a change of a contributor or a setting |
 | Functions are replaced in later migrations | Over twenty functions so far, listed in `code-structure.md`. `article_json` has been replaced five times and `editorial_save` four. | The current text of a function is in the last migration that names it. Each change copies the whole function. |
 | Contributors have no record of who saved them | `20261216090000_editor_tool.sql:1079` | The notice about somebody else's change cannot say who |
-| Migration dates are ahead of time | Up to `20261228090000_article_corrections.sql` | A new migration named after today's date would sort before it. `supabase db push` then refuses it or applies it out of order (platform knowledge). |
+| Migration dates are ahead of time | Up to `20261229090000_article_dates.sql` | A new migration named after today's date would sort before it. `supabase db push` then refuses it or applies it out of order (platform knowledge). |
 | The list of migrations is shared with another project | `ci.yml:169-189` | Fulcrum's migrations are accepted by the beginning of their name. A migration there with another name stops Torgny's deploy, and their dates can interfere with the order. |
 | HTTP errors are merged | `articleResource.ts`, `invoke` | For public content, refused access or an invalid request looks like a network problem. Only 404 is told apart. It matters for the first form that readers send. |
 | Removal of `author_name` is unfinished | `20261215090000_content_model.sql:91-94`, `articleHandler.ts:428-430` | An unused column and response field |
@@ -206,7 +219,8 @@ The code had no TODO, FIXME or HACK comments when last counted. It had two `reac
 - A right beyond being an editor is checked in the database by the function that needs it, not in the tool. `remove_editor` takes the rights away together with the access, so they do not return if the person is added again.
 - An administrator can remove only image files that a permanent delete has listed.
 - Provenance is copied to the public table without notes, editors' names or attitudes. A test checks it.
-- New database functions are open to everybody until a migration closes them. The tests catch this for the schema `editorial` and for names that start with `editorial_`, `feed_` or `draft_`, but not for other functions in `public`. `language_versions` and `articles_for_reader` are open on purpose and run with the caller's rights, so the read policy covers them. `article_translations` is open on purpose too and runs with the owner's rights, so its own check for public articles is all that protects drafts; `article_translations.test.sql` covers it. Functions for another job need a test of their own.
+- New database functions are open to everybody until a migration closes them. The tests catch this for the schema `editorial` and for names that start with `editorial_`, `feed_` or `draft_`, but not for other functions in `public`. `language_versions` and `articles_for_reader` are open on purpose and run with the caller's rights, so the read policy covers them. `article_translations` is open on purpose too and runs with the owner's rights, so its own check for public articles is all that protects drafts; `article_translations.test.sql` covers it. The same holds for `article_corrections` and `article_dates`, with tests of their own. Functions for another job need a test of their own.
+- A new table in `public` is, by Supabase's default, open to `anon` and `authenticated` until its migration says otherwise (`auto_expose_new_tables` in `supabase/config.jsonc:24-28`), so row level security and its policies are what protect it. No test looks for a table without them outside the schema `editorial`.
 - Sign-up is closed, and the deploy stops if it is open. There is no two-step verification, which matters more now that an administrator's account can delete for good.
 - The deploy gives each secret to single steps only, because `npm ci` and `npx` run other people's code.
 - Input is validated before any query. Text is rendered as plain text, never as HTML. Links in articles are limited to safe addresses, and in analyses to https.

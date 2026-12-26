@@ -12,6 +12,7 @@ import {
   type Language,
   type RelatedContent,
   type Result,
+  type SavedArticle,
   type Section,
   err,
   ok,
@@ -21,6 +22,7 @@ import {
   toFilterOptions,
   toHomeSlots,
   toRelatedContent,
+  toSavedArticles,
 } from '../domain/article';
 import { getSupabaseClient } from './supabaseClient';
 
@@ -60,7 +62,8 @@ type InvokeBody =
   | ({ action: 'contributor'; slug: string } & ReaderScope)
   | ({ action: 'contributors' } & ReaderScope)
   | ({ action: 'search_contributors'; q: string } & ReaderScope)
-  | ({ action: 'related'; slug: string } & ReaderScope);
+  | ({ action: 'related'; slug: string } & ReaderScope)
+  | ({ action: 'saved'; slugs: string[] } & ReaderScope);
 
 /** Reads the HTTP status from a supabase-js FunctionsHttpError (error.context is the Response). */
 function httpStatusOf(error: unknown): number | undefined {
@@ -170,4 +173,30 @@ export function getRelated(
   reader?: Language,
 ): Promise<Result<RelatedContent, ArticleError>> {
   return request({ action: 'related', slug, reader_language: reader }, 'related', toRelatedContent);
+}
+
+/** Addresses in one request, as many as the function takes (MAX_SAVED in articleHandler.ts). */
+const SAVED_PER_REQUEST = 50;
+
+/**
+ * Those of the saved articles that are public (US-0106 FR2.2). If one request fails, the answer is an
+ * error, so that no article looks unavailable because of it (US-0106 FR2.6). Never log the addresses.
+ */
+export async function getSavedArticles(
+  slugs: string[],
+  reader?: Language,
+): Promise<Result<SavedArticle[], ArticleError>> {
+  const requests: Promise<Result<SavedArticle[], ArticleError>>[] = [];
+  for (let start = 0; start < slugs.length; start += SAVED_PER_REQUEST) {
+    const some = slugs.slice(start, start + SAVED_PER_REQUEST);
+    requests.push(
+      request({ action: 'saved', slugs: some, reader_language: reader }, 'saved', toSavedArticles),
+    );
+  }
+  const saved: SavedArticle[] = [];
+  for (const result of await Promise.all(requests)) {
+    if (!result.ok) return result;
+    saved.push(...result.data);
+  }
+  return ok(saved);
 }

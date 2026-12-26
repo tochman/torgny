@@ -9,10 +9,13 @@ import type {
   Contributor,
   FilterOptions,
   HomeSlots,
+  Language,
   RelatedContent,
   Result,
+  SavedArticle,
 } from '../domain/article';
 import { useLanguage } from '../i18n/language';
+import { type SavedEntry, findSaved, slugsOf } from '../lib/readingList';
 import {
   type ArticleListFilters,
   type PageScope,
@@ -21,6 +24,7 @@ import {
   getFilterOptions,
   getHome,
   getRelated,
+  getSavedArticles,
   listArticles,
   listContributors,
   searchContributors,
@@ -106,6 +110,42 @@ export function useContributorSearch(q: string): ResourceHook<Contributor[]> {
 export function useRelated(slug: string): ResourceHook<RelatedContent> {
   const { language } = useLanguage();
   return useResource(() => getRelated(slug, language), `related:${language}:${slug}`);
+}
+
+interface SavedRequest {
+  id: number;
+  language: Language;
+  slugs: string[];
+  /** Those of `slugs` that have been in the list ever since: about these, no answer means not public. */
+  covered: string[];
+}
+
+/**
+ * The public ones among the saved articles (US-0106 FR2.2). They are fetched again when the language
+ * changes, or when an entry comes that the last request did not ask about, for example from another tab.
+ * Until then it is loading, so an entry never looks unavailable without an answer. Removing an entry
+ * fetches nothing.
+ */
+export function useSavedArticles(entries: SavedEntry[]): ResourceHook<SavedArticle[]> {
+  const { language } = useLanguage();
+  const slugs = entries.flatMap(slugsOf);
+  const [asked, setAsked] = useState<SavedRequest>({ id: 0, language, slugs, covered: slugs });
+  const resource = useResource(
+    () => getSavedArticles(asked.slugs, asked.language),
+    `saved:${asked.id}`,
+  );
+
+  const answer = resource.state === 'ready' ? resource.data : [];
+  const isAnswered = (entry: SavedEntry) =>
+    findSaved(entry, answer) !== undefined ||
+    slugsOf(entry).every((slug) => asked.covered.includes(slug));
+  if (asked.language !== language || !entries.every(isAnswered)) {
+    setAsked({ id: asked.id + 1, language, slugs, covered: slugs });
+  } else if (!asked.covered.every((slug) => slugs.includes(slug))) {
+    // Removed: if it is saved again, it has to be asked about again.
+    setAsked({ ...asked, covered: asked.covered.filter((slug) => slugs.includes(slug)) });
+  }
+  return resource;
 }
 
 /** What the filters on a page can offer; depends on the page only, never on the chosen filters (FR3.4). */

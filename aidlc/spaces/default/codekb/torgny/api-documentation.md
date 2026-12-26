@@ -14,7 +14,7 @@ Every query for articles in `supabase/functions/articles/index.ts` filters `stat
 
 | Body | Answer | Notes |
 |---|---|---|
-| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, `language_version` or `null`, `translation` or `null`, and `corrections`. 404 for an unknown slug, a draft and a scheduled article. |
+| `{ "action": "get", "slug" }` | `{ "article" }` | Full row with `contributor` (including `article_count`, or `null` for an external analysis), `pair` or `null`, `language_version` or `null`, `translation` or `null`, `corrections`, `first_published_at` and `changed_at`. 404 for an unknown slug, a draft and a scheduled article. |
 | `{ "action": "list", "q"?, "section"?, "coverage"?, "format"?, "topic"?, "language"?, "contributor"?, "limit"?, "offset"? }` | `{ "articles", "total" }` | Newest first, then by id. With `q`: best match first, then newest. All filters must match; `language` is one of them. `limit` 1 to 24, default 9. `offset` 0 to 10000, default 0. An unknown contributor gives an empty list, as does a topic over 200 characters or with control characters. |
 | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters" }` | Distinct `formats`, `coverage_areas`, `topics` and `languages` among the published articles in that scope. Without a scope: all published articles. |
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes only `reader_language`. |
@@ -49,6 +49,10 @@ Only `get` returns `body`, `lead_image_credit`, `lead_image_source_url`, `proven
 `provenance` is described below. `language_version` holds the `slug`, `headline` and `language` of the published article with the same external analysis in the other language, found by the `id` in `analysis` at each request. It is always `null` for Torgny's own articles. They have `translation` instead: `null` without a link, or `mark` (`machine`, `reviewed`, `author_approved`, or `null` on the original) and `other` (`slug`, `headline`, `language`, or `null` when the original is not published). `pair` is for opposing views only. A `paired_article_id` that points at an article that is not published gives no `pair`.
 
 `corrections` is a list, the newest first, of `what_changed`, `why` and `published_at`; empty without any. The site reads a missing list as empty.
+
+`first_published_at` is set only when the article has been published again since, and `changed_at` only when changes have been published after `published_at`. Otherwise they are `null`, and the site reads a missing one the same way.
+
+No action takes a list of ids, and none requires or uses a sign-in.
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
@@ -287,13 +291,13 @@ Fixed pages always get Swedish tags from the server, which cannot see the reader
 
 ## Internal interface
 
-`ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), the links of own articles (`findTranslations(ids)`), the corrections of one article (`findCorrections(id)`), the other version of either kind (`findLanguageVersions(ids)`), list and search published summaries, filter options, newest active ad, find, list and search contributors, and count their articles (`countPublishedByContributor(ids, readerLanguage)`). Every implementation must return published rows only.
+`ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), the links of own articles (`findTranslations(ids)`), the corrections of one article (`findCorrections(id)`), when it was first published and last updated (`findDates(id)`), the other version of either kind (`findLanguageVersions(ids)`), list and search published summaries, filter options, newest active ad, find, list and search contributors, and count their articles (`countPublishedByContributor(ids, readerLanguage)`). Every implementation must return published rows only.
 
 The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions. The handler for drafts has `DraftRepository`, with `material`, `start`, `writing`, `finish` and `fail`, implemented in `draftRepository.ts`.
 
 ## Database access
 
-The public roles can select published `articles` whose date has come, published `ads` within their period, and all `contributors`, every column of them. They can also run the functions below, which follow the same policies, except `article_translations` and `article_corrections`, which check by themselves. Supabase's own REST interface is therefore also reachable with the anon key, under the same rules. No insert, update or delete policy exists for these tables.
+The public roles can select published `articles` whose date has come, published `ads` within their period, and all `contributors`, every column of them. They can also run the functions below, which follow the same policies, except `article_translations`, `article_corrections` and `article_dates`, which check by themselves. Supabase's own REST interface is therefore also reachable with the anon key, under the same rules. No insert, update or delete policy exists for these tables.
 
 | Function | Does |
 |---|---|
@@ -303,6 +307,7 @@ The public roles can select published `articles` whose date has come, published 
 | `articles_for_reader` | The published articles that match section, coverage, format, topic, contributors and origin, without those that also match in the language `p_reader_language`. The caller sorts and pages. |
 | `article_translations` | The links of the articles asked for, or all of them without ids: `article_id`, `mark` and the other version's id, slug, headline and language. Only articles that are public right now. |
 | `article_corrections` | `what_changed`, `why` and `published_at` of one article's corrections, the newest first. Only for an article that is public right now, and without withdrawn ones. |
+| `article_dates` | `first_published_at` and `changed_at` of one article (`p_article`), as in `get` above. No row for an article that is not public right now. |
 | `search_contributors` | Contributor search |
 | `search_words` | Prepares search text. The generated column `articles.search_vector` depends on it, so a role that saves articles must be allowed to run it. Today `anon`, `authenticated` and `service_role` are. |
 

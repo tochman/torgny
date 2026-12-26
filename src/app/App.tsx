@@ -12,6 +12,7 @@ import { ContributorsPage } from '../pages/ContributorsPage';
 import { EditorialLinePage } from '../pages/EditorialLinePage';
 import { HomePage } from '../pages/HomePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
+import { ReadingListPage } from '../pages/ReadingListPage';
 import { SearchPage } from '../pages/SearchPage';
 import { SectionPage } from '../pages/SectionPage';
 import { Layout } from './Layout';
@@ -65,6 +66,7 @@ export function AppRoutes() {
         <Route path="skribenter" element={<ContributorsPage />} />
         <Route path="skribenter/:slug" element={<ContributorPage />} />
         <Route path="sok" element={<SearchPage />} />
+        <Route path="laslista" element={<ReadingListPage />} />
         <Route path="om-torgny" element={<AboutPage />} />
         <Route path="redaktionell-linje" element={<EditorialLinePage />} />
         <Route path="*" element={<NotFoundPage />} />

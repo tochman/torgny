@@ -201,6 +201,27 @@ export const sv = {
   'search.emptyText': 'Kontrollera stavningen eller prova ett annat ord.',
   'search.emptyFilteredText': 'Ändra sökningen, eller rensa filtren för att söka bland alla artiklar.',
 
+  // Saved articles (US-0106). The list is only in the browser: never promise more than that.
+  'save.button': 'Spara artikeln',
+  'save.saved': 'Artikeln finns i din läslista.',
+  'save.removed': 'Artikeln är borttagen från läslistan.',
+  'save.toList': 'Till läslistan',
+  'save.failed':
+    'Artikeln kunde inte sparas. Webbläsaren kan ha stängt av lagring, eller så är utrymmet slut.',
+  'readingList.title': 'Läslista',
+  'readingList.description': 'Artiklar som du har sparat för att läsa senare.',
+  'readingList.device':
+    'Listan finns bara i den här webbläsaren. Den kan försvinna, till exempel om du rensar webbläsarens data.',
+  'readingList.emptyTitle': 'Inga sparade artiklar',
+  'readingList.emptyText':
+    'Öppna en artikel och välj ”Spara artikeln” efter texten. Då hittar du den här.',
+  // The same whether it is unpublished, archived or deleted (US-0106 FR4.2).
+  'readingList.unavailable': 'Artikeln är inte tillgänglig just nu.',
+  'readingList.remove': 'Ta bort',
+  'readingList.removed': '”{headline}” är borttagen från läslistan.',
+  'readingList.removeFailed':
+    'Artikeln kunde inte tas bort. Webbläsaren kunde inte ändra läslistan.',
+
   // Approved wording: change it only with the product owner's approval (FR3.2).
   'about.title': 'Om Torgny',
   'about.description': 'Torgny är ett socialliberalt nätmagasin om politik, idéer och Europa.',
@@ -418,6 +439,25 @@ export const en: Dictionary = {
   'search.emptyArticlesTitle': 'No articles match “{text}”',
   'search.emptyText': 'Check the spelling or try another word.',
   'search.emptyFilteredText': 'Change your search, or clear the filters to search all articles.',
+
+  'save.button': 'Save the article',
+  'save.saved': 'The article is in your reading list.',
+  'save.removed': 'The article has been removed from the reading list.',
+  'save.toList': 'To the reading list',
+  'save.failed':
+    'The article could not be saved. Your browser may have storage turned off, or be out of space.',
+  'readingList.title': 'Reading list',
+  'readingList.description': 'Articles that you have saved to read later.',
+  'readingList.device':
+    'The list exists only in this browser. It can disappear, for example if you clear your browsing data.',
+  'readingList.emptyTitle': 'No saved articles',
+  'readingList.emptyText':
+    'Open an article and choose “Save the article” after the text. You will then find it here.',
+  'readingList.unavailable': 'The article is not available right now.',
+  'readingList.remove': 'Remove',
+  'readingList.removed': '“{headline}” has been removed from the reading list.',
+  'readingList.removeFailed':
+    'The article could not be removed. Your browser could not change the reading list.',
 
   'about.title': 'About Torgny',
   'about.description': 'Torgny is a social-liberal online magazine about politics, ideas and Europe.',

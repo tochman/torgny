@@ -15,7 +15,8 @@ type Action =
   | 'contributor'
   | 'contributors'
   | 'search_contributors'
-  | 'related';
+  | 'related'
+  | 'saved';
 
 export interface StubOptions {
   /** Replace the site data, e.g. with no articles for the empty states. */

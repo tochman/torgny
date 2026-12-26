@@ -28,6 +28,7 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - A site in Swedish or English. The reader's choice is remembered on the device. Without a choice it is English when the browser asks for English and not Swedish, and otherwise Swedish; search engines always get Swedish. Articles keep the language they were written in, and of two language versions the one in the reader's language is shown.
 - Going between an article and its translation, with a line that says how the translation was made, and one search hit for the two (US-0103).
 - Corrections: a line by an article's date and the correction below the text, and a link on every article to report an error by e-mail (US-0607).
+- By an article's date, when it was last updated, and when it was first published if it has been published again (US-0108).
 - Torgny's own image look, applied automatically to ordinary photos.
 - Link previews: shared links to articles and contributors show their title, text and image.
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article. It was redesigned as a whole in US-0613.
@@ -177,11 +178,34 @@ The tool uses "Rättad" and "Rättelser" for changes that a source has made to a
 
 ## Update information (US-0108)
 
-In progress since 2026-12-23. The story asks for the original publication date and, where applicable, a clear last-updated indication, a difference between a material correction and a minor update, and information that belongs to one language version. US-0607 gives the correction, what it says and the way to it. The last-updated indication remains.
+Deployed 2026-12-25. Decided 2026-12-24 (EPIC-01), and built:
 
-Rules in force that it meets: published changes keep the date and place in lists, and publishing again after unpublishing gives a new date (US-0603). The second goes against showing the original date.
+- Every change that is published on an article that readers can already see counts as an update, whatever was changed. The editor gets no extra question. The article shows "Uppdaterad" with the date of the latest one.
+- Changes from before the release are shown too, as far back as the tool has kept them.
+- An article that is unpublished and published again gets a new date, as before, and also shows "Först publicerad" with the original one.
+- When the latest correction and the latest update are from the same day, Swedish time, only the correction is shown.
+- The dates belong to one language version.
 
-Not decided: which changes count as an update and who chooses, whether changed sources, images or tags do, which date a republished article shows, what to say about changes from before the release, how a correction and an update are shown together, whether a newer version of an external analysis counts, whether the time is shown for a change on the same day, and whether cards and metadata say it too.
+Cards, lists and metadata show none of it. How it is built is in `architecture.md` under "Updates, Corrections and Contact Today".
+
+## Saving an article (US-0106)
+
+In progress since 2026-12-25. A registered reader saves an article to a personal reading list and removes it again. The list is reached from the reader's account. An item points to the content and opens the right language version, two language versions are one item, and an article that is no longer available is not shown as public: its state is explained, and the reader can remove it.
+
+Nothing of it exists. What it needs or touches:
+
+| Source | What it says |
+|---|---|
+| US-0401 (in progress) | Accounts for readers are missing: registration that explains what is asked for and why, verification with a way on when it has expired, and recovery without an administrator. Verification must not reveal whether somebody else has an account. |
+| EPIC-04, decided 2026-12-15 | Only editors have accounts, public sign-up is closed, the public site does not link to the sign-in, and an administrator resets passwords |
+| EPIC-04, open | Which verification is required, and what people are told about the data stored about them. The second is to be settled before anybody outside the founding team gets an account. |
+| US-0402, US-0406, US-0407, US-0408 (planned) | Settings, closing an account, privacy choices and sessions. Closing an account would have to include the reading list. |
+| US-0612 | Archiving and deleting must handle saved copies without broken links or errors (EPIC-06, not met) |
+| Decided 2026-12-18 | The address of an archived article does not reveal that the article existed. This pulls against explaining the state of a saved item. |
+| US-1001, US-1002, US-1003, US-1006 (planned) | Terms, privacy policy, list of what is stored on the device, and records of personal data. None exists. |
+| EPIC-08 | Names "saved reading features" as something that members may get |
+
+What the code has today is in `architecture.md` under "Accounts Today" and "What a Reference to an Article Meets".
 
 ## Archive and delete (US-0612)
 
@@ -209,10 +233,10 @@ How it is built is in `architecture.md` under "Article Versions".
 
 `docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions.
 
-| Status on 2026-12-23, from `docs/FEATURES.md` | Stories |
+| Status on 2026-12-25, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0101, US-0102, US-0103, US-0104, US-0105, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress or partly live | US-0108 (update information), US-0401 (accounts and sign-in), US-0605 (roles) |
+| Deployed | US-0001, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
+| In progress or partly live | US-0106 (saving an article), US-0401 (accounts and sign-in), US-0605 (roles) |
 
 Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 
@@ -243,4 +267,4 @@ Decided by the product owner:
 - How editors compare versions of an analysis (US-0707), and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.
 - Retention periods and legal hold for archived articles, translations among them (open question "Content lifecycle and retention").
-- The questions about update information, corrections and complaints above.
+- The questions about corrections and complaints, and about saving an article, above.

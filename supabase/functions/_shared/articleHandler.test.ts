@@ -11,6 +11,7 @@ import {
   type PageScope,
   type SearchFilter,
   type TranslationRow,
+  MAX_SAVED,
   handleArticlesRequest,
   parseArticlesRequest,
 } from './articleHandler.ts';
@@ -167,6 +168,11 @@ function fakeRepository(
       const row = published().find((r) => r.id === id);
       return row ? toSummary(row) : null;
     }),
+    findPublishedSummaries: vi.fn(async (column: 'slug' | 'id', values: string[]) =>
+      published()
+        .filter((r) => values.includes(r[column]))
+        .map(toSummary),
+    ),
     findPublishedPairingTo: vi.fn(async (id: string) => {
       const row = published().find((r) => r.paired_article_id === id);
       return row ? toSummary(row) : null;
@@ -1198,20 +1204,25 @@ describe('handleArticlesRequest: the reader’s language (US-0104)', () => {
   };
   const slugs = (articles: { slug: string }[]) => articles.map(({ slug }) => slug);
 
-  it.each(['list', 'home', 'related', 'contributor', 'contributors', 'search_contributors'])(
-    'refuses an unknown one in %s, without the database (NFR2)',
-    async (action) => {
-      const repo = fakeRepository([makeRow()]);
-      for (const reader_language of ['de', '', null, ['sv']]) {
-        const input = { action, slug: 'x', q: 'energi', reader_language };
-        expect(await handleArticlesRequest(input, repo, silentLogger)).toEqual({
-          status: 400,
-          body: { error: 'Unknown reader language.' },
-        });
-      }
-      for (const method of Object.values(repo)) expect(method).not.toHaveBeenCalled();
-    },
-  );
+  it.each([
+    'list',
+    'home',
+    'related',
+    'contributor',
+    'contributors',
+    'search_contributors',
+    'saved',
+  ])('refuses an unknown one in %s, without the database (NFR2)', async (action) => {
+    const repo = fakeRepository([makeRow()]);
+    for (const reader_language of ['de', '', null, ['sv']]) {
+      const input = { action, slug: 'x', slugs: ['x'], q: 'energi', reader_language };
+      expect(await handleArticlesRequest(input, repo, silentLogger)).toEqual({
+        status: 400,
+        body: { error: 'Unknown reader language.' },
+      });
+    }
+    for (const method of Object.values(repo)) expect(method).not.toHaveBeenCalled();
+  });
 
   it('counts and pages a pair as one, but not with a language filter (FR2.4, FR2.5)', async () => {
     const original = makeRow({ slug: 'frihet' });
@@ -1316,6 +1327,110 @@ describe('handleArticlesRequest: the reader’s language (US-0104)', () => {
     expect(await related('en')).toEqual(['pair', 'by-bart', 'nyast']);
     expect(await related('sv')).toEqual(['nyast', 'par', 'by-bart']);
     expect(await related()).toEqual(['nyast', 'par', 'by-bart']);
+  });
+});
+
+describe('handleArticlesRequest: saved articles (US-0106)', () => {
+  interface Saved {
+    slug: string;
+    versions: string[];
+    article: ArticleSummaryRow;
+  }
+  const ask = async (slugs: string[], repo: ArticleRepository, reader_language?: string) => {
+    const input = { action: 'saved', slugs, reader_language };
+    const result = await handleArticlesRequest(input, repo, silentLogger, NOW);
+    expect(result.status).toBe(200);
+    return (result.body as { saved: Saved[] }).saved;
+  };
+
+  it('gives each article in the reader’s language, with the addresses of both versions (FR3.2)', async () => {
+    const original = makeRow({ slug: 'frihet' });
+    const translation = makeRow({ slug: 'freedom', language: 'en' });
+    const onlyEnglish = makeRow({ slug: 'only-english', language: 'en' });
+    const repo = fakeRepository(
+      [original, translation, onlyEnglish],
+      undefined,
+      undefined,
+      linked(translation, original),
+    );
+    const shown = async (slug: string, reader?: string) => {
+      const [saved] = await ask([slug], repo, reader);
+      return [saved?.slug, saved?.versions, saved?.article.slug];
+    };
+    expect(await shown('frihet', 'en')).toEqual(['frihet', ['frihet', 'freedom'], 'freedom']);
+    expect(await shown('frihet', 'sv')).toEqual(['frihet', ['frihet', 'freedom'], 'frihet']);
+    expect(await shown('freedom', 'sv')).toEqual(['freedom', ['freedom', 'frihet'], 'frihet']);
+    expect(await shown('only-english', 'sv')).toEqual([
+      'only-english',
+      ['only-english'],
+      'only-english',
+    ]);
+    expect(await shown('frihet')).toEqual(['frihet', ['frihet', 'freedom'], 'frihet']);
+  });
+
+  it('joins the two languages of an external analysis, and asks the database three times at most', async () => {
+    const provenance = { analysis: { id: 'x-1', source: 'Riksdagsmonitor' } };
+    const repo = fakeRepository([
+      makeExternal({ slug: 'varmen', provenance }),
+      makeExternal({ slug: 'the-heat', language: 'en', provenance }),
+      ...Array.from({ length: 10 }, (_, index) => makeRow({ slug: `flera-${index}` })),
+    ]);
+    const slugs = ['varmen', ...Array.from({ length: 10 }, (_, index) => `flera-${index}`)];
+    const saved = await ask([...slugs, ...slugs], repo, 'en');
+    expect(saved).toHaveLength(11);
+    expect(saved.find(({ slug }) => slug === 'varmen')?.article.slug).toBe('the-heat');
+    expect(repo.findPublishedSummaries).toHaveBeenCalledTimes(2);
+    expect(repo.findPublishedSummaries).toHaveBeenNthCalledWith(1, 'slug', slugs);
+    expect(repo.findLanguageVersions).toHaveBeenCalledOnce();
+  });
+
+  it('gives nothing for what is not public, and never the address of such a version (FR3.4, FR4.2)', async () => {
+    const original = makeRow({ slug: 'avpublicerad', status: 'draft' });
+    const translation = makeRow({ slug: 'still-public', language: 'en' });
+    const repo = fakeRepository(
+      [original, translation],
+      undefined,
+      undefined,
+      linked(translation, original),
+    );
+    expect(await ask(['avpublicerad'], repo, 'sv')).toEqual([]);
+    expect(await ask(['finns-inte'], repo, 'sv')).toEqual([]);
+    const both = await ask(['avpublicerad', 'still-public'], repo, 'sv');
+    expect(both).toHaveLength(1);
+    expect(both[0]).toMatchObject({ slug: 'still-public', versions: ['still-public'] });
+  });
+
+  it.each([
+    undefined,
+    'frihet',
+    [],
+    ['frihet', '../x'],
+    ['frihet', 7],
+    ['a'.repeat(201)],
+    Array.from({ length: MAX_SAVED + 1 }, (_, index) => `a-${index}`),
+  ])('refuses the list %j, without the database (NFR2)', async (slugs) => {
+    const repo = fakeRepository([makeRow()]);
+    expect(await handleArticlesRequest({ action: 'saved', slugs }, repo, silentLogger)).toEqual({
+      status: 400,
+      body: { error: 'slugs must be a list of 1 to 50 valid slugs.' },
+    });
+    for (const method of Object.values(repo)) expect(method).not.toHaveBeenCalled();
+  });
+
+  it('never logs what is saved, also when the error quotes it (NFR1)', async () => {
+    const logger = { error: vi.fn() };
+    const repo = fakeRepository([]);
+    repo.findPublishedSummaries = vi.fn(async () => {
+      throw Object.assign(new Error('failed: /articles?slug=in.(hemlig-artikel)'), {
+        code: '57014',
+      });
+    });
+    const input = { action: 'saved', slugs: ['hemlig-artikel'] };
+    expect((await handleArticlesRequest(input, repo, logger)).status).toBe(500);
+    expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+      'articles handler: repository error (saved)',
+      '57014',
+    );
   });
 });
 

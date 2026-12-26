@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n/language';
 import { LanguageSwitch } from './LanguageSwitch';
-import { ABOUT_PATH, CONTACT_PATH, WORDMARK_URL } from './navigation';
+import { ABOUT_PATH, CONTACT_PATH, READING_LIST_PATH, WORDMARK_URL } from './navigation';
 
 const LINK =
   'text-base font-bold text-paper no-underline decoration-accent decoration-3 underline-offset-4 hover:underline';
 
-/** Site footer (FR4.5): wordmark, tagline, Om Torgny, Kontakt and the language switch. */
+/** Site footer (FR4.5): wordmark, tagline, Läslista, Om Torgny, Kontakt and the language switch. */
 export function SiteFooter() {
   const t = useT();
   return (
@@ -15,6 +15,9 @@ export function SiteFooter() {
         <img src={WORDMARK_URL} alt="Torgny" width={162} height={40} className="h-8 w-auto self-start md:h-10 md:self-center" />
         <span className="text-meta font-medium text-on-dark-soft md:text-base">{t('footer.tagline')}</span>
         <nav aria-label={t('footer.nav')} className="flex flex-wrap items-center gap-x-6 gap-y-2 md:ml-auto md:gap-x-7">
+          <Link to={READING_LIST_PATH} className={LINK} data-testid="footer-reading-list">
+            {t('readingList.title')}
+          </Link>
           <Link to={ABOUT_PATH} className={LINK} data-testid="footer-about">
             {t('footer.about')}
           </Link>
