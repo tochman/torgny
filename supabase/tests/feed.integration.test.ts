@@ -348,11 +348,26 @@ describe('from a notification to what an editor sees, with a real Supabase', () 
     expect(await inList('sv')).toEqual({ slugs: [slugs.sv], total: everything.total - 1 });
     expect(await inList('en')).toEqual({ slugs: [slugs.en], total: everything.total - 1 });
 
+    // And a reading list with one of them opens the one that the reader reads (US-0106 FR3.2, FR3.4).
+    const inSaved = async (asked: string[]) => {
+      const { saved } = await askAsReader({ action: 'saved', slugs: asked, reader_language: 'en' });
+      return (saved as { slug: string; versions: string[]; article: { slug: string } }[]).map(
+        ({ slug, versions, article }) => ({ slug, versions, opens: article.slug }),
+      );
+    };
+    expect(await inSaved([slugs.sv, `finns-inte-${run}`])).toEqual([
+      { slug: slugs.sv, versions: [slugs.sv, slugs.en], opens: slugs.en },
+    ]);
+
     const english = data(await getEditorialArticle(ids.en));
     expect(data(await unpublishArticle(ids.en, english?.revision ?? 0))).toMatchObject({
       outcome: 'done',
     });
     expect(await read('sv')).toHaveProperty('language_version', null);
+    // Only the public one is left, also when both are asked for (US-0106 FR4.2, NFR2).
+    expect(await inSaved([slugs.sv, slugs.en])).toEqual([
+      { slug: slugs.sv, versions: [slugs.sv], opens: slugs.sv },
+    ]);
   });
 
   it('flags a linked article when the source withdraws, until it is handled (FR3.4, FR6)', async () => {
