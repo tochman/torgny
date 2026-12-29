@@ -30,22 +30,22 @@
   - [ ] **Business:** Paid membership, billing, renewal, cancellation and consumer information are covered by the applicable subscription terms in EPIC-08 and are consistent with these general terms.
 - **Dependencies:** US-0401, US-0604, US-0802, US-1008, US-1010
 
-**US-1002: Read the privacy policy** 🚧 In progress
+**US-1002: Read the privacy policy** 🚀 Deployed
 
 - As a **visitor or user**, in order to **understand how Torgny handles my personal data**, I would like to **read a clear privacy policy before and while using the service**.
 
 - **Epic:** EPIC-10
-- **Status:** In progress since 2026-12-29
+- **Status:** Deployed 2026-12-29
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** The policy identifies the data controller and provides contact details, including the data protection contact or DPO where applicable.
-  - [ ] **Business:** The policy explains the purposes and legal bases for processing, categories of personal data, recipients or recipient categories, retention periods or criteria, and any transfers outside the EU/EEA.
-  - [ ] **Business:** The policy explains applicable data subject rights, how to exercise them and how to complain to the relevant supervisory authority.
-  - [ ] **Business:** The policy describes relevant profiling or automated decision-making where applicable, including meaningful information about its logic and likely consequences where legally required.
-  - [ ] **User experience:** The policy is available in Swedish and English, is publicly accessible and uses clear language.
-  - [ ] **Technical/product behaviour:** The policy reflects actual product behaviour, service providers and data flows; it is not published as a generic template containing unverified statements.
-  - [ ] **Technical/product behaviour:** The policy can be updated and its effective date and version identified.
+  - [x] **Business:** The policy identifies the data controller and provides contact details, including the data protection contact or DPO where applicable.
+  - [x] **Business:** The policy explains the purposes and legal bases for processing, categories of personal data, recipients or recipient categories, retention periods or criteria, and any transfers outside the EU/EEA.
+  - [x] **Business:** The policy explains applicable data subject rights, how to exercise them and how to complain to the relevant supervisory authority.
+  - [x] **Business:** The policy describes relevant profiling or automated decision-making where applicable, including meaningful information about its logic and likely consequences where legally required.
+  - [x] **User experience:** The policy is available in Swedish and English, is publicly accessible and uses clear language.
+  - [x] **Technical/product behaviour:** The policy reflects actual product behaviour, service providers and data flows; it is not published as a generic template containing unverified statements.
+  - [x] **Technical/product behaviour:** The policy can be updated and its effective date and version identified.
 - **Dependencies:** US-0407, US-1006, US-1008, US-1010
 
 **US-1003: Read the cookie policy and cookie inventory** 📋 Planned
