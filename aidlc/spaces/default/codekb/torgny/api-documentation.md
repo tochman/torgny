@@ -20,8 +20,9 @@ Every query for articles in `supabase/functions/articles/index.ts` filters `stat
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes only `reader_language`. |
 | `{ "action": "related", "slug" }` | `{ "related": { "articles", "contributors" } }` | Up to three of each. First the same topic, then the same contributor. Leaves out the article itself, its opposing side and its linked translation or original, and with a `reader_language` also the other language of an external analysis. Articles that can be read in that language then come first. 404 when the article is not published. |
 | `{ "action": "contributor", "slug" }` | `{ "contributor" }` | 404 when unknown |
-| `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts |
+| `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts. Only the page `/skribenter` asks for it; the editor tool uses `editorial_contributors`. |
 | `{ "action": "search_contributors", "q" }` | `{ "contributors" }` | Matching contributors |
+| `{ "action": "saved", "slugs" }` | `{ "saved" }` | Those of 1 to 50 addresses that are public, for the reading list. Each has `slug`, `versions` and an `article` summary. |
 
 Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 200 characters. The editor tool keeps that limit, but the table does not: a longer slug that is entered directly can never be opened.
 
@@ -52,7 +53,7 @@ Only `get` returns `body`, `lead_image_credit`, `lead_image_source_url`, `proven
 
 `first_published_at` is set only when the article has been published again since, and `changed_at` only when changes have been published after `published_at`. Otherwise they are `null`, and the site reads a missing one the same way.
 
-No action takes a list of ids, and none requires or uses a sign-in.
+No action takes a list of ids (`saved` takes addresses), and none requires or uses a sign-in.
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
@@ -266,7 +267,8 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 | `/politik`, `/eu`, `/analys`, `/debatt`, `/ideer` | Section; accepts `?format=`, `?coverage=`, `?topic=` and `?language=` |
 | `/sverige` | Articles with coverage area Sweden; accepts the same filters except coverage. No other coverage area has a page. |
 | `/sok` | Search; accepts `?q=` and the section filters |
-| `/skribenter` | All contributors |
+| `/laslista` | The articles saved in this browser |
+| `/skribenter` | All contributors. US-0213 replaces the list with an invitation to write. |
 | `/skribenter/:slug` | Contributor profile |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section, with a `mailto:` link and no form |

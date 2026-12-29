@@ -18,7 +18,6 @@ const emptyFeed = {
 vi.mock('../resources/useArticle', () => ({
   useArticle: () => ({ state: 'error', error: 'not_found', reload: vi.fn() }),
   useContributor: () => ({ state: 'error', error: 'not_found', reload: vi.fn() }),
-  useContributors: () => ({ state: 'ready', data: [], reload: vi.fn() }),
   useHome: () => ({
     state: 'ready',
     data: {

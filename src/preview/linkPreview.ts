@@ -108,7 +108,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
       { title: sv[`section.${section}`], description: sv[`sectionDescription.${section}`] },
     ]),
   ),
-  '/skribenter': { title: sv['contributors.title'], description: sv['contributors.description'] },
+  '/skribenter': { title: sv['invitation.title'], description: sv['invitation.description'] },
   '/sok': { title: sv['search.title'], description: sv['search.description'] },
   '/om-torgny': { title: sv['about.title'], description: sv['about.description'] },
 };

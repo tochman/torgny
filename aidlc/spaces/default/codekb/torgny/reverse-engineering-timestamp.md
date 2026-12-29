@@ -2,41 +2,65 @@
 
 ## Run Record
 
-- Date: 2026-12-25T21:51:45Z
-- Commit: 96caeb9fbc12f0861244574f5c8edc145f414be6
-- Intent: save-article
+- Date: 2026-12-29T07:54:01Z
+- Commit: 4a6777dc69f111334feca3e05d9b109eb31aa060
+- Intent: write-for-torgny
 
-Focused scan for saving an article (US-0106): what accounts exist and what a reader's account lacks, what a signed-in person who is not an editor can do, how language versions are identified, what happens to an article that is taken down or deleted, what is stored on the device, and the pages and tests to build on. It updates the store from the scan for US-0108 (intent article-update-info), which was made before US-0108 was built, and corrects what that release changed. That store's coverage was out of date and is kept below as shallow, apart from the files read again now. Files read only in part are listed as shallow, among them `20261216090000_editor_tool.sql`, `editorialResource.ts` and `supabase/README.md`. Text about areas outside the analyzed paths is kept from the earlier scans. `docs/FEATURES.md` and EPIC-01 were read with uncommitted changes that mark US-0106 as in progress. Project files were read only; nothing was run, and the hosted Supabase project was not looked at.
+Focused scan for an invitation to write on the contributors page (US-0213): where the page is linked and described, what the list uses, how readers contact Torgny, how texts are kept in two languages, and which tests expect the list. It updates the store from the scan for US-0106 (intent save-article), which was made before US-0106 was built. What the files read now show about that release is corrected, but the reading list itself was not analyzed deeply. The earlier coverage was out of date and is kept below as shallow, apart from the files read again now. Text about other areas is kept from the earlier scans. `docs/FEATURES.md` and EPIC-02 were read with uncommitted changes that add US-0213. Project files were read only; nothing was run, and the hosted Supabase project was not looked at.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: save-article
-fingerprint: 1d7cf8712ef1e8bd34d34af5a9a8cab1728a74d2
+intent: write-for-torgny
+fingerprint: 0254ae98755b5ae2943a2c2892e6f59609ed7cf1
 analyzed:
   paths:
-    - src/main.tsx
+    - src/pages/ContributorsPage.tsx
+    - src/pages/ContributorPage.tsx
+    - src/pages/ContributorPage.test.tsx
+    - src/pages/AboutPage.tsx
+    - src/pages/AboutPage.test.tsx
     - src/app/App.tsx
     - src/app/App.test.tsx
+    - src/app/navigation.ts
+    - src/app/contact.ts
+    - src/components/ContributorLink.tsx
+    - src/components/ReportError.tsx
+    - src/components/home/ContributorCard.tsx
+    - src/i18n/dictionaries.ts
+    - src/hooks/useDocumentMeta.ts
+    - src/resources/useArticle.ts
+    - src/resources/useArticle.test.tsx
+    - src/resources/articleResource.ts
+    - src/preview/linkPreview.ts
+    - src/preview/linkPreview.test.ts
+    - cypress/e2e/contributor.cy.ts
+    - cypress/e2e/about.cy.ts
+    - cypress/e2e/shell.cy.ts
+    - .github/workflows/ci.yml
+    - .github/workflows/monitor.yml
+  components:
+    - Document metadata hook
+shallow:
+  paths:
+    - src/main.tsx
     - src/app/Layout.tsx
     - src/app/SiteHeader.tsx
     - src/app/SiteMenu.tsx
     - src/app/SiteFooter.tsx
     - src/app/LanguageSwitch.tsx
-    - src/app/navigation.ts
-    - src/app/contact.ts
     - src/architecture.test.ts
     - src/resources/supabaseClient.ts
     - src/resources/editorialClient.ts
-    - src/resources/articleResource.ts
-    - src/resources/useArticle.ts
+    - src/resources/articleResource.test.ts
     - src/editorial/session.tsx
     - src/editorial/sessionContext.ts
     - src/editorial/SignInForm.tsx
     - src/i18n/language.ts
     - src/i18n/LanguageProvider.tsx
+    - src/lib/readingList.ts
     - src/domain/article.ts
     - src/components/ArticleView.tsx
     - src/components/ArticleCard.tsx
@@ -46,15 +70,9 @@ analyzed:
     - src/components/StatusMessage.tsx
     - src/components/Skeleton.tsx
     - src/components/LoadMore.tsx
-    - src/components/ReportError.tsx
     - src/pages/ArticlePage.tsx
-    - src/pages/ContributorsPage.tsx
-    - src/pages/ContributorPage.tsx
     - src/pages/NotFoundPage.tsx
-    - src/pages/AboutPage.test.tsx
-    - src/hooks/useDocumentMeta.ts
     - src/preview/edge.ts
-    - src/preview/linkPreview.ts
     - src/test/setup.ts
     - src/test/render.tsx
     - src/test/factories.ts
@@ -71,19 +89,6 @@ analyzed:
     - cypress/support/commands.ts
     - cypress/support/e2e.ts
     - cypress/support/inMemoryRepository.ts
-    - cypress/e2e/shell.cy.ts
-  components:
-    - Application shell
-    - Document metadata hook
-    - Link previews
-    - Articles edge function
-    - Article request handler
-    - Article translations schema and functions
-    - Reader language functions
-    - Article dates function
-    - Article archive schema and functions
-shallow:
-  paths:
     - src/components/ArticleSources.tsx
     - src/components/home/NewsCard.tsx
     - src/editorial/ArticleEditPage.tsx
@@ -115,7 +120,6 @@ shallow:
     - supabase/tests/article_archive.test.sql
     - supabase/tests/editorTool.integration.test.ts
     - supabase/functions/_shared/articleHandler.test.ts
-    - src/i18n/dictionaries.ts
     - src/i18n/language.test.tsx
     - src/editorial/texts.ts
     - src/editorial/VersionsDialog.tsx
@@ -132,10 +136,7 @@ shallow:
     - docs/FEATURES.md
     - docs/epics/EPIC-01-editorial-publishing.md
     - docs/epics/EPIC-06-editorial-operations-and-moderation.md
-    - .github/workflows/ci.yml
-    - .github/workflows/monitor.yml
     - package.json
-    - src/pages/AboutPage.tsx
     - src/components/ArticleLabels.tsx
     - src/components/RelatedContent.tsx
     - src/editorial/TranslationLink.tsx
@@ -152,10 +153,8 @@ shallow:
     - supabase/functions/commons-images/index.ts
     - supabase/tests/article_translations.test.sql
     - supabase/tests/reader_language.test.sql
-    - cypress/e2e/about.cy.ts
     - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
     - docs/epics/OPEN-QUESTIONS.md
-    - src/resources/useArticle.test.tsx
     - src/hooks/useArticleFilters.ts
     - src/pages/HomePage.tsx
     - src/pages/HomePage.test.tsx
@@ -163,26 +162,22 @@ shallow:
     - src/pages/SectionPage.test.tsx
     - src/pages/SearchPage.tsx
     - src/pages/SearchPage.test.tsx
-    - src/pages/ContributorPage.test.tsx
     - src/components/ArticleFilters.tsx
     - src/components/RelatedContent.test.tsx
     - src/components/SelectFilter.tsx
     - src/components/home/LeadStory.tsx
     - src/components/home/OpposingViewsCard.tsx
-    - src/components/home/ContributorCard.tsx
     - src/components/home/BigQuestionCard.tsx
     - supabase/migrations/20261215120000_finish_partial_stories.sql
     - supabase/migrations/20261215150000_reader_discovery.sql
     - cypress/e2e/home.cy.ts
     - cypress/e2e/section.cy.ts
     - cypress/e2e/search.cy.ts
-    - cypress/e2e/contributor.cy.ts
     - docs/epics/EPIC-04-accounts-profiles-and-identity.md
     - docs/epics/EPIC-05-discovery-and-personalization.md
     - src/components/components.test.tsx
     - src/pages/ArticlePage.test.tsx
     - src/hooks/useDocumentMeta.test.tsx
-    - src/preview/linkPreview.test.ts
     - supabase/tests/finish_partial_stories.test.sql
     - src/editorial/AnalysisLinks.tsx
     - src/editorial/ArticleFields.tsx

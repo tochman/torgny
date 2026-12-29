@@ -26,7 +26,6 @@ import {
   getRelated,
   getSavedArticles,
   listArticles,
-  listContributors,
   searchContributors,
 } from './articleResource';
 
@@ -93,11 +92,6 @@ export function useHome(): ResourceHook<HomeSlots> {
 export function useContributor(slug: string): ResourceHook<Contributor> {
   const { language } = useLanguage();
   return useResource(() => getContributor(slug, language), `contributor:${language}:${slug}`);
-}
-
-export function useContributors(): ResourceHook<Contributor[]> {
-  const { language } = useLanguage();
-  return useResource(() => listContributors(language), `contributors:${language}`);
 }
 
 /** The contributors that match a search text, at most three (FR2.3). */

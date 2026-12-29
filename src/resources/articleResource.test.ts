@@ -21,7 +21,6 @@ const {
   getRelated,
   getSavedArticles,
   listArticles,
-  listContributors,
   searchContributors,
 } = await import('./articleResource');
 
@@ -107,18 +106,13 @@ describe('articleResource', () => {
     });
   });
 
-  it('gets a contributor and lists contributors', async () => {
+  it('gets a contributor', async () => {
     invoke.mockResolvedValueOnce({ data: { contributor: makeContributorRow() }, error: null });
     const one = await getContributor('bart-ketling');
     expect(invoke).toHaveBeenLastCalledWith('articles', {
       body: { action: 'contributor', slug: 'bart-ketling' },
     });
     expect(one.ok && one.data.articleCount).toBe(3);
-
-    invoke.mockResolvedValueOnce({ data: { contributors: [makeContributorRow()] }, error: null });
-    const all = await listContributors();
-    expect(invoke).toHaveBeenLastCalledWith('articles', { body: { action: 'contributors' } });
-    expect(all.ok && all.data).toHaveLength(1);
   });
 
   it('searches articles and contributors, and gets related content (FR1, FR2)', async () => {
@@ -145,7 +139,6 @@ describe('articleResource', () => {
       [() => getHome('en'), { action: 'home' }],
       [() => listArticles({ language: 'sv' }, 'en'), { action: 'list', language: 'sv' }],
       [() => getContributor('bart-ketling', 'en'), { action: 'contributor', slug: 'bart-ketling' }],
-      [() => listContributors('en'), { action: 'contributors' }],
       [() => searchContributors('bart', 'en'), { action: 'search_contributors', q: 'bart' }],
       [() => getRelated('europa', 'en'), { action: 'related', slug: 'europa' }],
     ];
@@ -234,7 +227,7 @@ describe('articleResource', () => {
     expect(await listArticles()).toEqual({ ok: false, error: 'invalid_data' });
 
     invoke.mockResolvedValue({ data: { contributors: 'none' }, error: null });
-    expect(await listContributors()).toEqual({ ok: false, error: 'invalid_data' });
+    expect(await searchContributors('bart')).toEqual({ ok: false, error: 'invalid_data' });
 
     invoke.mockResolvedValue({ data: null, error: null });
     expect(await getHome()).toEqual({ ok: false, error: 'invalid_data' });

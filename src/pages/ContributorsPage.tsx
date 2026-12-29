@@ -1,55 +1,52 @@
-import { ContributorLink } from '../components/ContributorLink';
-import { Skeleton } from '../components/Skeleton';
-import { StatusMessage } from '../components/StatusMessage';
+import { CONTACT_EMAIL } from '../app/contact';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
-import { useContributors } from '../resources/useArticle';
 
-/** Route `/skribenter`: every contributor, each linking to their profile (FR9.2). */
+/**
+ * Route `/skribenter` (US-0213): an invitation to write for Torgny, with a way to reach the editors.
+ * The texts are approved by the product owner (FR1.1). It fetches nothing and lists nobody (FR1.3).
+ */
 export function ContributorsPage() {
   const t = useT();
-  const resource = useContributors();
   useDocumentMeta({
-    title: `${t('contributors.title')} – Torgny`,
-    description: t('contributors.description'),
+    title: `${t('invitation.title')} – Torgny`,
+    description: t('invitation.description'),
     canonicalUrl: `${window.location.origin}/skribenter`,
   });
 
   return (
-    <div className="mx-auto flex max-w-page flex-col gap-8 px-4 pt-10 pb-16 md:px-6 lg:px-18 lg:pt-14" data-testid="contributors-page">
-      <header className="flex flex-col gap-3.5">
-        <h1 className="m-0 text-display-sm font-black tracking-display lg:text-display">
-          {t('contributors.title')}
-          <span aria-hidden="true" className="text-accent">
-            /
-          </span>
+    <div
+      className="mx-auto flex max-w-page flex-col gap-10 px-4 pt-10 pb-16 md:px-6 lg:px-18 lg:pt-14"
+      data-testid="contributors-page"
+    >
+      <header className="flex max-w-160 flex-col gap-3.5">
+        {/* The size of the editorial line's title: the longest word fits at 320 px (NFR2). */}
+        <h1 className="m-0 text-6xl font-black tracking-card md:text-display-sm md:tracking-display">
+          {t('invitation.heading')}
         </h1>
-        <p className="m-0 max-w-160 text-lg font-medium lg:text-xl">{t('contributors.description')}</p>
+        <p className="m-0 text-lg font-medium lg:text-xl">{t('invitation.lead')}</p>
+        <p className="m-0 text-lg font-medium">{t('invitation.what')}</p>
       </header>
-      {resource.state === 'loading' && <Skeleton count={3} />}
-      {resource.state === 'error' && (
-        <StatusMessage kind="error">
-          <p className="m-0 mb-3 text-lg font-bold">{t('contributors.error')}</p>
-          <button
-            type="button"
-            onClick={resource.reload}
-            className="h-11 bg-ink px-4.5 text-base font-bold text-paper"
-            data-testid="retry-button"
-          >
-            {t('action.retry')}
-          </button>
-        </StatusMessage>
-      )}
-      {resource.state === 'ready' && resource.data.length === 0 && <p className="m-0 text-lg">{t('contributors.empty')}</p>}
-      {resource.state === 'ready' && resource.data.length > 0 && (
-        <ul className="m-0 grid list-none gap-8 p-0 md:grid-cols-2 lg:grid-cols-3" data-testid="contributor-list">
-          {resource.data.map((contributor) => (
-            <li key={contributor.slug}>
-              <ContributorLink contributor={contributor} testId="contributor-list-link" />
-            </li>
-          ))}
-        </ul>
-      )}
+      <section
+        aria-labelledby="invitation-how"
+        className="flex max-w-160 flex-col gap-3.5 bg-surface-muted p-7"
+      >
+        <h2 id="invitation-how" className="m-0 text-4xl font-black tracking-tight md:text-subhead">
+          {t('invitation.howTitle')}
+        </h2>
+        <p className="m-0 text-lg font-medium">{t('invitation.how')}</p>
+        <p className="m-0 text-lg font-medium">{t('invitation.payment')}</p>
+        <a
+          href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t('invitation.subject'))}`}
+          className="self-start text-lg font-extrabold underline decoration-accent decoration-3 underline-offset-4"
+          data-testid="invitation-email-link"
+        >
+          {t('invitation.link')}
+        </a>
+        <p className="m-0 text-base font-medium wrap-anywhere">
+          {t('report.address', { email: CONTACT_EMAIL })}
+        </p>
+      </section>
     </div>
   );
 }

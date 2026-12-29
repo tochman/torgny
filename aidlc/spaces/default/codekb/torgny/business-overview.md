@@ -23,7 +23,8 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Article pages with byline, date, reading time, language, images with credit, an author presentation, and a link to the other side of an opposing pair. Below the article: up to three related articles and up to three contributors who write about the same topic.
 - Labels that show the format of an article and whether it is by a contributor, an external analysis or sponsored.
 - On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, a link to the same analysis in the other language when that is published, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
-- A list of contributors and a profile page for each.
+- A list of contributors and a profile page for each. The list is to be replaced by an invitation to write (US-0213), see below.
+- A reading list of saved articles, kept in the reader's own browser (US-0106).
 - An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address; there is no form. It links to the page with the editorial line, `/redaktionell-linje`.
 - A site in Swedish or English. The reader's choice is remembered on the device. Without a choice it is English when the browser asks for English and not Swedish, and otherwise Swedish; search engines always get Swedish. Articles keep the language they were written in, and of two language versions the one in the reader's language is shown.
 - Going between an article and its translation, with a line that says how the translation was made, and one search hit for the two (US-0103).
@@ -190,9 +191,9 @@ Cards, lists and metadata show none of it. How it is built is in `architecture.m
 
 ## Saving an article (US-0106)
 
-In progress since 2026-12-25. A registered reader saves an article to a personal reading list and removes it again. The list is reached from the reader's account. An item points to the content and opens the right language version, two language versions are one item, and an article that is no longer available is not shown as public: its state is explained, and the reader can remove it.
+Built and released without accounts: a reader saves an article to a list at `/laslista`, which exists only in that browser. Two language versions are one item, and an article that is no longer public is said to be unavailable, without saying why. The code was not analyzed deeply after it was built.
 
-Nothing of it exists. What it needs or touches:
+The table was made before that, when the list was meant to belong to an account. It holds what such a list would need or touch:
 
 | Source | What it says |
 |---|---|
@@ -206,6 +207,16 @@ Nothing of it exists. What it needs or touches:
 | EPIC-08 | Names "saved reading features" as something that members may get |
 
 What the code has today is in `architecture.md` under "Accounts Today" and "What a Reference to an Article Meets".
+
+## Invitation to write (US-0213)
+
+In progress since 2026-12-29. `/skribenter` shall invite people who miss social-liberal debate and commentary to write for Torgny, in Swedish and English, with a clear way to contact the editors, instead of listing the current contributors. Profile pages stay. The product owner approves the wording before it is published.
+
+- After the change no page lists all contributors. A profile is reached from bylines, the author box, the homepage card, related contributors and search.
+- US-0110 decided on 2026-12-15 that the About page presents nobody by name and links to the contributors page. That link stays, but its text "Möt skribenterna" would no longer be true.
+- Contributors still have nothing to use themselves (US-0201 is planned), so the invitation can only promise contact by e-mail.
+
+Where it touches the code is in `code-structure.md` under "Where the contributors page is named and used".
 
 ## Archive and delete (US-0612)
 
@@ -236,7 +247,7 @@ How it is built is in `architecture.md` under "Article Versions".
 | Status on 2026-12-25, from `docs/FEATURES.md` | Stories |
 |---|---|
 | Deployed | US-0001, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress or partly live | US-0106 (saving an article), US-0401 (accounts and sign-in), US-0605 (roles) |
+| In progress or partly live | US-0106 (saving an article; released since, but still marked in progress on 2026-12-29), US-0213 (invitation to write, started 2026-12-29), US-0401 (accounts and sign-in), US-0605 (roles) |
 
 Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 

@@ -212,9 +212,9 @@ describe('the other pages (FR3)', () => {
     ['/Sverige/', 'Sverige', 'Sverige – Torgny', sv['sectionDescription.sverige'], '/sverige'],
     [
       '/skribenter',
-      'Skribenter',
-      'Skribenter – Torgny',
-      sv['contributors.description'],
+      'Skriv för Torgny',
+      'Skriv för Torgny – Torgny',
+      sv['invitation.description'],
       '/skribenter',
     ],
     ['/sok?q=energi', 'Sök', 'Sök – Torgny', sv['search.description'], '/sok'],
