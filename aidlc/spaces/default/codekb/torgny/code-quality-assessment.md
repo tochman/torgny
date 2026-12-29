@@ -34,7 +34,11 @@ Gaps:
 
 - The 80% line floor counts `src/` only, not the shared handlers.
 - `supabase/functions/articles/index.ts`, with the real queries, is tested before a deploy only by `feed.integration.test.ts`, which calls `get`, `list` with and without a search text, and `home`. Its filters by section, coverage area and language are first tried by the smoke test. It is linted, but `tsconfig.app.json` leaves it out of the type check.
-- Neither the smoke test nor the monitor calls `get` directly or `contributors`. The smoke test reads the newest article's page through the link preview, which calls `get`.
+- No test looks for dictionary keys that nothing uses, so a removed text can stay behind unnoticed.
+- `contributor.cy.ts` checks for sideways scroll on a profile only, not on `/skribenter`.
+- Neither the smoke test nor the monitor calls `get` directly or `contributors`, or opens `/skribenter`; both open the profile `/skribenter/bart-ketling`. The smoke test reads the newest article's page through the link preview, which calls `get`.
+- No test sends the link preview function a `Range` header or gives it a 206: `edge.test.ts:23-24` replaces `next` with a function that ignores its arguments. The smoke test (`ci.yml:290-323`) and the monitor (`monitor.yml:68-81, 140`) ask without `Range` too, and the monitor looks only at `og:title`. So everything passed while Facebook got no preview (US-0002).
+- The built link preview function is never run before a deploy; `npm run preview` leaves it out. Only the smoke test tries it on Netlify.
 - The Cypress repository for public content decides what is published once and cannot change. The stand-in for the tool remembers changes, but does not check access or what can be published, and has no archive, delete or discard.
 - The kept copies are tested by headline, text and action. No test checks every field of a copy.
 - No test publishes an article of Torgny's own that is linked to a withdrawn analysis. It is possible today.
@@ -45,7 +49,9 @@ Gaps:
 
 Some tests describe the product as it is and fail when it changes on purpose:
 
-- `App.test.tsx:78`: nothing on the homepage, header, menu and footer included, mentions "konto" or "prenumerera". `:236-249`: five public pages do not link to the editor tool.
+- `App.test.tsx:78`: nothing on the homepage, header, menu and footer included, mentions "konto" or "prenumerera". `:250-261`: five public pages do not link to the editor tool.
+- The list on `/skribenter` and its texts: `ContributorPage.test.tsx:106-142`, `contributor.cy.ts:17-23, 39-40, 52-54`, and the title in `linkPreview.test.ts:213-219`, which is "Skriv för Torgny" since US-0213 (the other places here were not re-read after it). The label in the navigation: `App.test.tsx:77` ("Skribenter") and `language.test.tsx:148` ("Contributors"). The link on the About page: `AboutPage.test.tsx:23, 40`. The heading in search: `SearchPage.test.tsx:116`.
+- `shell.cy.ts:29-67`: every header item fits from 305 px in both languages. The navigation has seven items from 1280 px, so a longer label there may not fit.
 - `architecture.test.ts:97`: only `editorialClient.ts` imports the full Supabase client.
 - `editorTool.integration.test.ts`: a visitor who tries to sign up is refused.
 - `language.test.tsx`: only the language is stored on the device, and a browser that asks for neither language, or for both, gets Swedish.
@@ -54,7 +60,7 @@ Some tests describe the product as it is and fail when it changes on purpose:
 - `article.cy.ts:98-106,152-179` and `ArticlePage.test.tsx:127`: an address shows its own version, and the interface keeps its language.
 - `section.cy.ts`, `search.cy.ts` and `contributor.cy.ts`: numbers of cards.
 - `AboutPage.test.tsx` and `about.cy.ts`: the exact contact texts and the address, and no words about accounts, newsletters, anonymity or source protection.
-- The Cypress shell test: no public page has a disabled button.
+- The Cypress shell test (`shell.cy.ts:81-102`): no public page, `/skribenter` included, has a disabled button or says "kommer snart" or "prenumerera".
 - `editor_tool.test.sql`: the tool has thirty-three functions, an editor is refused by none of them, and only two functions in `editorial` can be run by a signed-in person.
 - `source_analyses.test.sql`: there are six `feed_*` functions, and receiving a new version changes no article.
 - `perspective_drafts.test.sql`: there are five `draft_*` functions, and the whole answers of `draft_material`, of `draft` in an article and of the provenance are compared.
@@ -205,9 +211,9 @@ Line numbers here are from earlier scans and may have moved.
 | Retry button is repeated | `ArticleFeedList` and four pages | Changes must be made five times |
 | Unused code | `arrowMotion` and `LINK_HOVER` in `src/lib/motion.ts` | Small clutter. `Ad.body` is also fetched but never shown. |
 
-Link previews now come from a Netlify edge function (`src/preview/edge.ts`), so the earlier note that previews without JavaScript show only defaults no longer holds for articles and contributors.
+Link previews now come from a Netlify edge function (`src/preview/edge.ts`), so the earlier note that previews without JavaScript show only defaults no longer holds for articles and contributors, except when a page is asked for with `Range`. The function sends every answer but status 200 on without a preview and without a log line (`edge.ts:22-26`), so the fault left no trace. There is no `twitter:image`; the comment at `linkPreview.ts:289` relies on X reading the Open Graph tags.
 
-The code had no TODO, FIXME or HACK comments when last counted. It had two `react-hooks/exhaustive-deps` suppressions, both in `src/resources/useArticle.ts`, and two lint suppressions for type declarations in `cypress/support/`. `src/preview/linkPreview.ts:261` carries one `ponytail:` note: the tags are found with regular expressions as `index.html` writes them.
+The code had no TODO, FIXME or HACK comments when last counted. It had two `react-hooks/exhaustive-deps` suppressions, both in `src/resources/useArticle.ts`, and two lint suppressions for type declarations in `cypress/support/`. `src/preview/linkPreview.ts:293` carries one `ponytail:` note: the tags are found with regular expressions as `index.html` writes them.
 
 ## Security
 

@@ -7,17 +7,14 @@ import { makeContributor, makeSummary } from '../test/factories';
 import { renderWithProviders, stubReducedMotion } from '../test/render';
 
 const useContributor = vi.fn<(slug: string) => ResourceHook<Contributor>>();
-const useContributors = vi.fn<() => ResourceHook<Contributor[]>>();
 const useArticleFeed = vi.fn<(filters: FeedFilters) => ArticleFeed>();
 
 vi.mock('../resources/useArticle', () => ({
   useContributor: (slug: string) => useContributor(slug),
-  useContributors: () => useContributors(),
   useArticleFeed: (filters: FeedFilters) => useArticleFeed(filters),
 }));
 
 const { ContributorPage } = await import('./ContributorPage');
-const { ContributorsPage } = await import('./ContributorsPage');
 
 function feed(overrides: Partial<ArticleFeed> = {}): ArticleFeed {
   return {
@@ -98,44 +95,6 @@ describe('ContributorPage (FR9.1, FR9.3)', () => {
     useContributor.mockReturnValue({ state: 'error', error: 'network', reload });
     renderProfile();
     expect(screen.getByRole('alert')).toHaveTextContent('Skribenten kunde inte visas.');
-    await userEvent.click(screen.getByTestId('retry-button'));
-    expect(reload).toHaveBeenCalledOnce();
-  });
-});
-
-describe('ContributorsPage (FR9.2)', () => {
-  beforeEach(() => {
-    useContributors.mockReset();
-    stubReducedMotion(false);
-  });
-
-  it('lists every contributor with a link to the profile', () => {
-    useContributors.mockReturnValue({
-      state: 'ready',
-      data: [makeContributor(), makeContributor({ slug: 'erik-lund', name: 'Erik Lund', articleCount: 1, portraitUrl: undefined })],
-      reload: vi.fn(),
-    });
-    renderWithProviders(<ContributorsPage />);
-    const links = screen.getAllByTestId('contributor-list-link');
-    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/skribenter/bart-ketling', '/skribenter/erik-lund']);
-    expect(links[1]).toHaveTextContent('1 artikel');
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Skribenter');
-  });
-
-  it('handles empty, loading and error states', async () => {
-    useContributors.mockReturnValue({ state: 'ready', data: [], reload: vi.fn() });
-    const { unmount } = renderWithProviders(<ContributorsPage />);
-    expect(screen.getByText('Inga skribenter ännu.')).toBeInTheDocument();
-    unmount();
-
-    useContributors.mockReturnValue({ state: 'loading', reload: vi.fn() });
-    const second = renderWithProviders(<ContributorsPage />);
-    expect(screen.getByRole('status')).toBeInTheDocument();
-    second.unmount();
-
-    const reload = vi.fn();
-    useContributors.mockReturnValue({ state: 'error', error: 'network', reload });
-    renderWithProviders(<ContributorsPage />);
     await userEvent.click(screen.getByTestId('retry-button'));
     expect(reload).toHaveBeenCalledOnce();
   });

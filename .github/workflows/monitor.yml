@@ -66,15 +66,19 @@ jobs:
           done
 
           # What a shared link shows is written by the edge function in front of the pages (US-0111).
-          # Without it the pages still open, so no other check would notice.
+          # Without it the pages still open, so no other check would notice. Asks for a part of the
+          # page, as Facebook does, and must get the whole page (US-0002).
           check_preview () {
-            local path="$1" want="$2" title
+            local path="$1" want="$2" answer code title
             for attempt in 1 2 3; do
-              title=$(curl --silent --max-time 15 "$SITE_URL$path" | grep -F 'property="og:title"') || title=""
-              if [ -n "$title" ] && grep -qF -- "$want" <<< "$title"; then
+              answer=$(curl --silent --max-time 15 -H 'Range: bytes=0-524287' --write-out '\n%{http_code}' "$SITE_URL$path") || answer=$'\n000'
+              code=${answer##*$'\n'}
+              title=$(grep -F 'property="og:title"' <<< "$answer") || title=""
+              if [ "$code" = "200" ] && [ -n "$title" ] && grep -qF -- "$want" <<< "$title" &&
+                grep -qF 'name="twitter:image" content="http' <<< "$answer"; then
                 echo "preview $path: ok (attempt $attempt)"; return 0
               fi
-              echo "preview $path: missing (attempt $attempt)"; sleep 10
+              echo "preview $path: not complete, HTTP $code (attempt $attempt)"; sleep 10
             done
             return 1
           }

@@ -108,7 +108,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
       { title: sv[`section.${section}`], description: sv[`sectionDescription.${section}`] },
     ]),
   ),
-  '/skribenter': { title: sv['contributors.title'], description: sv['contributors.description'] },
+  '/skribenter': { title: sv['invitation.title'], description: sv['invitation.description'] },
   '/sok': { title: sv['search.title'], description: sv['search.description'] },
   '/om-torgny': { title: sv['about.title'], description: sv['about.description'] },
 };
@@ -286,8 +286,9 @@ export function insertPreview(html: string, preview: LinkPreview): string {
     ...meta('property', 'og:image:width', String(IMAGE_WIDTH)),
     ...meta('property', 'og:image:height', String(IMAGE_HEIGHT)),
     ...meta('property', 'og:image:alt', preview.imageAlt),
-    // X reads the rest from the Open Graph tags.
+    // X reads the title and the description from the Open Graph tags.
     ...meta('name', 'twitter:card', 'summary_large_image'),
+    ...meta('name', 'twitter:image', preview.imageUrl),
   ];
 
   // ponytail: finds the tags as our own index.html writes them; other HTML would need a parser.

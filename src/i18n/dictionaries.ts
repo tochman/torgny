@@ -183,10 +183,24 @@ export const sv = {
   'contributor.topics': 'Ämnen',
   'contributor.noArticles': '{name} har inte publicerat något ännu.',
   'contributors.title': 'Skribenter',
-  'contributors.description': 'Skribenterna bakom Torgnys analyser, perspektiv och bevakning.',
-  'contributors.error': 'Skribenterna kunde inte hämtas.',
-  'contributors.empty': 'Inga skribenter ännu.',
   'contributor.error': 'Skribenten kunde inte visas.',
+
+  // Approved wording: change it only with the product owner's approval (US-0213).
+  // Promises neither anonymity nor protection of sources (US-1007), and no payment.
+  'invitation.title': 'Skriv för Torgny',
+  'invitation.description':
+    'Torgny söker fler som vill skriva om politik, idéer och Europa. Så här gör du.',
+  'invitation.heading': 'Saknar du socialliberala röster i debatten?',
+  'invitation.lead':
+    'Det gör vi också. Därför söker vi fler som vill skriva för Torgny, om politik, idéer och Europa.',
+  'invitation.what':
+    'Skriv en debattartikel, en analys eller en kommentar till något som händer just nu, på svenska eller engelska. Du behöver inte ha skrivit för en tidning förut. Det viktiga är att du har något att säga och goda argument för det.',
+  'invitation.howTitle': 'Så går det till',
+  'invitation.how':
+    'Mejla oss din idé eller en färdig text. Redaktionen läser allt som kommer in och bestämmer vad som publiceras. Åsikterna i texten är dina egna.',
+  'invitation.payment': 'Torgny kan i dag inte betala för texter.',
+  'invitation.link': 'Skriv till redaktionen',
+  'invitation.subject': 'Jag vill skriva för Torgny',
 
   'search.title': 'Sök',
   'search.description': 'Sök bland Torgnys artiklar och skribenter.',
@@ -234,7 +248,6 @@ export const sv = {
   'about.origin.contributor': 'är texter av fristående skribenter. Åsikterna är deras egna.',
   'about.origin.external_analysis': 'är politisk analys som tagits fram med AI utanför redaktionen.',
   'about.origin.sponsored': 'är innehåll som någon har betalat för. Annonser märks med ordet Annons.',
-  'about.contributors': 'Möt skribenterna',
   'about.editorialLine': 'Läs Torgnys redaktionella linje',
   'about.contactTitle': 'Kontakt',
   // Promises no source protection or anonymity (FR4.2).
@@ -422,10 +435,22 @@ export const en: Dictionary = {
   'contributor.topics': 'Topics',
   'contributor.noArticles': '{name} has not published anything yet.',
   'contributors.title': 'Contributors',
-  'contributors.description': 'The writers behind Torgny’s analysis, perspectives and coverage.',
-  'contributors.error': 'The contributors could not be loaded.',
-  'contributors.empty': 'No contributors yet.',
   'contributor.error': 'The contributor could not be shown.',
+
+  'invitation.title': 'Write for Torgny',
+  'invitation.description':
+    'Torgny is looking for more people to write about politics, ideas and Europe. Here is how.',
+  'invitation.heading': 'Missing social-liberal voices in the debate?',
+  'invitation.lead':
+    'So are we. That is why we are looking for more people to write for Torgny, about politics, ideas and Europe.',
+  'invitation.what':
+    'Write an opinion piece, an analysis or a comment on something in the news, in Swedish or English. You do not need to have written for a publication before. What matters is that you have something to say and good arguments for it.',
+  'invitation.howTitle': 'How it works',
+  'invitation.how':
+    'E-mail us your idea or a finished text. The editors read everything that comes in and decide what is published. The opinions in the text are your own.',
+  'invitation.payment': 'Torgny cannot pay for texts today.',
+  'invitation.link': 'Write to the editors',
+  'invitation.subject': 'I would like to write for Torgny',
 
   'search.title': 'Search',
   'search.description': 'Search Torgny’s articles and contributors.',
@@ -469,7 +494,6 @@ export const en: Dictionary = {
   'about.origin.contributor': 'pieces are by independent writers. The opinions are their own.',
   'about.origin.external_analysis': 'is political analysis produced with AI outside our editorial team.',
   'about.origin.sponsored': 'content has been paid for. Advertisements are marked with the word Advertisement.',
-  'about.contributors': 'Meet the contributors',
   'about.editorialLine': 'Read Torgny’s editorial line',
   'about.contactTitle': 'Contact',
   'about.contactText': 'Do you have a question, a tip or a correction? Write to us.',

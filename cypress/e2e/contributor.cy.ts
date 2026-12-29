@@ -1,4 +1,5 @@
-// Contributor profile and list (FR9) end to end against the stubbed `articles` function.
+// Contributor profile (FR9) and the invitation to write (US-0213) end to end against the stubbed
+// `articles` function.
 
 describe('Contributors', () => {
   beforeEach(() => {
@@ -14,12 +15,23 @@ describe('Contributors', () => {
     cy.get('[data-testid="article-list"] [data-card]').should('have.length', 11);
   });
 
-  it('lists every contributor and links to profiles (FR9.2)', () => {
+  it('invites readers to write in both languages, also when the function fails (US-0213)', () => {
+    cy.stubArticlesApi({ failing: ['get', 'list', 'home', 'contributor', 'contributors'] });
     cy.visit('/skribenter');
     cy.get('[data-testid="nav-skribenter"]').should('have.attr', 'aria-current', 'page');
-    cy.contains('[data-testid="contributor-list-link"]', 'Sofia Nilsson').click();
-    cy.location('pathname').should('eq', '/skribenter/sofia-nilsson');
-    cy.get('h1').should('have.text', 'Sofia Nilsson');
+    cy.title().should('eq', 'Skriv för Torgny – Torgny');
+    cy.get('h1').should('have.text', 'Saknar du socialliberala röster i debatten?');
+    cy.get('[data-testid="invitation-email-link"]')
+      .should('be.visible')
+      .and('have.attr', 'href')
+      .and('match', /^mailto:.+@.+\?subject=Jag%20vill%20skriva%20f%C3%B6r%20Torgny$/);
+    cy.get('main a[href^="/skribenter/"]').should('not.exist');
+    cy.get('[role="alert"]').should('not.exist');
+
+    cy.get('[data-testid="header-language-switch-en"]').click();
+    cy.get('h1').should('have.text', 'Missing social-liberal voices in the debate?');
+    cy.title().should('eq', 'Write for Torgny – Torgny');
+    cy.get('@articlesApi.all').should('have.length', 0);
   });
 
   it('shows not found for an unknown contributor (FR9.3)', () => {
@@ -33,11 +45,9 @@ describe('Contributors', () => {
   });
 
   it('offers a retry when the function fails (NFR7)', () => {
-    cy.stubArticlesApi({ failing: ['contributor', 'contributors'] });
+    cy.stubArticlesApi({ failing: ['contributor'] });
     cy.visit('/skribenter/bart-ketling');
     cy.get('[role="alert"]').should('contain', 'Skribenten kunde inte visas.');
-    cy.visit('/skribenter');
-    cy.get('[role="alert"]').should('contain', 'Skribenterna kunde inte hämtas.');
   });
 
   for (const [width, height] of [
@@ -50,7 +60,7 @@ describe('Contributors', () => {
       cy.get('[data-testid="article-list"]').should('be.visible');
       cy.checkSeriousA11y();
       cy.visit('/skribenter');
-      cy.get('[data-testid="contributor-list"]').should('be.visible');
+      cy.get('[data-testid="invitation-email-link"]').should('be.visible');
       cy.checkSeriousA11y();
     });
   }
@@ -65,6 +75,12 @@ describe('Contributors', () => {
       cy.visit('/skribenter/bart-ketling');
       cy.get('[data-testid="article-list"]').should('be.visible');
       cy.assertNoHorizontalScroll();
+      cy.visit('/skribenter');
+      for (const language of ['en', 'sv']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.assertNoHorizontalScroll();
+      }
     });
   }
 });

@@ -16,7 +16,6 @@ const getArticleBySlug = vi.fn();
 const getHome = vi.fn();
 const listArticles = vi.fn();
 const getContributor = vi.fn();
-const listContributors = vi.fn();
 const getFilterOptions = vi.fn();
 const getRelated = vi.fn();
 const searchContributors = vi.fn();
@@ -46,10 +45,6 @@ vi.mock('./articleResource', () => ({
     asked('contributor', reader);
     return getContributor(slug);
   },
-  listContributors: (reader: Language) => {
-    asked('contributors', reader);
-    return listContributors();
-  },
   getFilterOptions: (page: PageScope) => getFilterOptions(page),
 }));
 
@@ -58,7 +53,6 @@ const {
   useArticleFeed,
   useContributor,
   useContributorSearch,
-  useContributors,
   useFilterOptions,
   useHome,
   useRelated,
@@ -70,7 +64,6 @@ beforeEach(() => {
     getHome,
     listArticles,
     getContributor,
-    listContributors,
     getFilterOptions,
     getRelated,
     searchContributors,
@@ -120,7 +113,6 @@ describe('the reader’s language (US-0104 FR2.6)', () => {
   it('is in every request, which is made again on a switch, also for more articles', async () => {
     getHome.mockResolvedValue({ ok: true, data: makeHomeSlots() });
     getContributor.mockResolvedValue({ ok: true, data: makeContributor() });
-    listContributors.mockResolvedValue({ ok: true, data: [] });
     searchContributors.mockResolvedValue({ ok: true, data: [] });
     getRelated.mockResolvedValue({ ok: true, data: { articles: [], contributors: [] } });
     listArticles.mockResolvedValue({ ok: true, data: { articles: [makeSummary()], total: 2 } });
@@ -131,14 +123,13 @@ describe('the reader’s language (US-0104 FR2.6)', () => {
         const feed = useArticleFeed({ section: 'eu' }, 1);
         useHome();
         useContributor('bart-ketling');
-        useContributors();
         useContributorSearch('bart');
         useRelated('europa');
         return { feed, setLanguage: useLanguage().setLanguage };
       },
       { wrapper: LanguageProvider },
     );
-    const all = ['contributor', 'contributorSearch', 'contributors', 'home', 'list', 'related'];
+    const all = ['contributor', 'contributorSearch', 'home', 'list', 'related'];
     const requests = () => asked.mock.calls.map((call) => call.join(' ')).sort();
     await waitFor(() => expect(result.current.feed.state).toBe('ready'));
     expect(requests()).toEqual(all.map((name) => `${name} sv`));
@@ -154,19 +145,16 @@ describe('the reader’s language (US-0104 FR2.6)', () => {
   });
 });
 
-describe('useHome, useContributor, useContributors', () => {
+describe('useHome, useContributor', () => {
   it('load their data', async () => {
     getHome.mockResolvedValue({ ok: true, data: makeHomeSlots() });
     getContributor.mockResolvedValue({ ok: true, data: makeContributor() });
-    listContributors.mockResolvedValue({ ok: true, data: [makeContributor()] });
 
     const home = renderHook(() => useHome());
     const one = renderHook(() => useContributor('bart-ketling'));
-    const all = renderHook(() => useContributors());
 
     await waitFor(() => expect(home.result.current.state).toBe('ready'));
     await waitFor(() => expect(one.result.current.state).toBe('ready'));
-    await waitFor(() => expect(all.result.current.state).toBe('ready'));
     expect(getContributor).toHaveBeenCalledWith('bart-ketling');
   });
 });

@@ -3,13 +3,13 @@
 ## Application shell
 
 - **Location**: `src/main.tsx`, `src/app/`
-- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to About and Contact, language switch, and the contact address (`contact.ts`, one e-mail address). Loads the editor tool on demand, outside the public header and footer.
+- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to the reading list, About and Contact, language switch, and the contact address (`contact.ts`, one e-mail address). Loads the editor tool on demand, outside the public header and footer.
 - **Uses**: Pages, Editor tool, Interface language, Shared components
 
 ## Pages
 
 - **Location**: `src/pages/`
-- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, about, editorial line and not found. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section, with a `mailto:` link.
+- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, reading list, about, editorial line and not found. About and editorial line are text pages that load nothing. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section, with a `mailto:` link.
 - **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
 ## Shared components
@@ -63,7 +63,7 @@ An article has one language, chosen in the form and locked while the article is 
 
 - **Location**: `src/resources/`
 - **Does**:
-  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request.
+  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useSavedArticles`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request.
   - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, reports and corrections, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
 - **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article corrections schema and functions, Article dates function, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
 
@@ -82,13 +82,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Document metadata hook
 
 - **Location**: `src/hooks/useDocumentMeta.ts`
-- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left. It keeps one element for each tag, and one `hreflang` alternate for each language it is given (`alternates`).
-- **Uses**: nothing
+- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left. It keeps one element for each tag, and one `hreflang` alternate for each language it is given (`alternates`). When the first page is left, it also removes every tag that the server marked `data-preview`. It sets no image and no `twitter:` tags.
+- **Uses**: Link previews (`OG_LOCALES` only)
 
 ## Link previews
 
 - **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
-- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. Fixed pages are always described in Swedish. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails.
+- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. Fixed pages are always described in Swedish. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails, and also when Netlify's answer is not status 200, as for a request with `Range` (US-0002).
 - **Uses**: Domain module, Interface language, Articles edge function over HTTP
 
 ## Page behaviour hooks
@@ -248,8 +248,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that. (Not re-read in the scans since 2026-12-18.)
-- **Uses**: the live site and functions
+- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage and the newest article have an `og:title` (not the image, and not with `Range`), that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.- **Uses**: the live site and functions
 
 ## Product and design documentation
 

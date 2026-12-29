@@ -20,7 +20,7 @@ const APPROVED = {
       'Extern analys är politisk analys som tagits fram med AI utanför redaktionen.',
       'Sponsrat är innehåll som någon har betalat för. Annonser märks med ordet Annons.',
     ],
-    contributors: 'Möt skribenterna',
+    invitation: 'Skriv för Torgny',
     contact: 'Kontakt',
     contactText: 'Har du en fråga, ett tips eller en rättelse? Skriv till oss.',
     notPromised: /nyhetsbrev|prenumer|konto|kommer snart|anonym|källskydd/i,
@@ -37,7 +37,7 @@ const APPROVED = {
       'External analysis is political analysis produced with AI outside our editorial team.',
       'Sponsored content has been paid for. Advertisements are marked with the word Advertisement.',
     ],
-    contributors: 'Meet the contributors',
+    invitation: 'Write for Torgny',
     contact: 'Contact',
     contactText: 'Do you have a question, a tip or a correction? Write to us.',
     notPromised: /newsletter|subscri|account|coming soon|anonym|source protection/i,
@@ -65,13 +65,13 @@ describe.each(['sv', 'en'] as const)('AboutPage in %s (FR3, FR4)', (language) =>
     renderWithProviders(<AboutPage />, { path: '/om-torgny' });
   });
 
-  it('has the approved texts, its own title and a link to the contributors (FR3.1, FR3.2, FR3.4)', () => {
+  it('has the approved texts, its own title and a link to the invitation to write (FR3.1, FR3.2, FR3.4, US-0213)', () => {
     expect(screen.getByRole('heading', { level: 1, name: approved.title })).toBeInTheDocument();
     for (const text of approved.texts) expect(screen.getByText(text)).toBeInTheDocument();
     expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual(
       approved.labels,
     );
-    expect(screen.getByRole('link', { name: approved.contributors })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: approved.invitation })).toHaveAttribute(
       'href',
       '/skribenter',
     );

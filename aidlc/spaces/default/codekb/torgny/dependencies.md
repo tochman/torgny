@@ -113,6 +113,7 @@ Text fallback: the record of publications, the links to analyses and the draft r
 | Anthropic's API | Writing drafts, and help with images | The attempt is recorded as failed with a reason, and the editor can try again. Everything else works. |
 | Wikimedia Commons | The image search in the tool | The tool says that Commons is busy, and nothing in the article changes. Images that were picked are Torgny's own copies. |
 | Netlify | Delivers the site and link previews | The site is down; the monitor raises an issue. If only the preview function fails, the page is sent without it. |
+| Services that show link previews, such as Facebook and X | They fetch a page and its image when a link is shared | The link is shown without a headline or image. Facebook asks with `Range`, which the function does not handle (US-0002). It also keeps what it has fetched, so a correction shows only when it fetches again. |
 
 Riksdagsmonitor's feed, Anthropic's API and Wikimedia Commons are the only outside services that the backend calls. For a draft, Anthropic gets the analysis, the editorial line and the attitudes to the parties, and nothing about readers or editors.
 

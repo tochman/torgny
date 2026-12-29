@@ -158,5 +158,21 @@
     "scope": "express",
     "status": "complete",
     "request": "466eef44"
+  },
+  {
+    "uuid": "01a2c0c8-b453-7528-b55a-7359d4eb5e7e",
+    "slug": "write-for-torgny",
+    "dirName": "261229-write-for-torgny",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "0b148650"
+  },
+  {
+    "uuid": "01a2c0ff-2405-7c7f-901d-80de40b08357",
+    "slug": "facebook-link-preview",
+    "dirName": "261229-facebook-link-preview",
+    "scope": "bugfix",
+    "status": "in-flight",
+    "request": "82dfec63"
   }
 ]

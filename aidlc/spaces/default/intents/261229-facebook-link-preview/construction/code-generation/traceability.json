@@ -1,0 +1,14 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": ["FR1.1", "FR1.2", "FR1.3", "FR2.1", "FR3.1", "FR3.2", "FR3.3", "NFR1"],
+  "coverage": [
+    { "id": "FR1.1", "status": "OK", "target": "src/preview/edge.ts" },
+    { "id": "FR1.2", "status": "OK", "target": "src/preview/edge.ts" },
+    { "id": "FR1.3", "status": "OK", "target": "src/preview/edge.ts" },
+    { "id": "FR2.1", "status": "OK", "target": "src/preview/linkPreview.ts" },
+    { "id": "FR3.1", "status": "OK", "target": "src/preview/edge.test.ts" },
+    { "id": "FR3.2", "status": "OK", "target": ".github/workflows/ci.yml" },
+    { "id": "FR3.3", "status": "OK", "target": ".github/workflows/monitor.yml" },
+    { "id": "NFR1", "status": "OK", "target": "src/preview/edge.test.ts" }
+  ]
+}

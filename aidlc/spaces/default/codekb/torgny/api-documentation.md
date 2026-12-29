@@ -20,8 +20,9 @@ Every query for articles in `supabase/functions/articles/index.ts` filters `stat
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes only `reader_language`. |
 | `{ "action": "related", "slug" }` | `{ "related": { "articles", "contributors" } }` | Up to three of each. First the same topic, then the same contributor. Leaves out the article itself, its opposing side and its linked translation or original, and with a `reader_language` also the other language of an external analysis. Articles that can be read in that language then come first. 404 when the article is not published. |
 | `{ "action": "contributor", "slug" }` | `{ "contributor" }` | 404 when unknown |
-| `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts |
+| `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts. Only the page `/skribenter` asks for it; the editor tool uses `editorial_contributors`. |
 | `{ "action": "search_contributors", "q" }` | `{ "contributors" }` | Matching contributors |
+| `{ "action": "saved", "slugs" }` | `{ "saved" }` | Those of 1 to 50 addresses that are public, for the reading list. Each has `slug`, `versions` and an `article` summary. |
 
 Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 200 characters. The editor tool keeps that limit, but the table does not: a longer slug that is entered directly can never be opened.
 
@@ -52,7 +53,7 @@ Only `get` returns `body`, `lead_image_credit`, `lead_image_source_url`, `proven
 
 `first_published_at` is set only when the article has been published again since, and `changed_at` only when changes have been published after `published_at`. Otherwise they are `null`, and the site reads a missing one the same way.
 
-No action takes a list of ids, and none requires or uses a sign-in.
+No action takes a list of ids (`saved` takes addresses), and none requires or uses a sign-in.
 
 A full contributor, in `get`, `contributor`, `contributors`, `search_contributors` and `home`, also has `language`: the language of its role, biography and topics. The short contributor in summaries does not.
 
@@ -266,7 +267,8 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 | `/politik`, `/eu`, `/analys`, `/debatt`, `/ideer` | Section; accepts `?format=`, `?coverage=`, `?topic=` and `?language=` |
 | `/sverige` | Articles with coverage area Sweden; accepts the same filters except coverage. No other coverage area has a page. |
 | `/sok` | Search; accepts `?q=` and the section filters |
-| `/skribenter` | All contributors |
+| `/laslista` | The articles saved in this browser |
+| `/skribenter` | All contributors. US-0213 replaces the list with an invitation to write. |
 | `/skribenter/:slug` | Contributor profile |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section, with a `mailto:` link and no form |
@@ -281,11 +283,13 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 
 Addresses are the same in both interface languages. The editor tool is marked `noindex` and is not linked from the site.
 
-Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level. On public pages an edge function (`src/preview/edge.ts`) adds the page's title, text and image to that file for link previews. For an article it asks the content API's `get`; a 404, an error or no answer within 1.5 seconds gives the general preview without a canonical address. Its answers are not cached.
+Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level. A request with a `Range` header gets 206 instead, and then no preview (US-0002; see "A shared link" in `architecture.md`). On public pages an edge function (`src/preview/edge.ts`) adds the page's title, text and image to that file for link previews. For an article it asks the content API's `get`; a 404, an error or no answer within 1.5 seconds gives the general preview without a canonical address. Its answers are not cached.
 
 ### Tags of an article page
 
 Written twice, by `insertPreview` in `src/preview/linkPreview.ts` for the first answer and by `useDocumentMeta` in the browser: title, description, canonical address and the Open Graph tags, `og:locale` among them, which follows the article's language. When the article has a linked version that is published, there is also one `hreflang` alternate for each language, itself included. An external analysis has none. There is no `x-default`, no `og:locale:alternate`, no `article:published_time` or `article:modified_time`, and no structured data.
+
+Only the first answer has `og:site_name`, `og:type`, `og:image` with its type, size and alt text, and `twitter:card`. No page has `twitter:image`. The server marks its meta and link tags `data-preview`, and `useDocumentMeta` removes all that are marked when the reader leaves the first page. The image is a JPEG of 1200 by 630 from `/.netlify/images`, or `/images/link-preview.jpg` when there is no image of Torgny's own.
 
 Fixed pages always get Swedish tags from the server, which cannot see the reader's choice. The preview's request to the content API carries the header `x-region: eu-central-1`.
 

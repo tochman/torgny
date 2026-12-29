@@ -57,7 +57,7 @@ export function AboutPage({ line = EDITORIAL_LINE }: { line?: EditorialLine }) {
           ))}
         </ul>
         <Link to="/skribenter" className={LINK} data-testid="about-contributors-link">
-          {t('about.contributors')}
+          {t('invitation.title')}
         </Link>
       </section>
       <section

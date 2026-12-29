@@ -72,6 +72,7 @@ describe('the tags in the page (FR1)', () => {
     expect(contents(page, 'og:image:height')).toEqual(['630']);
     expect(contents(page, 'og:image:alt')).toEqual(['Vindkraftverk']);
     expect(contents(page, 'twitter:card')).toEqual(['summary_large_image']);
+    expect(contents(page, 'twitter:image')).toEqual(contents(page, 'og:image'));
     expect(page.querySelectorAll('link[rel="canonical"]')).toHaveLength(1);
     expect(page.querySelector('meta[charset]')).not.toBeNull();
     expect(page.getElementById('root')).not.toBeNull();
@@ -212,9 +213,9 @@ describe('the other pages (FR3)', () => {
     ['/Sverige/', 'Sverige', 'Sverige – Torgny', sv['sectionDescription.sverige'], '/sverige'],
     [
       '/skribenter',
-      'Skribenter',
-      'Skribenter – Torgny',
-      sv['contributors.description'],
+      'Skriv för Torgny',
+      'Skriv för Torgny – Torgny',
+      sv['invitation.description'],
       '/skribenter',
     ],
     ['/sok?q=energi', 'Sök', 'Sök – Torgny', sv['search.description'], '/sok'],

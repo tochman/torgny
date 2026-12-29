@@ -207,6 +207,37 @@ Functions that have been replaced. The others stand where they were made.
 
 `editorial_delete` names each table it clears. A new table with an article's id must cascade, be named there, or be meant to outlive the article as `article_removals` and `article_corrections` do. The guard on archived articles is a trigger on three named tables.
 
+### Where the contributors page is named and used
+
+From the scan for US-0213 on 2026-12-29. `src/editorial/ContributorsPage.tsx` is another component with the same name, for the tool.
+
+| Place | What is there |
+|---|---|
+| Page and route | `src/pages/ContributorsPage.tsx`, `App.tsx:66`. The profile is `App.tsx:67`. |
+| Header and menu | `NAV_ITEMS`, `navigation.ts:23`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:108` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
+| About page | `AboutPage.tsx:59-61`, `about.contributors`: "Möt skribenterna", an approved text |
+| Title and description | `ContributorsPage.tsx:12-16` in the browser and `linkPreview.ts:111` for shared links, both from `invitation.title` and `invitation.description` since US-0213 was built. The rest of this table describes the page before that. A fixed page's description is not shortened. |
+| Data | `useContributors` (`useArticle.ts:98`), `listContributors` (`articleResource.ts:150`), the action `contributors`. Nothing else in the site uses them. `toContributorList` is shared with the search. |
+| Keys of its own | `contributors.description`, `contributors.error`, `contributors.empty`. `contributors.title` is also the heading above contributor hits in `SearchPage.tsx:66`. |
+| Shared parts | `ContributorLink` is also used by search and related content |
+| Text page to copy | `AboutPage.tsx`: heading with an accent slash, paragraphs with `max-w-160 text-lg font-medium`, sections with `HEADING` and `LINK`, contact box with `bg-surface-muted p-7`. `EditorialLinePage.tsx` is the other one. |
+| Filled-in e-mail | `ReportError.tsx:14-29`: subject and body with `encodeURIComponent`, line breaks as CRLF, and the address as text for readers without an e-mail program. It is made for an article; there is no general helper. |
+
+There is no sitemap, `robots.txt` or structured data.
+
+### Where the preview of a shared link is made
+
+| Place | What is there |
+|---|---|
+| Request and answer | `edge.ts:17-48`: gets the page, decides whether it is one (`:22-25`), sets headers and sends it. The type of Netlify's context (`:7-9`) allows no argument to `next`. |
+| Which addresses | `config` in `edge.ts:51-58`: GET on `/*` without the tool, `/assets/*`, `/images/*` and `/.netlify/*` |
+| Texts and image | `previewFor`, `linkPreview.ts:217-243`, with `PAGES` for fixed pages, `fromArticle`, `fromContributor` and `ownImage` |
+| Tags | `insertPreview`, `linkPreview.ts:261-305`. A new meta tag is one line with `meta()`, which adds `data-preview`. The pattern that clears old tags covers `description`, `og:*` and `twitter:*`. |
+| In the browser | `removeServerTags`, `useDocumentMeta.ts:99-105` |
+| Tests | `linkPreview.test.ts` for texts and tags (each exactly once, `:54-78`), `edge.test.ts` for the request and answer, `useDocumentMeta.test.tsx:81-126` for removal |
+| Build and deploy | `vite.edge.config.ts`, last in `npm run build`, makes `netlify/edge-functions/link-preview.js`, which Git ignores. `ci.yml:229-249` builds and uploads it. |
+| Live checks | `ci.yml:290-323` after a deploy, `check_preview` in `monitor.yml:68-81` |
+
 ### Where something for a signed-in reader would touch the code
 
 Nothing of this kind exists. These are the places and limits that are there today.
@@ -215,8 +246,8 @@ Nothing of this kind exists. These are the places and limits that are there toda
 |---|---|
 | Client | Public pages use only `@supabase/functions-js`, with the anon key fixed in the header (`supabaseClient.ts`). `architecture.test.ts:97` allows the full client in `editorialClient.ts` alone, `:62-73` stops public code from mentioning the tool or its resources outside the lazy import in `App.tsx`, and ESLint keeps Supabase imports in `src/resources/`. |
 | Sign-in form and session | `SignInForm.tsx`, `session.tsx` and `sessionContext.ts` belong to the tool and use its `ui.tsx` and `texts.ts`, so public pages cannot reuse them as they are |
-| Routes | `App.tsx:59-70`, inside `Layout` and loaded at once. Only `/redaktion` is loaded on demand. |
-| Navigation | The right-hand group in `SiteHeader.tsx:74-99`, `MORE_ITEMS` in `SiteMenu.tsx:8`, the footer, and the addresses in `navigation.ts`. `shell.cy.ts` checks that every header item fits from 305 px, in both languages. |
+| Routes | `App.tsx:60-73`, inside `Layout` and loaded at once. Only `/redaktion` is loaded on demand. |
+| Navigation | The right-hand group in `SiteHeader.tsx:74-99`, `MORE_ITEMS` in `SiteMenu.tsx:15`, the footer, and the addresses in `navigation.ts`. `shell.cy.ts` checks that every header item fits from 305 px, in both languages. |
 | Page headers | `netlify.toml` sets `noindex` and `no-referrer` only for `/redaktion`. `useDocumentMeta` can set `robots`. The link preview function runs for every other page and gives an unknown address the general preview. |
 | Something beside an article that is not part of it | `ArticlePage.tsx:13-29` adds `ReportError` and `RelatedContent` around `ArticleView`, so the tool's preview does not get them |
 | Something on a card | `ArticleCard.tsx:36-70` is one link. The link to the other language stands after it (`:76-88`), since a control cannot be inside a link. |
@@ -245,7 +276,7 @@ Three words are easily mixed up:
 
 ## Where a new field or filter goes
 
-- **Something stored on a reader's device**: `language.ts` is the only place on the public site, and `language.test.tsx` asserts that localStorage then holds one item. `src/test/setup.ts` clears localStorage after each test. The planned list of stored information is US-1003.
+- **Something stored on a reader's device**: `language.ts`, and since US-0106 `src/lib/readingList.ts` (`torgny.readingList`), are the places on the public site. `language.test.tsx` asserts that choosing a language stores one item. `src/test/setup.ts` clears localStorage after each test. The planned list of stored information is US-1003.
 - **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`. The search function returns only ids, so it needs no change.
 - **Field on the article page only**: as above, with `ARTICLE_COLUMNS`, `ArticleRow`, `Article` and `toArticle` instead, and `ArticleView.tsx`.
 - **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `editorial_save`, `editorial_discard`; `20261224090000_commons_images.sql` is a whole example), `ArticleContent` in `src/editorial/model.ts`, a field in `ArticleFields.tsx`, and a line in `Comparison` in `VersionsDialog.tsx`. Kept versions from before it will lack it.
@@ -284,6 +315,6 @@ Three words are easily mixed up:
 - **A new article state**: `editorial.state_of` and every function that reads it (`has_changes`, `article_json`, `editorial_list`, the checks in `editorial_publish`, `editorial_unpublish`, `editorial_discard`, `publish_problems`, `sources_changed`, `analysis_page`, `analysis_json`), `ARTICLE_STATES` in `model.ts`, `FILTERS` in `ArticleListPage.tsx`, `StateBadge` in `ui.tsx`, `PublishPanel.tsx`, the `state.*` texts, and the Cypress stand-in. An older open tool refuses an unknown state, so it must not reach the list before the tool that reads it. The archive avoided this by being a separate field.
 - **Function for a background job**: the same, but granted to `service_role` only, as `feed_*` and `draft_*`. `auth.uid()` is empty there: when a person is behind the call, send the id and check it with `editorial.is_editor_now`. `source_analyses.test.sql` expects exactly six functions named `feed_*`, and `perspective_drafts.test.sql` exactly five named `draft_*`.
 - **Page in the editor tool**: a route and a menu link in `EditorialApp.tsx`, an address in `paths.ts`, and texts in both languages in `src/editorial/texts.ts`. The widths and the accessibility check are in `cypress/e2e/editor.cy.ts` and `analyses.cy.ts`.
-- **Public page**: a route in `src/app/App.tsx`, the links in `navigation.ts`, `SiteFooter.tsx` or `SiteMenu.tsx`, texts in both dictionaries, and `useDocumentMeta` for title, description and canonical address. The page `ContributorsPage` in `src/pages/` is the simplest example. Dictionary texts are plain strings without links or markup. A new data hook must also be added to the mock in `App.test.tsx`. Page lists for live checks are in `ci.yml` and `monitor.yml`.
+- **Public page**: a route in `src/app/App.tsx`, the links in `navigation.ts`, `SiteFooter.tsx` or `SiteMenu.tsx`, texts in both dictionaries, and `useDocumentMeta` for title, description and canonical address. The page `ContributorsPage` in `src/pages/` is the simplest example with data, and `AboutPage` with text only. A fixed page also needs a line in `PAGES` in `linkPreview.ts`, or shared links get the general preview. Dictionary texts are plain strings without links or markup. A new data hook must also be added to the mock in `App.test.tsx`. Page lists for live checks are in `ci.yml` and `monitor.yml`.
 
 Public routes are inside the public header and footer and are not lazily loaded. `/redaktion/*` is outside them, loaded on demand, and needs a sign-in. There is no error boundary. `useScrollToNewPage` starts a new public page at the top, or at the section named in the address, and leaves back navigation alone.

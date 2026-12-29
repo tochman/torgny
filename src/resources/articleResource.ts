@@ -60,7 +60,6 @@ type InvokeBody =
   | ({ action: 'filters' } & PageScope)
   | ({ action: 'home' } & ReaderScope)
   | ({ action: 'contributor'; slug: string } & ReaderScope)
-  | ({ action: 'contributors' } & ReaderScope)
   | ({ action: 'search_contributors'; q: string } & ReaderScope)
   | ({ action: 'related'; slug: string } & ReaderScope)
   | ({ action: 'saved'; slugs: string[] } & ReaderScope);
@@ -144,14 +143,6 @@ export function getContributor(
     { action: 'contributor', slug, reader_language: reader },
     'contributor',
     toContributor,
-  );
-}
-
-export function listContributors(reader?: Language): Promise<Result<Contributor[], ArticleError>> {
-  return request(
-    { action: 'contributors', reader_language: reader },
-    'contributors',
-    toContributorList,
   );
 }
 
