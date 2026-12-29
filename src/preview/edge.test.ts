@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import indexHtml from '../../index.html?raw';
 import netlifyToml from '../../netlify.toml?raw';
+import { sv } from '../i18n/dictionaries';
 import { makeArticleRow } from '../test/factories';
 import linkPreview, { config } from './edge';
 
@@ -22,6 +23,22 @@ const page = (body = indexHtml, init: ResponseInit = {}) =>
 
 const run = (path: string, response: Response, method?: string) =>
   linkPreview(request(path, method), { next: () => Promise.resolve(response) });
+
+/** Asks as Facebook does. The file server answers with a part only when it is asked for one. */
+const runInPart = (path: string) => {
+  const original = new Request(request(path), { headers: { Range: 'bytes=0-524287' } });
+  return linkPreview(original, {
+    next: (asked = original) =>
+      Promise.resolve(
+        asked.headers.has('range')
+          ? page(indexHtml.slice(0, 200), {
+              status: 206,
+              headers: { 'content-range': `bytes 0-199/${indexHtml.length}` },
+            })
+          : page(),
+      ),
+  });
+};
 
 const api = vi.fn<typeof fetch>();
 
@@ -49,6 +66,28 @@ describe('the edge function', () => {
     expect(html).toContain('<script type="module"');
     expect(html.match(/<title>/g)).toHaveLength(1);
     expect(html.match(/name="description"/g)).toHaveLength(1);
+  });
+
+  it.each([
+    ['an article', '/articles/x', 'Skribent: Europas energipolitik kräver nya prioriteringar'],
+    ['the front page', '/', sv['home.title']],
+  ])('sends the whole of %s when a part is asked for (US-0002)', async (_, path, title) => {
+    api.mockImplementation(() => Promise.resolve(Response.json({ article: makeArticleRow() })));
+    const response = await runInPart(path);
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-range')).toBeNull();
+    expect(html).toContain(`<meta property="og:title" content="${title}"`);
+    expect(html).toBe(await (await run(path, page())).text());
+  });
+
+  it('sends the whole page when a part is asked for and the article cannot be fetched (US-0002)', async () => {
+    api.mockRejectedValue(new TypeError('offline'));
+    const response = await runInPart('/articles/x');
+    const html = await response.text();
+    expect(response.status).toBe(200);
+    expect(html).toContain('<div id="root"></div>');
+    expect(html).toContain('/images/link-preview.jpg');
   });
 
   it('keeps the headers, except those of the old page, and sets the security headers (NFR2)', async () => {
@@ -79,7 +118,13 @@ describe('the edge function', () => {
 
   it('leaves the editor tool and the files alone (NFR3)', () => {
     expect(config.excludedPath).toEqual(
-      expect.arrayContaining(['/redaktion', '/redaktion/*', '/assets/*', '/images/*']),
+      expect.arrayContaining([
+        '/redaktion',
+        '/redaktion/*',
+        '/assets/*',
+        '/images/*',
+        '/torgny-wordmark.svg',
+      ]),
     );
     expect(config.onError).toBe('bypass');
   });

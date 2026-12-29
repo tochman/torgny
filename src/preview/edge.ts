@@ -5,7 +5,7 @@ import { insertPreview, previewFor } from './linkPreview';
 
 /** The part of Netlify's context that is used here. */
 interface EdgeContext {
-  next(): Promise<Response>;
+  next(request?: Request): Promise<Response>;
 }
 
 /** As in netlify.toml, whose rules are not certain to reach a function's answer (NFR2). */
@@ -14,11 +14,21 @@ const SECURITY_HEADERS = {
   'Content-Security-Policy': "frame-ancestors 'none'",
 };
 
+function withoutRange(request: Request): Request {
+  const headers = new Headers(request.headers);
+  headers.delete('range');
+  return new Request(request, { headers });
+}
+
 export default async function linkPreview(
   request: Request,
   context: EdgeContext,
 ): Promise<Response> {
-  const response = await context.next();
+  // Facebook asks for the first part of a page only. A part has status 206 and may lack the end of
+  // the head, so the whole page is fetched and sent (US-0002).
+  const response = await (request.headers.has('range')
+    ? context.next(withoutRange(request))
+    : context.next());
   const isPage =
     request.method === 'GET' &&
     response.status === 200 &&
@@ -50,8 +60,15 @@ export default async function linkPreview(
 /** Read by Netlify. Answers are not cached, so an unpublished article disappears at once (FR5.1). */
 export const config = {
   path: '/*',
-  // The editor tool and files.
-  excludedPath: ['/redaktion', '/redaktion/*', '/assets/*', '/images/*', '/.netlify/*'],
+  // The editor tool and files, which can be fetched in parts.
+  excludedPath: [
+    '/redaktion',
+    '/redaktion/*',
+    '/assets/*',
+    '/images/*',
+    '/.netlify/*',
+    '/torgny-wordmark.svg',
+  ],
   method: 'GET',
   // If the function itself cannot run, the page is sent without it.
   onError: 'bypass',

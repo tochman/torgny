@@ -213,22 +213,22 @@
   - [ ] **Technical/product behaviour:** The contributor can control optional public profile fields, subject to platform rules. (Moved from US-0205.)
 - **Dependencies:** US-0205, US-0402, US-0404
 
-**US-0213: Be invited to write for Torgny** 🚧 In progress
+**US-0213: Be invited to write for Torgny** ✅ Done
 
 - As a **reader who misses social-liberal voices in the public debate**, in order to **know that I can contribute to Torgny and how to go about it**, I would like to **be met by an invitation to write on the contributors page**.
 
 - **Epic:** EPIC-02
-- **Status:** In progress, started 2026-12-29
+- **Status:** Done 2026-12-29 (pull request #40). Not deployed yet.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Given a reader opens `/skribenter`, when the page is shown, then it presents an invitation in Swedish that speaks to people who miss social-liberal debate and commentary on current affairs, and asks them to write for Torgny.
-  - [ ] **User experience:** Given a reader opens `/skribenter`, when the page is shown, then the list of current contributors is not shown.
-  - [ ] **User experience:** Given a reader wants to write, when they follow the invitation, then they have a clear way to contact the editors.
-  - [ ] **User experience:** Given a reader uses the site in English, when they open the page, then the invitation is shown in English.
-  - [ ] **Technical/product behaviour:** Given a published article, when a reader follows its byline, then the contributor's own profile page (US-0205) still works.
-  - [ ] **Technical/product behaviour:** Links to the page, its title and its share preview describe the invitation, not a list of contributors.
-  - [ ] **Business:** The product owner approves the wording before it is published.
+  - [x] **User experience:** Given a reader opens `/skribenter`, when the page is shown, then it presents an invitation in Swedish that speaks to people who miss social-liberal debate and commentary on current affairs, and asks them to write for Torgny.
+  - [x] **User experience:** Given a reader opens `/skribenter`, when the page is shown, then the list of current contributors is not shown.
+  - [x] **User experience:** Given a reader wants to write, when they follow the invitation, then they have a clear way to contact the editors.
+  - [x] **User experience:** Given a reader uses the site in English, when they open the page, then the invitation is shown in English.
+  - [x] **Technical/product behaviour:** Given a published article, when a reader follows its byline, then the contributor's own profile page (US-0205) still works.
+  - [x] **Technical/product behaviour:** Links to the page, its title and its share preview describe the invitation, not a list of contributors.
+  - [x] **Business:** The product owner approves the wording before it is published.
 - **Decided 2026-12-29:**
   - The page opens with the question "Saknar du socialliberala röster i debatten?".
   - The page says that the editors read everything and decide what is published, and that Torgny cannot pay for texts today.

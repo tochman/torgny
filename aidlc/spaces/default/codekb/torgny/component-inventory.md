@@ -82,13 +82,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Document metadata hook
 
 - **Location**: `src/hooks/useDocumentMeta.ts`
-- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left. It keeps one element for each tag, and one `hreflang` alternate for each language it is given (`alternates`).
-- **Uses**: nothing
+- **Does**: sets title, description, canonical link, Open Graph tags and `noindex`, and restores them when the page is left. It keeps one element for each tag, and one `hreflang` alternate for each language it is given (`alternates`). When the first page is left, it also removes every tag that the server marked `data-preview`. It sets no image and no `twitter:` tags.
+- **Uses**: Link previews (`OG_LOCALES` only)
 
 ## Link previews
 
 - **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
-- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. Fixed pages are always described in Swedish. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails.
+- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. Fixed pages are always described in Swedish. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails, and also when Netlify's answer is not status 200, as for a request with `Range` (US-0002).
 - **Uses**: Domain module, Interface language, Articles edge function over HTTP
 
 ## Page behaviour hooks
@@ -248,8 +248,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `search_contributors`, `filters` and `contributor`, checks that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that. (Not re-read in the scans since 2026-12-18.)
-- **Uses**: the live site and functions
+- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage and the newest article have an `og:title` (not the image, and not with `Range`), that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.- **Uses**: the live site and functions
 
 ## Product and design documentation
 

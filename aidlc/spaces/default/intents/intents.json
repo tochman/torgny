@@ -166,5 +166,13 @@
     "scope": "express",
     "status": "in-flight",
     "request": "0b148650"
+  },
+  {
+    "uuid": "01a2c0ff-2405-7c7f-901d-80de40b08357",
+    "slug": "facebook-link-preview",
+    "dirName": "261229-facebook-link-preview",
+    "scope": "bugfix",
+    "status": "in-flight",
+    "request": "82dfec63"
   }
 ]

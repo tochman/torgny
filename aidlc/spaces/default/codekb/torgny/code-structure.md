@@ -216,7 +216,7 @@ From the scan for US-0213 on 2026-12-29. `src/editorial/ContributorsPage.tsx` is
 | Page and route | `src/pages/ContributorsPage.tsx`, `App.tsx:66`. The profile is `App.tsx:67`. |
 | Header and menu | `NAV_ITEMS`, `navigation.ts:23`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:108` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
 | About page | `AboutPage.tsx:59-61`, `about.contributors`: "Möt skribenterna", an approved text |
-| Title and description | `ContributorsPage.tsx:12-16` in the browser and `linkPreview.ts:111` for shared links, both from `contributors.title` and `contributors.description`. A fixed page's description is not shortened. |
+| Title and description | `ContributorsPage.tsx:12-16` in the browser and `linkPreview.ts:111` for shared links, both from `invitation.title` and `invitation.description` since US-0213 was built. The rest of this table describes the page before that. A fixed page's description is not shortened. |
 | Data | `useContributors` (`useArticle.ts:98`), `listContributors` (`articleResource.ts:150`), the action `contributors`. Nothing else in the site uses them. `toContributorList` is shared with the search. |
 | Keys of its own | `contributors.description`, `contributors.error`, `contributors.empty`. `contributors.title` is also the heading above contributor hits in `SearchPage.tsx:66`. |
 | Shared parts | `ContributorLink` is also used by search and related content |
@@ -224,6 +224,19 @@ From the scan for US-0213 on 2026-12-29. `src/editorial/ContributorsPage.tsx` is
 | Filled-in e-mail | `ReportError.tsx:14-29`: subject and body with `encodeURIComponent`, line breaks as CRLF, and the address as text for readers without an e-mail program. It is made for an article; there is no general helper. |
 
 There is no sitemap, `robots.txt` or structured data.
+
+### Where the preview of a shared link is made
+
+| Place | What is there |
+|---|---|
+| Request and answer | `edge.ts:17-48`: gets the page, decides whether it is one (`:22-25`), sets headers and sends it. The type of Netlify's context (`:7-9`) allows no argument to `next`. |
+| Which addresses | `config` in `edge.ts:51-58`: GET on `/*` without the tool, `/assets/*`, `/images/*` and `/.netlify/*` |
+| Texts and image | `previewFor`, `linkPreview.ts:217-243`, with `PAGES` for fixed pages, `fromArticle`, `fromContributor` and `ownImage` |
+| Tags | `insertPreview`, `linkPreview.ts:261-305`. A new meta tag is one line with `meta()`, which adds `data-preview`. The pattern that clears old tags covers `description`, `og:*` and `twitter:*`. |
+| In the browser | `removeServerTags`, `useDocumentMeta.ts:99-105` |
+| Tests | `linkPreview.test.ts` for texts and tags (each exactly once, `:54-78`), `edge.test.ts` for the request and answer, `useDocumentMeta.test.tsx:81-126` for removal |
+| Build and deploy | `vite.edge.config.ts`, last in `npm run build`, makes `netlify/edge-functions/link-preview.js`, which Git ignores. `ci.yml:229-249` builds and uploads it. |
+| Live checks | `ci.yml:290-323` after a deploy, `check_preview` in `monitor.yml:68-81` |
 
 ### Where something for a signed-in reader would touch the code
 

@@ -293,10 +293,20 @@ jobs:
             curl --fail --silent --show-error --max-time 15 --retry 5 --retry-delay 5 --retry-all-errors \
               --dump-header headers.txt --output page.html "$SITE_URL$1"
           }
-          # The content of one Open Graph tag; "&" is "&amp;" in HTML.
-          og() { sed -n "s|.*<meta property=\"og:$1\" content=\"\([^\"]*\)\".*|\1|p" page.html | sed 's/&amp;/\&/g'; }
+          # The content of one tag, such as og:title; "&" is "&amp;" in HTML.
+          tag() { sed -n "s|.*<meta [a-z]*=\"$1\" content=\"\([^\"]*\)\".*|\1|p" page.html | sed 's/&amp;/\&/g'; }
+          # Facebook asks for the first part of a page only, and must get the whole page (US-0002).
+          check_part() {
+            code=$(curl --silent --show-error --max-time 15 --retry 5 --retry-delay 5 --retry-all-errors \
+              -H 'Range: bytes=0-524287' --output page.html --write-out '%{http_code}' "$SITE_URL$1") || code="no answer"
+            echo "$1 asked for in part: $code"
+            [ "$code" = "200" ] || fail "$1 is not sent whole when a part is asked for ($code): Facebook shows no preview"
+            [ -n "$(tag og:title)" ] || fail "$1 has no preview title when a part is asked for"
+            [ -n "$(tag og:image)" ] || fail "$1 has no preview image when a part is asked for"
+            [ "$(tag twitter:image)" = "$(tag og:image)" ] || fail "$1 does not have the same image for X as for Facebook"
+          }
           check_image() {
-            image=$(og image)
+            image=$(tag og:image)
             result=$(curl --silent --show-error --output image.jpg --write-out '%{http_code} %{content_type}' \
               --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors "$image") || result="no answer"
             echo "preview image $image: $result"
@@ -304,11 +314,12 @@ jobs:
           }
 
           page /
-          [ -n "$(og title)" ] || fail "The home page has no preview title: the edge function did not run"
-          [ "$(og url)" = "$SITE_URL/" ] || fail "The home page has the wrong preview address: $(og url)"
+          [ -n "$(tag og:title)" ] || fail "The home page has no preview title: the edge function did not run"
+          [ "$(tag og:url)" = "$SITE_URL/" ] || fail "The home page has the wrong preview address: $(tag og:url)"
           # With GET: the edge function does not answer HEAD.
           grep -qi '^x-frame-options: DENY' headers.txt || fail "The home page is sent without X-Frame-Options"
           check_image "the home page"
+          check_part /
 
           if [ -n "$slug" ]; then
             # Three times: an article that is slow once is sent with the general preview.
@@ -320,6 +331,7 @@ jobs:
             done
             $found || fail "/articles/$slug has no preview with its headline"
             check_image "/articles/$slug"
+            check_part "/articles/$slug"
           fi
 
           # The editor tool shows its sign-in form in a real browser (NFR9).

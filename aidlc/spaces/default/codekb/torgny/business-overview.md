@@ -31,7 +31,7 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Corrections: a line by an article's date and the correction below the text, and a link on every article to report an error by e-mail (US-0607).
 - By an article's date, when it was last updated, and when it was first published if it has been published again (US-0108).
 - Torgny's own image look, applied automatically to ordinary photos.
-- Link previews: shared links to articles and contributors show their title, text and image.
+- Link previews: shared links to articles and contributors show their title, text and image. Not on Facebook today, where links to every page show only "Torgny" (US-0002, being corrected since 2026-12-29).
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article. It was redesigned as a whole in US-0613.
 - Earlier versions of an article: every published version can be compared with the text in the form and put back in it (US-0609), see below.
 - Archiving, restoring and permanent deletion of articles (US-0612), see below.
@@ -247,7 +247,7 @@ How it is built is in `architecture.md` under "Article Versions".
 | Status on 2026-12-25, from `docs/FEATURES.md` | Stories |
 |---|---|
 | Deployed | US-0001, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress or partly live | US-0106 (saving an article; released since, but still marked in progress on 2026-12-29), US-0213 (invitation to write, started 2026-12-29), US-0401 (accounts and sign-in), US-0605 (roles) |
+| In progress or partly live | US-0002 (previews on Facebook, started 2026-12-29), US-0106 (saving an article; released since, but still marked in progress on 2026-12-29), US-0213 (invitation to write, started 2026-12-29), US-0401 (accounts and sign-in), US-0605 (roles) |
 
 Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
 

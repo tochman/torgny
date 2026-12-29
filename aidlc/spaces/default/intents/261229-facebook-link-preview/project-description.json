@@ -1,0 +1,1 @@
+"Fix US-0002: links shared on Facebook show no headline, summary or image, because the page is sent without its preview tags when it is requested with a Range header. Also add a twitter:image tag."

@@ -2,20 +2,37 @@
 
 ## Run Record
 
-- Date: 2026-12-29T07:54:01Z
-- Commit: 4a6777dc69f111334feca3e05d9b109eb31aa060
-- Intent: write-for-torgny
+- Date: 2026-12-29
+- Commit: 991845ffe6230c0903ee6a20b4378eff9ffdc704
+- Intent: facebook-link-preview
 
-Focused scan for an invitation to write on the contributors page (US-0213): where the page is linked and described, what the list uses, how readers contact Torgny, how texts are kept in two languages, and which tests expect the list. It updates the store from the scan for US-0106 (intent save-article), which was made before US-0106 was built. What the files read now show about that release is corrected, but the reading list itself was not analyzed deeply. The earlier coverage was out of date and is kept below as shallow, apart from the files read again now. Text about other areas is kept from the earlier scans. `docs/FEATURES.md` and EPIC-02 were read with uncommitted changes that add US-0213. Project files were read only; nothing was run, and the hosted Supabase project was not looked at.
+Focused scan of the shared-link preview (US-0002): how the edge function handles requests and answers, which tags it writes, how the browser removes them, which tests cover it, how it is built and deployed, and what the smoke test and the monitor check. It updates the store from the scan for US-0213 (intent write-for-torgny), which was made before the invitation page was built. The invitation page is now in this commit but not deployed. Only what the files read now show about it is corrected; the other text about the contributors page still describes the list. The earlier coverage was out of date and is kept below as shallow, apart from the files read again now. Text about other areas is kept from the earlier scans. Project files were read only; nothing was run, and the live site was not looked at. Netlify's documentation was read on the same day.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: write-for-torgny
-fingerprint: 0254ae98755b5ae2943a2c2892e6f59609ed7cf1
+intent: facebook-link-preview
+fingerprint: a8b9e83a207eeca4f5edcc9cc82622188210bb0b
 analyzed:
+  paths:
+    - src/preview/edge.ts
+    - src/preview/edge.test.ts
+    - src/preview/linkPreview.ts
+    - src/preview/linkPreview.test.ts
+    - src/hooks/useDocumentMeta.ts
+    - src/hooks/useDocumentMeta.test.tsx
+    - index.html
+    - netlify.toml
+    - vite.edge.config.ts
+    - .github/workflows/ci.yml
+    - .github/workflows/monitor.yml
+  components:
+    - Document metadata hook
+    - Link previews
+    - Uptime monitor
+shallow:
   paths:
     - src/pages/ContributorsPage.tsx
     - src/pages/ContributorPage.tsx
@@ -30,21 +47,12 @@ analyzed:
     - src/components/ReportError.tsx
     - src/components/home/ContributorCard.tsx
     - src/i18n/dictionaries.ts
-    - src/hooks/useDocumentMeta.ts
     - src/resources/useArticle.ts
     - src/resources/useArticle.test.tsx
     - src/resources/articleResource.ts
-    - src/preview/linkPreview.ts
-    - src/preview/linkPreview.test.ts
     - cypress/e2e/contributor.cy.ts
     - cypress/e2e/about.cy.ts
     - cypress/e2e/shell.cy.ts
-    - .github/workflows/ci.yml
-    - .github/workflows/monitor.yml
-  components:
-    - Document metadata hook
-shallow:
-  paths:
     - src/main.tsx
     - src/app/Layout.tsx
     - src/app/SiteHeader.tsx
@@ -72,7 +80,6 @@ shallow:
     - src/components/LoadMore.tsx
     - src/pages/ArticlePage.tsx
     - src/pages/NotFoundPage.tsx
-    - src/preview/edge.ts
     - src/test/setup.ts
     - src/test/render.tsx
     - src/test/factories.ts
@@ -177,7 +184,6 @@ shallow:
     - docs/epics/EPIC-05-discovery-and-personalization.md
     - src/components/components.test.tsx
     - src/pages/ArticlePage.test.tsx
-    - src/hooks/useDocumentMeta.test.tsx
     - supabase/tests/finish_partial_stories.test.sql
     - src/editorial/AnalysisLinks.tsx
     - src/editorial/ArticleFields.tsx
@@ -204,7 +210,6 @@ shallow:
     - src/editorial/ArticleListPage.test.tsx
     - src/domain/editorialLine.ts
     - src/pages/EditorialLinePage.tsx
-    - src/preview/edge.test.ts
     - supabase/migrations/20261215090100_sample_content.sql
     - supabase/migrations/20261217090000_source_analyses.sql
     - supabase/functions/_shared/feedFormat.ts
@@ -254,12 +259,9 @@ shallow:
     - docs/legal/
     - docs/user-stories/
     - README.md
-    - index.html
-    - netlify.toml
     - package-lock.json
     - lighthouserc.json
     - vite.config.ts
-    - vite.edge.config.ts
     - vitest.config.ts
     - cypress.config.ts
     - eslint.config.js

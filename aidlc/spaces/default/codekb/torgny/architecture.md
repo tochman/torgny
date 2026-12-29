@@ -490,18 +490,38 @@ sequenceDiagram
   participant N as Netlify edge function
   participant F as Articles function
   C->>N: GET /articles/slug
-  N->>N: The page index.html, status 200
-  N->>F: POST action get, with the anon key
-  alt Published
-    F-->>N: Article
-    N-->>C: Page with title, text, image and canonical address
-  else Unknown, unpublished, or no answer in 1.5 s
-    F-->>N: 404 or nothing
-    N-->>C: Page with the general preview, no canonical address
+  N->>N: Get index.html, with the headers of the request
+  alt Asked for a part with Range, status 206
+    N-->>C: The bare index.html, without a preview
+  else Whole page, status 200
+    N->>F: POST action get, with the anon key
+    alt Published
+      F-->>N: Article
+      N-->>C: Page with title, text, image and canonical address
+    else Unknown, unpublished, or no answer in 1.5 s
+      F-->>N: 404 or nothing
+      N-->>C: Page with the general preview, no canonical address
+    end
   end
 ```
 
-Text fallback: a service that builds a preview asks for an article address. Netlify serves `index.html` with status 200, and the edge function asks the articles function for the article with the public key. If it is published, the page gets its title, description, image and canonical address, and the address in each language when it has a linked version. Otherwise, or if no answer comes within 1.5 seconds, the page gets the general preview of the site without a canonical address, so it says nothing about the address. Answers are not cached, so an unpublished article loses its preview at once.
+Text fallback: a service that builds a preview asks for an article address. If it asks for a part of the page with the header `Range`, as Facebook does, Netlify answers 206 and the function sends the bare `index.html` on, without a preview. That is the fault in US-0002, see below. Otherwise Netlify serves `index.html` with status 200, and the edge function asks the articles function for the article with the public key. If it is published, the page gets its title, description, image and canonical address, and the address in each language when it has a linked version. Otherwise, or if no answer comes within 1.5 seconds, the page gets the general preview of the site without a canonical address, so it says nothing about the address. Answers are not cached, so an unpublished article loses its preview at once.
+
+**Which requests get a preview** (scan for US-0002, 2026-12-29)
+
+| Request to a public page | Today |
+|---|---|
+| GET | Status 200, with the preview |
+| GET with `Range` | Status 206, without the preview. `edge.ts:21` passes the header on and `edge.ts:24` accepts only 200. Seen live, and in Facebook's Sharing Debugger. |
+| GET with `If-None-Match` or `If-Modified-Since` | Should be a whole page with the preview. [Netlify's documentation](https://docs.netlify.com/build/edge-functions/api/) says that `context.next()` leaves conditions out unless `sendConditionalRequest` is set. Not tried live. |
+| HEAD | The function is declared for GET only. No body, so nothing is missing. |
+
+What a change here has to respect:
+
+- A 206 cannot be given the preview as it is: its body may be a part of the file, and `Content-Range` describes the file without the preview. The whole page must be fetched and sent with status 200.
+- `context.next(request)` is documented, with a changed body as the example. That a removed header reaches the file server is not documented, so it must be tried on Netlify.
+- `/assets/*`, `/images/*` and `/.netlify/*` never pass the function and can be fetched in parts whatever it does. `/torgny-wordmark.svg` does pass it.
+- An error while a new request is made must not cost the reader the page. `onError: 'bypass'` covers it, but then without a preview.
 
 ### Browsing a section
 
