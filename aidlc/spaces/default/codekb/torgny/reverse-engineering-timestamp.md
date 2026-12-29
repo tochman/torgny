@@ -3,72 +3,108 @@
 ## Run Record
 
 - Date: 2026-12-29
-- Commit: 991845ffe6230c0903ee6a20b4378eff9ffdc704
-- Intent: facebook-link-preview
+- Commit: f74bdc0f6cbb6a8dd54010c47d7c5f1018da03c0
+- Intent: privacy-policy
 
-Focused scan of the shared-link preview (US-0002): how the edge function handles requests and answers, which tags it writes, how the browser removes them, which tests cover it, how it is built and deployed, and what the smoke test and the monitor check. It updates the store from the scan for US-0213 (intent write-for-torgny), which was made before the invitation page was built. The invitation page is now in this commit but not deployed. Only what the files read now show about it is corrected; the other text about the contributors page still describes the list. The earlier coverage was out of date and is kept below as shallow, apart from the files read again now. Text about other areas is kept from the earlier scans. Project files were read only; nothing was run, and the live site was not looked at. Netlify's documentation was read on the same day.
+Focused scan for the privacy policy (US-1002): what is stored in the browser, which requests a reader's browser makes, which tables hold personal data and for how long, what the functions log and send to other services, the e-mail links, what the documents say about who runs Torgny, and how a text page is built. It updates the store from the scan for US-0002 (intent facebook-link-preview). That fix and the invitation page (US-0213) are live since then, and what the store said about both is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Migrations that were only searched or read in part are shallow. Text about other areas is kept from the earlier scans. Project files were read only; nothing was run, and neither the live site nor any service's dashboard was looked at.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: facebook-link-preview
-fingerprint: a8b9e83a207eeca4f5edcc9cc82622188210bb0b
+intent: privacy-policy
+fingerprint: 052814904ed64f8d39ea355b48f890bd6978fa28
 analyzed:
   paths:
-    - src/preview/edge.ts
-    - src/preview/edge.test.ts
-    - src/preview/linkPreview.ts
-    - src/preview/linkPreview.test.ts
+    - src/main.tsx
+    - src/app/
+    - src/i18n/
+    - src/preview/
     - src/hooks/useDocumentMeta.ts
     - src/hooks/useDocumentMeta.test.tsx
-    - index.html
-    - netlify.toml
-    - vite.edge.config.ts
-    - .github/workflows/ci.yml
-    - .github/workflows/monitor.yml
-  components:
-    - Document metadata hook
-    - Link previews
-    - Uptime monitor
-shallow:
-  paths:
-    - src/pages/ContributorsPage.tsx
-    - src/pages/ContributorPage.tsx
-    - src/pages/ContributorPage.test.tsx
-    - src/pages/AboutPage.tsx
-    - src/pages/AboutPage.test.tsx
-    - src/app/App.tsx
-    - src/app/App.test.tsx
-    - src/app/navigation.ts
-    - src/app/contact.ts
-    - src/components/ContributorLink.tsx
-    - src/components/ReportError.tsx
-    - src/components/home/ContributorCard.tsx
-    - src/i18n/dictionaries.ts
-    - src/resources/useArticle.ts
-    - src/resources/useArticle.test.tsx
-    - src/resources/articleResource.ts
-    - cypress/e2e/contributor.cy.ts
-    - cypress/e2e/about.cy.ts
-    - cypress/e2e/shell.cy.ts
-    - src/main.tsx
-    - src/app/Layout.tsx
-    - src/app/SiteHeader.tsx
-    - src/app/SiteMenu.tsx
-    - src/app/SiteFooter.tsx
-    - src/app/LanguageSwitch.tsx
-    - src/architecture.test.ts
+    - src/hooks/useArticleFilters.ts
+    - src/lib/readingList.ts
+    - src/lib/backGuard.ts
     - src/resources/supabaseClient.ts
     - src/resources/editorialClient.ts
-    - src/resources/articleResource.test.ts
+    - src/resources/articleResource.ts
+    - src/resources/useArticle.ts
+    - src/components/ReportError.tsx
+    - src/components/SaveArticle.tsx
+    - src/components/TreatedImage.tsx
+    - src/pages/AboutPage.tsx
+    - src/pages/AboutPage.test.tsx
+    - src/pages/ContributorsPage.tsx
+    - src/pages/ContributorsPage.test.tsx
+    - src/pages/ContributorPage.tsx
+    - src/pages/ReadingListPage.tsx
+    - src/pages/EditorialLinePage.tsx
+    - src/pages/EditorialLinePage.test.tsx
+    - src/pages/SearchPage.tsx
+    - src/pages/NotFoundPage.tsx
+    - src/domain/articleBody.ts
+    - src/domain/editorialLine.ts
     - src/editorial/session.tsx
     - src/editorial/sessionContext.ts
     - src/editorial/SignInForm.tsx
-    - src/i18n/language.ts
-    - src/i18n/LanguageProvider.tsx
-    - src/lib/readingList.ts
+    - index.html
+    - netlify.toml
+    - package.json
+    - .github/workflows/ci.yml
+    - .github/workflows/monitor.yml
+    - docs/legal/ansvarig-utgivare.md
+    - supabase/config.jsonc
+    - supabase/README.md
+    - supabase/seed.sql
+    - supabase/functions/articles/index.ts
+    - supabase/functions/feed/index.ts
+    - supabase/functions/commons-images/index.ts
+    - supabase/functions/write-draft/index.ts
+    - supabase/functions/_shared/articleHandler.ts
+    - supabase/functions/_shared/feedHandler.ts
+    - supabase/functions/_shared/feedRepository.ts
+    - supabase/functions/_shared/commonsHandler.ts
+    - supabase/functions/_shared/commons.ts
+    - supabase/functions/_shared/imageHelp.ts
+    - supabase/functions/_shared/draftHandler.ts
+    - supabase/functions/_shared/draftRepository.ts
+    - supabase/functions/_shared/draftPrompt.ts
+    - supabase/functions/_shared/claudeWriter.ts
+    - supabase/functions/_shared/editorialLine.ts
+    - supabase/migrations/20261214130000_create_articles.sql
+    - supabase/migrations/20261215090000_content_model.sql
+    - supabase/migrations/20261215120000_finish_partial_stories.sql
+    - supabase/migrations/20261223090000_article_archive.sql
+    - supabase/migrations/20261225090000_article_versions.sql
+    - supabase/migrations/20261229090000_article_dates.sql
+  components:
+    - Application shell
+    - Interface language
+    - Document metadata hook
+    - Link previews
+    - Articles edge function
+    - Article request handler
+    - Feed edge function
+    - Write-draft edge function
+    - Commons images edge function
+    - Article versions function
+    - Article dates function
+    - Article archive schema and functions
+    - Uptime monitor
+shallow:
+  paths:
+    - vite.edge.config.ts
+    - src/pages/ContributorPage.test.tsx
+    - src/components/ContributorLink.tsx
+    - src/components/home/ContributorCard.tsx
+    - src/components/home/AdCard.tsx
+    - src/resources/useArticle.test.tsx
+    - cypress/e2e/contributor.cy.ts
+    - cypress/e2e/about.cy.ts
+    - cypress/e2e/shell.cy.ts
+    - src/architecture.test.ts
+    - src/resources/articleResource.test.ts
     - src/domain/article.ts
     - src/components/ArticleView.tsx
     - src/components/ArticleCard.tsx
@@ -79,19 +115,11 @@ shallow:
     - src/components/Skeleton.tsx
     - src/components/LoadMore.tsx
     - src/pages/ArticlePage.tsx
-    - src/pages/NotFoundPage.tsx
     - src/test/setup.ts
     - src/test/render.tsx
     - src/test/factories.ts
-    - supabase/config.jsonc
-    - supabase/functions/articles/index.ts
-    - supabase/functions/_shared/articleHandler.ts
-    - supabase/functions/write-draft/index.ts
-    - supabase/migrations/20261214130000_create_articles.sql
-    - supabase/migrations/20261223090000_article_archive.sql
     - supabase/migrations/20261226090000_article_translations.sql
     - supabase/migrations/20261227090000_reader_language.sql
-    - supabase/migrations/20261229090000_article_dates.sql
     - supabase/tests/article_dates.test.sql
     - cypress/support/commands.ts
     - cypress/support/e2e.ts
@@ -107,27 +135,22 @@ shallow:
     - src/editorial/stockholmTime.ts
     - src/editorial/model.ts
     - src/test/editorialFactories.ts
-    - supabase/README.md
     - supabase/migrations/20261220090000_analysis_languages.sql
     - supabase/migrations/20261221090000_drafts_as_analysis.sql
-    - supabase/migrations/20261225090000_article_versions.sql
     - supabase/migrations/20261228090000_article_corrections.sql
     - supabase/tests/article_versions.test.sql
     - supabase/tests/article_corrections.test.sql
     - cypress/support/editorialStub.ts
-    - supabase/migrations/20261215090000_content_model.sql
     - supabase/migrations/20261216090000_editor_tool.sql
     - supabase/migrations/20261218090000_analysis_review.sql
     - supabase/migrations/20261219090000_perspective_drafts.sql
     - supabase/migrations/20261224090000_commons_images.sql
-    - supabase/seed.sql
     - supabase/tests/editor_tool.test.sql
     - supabase/tests/analysis_languages.test.sql
     - supabase/tests/analysis_review.test.sql
     - supabase/tests/article_archive.test.sql
     - supabase/tests/editorTool.integration.test.ts
     - supabase/functions/_shared/articleHandler.test.ts
-    - src/i18n/language.test.tsx
     - src/editorial/texts.ts
     - src/editorial/VersionsDialog.tsx
     - src/editorial/PublishPanel.test.tsx
@@ -143,7 +166,6 @@ shallow:
     - docs/FEATURES.md
     - docs/epics/EPIC-01-editorial-publishing.md
     - docs/epics/EPIC-06-editorial-operations-and-moderation.md
-    - package.json
     - src/components/ArticleLabels.tsx
     - src/components/RelatedContent.tsx
     - src/editorial/TranslationLink.tsx
@@ -156,18 +178,14 @@ shallow:
     - src/editorial/unsaved.ts
     - src/editorial/paths.ts
     - src/test/editorialRender.tsx
-    - supabase/functions/feed/index.ts
-    - supabase/functions/commons-images/index.ts
     - supabase/tests/article_translations.test.sql
     - supabase/tests/reader_language.test.sql
     - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
     - docs/epics/OPEN-QUESTIONS.md
-    - src/hooks/useArticleFilters.ts
     - src/pages/HomePage.tsx
     - src/pages/HomePage.test.tsx
     - src/pages/SectionPage.tsx
     - src/pages/SectionPage.test.tsx
-    - src/pages/SearchPage.tsx
     - src/pages/SearchPage.test.tsx
     - src/components/ArticleFilters.tsx
     - src/components/RelatedContent.test.tsx
@@ -175,7 +193,6 @@ shallow:
     - src/components/home/LeadStory.tsx
     - src/components/home/OpposingViewsCard.tsx
     - src/components/home/BigQuestionCard.tsx
-    - supabase/migrations/20261215120000_finish_partial_stories.sql
     - supabase/migrations/20261215150000_reader_discovery.sql
     - cypress/e2e/home.cy.ts
     - cypress/e2e/section.cy.ts
@@ -191,13 +208,9 @@ shallow:
     - supabase/tests/commons_images.test.sql
     - src/editorial/ArchiveSection.test.tsx
     - src/editorial/AttitudesPage.tsx
-    - src/domain/articleBody.ts
     - supabase/migrations/20261222090000_party_attitudes.sql
     - src/editorial/ArticleEditPage.test.tsx
-    - supabase/functions/_shared/editorialLine.ts
     - supabase/functions/_shared/partyAttitudes.ts
-    - supabase/functions/_shared/draftPrompt.ts
-    - supabase/functions/_shared/draftHandler.ts
     - supabase/functions/write-draft/
     - supabase/tests/perspective_drafts.test.sql
     - supabase/tests/party_attitudes.test.sql
@@ -208,8 +221,6 @@ shallow:
     - src/editorial/AnalysisDraft.tsx
     - src/editorial/attitudesModel.ts
     - src/editorial/ArticleListPage.test.tsx
-    - src/domain/editorialLine.ts
-    - src/pages/EditorialLinePage.tsx
     - supabase/migrations/20261215090100_sample_content.sql
     - supabase/migrations/20261217090000_source_analyses.sql
     - supabase/functions/_shared/feedFormat.ts
@@ -226,17 +237,14 @@ shallow:
     - docs/epics/EPIC-07-political-intelligence-and-analysis.md
     - supabase/
     - supabase/functions/_shared/feedFormat.test.ts
-    - src/app/
     - src/pages/
     - src/components/
     - src/editorial/
     - src/editorial/AnalysisPage.test.tsx
     - src/domain/
     - src/resources/
-    - src/i18n/
     - src/hooks/
     - src/lib/
-    - src/preview/
     - src/test/
     - src/styles/app.css
     - cypress/
@@ -246,8 +254,6 @@ shallow:
     - public/images/
     - .github/workflows/
     - supabase/functions/feed/
-    - supabase/functions/_shared/feedHandler.ts
-    - supabase/functions/_shared/feedRepository.ts
     - supabase/tests/source_analyses.test.sql
     - docs/epics/README.md
     - docs/epics/EPIC-00-bug-fixes-and-minor-tasks.md
@@ -265,14 +271,10 @@ shallow:
     - vitest.config.ts
     - cypress.config.ts
     - eslint.config.js
-    - supabase/functions/_shared/draftRepository.ts
-    - supabase/functions/_shared/claudeWriter.ts
     - supabase/functions/_shared/draftFormat.ts
     - supabase/functions/_shared/draftTestData.ts
     - supabase/functions/_shared/editorialLine.test.ts
     - supabase/functions/_shared/draftPrompt.test.ts
     - supabase/functions/_shared/draftHandler.test.ts
-    - docs/legal/ansvarig-utgivare.md
     - supabase/functions/commons-images/
-    - supabase/functions/_shared/commonsHandler.ts
 ```

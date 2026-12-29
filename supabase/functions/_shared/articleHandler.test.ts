@@ -1447,6 +1447,48 @@ describe('handleArticlesRequest: errors', () => {
     expect(logger.error).toHaveBeenCalledOnce();
   });
 
+  describe('what is logged when a search fails (US-1002 FR3.1)', () => {
+    const failure = Object.assign(new Error('failed: p_query=hemligt sökord'), { code: '57014' });
+    const failing = () => {
+      const fail = vi.fn(async () => {
+        throw failure;
+      });
+      return {
+        ...fakeRepository([]),
+        listPublished: fail,
+        searchPublished: fail,
+        searchContributors: fail,
+      };
+    };
+
+    it.each(['list', 'search_contributors'])(
+      'is only the code for %s with search words',
+      async (action) => {
+        const logger = { error: vi.fn() };
+        const result = await handleArticlesRequest(
+          { action, q: 'hemligt sökord' },
+          failing(),
+          logger,
+        );
+        expect(result.status).toBe(500);
+        // Exactly these two arguments, so the words are nowhere in what is logged.
+        expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+          `articles handler: repository error (${action})`,
+          '57014',
+        );
+      },
+    );
+
+    it('is the whole error for a list without search words', async () => {
+      const logger = { error: vi.fn() };
+      expect((await handleArticlesRequest({ action: 'list' }, failing(), logger)).status).toBe(500);
+      expect(logger.error).toHaveBeenCalledExactlyOnceWith(
+        'articles handler: repository error (list)',
+        failure,
+      );
+    });
+  });
+
   it('returns 400 for a non-object body', async () => {
     expect((await handleArticlesRequest(null, fakeRepository([]))).status).toBe(400);
   });

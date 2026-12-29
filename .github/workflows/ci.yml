@@ -255,7 +255,7 @@ jobs:
           set -euo pipefail
           echo "Checking $SITE_URL"
           curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL/" | grep -q 'id="root"'
-          for path in /articles/smoke-check-route /eu /sverige /skribenter/bart-ketling /sok /om-torgny; do
+          for path in /articles/smoke-check-route /eu /sverige /skribenter/bart-ketling /sok /om-torgny /integritetspolicy; do
             curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors "$SITE_URL$path" | grep -q 'id="root"'
           done
           # Saves the answer in answer.json and prints the status and the time in seconds.
@@ -320,6 +320,10 @@ jobs:
           grep -qi '^x-frame-options: DENY' headers.txt || fail "The home page is sent without X-Frame-Options"
           check_image "the home page"
           check_part /
+
+          # The privacy policy (US-1002). An unknown address also answers 200, so only the title shows it.
+          page /integritetspolicy
+          [ "$(tag og:title)" = "Integritetspolicy" ] || fail "The privacy policy has the wrong preview title: $(tag og:title)"
 
           if [ -n "$slug" ]; then
             # Three times: an article that is slow once is sent with the general preview.

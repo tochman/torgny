@@ -93,7 +93,51 @@ Reviewing and publishing an analysis:
 
 Writing a draft is described under "How a Draft Is Written".
 
-The browser stores the interface language, the articles a reader has saved and, for an editor, the session.
+The browser stores the interface language, the articles a reader has saved and, for an editor, the session and which parts of the tool are open.
+
+### Personal Data Today
+
+From the focused scan for US-1002 on 2026-12-29. What follows is what the code shows. What the hosting services do by themselves cannot be seen in the repository and is listed last.
+
+**In the browser**
+
+| Key in localStorage | Who | Holds | Until | Sent |
+|---|---|---|---|---|
+| `torgny.interfaceLanguage` | Reader | `sv` or `en`, only after the reader has chosen | The browser's storage is cleared | The language in use goes with content requests |
+| `torgny.readingList` | Reader | For each saved article: address, the other language version's address, headline, language | The reader removes the article, or clears the storage | The addresses, when `/laslista` is opened |
+| `torgny.editorial` | Editor | The sign-in session | Sign-out | To Supabase, with the editor's requests |
+| `torgny.editor.section.<name>` | Editor | Whether a part of the page is open | The storage is cleared | No |
+
+The code uses no cookies, `sessionStorage`, IndexedDB, service worker or Cache API. The client for public pages has no sign-in and stores nothing (`supabaseClient.ts:5-8, 39-43`).
+
+**From a reader's browser**
+
+```mermaid
+flowchart LR
+  B[Reader's browser] -->|page address, with search words on the search page| N[Netlify]
+  B -->|search words, filters, language, saved addresses| F[Articles function at Supabase]
+  B -->|image address| S[(Image storage at Supabase)]
+  N -->|article or contributor address only| F
+  F -->|query| D[(Database)]
+  B -.->|only through the reader's own mail program| M[The mailbox for contact]
+```
+
+Text fallback: a reader's browser gets pages, scripts and fonts from Netlify, and the address of a search page holds the search words. It sends search words, filters, language and the addresses in the reading list to the articles function at Supabase, which queries the database and stores nothing about the reader. Images come from the storage at Supabase or from the site. Netlify's link preview function asks the articles function for an article or a contributor by address only. E-mail goes from the reader's own mail program to the mailbox and never through the site.
+
+There is no analytics, tracking, advertising network, embed, outside script or outside font. Ads are rows in Torgny's own table with a plain link. An editor can enter an image address on another https host, and readers' browsers would then contact it; images from Wikimedia Commons are copied instead.
+
+**On the server**
+
+- The database holds nothing about readers. Which tables hold data about contributors, editors, photographers and people named in texts is in `api-documentation.md` under "Personal data in the database".
+- No function of Torgny's reads or logs an IP address. `articles` logs the action and the database's error; for `saved` only the error's code. `feed` logs source, id and reason, `write-draft` and `commons-images` ids. `link-preview` logs the kind of error.
+- Search words are not logged on purpose, but the whole error is logged when a search fails, and an error can quote the request (`articleHandler.ts:879-887`).
+- Claude gets analyses, the line and the attitudes for a draft, and an article's headline and standfirst or an image for image help. Nothing about a reader or an editor is sent, but texts can name people.
+
+**How long.** No migration deletes by age, and `feed-read` is the only scheduled job. An article's data goes with a permanent delete by an administrator, except the record of who deleted it, reports and corrections. An editor who is removed loses access, but the name and the account stay. A contributor cannot be deleted in the tool.
+
+**Where.** The database is in Stockholm, according to `linkPreview.ts:24-30` and `docs/legal/ansvarig-utgivare.md:92`. The preview's call runs in `eu-central-1`; readers' calls are not pinned to a region. Nothing is stated for Netlify, Anthropic, GitHub or the mailbox.
+
+**Not known from the repository**: who the data controller is; who reads the mailbox, where it is and how long e-mails are kept; what the services log, for how long and where; whether they set cookies; backups; whether measurement is turned on in a dashboard; agreements and transfers outside the EU/EEA.
 
 ### Article Versions
 
@@ -163,7 +207,7 @@ The tool asks every five seconds how it goes. An attempt that has not ended in t
 **The editorial line and the attitudes**
 
 - The line is the constant `EDITORIAL_LINE` in `editorialLine.ts`, with `version` and `approvedOn`. It is given to the handler from the outside. The site shows the same file to readers, so all of it is public.
-- Since `20261222090000_party_attitudes.sql` the attitudes are rows in `editorial.party_attitudes`: one per version, only added, saved by an editor with `may_change_attitudes`. `draft_material` returns the newest with its version, and `draft_start` records that version in `draft_runs.attitudes_version`; the parameter has a default so that an older `write-draft` can still call it. The migration says that the list of parties and the scale are kept in step with `supabase/functions/_shared/partyAttitudes.ts`. How the handler and the prompt now read the attitudes was not re-read in the scans since 2026-12-18.
+- Since `20261222090000_party_attitudes.sql` the attitudes are rows in `editorial.party_attitudes`: one per version, only added, saved by an editor with `may_change_attitudes`. `draft_material` returns the newest with its version, and `draft_start` records that version in `draft_runs.attitudes_version`; the parameter has a default so that an older `write-draft` can still call it. The migration says that the list of parties and the scale are kept in step with `supabase/functions/_shared/partyAttitudes.ts`.
 - Both are settled before `draft_start`, so a draft that is being written never sees a later change.
 - `editorial_get` gives the tool the version of the line and of the attitudes for a piece the job wrote.
 
@@ -278,7 +322,7 @@ An update and a correction from the same day, Swedish time, show only the correc
 
 **Language versions.** Each is an article of its own with its own dates, events and corrections. The answer about the other version has only its address, headline and language, so nothing about its changes can be shown by mistake.
 
-**What comes in from readers.** Nothing is stored. Every article has a link that opens an e-mail with its headline and address filled in, and the footer links to the contact section of the About page. Both use the one address in `contact.ts`, so a new way to write to Torgny (US-0213, an invitation to write) needs no backend. No database function or policy lets a person who is not signed in write. There is no mail sending, rate limit or spam protection to build on; `feed` is the only entry without sign-in that stores data, and it needs a signature or a key.
+**What comes in from readers.** Nothing is stored. There are three e-mail links, all to the one address in `contact.ts`: on every article, with its headline and address filled in; in the contact section of the About page, which the footer links to; and on the invitation to write, with a subject (US-0213). No database function or policy lets a person who is not signed in write. There is no mail sending, rate limit or spam protection to build on; `feed` is the only entry without sign-in that stores data, and it needs a signature or a key.
 
 **External analyses.** Their text cannot be changed in the tool, so an error in one can only be put right by a new version from the source. A correction can be published on one, since nothing checks the origin.
 
@@ -400,6 +444,8 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 | Records are only added, and foreign keys do not cascade, except those of `article_translations` | A delete must name each table it clears. Permanent delete is the only thing that removes an article. |
 | A link between languages stands beside the articles, not in them | It applies at once, and no version, save or publication can change it by accident |
 | A correction stands beside the article, without a key to it | It reaches readers without publishing the text, no save or earlier version can change it, and it outlives a permanent delete. Nothing ties it to the publication that changed the text. |
+| The reading list and the language are kept in the reader's browser only | Torgny holds nothing about a reader, but a list cannot follow the reader to another device |
+| Contact is an e-mail link, not a form | Nothing from readers passes through Torgny's systems, and nothing in the code can say how an e-mail is handled afterwards |
 
 ### Improvement Opportunities
 
@@ -412,6 +458,7 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
 - Ads can only be entered directly in the database.
 - Secrets for functions are set by hand, and there is no staging environment to try a new source or service in.
+- Nothing decides how long personal data is kept, and no test guards what a privacy policy would say about storage and requests.
 
 Details and locations are in `code-quality-assessment.md`.
 
@@ -490,9 +537,12 @@ sequenceDiagram
   participant N as Netlify edge function
   participant F as Articles function
   C->>N: GET /articles/slug
-  N->>N: Get index.html, with the headers of the request
-  alt Asked for a part with Range, status 206
-    N-->>C: The bare index.html, without a preview
+  opt Asked for a part with Range
+    N->>N: Remove the header
+  end
+  N->>N: Get index.html, whole
+  alt Not a page, or not status 200
+    N-->>C: The answer as it is, without a preview
   else Whole page, status 200
     N->>F: POST action get, with the anon key
     alt Published
@@ -505,23 +555,24 @@ sequenceDiagram
   end
 ```
 
-Text fallback: a service that builds a preview asks for an article address. If it asks for a part of the page with the header `Range`, as Facebook does, Netlify answers 206 and the function sends the bare `index.html` on, without a preview. That is the fault in US-0002, see below. Otherwise Netlify serves `index.html` with status 200, and the edge function asks the articles function for the article with the public key. If it is published, the page gets its title, description, image and canonical address, and the address in each language when it has a linked version. Otherwise, or if no answer comes within 1.5 seconds, the page gets the general preview of the site without a canonical address, so it says nothing about the address. Answers are not cached, so an unpublished article loses its preview at once.
+Text fallback: a service that builds a preview asks for an article address. If it asks for a part of the page with the header `Range`, as Facebook does, the edge function removes the header, so that the whole page is fetched and sent (US-0002, live since 2026-12-29). Netlify serves `index.html` with status 200, and the edge function asks the articles function for the article with the public key. If it is published, the page gets its title, description, image and canonical address, and the address in each language when it has a linked version. Otherwise, or if no answer comes within 1.5 seconds, the page gets the general preview of the site without a canonical address, so it says nothing about the address. An answer that is not a page with status 200 is sent on as it is. Answers are not cached, so an unpublished article loses its preview at once.
 
-**Which requests get a preview** (scan for US-0002, 2026-12-29)
+**Which requests get a preview** (scan for US-0002, 2026-12-29, updated after the fix)
 
 | Request to a public page | Today |
 |---|---|
 | GET | Status 200, with the preview |
-| GET with `Range` | Status 206, without the preview. `edge.ts:21` passes the header on and `edge.ts:24` accepts only 200. Seen live, and in Facebook's Sharing Debugger. |
+| GET with `Range` | Status 200 and the whole page, with the preview (`edge.ts:17-31`). The smoke test and the monitor ask this way. |
 | GET with `If-None-Match` or `If-Modified-Since` | Should be a whole page with the preview. [Netlify's documentation](https://docs.netlify.com/build/edge-functions/api/) says that `context.next()` leaves conditions out unless `sendConditionalRequest` is set. Not tried live. |
 | HEAD | The function is declared for GET only. No body, so nothing is missing. |
 
 What a change here has to respect:
 
-- A 206 cannot be given the preview as it is: its body may be a part of the file, and `Content-Range` describes the file without the preview. The whole page must be fetched and sent with status 200.
-- `context.next(request)` is documented, with a changed body as the example. That a removed header reaches the file server is not documented, so it must be tried on Netlify.
-- `/assets/*`, `/images/*` and `/.netlify/*` never pass the function and can be fetched in parts whatever it does. `/torgny-wordmark.svg` does pass it.
+- A 206 cannot be given the preview as it is: its body may be a part of the file, and `Content-Range` describes the file without the preview. The whole page must be fetched and sent with status 200, as today.
+- `context.next(request)` is documented, with a changed body as the example. That a removed header reaches the file server is not documented; the live checks are what show that it does.
+- `/assets/*`, `/images/*`, `/.netlify/*` and `/torgny-wordmark.svg` never pass the function and can be fetched in parts whatever it does.
 - An error while a new request is made must not cost the reader the page. `onError: 'bypass'` covers it, but then without a preview.
+- The function sees the reader's request, but passes on only an article's or contributor's address, and logs only the kind of error.
 
 ### Browsing a section
 

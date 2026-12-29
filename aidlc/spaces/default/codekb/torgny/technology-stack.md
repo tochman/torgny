@@ -27,6 +27,8 @@ Versions are those locked in `package-lock.json` unless noted. They come from th
 
 No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library.
 
+There is also no library or service for analytics, tracking, advertising, cookie consent or sending e-mail (checked 2026-12-29 in `package.json`, `index.html`, `netlify.toml` and `src/`).
+
 ## Backend
 
 | Technology | Version | Used for |
@@ -41,7 +43,7 @@ No library for forms, text editing, Markdown, translation, dates or comparing te
 | Web Crypto | in Deno | Checking HMAC-SHA256 signatures |
 | `@anthropic-ai/sdk` | 1.21.0 locked for tests; major version 1 in `write-draft/deno.json` | Having drafts written |
 | Claude Opus 5.5 (`claude-opus-5-5`) | chosen in `claudeWriter.ts` | Perspective pieces. At most 20,000 tokens in an answer and 340 seconds. |
-| Claude Haiku 5.5 (`claude-haiku-5-5`) | chosen in `imageHelp.ts` (from `supabase/README.md`) | Search words and alt text for images from Commons |
+| Claude Haiku 5.5 (`claude-haiku-5-5`) | chosen in `imageHelp.ts:7` | Search words and alt text for images from Commons |
 | Wikimedia Commons API | | Image search in the tool, through the function `commons-images` |
 | Netlify Edge Functions and Image CDN | | Link previews (`src/preview/edge.ts`) and the preview image through `/.netlify/images` |
 
@@ -73,6 +75,8 @@ Platform knowledge, not checked in this repository: in Supabase, a file in Stora
 | Supabase | Database, sign-in, file storage, edge functions and the hourly job |
 | GitHub Actions | Checks, deploy, monitoring twice a day |
 | GitHub Issues | Monitoring alerts, labelled `monitor-alert` |
+
+Where each service handles data, as far as the repository says, is in `dependencies.md` under "Services that can handle personal data".
 
 ## Configuration names
 

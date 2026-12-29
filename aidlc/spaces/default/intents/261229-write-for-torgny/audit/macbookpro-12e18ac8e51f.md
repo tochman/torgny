@@ -1578,3 +1578,17 @@
 **Tokens By Agent**: main=188/63.5k/21M/680.3k; aidlc-developer-agent=38/63.2k/3.3M/566.1k
 
 ---
+
+## Question Asked
+**Timestamp**: 2026-12-29T10:40:04Z
+**Event**: QUESTION_ASKED
+**Question Id**: 31c91329
+**Question Type**: scope-confirm
+**Question Chat**: 25626360-4c21-4f82-8833-9f082f7c98ea
+**Question Shows**: sha256:889d62287c1f7d8a916b7ecf2d2eb6df154942fdb1dabfff69f5f9309305772f
+**Stage**: observability-setup
+**Options**: ["Go ahead with the \"express\" plan","Use a different plan","Tailor a plan to this task"]
+**State Digest**: 4978af7e42795b8e2c2fb1378c0afdbae1a4ea9c804badfba8797f37a0b1d7b0
+**Question Text SHA-256**: 30789369269cc3812a6643fec72a91ba4dcfe249db062248d80321a8489f230f
+
+---

@@ -6,7 +6,7 @@ There are five APIs: the content API for readers, the database functions of the 
 
 One endpoint: `POST {VITE_SUPABASE_URL}/functions/v1/articles`. It is read-only and public, called with the public anon key in the `Authorization` and `apikey` headers. Requests and answers are JSON. `OPTIONS` answers CORS for any origin; other methods get 405.
 
-The function does not look at who is calling. A signed-in person's token would give the same answers.
+The function does not look at who is calling. A signed-in person's token would give the same answers. It stores nothing, and reads neither the caller's IP address nor any header about the reader.
 
 Every query for articles in `supabase/functions/articles/index.ts` filters `status = 'published'`, on top of the read policy that also requires `published_at <= now()`. This holds for `get`, `related`, the opposing side, the other language, lists, search (ids from `search_articles`, then rows by id with the same filter), filter options and contributor counts. An article whose public row is not published is therefore absent from every answer, and `get` and `related` answer 404 for it.
 
@@ -20,9 +20,9 @@ Every query for articles in `supabase/functions/articles/index.ts` filters `stat
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes only `reader_language`. |
 | `{ "action": "related", "slug" }` | `{ "related": { "articles", "contributors" } }` | Up to three of each. First the same topic, then the same contributor. Leaves out the article itself, its opposing side and its linked translation or original, and with a `reader_language` also the other language of an external analysis. Articles that can be read in that language then come first. 404 when the article is not published. |
 | `{ "action": "contributor", "slug" }` | `{ "contributor" }` | 404 when unknown |
-| `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts. Only the page `/skribenter` asks for it; the editor tool uses `editorial_contributors`. |
+| `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts. Nothing on the site asks for it since US-0213 replaced the list on `/skribenter`; the editor tool uses `editorial_contributors`. |
 | `{ "action": "search_contributors", "q" }` | `{ "contributors" }` | Matching contributors |
-| `{ "action": "saved", "slugs" }` | `{ "saved" }` | Those of 1 to 50 addresses that are public, for the reading list. Each has `slug`, `versions` and an `article` summary. |
+| `{ "action": "saved", "slugs" }` | `{ "saved" }` | Those of 1 to 50 addresses that are public, for the reading list. Each has `slug`, `versions` and an `article` summary. The addresses come from the reader's browser and are not stored. |
 
 Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 200 characters. The editor tool keeps that limit, but the table does not: a longer slug that is entered directly can never be opened.
 
@@ -83,6 +83,8 @@ The `state` of a reference is `available`, `missing` (no address), `unusable` (n
 ### Errors
 
 `{ "error": "..." }` with 400 for an invalid request, 404 for not found, 405 for a wrong method and 500 for a failure. A 500 never includes details; those go to the function log. The function itself never answers 401, 403 or 409, and errors do not name a field. On the site, `invoke` in `articleResource.ts` tells only 404 apart (`not_found`); every other error status becomes `network`, so a refused request looks like a lost connection.
+
+The log gets the name of the action and the database's error. For `saved` it gets only the error's code, because an error can quote the address of the database request, which holds what the reader has saved (`articleHandler.ts:879-887`).
 
 ## Editor tool functions
 
@@ -239,7 +241,7 @@ Body: `{ "analysisId", "version", "language" }`, at most 1,000 bytes.
 | Answer | When |
 |---|---|
 | 200 with `outcome` `started` | The draft is being written. `editorial_drafts` says how it goes. |
-| 200 with another `outcome` | Nothing was started: `not_found`, `new_version`, `withdrawn`, `not_selected`, `no_evidence`, `running` (one is being written), `budget`, `not_set_up` (no key), `line_not_approved` or `too_large`. Answers that the newest handler adds about the attitudes have not been re-read since 2026-12-18. |
+| 200 with another `outcome` | Nothing was started: `not_found`, `new_version`, `withdrawn`, `not_selected`, `no_evidence`, `running` (one is being written), `budget`, `not_set_up` (no key), `line_not_approved`, `no_attitudes` (none are saved) or `too_large`. |
 | 400 `invalid`, 405 | Wrong form or method |
 | 401, 403 `refused` | No valid sign-in, or not an editor |
 | 500 `failed` | An unexpected failure |
@@ -248,7 +250,7 @@ How the tool uses it: `requestDraft` in `editorialResource.ts`. An `outcome` tha
 
 ## Finding images on Wikimedia Commons
 
-`POST {VITE_SUPABASE_URL}/functions/v1/commons-images`, with the editor's sign-in. From `supabase/README.md`, `editorialResource.ts` and `model.ts`; of the function itself, the entry file has been read and the handler skimmed.
+`POST {VITE_SUPABASE_URL}/functions/v1/commons-images`, with the editor's sign-in. The logic is in `supabase/functions/_shared/commonsHandler.ts`.
 
 | Body | Answer |
 |---|---|
@@ -257,6 +259,8 @@ How the tool uses it: `requestDraft` in `editorialResource.ts`. An `outcome` tha
 | `{ "action": "suggest", "articleId" }` | `suggested` with up to three search words |
 
 Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `not_stored`, and `no_help` with a reason. The cost of the AI help counts in the same monthly budget as drafts.
+
+What leaves Torgny: the search words or the file's title to Wikimedia Commons, from the function and not from the editor's browser. To Anthropic, for `suggest`, the article's headline and standfirst; for `pick`, the image with its title and description. The editor's name is not sent.
 
 ## Browser addresses
 
@@ -268,7 +272,7 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 | `/sverige` | Articles with coverage area Sweden; accepts the same filters except coverage. No other coverage area has a page. |
 | `/sok` | Search; accepts `?q=` and the section filters |
 | `/laslista` | The articles saved in this browser |
-| `/skribenter` | All contributors. US-0213 replaces the list with an invitation to write. |
+| `/skribenter` | The invitation to write for Torgny (US-0213), with a `mailto:` link. Lists nobody. |
 | `/skribenter/:slug` | Contributor profile |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section, with a `mailto:` link and no form |
@@ -283,13 +287,13 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 
 Addresses are the same in both interface languages. The editor tool is marked `noindex` and is not linked from the site.
 
-Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level. A request with a `Range` header gets 206 instead, and then no preview (US-0002; see "A shared link" in `architecture.md`). On public pages an edge function (`src/preview/edge.ts`) adds the page's title, text and image to that file for link previews. For an article it asks the content API's `get`; a 404, an error or no answer within 1.5 seconds gives the general preview without a canonical address. Its answers are not cached.
+Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level. A request with a `Range` header, as Facebook sends, gets the whole page with status 200 since US-0002 (see "A shared link" in `architecture.md`). On public pages an edge function (`src/preview/edge.ts`) adds the page's title, text and image to that file for link previews. For an article it asks the content API's `get`; a 404, an error or no answer within 1.5 seconds gives the general preview without a canonical address. Its answers are not cached.
 
 ### Tags of an article page
 
 Written twice, by `insertPreview` in `src/preview/linkPreview.ts` for the first answer and by `useDocumentMeta` in the browser: title, description, canonical address and the Open Graph tags, `og:locale` among them, which follows the article's language. When the article has a linked version that is published, there is also one `hreflang` alternate for each language, itself included. An external analysis has none. There is no `x-default`, no `og:locale:alternate`, no `article:published_time` or `article:modified_time`, and no structured data.
 
-Only the first answer has `og:site_name`, `og:type`, `og:image` with its type, size and alt text, and `twitter:card`. No page has `twitter:image`. The server marks its meta and link tags `data-preview`, and `useDocumentMeta` removes all that are marked when the reader leaves the first page. The image is a JPEG of 1200 by 630 from `/.netlify/images`, or `/images/link-preview.jpg` when there is no image of Torgny's own.
+Only the first answer has `og:site_name`, `og:type`, `og:image` with its type, size and alt text, `twitter:card` and `twitter:image`, which has the same address as `og:image`. The server marks its meta and link tags `data-preview`, and `useDocumentMeta` removes all that are marked when the reader leaves the first page. The image is a JPEG of 1200 by 630 from `/.netlify/images`, or `/images/link-preview.jpg` when there is no image of Torgny's own.
 
 Fixed pages always get Swedish tags from the server, which cannot see the reader's choice. The preview's request to the content API carries the header `x-region: eu-central-1`.
 
@@ -380,6 +384,24 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 - Use `security definer` with an empty `search_path`, and check the caller first.
 
 `supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, `article_translations.test.sql` the links between translations, `article_corrections.test.sql` reports and corrections, and `commons_images.test.sql` the image functions.
+
+### Personal data in the database
+
+No table holds anything about readers or an e-mail that has come in.
+
+| Table | Personal data | Who can read it |
+|---|---|---|
+| `public.contributors` | `name`, `role`, `bio`, `portrait_url`, `portrait_alt`, `topics`, `language` | Everybody, every row, also a contributor without published articles |
+| `public.articles` | `contributor_id`, the deprecated `author_name`, `lead_image_credit` and `lead_image_source_url` (the photographer), and people named in the text or in `provenance` | Everybody, once published and due |
+| `public.ads` | `sponsor_name`, which can be a person | Everybody, while published and within its period |
+| `editorial.editors` | `user_id`, `name`, `added_at`, `removed_at` and the rights | Editors see names in the tool |
+| `created_by`, `saved_by`, `actor`, `requested_by`, `marked_by`, `published_by`, `withdrawn_by`, `linked_by`, `handled_by`, `removed_by`, `decided_by`, `reviewed_by` in the other tables of `editorial` | Which editor did what, with a time beside it | Editors, where the tool shows it |
+| `editorial.article_events.content` | Kept versions, with the people named in them | Editors |
+| `editorial.article_reports.summary`, notes and reasons | Free text by an editor, which by rule never says who reported | Editors |
+| `editorial.analysis_versions.content` | Received analyses, which can name politicians | Editors |
+| `auth.users` (Supabase's own) | E-mail address and a hash of the password of each account. Common with Fulcrum. | The service; an administrator of the project |
+
+How long: until somebody deletes it. No migration deletes by age. `editorial_delete` is the only function that removes an article's data, and no function deletes a contributor, an editor or an analysis. See "Personal Data Today" in `architecture.md`.
 
 ### What the database requires of an article
 

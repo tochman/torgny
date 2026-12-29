@@ -9,14 +9,14 @@
 ## Pages
 
 - **Location**: `src/pages/`
-- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, reading list, about, editorial line and not found. About and editorial line are text pages that load nothing. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section, with a `mailto:` link.
+- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, reading list, about, editorial line and not found. About, contributors and editorial line are text pages that load nothing. `/skribenter` (`ContributorsPage`) lists nobody: it invites readers to write for Torgny, with an e-mail link (US-0213, live 2026-12-29). Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section, with a `mailto:` link.
 - **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
 ## Shared components
 
 - **Location**: `src/components/`, `src/components/home/`
 - **Does**:
-  - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`, and `ReportError`, an e-mail link with the article filled in
+  - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`, `SaveArticle` for the reading list, and `ReportError`, an e-mail link with the article filled in
   - Sources: `ArticleSources` with the statement before an external analysis, its sources, the analyses that an own article builds on, and the statement that a piece is Torgny's opinion and written with AI; `AnalysisText`, which shows the text of an analysis and links to other sites
   - Lists: `ArticleCard`, `ArticleFeedList`, `ArticleFilters`, `FormatFilter`, `SelectFilter`, `LoadMore`, `ContributorLink`
   - Search: `SearchForm`, the only public form with a text field
@@ -63,20 +63,20 @@ An article has one language, chosen in the form and locked while the article is 
 
 - **Location**: `src/resources/`
 - **Does**:
-  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributors`, `useContributorSearch`, `useSavedArticles`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request.
+  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributorSearch`, `useSavedArticles`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request. The client for these pages (`supabaseClient.ts`) has no sign-in and stores nothing.
   - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, reports and corrections, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
 - **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article corrections schema and functions, Article dates function, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function and Commons images edge function over HTTP
 
 ## Interface language
 
 - **Location**: `src/i18n/`
-- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; without a choice it guesses English or Swedish from the browser, and does not store the guess. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the public site stores nothing else. The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`, and which folding sections are open. The Resource layer sends the language with its requests, and it decides which of two language versions is shown.
+- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; without a choice it guesses English or Swedish from the browser, and does not store the guess. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the language part stores nothing else; the public site's only other stored item is the reading list, `torgny.readingList` (`src/lib/readingList.ts`). The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`, and which folding sections are open. The Resource layer sends the language with its requests, and it decides which of two language versions is shown.
 - **Uses**: nothing
 
 ## Image treatment and motion helpers
 
 - **Location**: `src/lib/`
-- **Does**: detects images already in Torgny's style, draws the treatment for the rest, and provides motion classes that respect reduced motion. `backGuard.ts` in the same folder lets the editor tool stop the browser's back button.
+- **Does**: detects images already in Torgny's style, draws the treatment for the rest, and provides motion classes that respect reduced motion. `backGuard.ts` in the same folder lets the editor tool stop the browser's back button, and `readingList.ts` keeps the articles that a reader has saved, in the browser only.
 - **Uses**: nothing
 
 ## Document metadata hook
@@ -88,7 +88,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Link previews
 
 - **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
-- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets or images) that writes title, description, language, image and canonical address for shared links. For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. Fixed pages are always described in Swedish. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. The page is sent as it is if anything fails, and also when Netlify's answer is not status 200, as for a request with `Range` (US-0002).
+- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets, images or the wordmark) that writes title, description, language, image and canonical address for shared links, for Facebook and others (`og:image`) and for X (`twitter:image`). For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. Fixed pages are always described in Swedish. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. When a part of a page is asked for with `Range`, as Facebook does, the function removes that header and sends the whole page (US-0002, live 2026-12-29). The page is sent as it is if anything fails, and also when Netlify's answer is not status 200. It sends nothing about the reader to Supabase and logs only the kind of error.
 - **Uses**: Domain module, Interface language, Articles edge function over HTTP
 
 ## Page behaviour hooks
@@ -100,13 +100,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Articles edge function
 
 - **Location**: `supabase/functions/articles/`
-- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations` and corrections from `article_corrections` and dates from `article_dates`, which check by themselves. Only `get` returns `updated_at`. Lists are ordered by date and then id; with a reader's language they come from `articles_for_reader`. Only reads, and has no limit of rate or size.
+- **Does**: HTTP, CORS, and the Supabase implementation of the repository for readers. Uses the anon key and does not identify the caller: it reads neither the address nor the headers of a reader. Every article query filters `status = 'published'` as a second guard after the read policy, including the lookups of the opposing side, the other language of an analysis and contributor counts. Links between translations come from `article_translations` and corrections from `article_corrections` and dates from `article_dates`, which check by themselves. Only `get` returns `updated_at`. Lists are ordered by date and then id; with a reader's language they come from `articles_for_reader`. Only reads, and has no limit of rate or size.
 - **Uses**: Article request handler, Database schema, Article translations schema and functions, Article corrections schema and functions, Article dates function, Reader language functions
 
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis, the linked version of an own article, and the corrections and dates of an article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis, the linked version of an own article, and the corrections and dates of an article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published. When the database fails it logs the action and the error; for `saved` only the error's code, since an error can quote what a reader has saved.
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -130,13 +130,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Draft request handler
 
 - **Location**: in `supabase/functions/_shared/`: `draftHandler.ts`, `draftPrompt.ts`, `draftFormat.ts`, `draftRepository.ts`, `claudeWriter.ts`
-- **Does**: checks a request, makes the prompt, has Claude write, checks the answer and stores the draft or the failure with its cost
+- **Does**: checks a request, makes the prompt, has Claude write, checks the answer and stores the draft or the failure with its cost. Sends nothing about a reader or an editor to Anthropic.
 - **Uses**: Editorial line and party attitudes, Anthropic's API; storage, log, key and writer are passed in
 
 ## Commons images edge function
 
 - **Location**: `supabase/functions/commons-images/`, and in `supabase/functions/_shared/`: `commons.ts`, `commonsHandler.ts`, `imageHelp.ts`
-- **Does**: searches Wikimedia Commons for freely licensed images, copies a chosen one to the bucket `images` with its credit, and asks Claude for search words and alt text. The entry file checks the editor's sign-in, since the platform's key check is off; the handler was only skimmed, and the rest is described from `supabase/README.md`.
+- **Does**: searches Wikimedia Commons for freely licensed images, copies a chosen one to the bucket `images` with its credit, and asks Claude for search words and alt text. The entry file checks the editor's sign-in, since the platform's key check is off. Commons gets the search words, and Torgny's name and address as the caller. Claude gets an article's headline and standfirst for search words, or the image with its title and description for alt text. The database records which editor asked and what it cost; the log gets only the id of the attempt.
 - **Uses**: Commons images schema and functions, Wikimedia Commons, Anthropic's API, Supabase Auth and Storage
 
 ## Editorial line and party attitudes
@@ -148,7 +148,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Database schema
 
 - **Location**: `supabase/migrations/`
-- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing in these tables connects two rows in different languages. `search_articles` is newest in the migration of Reader language functions. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not.
+- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing in these tables connects two rows in different languages. `search_articles` is newest in the migration of Reader language functions. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not. No table holds anything about readers. Which columns hold personal data is in `api-documentation.md`.
 - **Uses**: nothing
 
 ## Editorial schema and functions
@@ -242,13 +242,14 @@ An article has one language, chosen in the form and locked while the article is 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. It tells the database where the feed function is, but sets no secrets for any function.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. The smoke test also asks for a part of a page as Facebook does, and requires the whole page with a title, an image, and the same image for X. It tells the database where the feed function is, but sets no secrets for any function.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes seven live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage and the newest article have an `og:title` (not the image, and not with `Range`), that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.- **Uses**: the live site and functions
+- **Does**: twice a day, probes eight live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage, the invitation page `/skribenter` and the newest article have the right `og:title` and a `twitter:image` when asked for in part with `Range`, that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
+- **Uses**: the live site and functions
 
 ## Product and design documentation
 
