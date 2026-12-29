@@ -88,6 +88,7 @@ describe('Site shell', () => {
       '/sok',
       '/sok?q=energi',
       '/om-torgny',
+      '/integritetspolicy',
       '/finns-inte',
     ]) {
       cy.visit(path);

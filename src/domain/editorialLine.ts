@@ -4,4 +4,5 @@
 export {
   EDITORIAL_LINE,
   type EditorialLine,
+  type EditorialLineText,
 } from '../../supabase/functions/_shared/editorialLine.ts';

@@ -30,12 +30,12 @@
   - [ ] **Business:** Paid membership, billing, renewal, cancellation and consumer information are covered by the applicable subscription terms in EPIC-08 and are consistent with these general terms.
 - **Dependencies:** US-0401, US-0604, US-0802, US-1008, US-1010
 
-**US-1002: Read the privacy policy** 📋 Planned
+**US-1002: Read the privacy policy** 🚧 In progress
 
 - As a **visitor or user**, in order to **understand how Torgny handles my personal data**, I would like to **read a clear privacy policy before and while using the service**.
 
 - **Epic:** EPIC-10
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-29
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

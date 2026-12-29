@@ -1,0 +1,73 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR1.3",
+    "FR1.4",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR3.1",
+    "NFR1",
+    "NFR2",
+    "NFR3"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "OK",
+      "target": "src/domain/privacyPolicy.ts"
+    },
+    {
+      "id": "FR1.2",
+      "status": "OK",
+      "target": "src/pages/PrivacyPage.tsx"
+    },
+    {
+      "id": "FR1.3",
+      "status": "OK",
+      "target": "src/components/TextPage.tsx"
+    },
+    {
+      "id": "FR1.4",
+      "status": "OK",
+      "target": "cypress/e2e/privacy.cy.ts"
+    },
+    {
+      "id": "FR2.1",
+      "status": "OK",
+      "target": "src/app/SiteFooter.tsx"
+    },
+    {
+      "id": "FR2.2",
+      "status": "OK",
+      "target": "src/pages/ContributorsPage.tsx"
+    },
+    {
+      "id": "FR2.3",
+      "status": "OK",
+      "target": "src/preview/linkPreview.ts"
+    },
+    {
+      "id": "FR3.1",
+      "status": "OK",
+      "target": "supabase/functions/_shared/articleHandler.ts"
+    },
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "src/pages/PrivacyPage.test.tsx"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "cypress/e2e/privacy.cy.ts"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": ".github/workflows/monitor.yml"
+    }
+  ]
+}

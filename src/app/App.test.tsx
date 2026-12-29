@@ -106,6 +106,22 @@ describe('App routes and site shell (FR4)', () => {
     expect(screen.getByTestId('reading-list-page')).toBeInTheDocument();
   });
 
+  it('opens the privacy policy from the footer and the menu, in both languages (US-1002 FR2.1)', async () => {
+    renderAt('/');
+    await userEvent.click(
+      within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Integritetspolicy' }),
+    );
+    expect(screen.getByTestId('privacy-page')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByTestId('home-link'));
+    await userEvent.click(screen.getByTestId('header-language-switch-en'));
+    expect(screen.getByTestId('footer-privacy')).toHaveTextContent('Privacy policy');
+    await userEvent.click(screen.getByTestId('menu-button'));
+    expect(screen.getByTestId('menu-privacy')).toHaveTextContent('Privacy policy');
+    await userEvent.click(screen.getByTestId('menu-privacy'));
+    expect(screen.getByTestId('privacy-page')).toBeInTheDocument();
+  });
+
   it('marks the current section (FR4.1)', () => {
     renderAt('/eu');
     expect(screen.getByTestId('nav-eu')).toHaveAttribute('aria-current', 'page');
@@ -161,6 +177,7 @@ describe('App routes and site shell (FR4)', () => {
     ['/sok', 'search-page'],
     ['/laslista', 'reading-list-page'],
     ['/om-torgny', 'about-page'],
+    ['/integritetspolicy', 'privacy-page'],
     ['/nagot/annat', 'not-found'],
   ])('routes %s', (path, testId) => {
     renderAt(path);
@@ -246,7 +263,7 @@ describe('App routes and site shell (FR4)', () => {
     });
   });
 
-  it.each(['/', '/eu', '/skribenter', '/sok', '/om-torgny'])(
+  it.each(['/', '/eu', '/skribenter', '/sok', '/om-torgny', '/integritetspolicy'])(
     'does not link to the editor tool from %s (editor tool FR1.8)',
     (path) => {
       renderAt(path);

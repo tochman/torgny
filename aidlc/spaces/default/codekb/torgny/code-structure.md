@@ -5,7 +5,7 @@
 | Folder | Holds |
 |---|---|
 | `src/app/` | Routes, header, menu, footer, navigation list, contact address, language switch |
-| `src/pages/` | One file per page: home, article, section, search, contributor, contributors, about, editorial line, not found |
+| `src/pages/` | One file per page: home, article, section, search, contributor, the invitation to write (`ContributorsPage`), reading list, about, editorial line, not found |
 | `src/components/` | Shared building blocks; `home/` has the homepage cards |
 | `src/editorial/` | The editor tool: pages, forms, dialogs, sign-in, earlier versions, links to translations, archive, image search, review of analyses, drafts, attitudes to the parties, answer checks, its own texts |
 | `src/domain/` | Types, allowed values, validating mappers, the parsers for article and analysis text |
@@ -13,7 +13,7 @@
 | `src/hooks/` | Title and meta tags, filters in the address, loading near the screen, where a new page starts |
 | `src/i18n/` | Swedish and English texts of the public site, language provider, formatting |
 | `src/preview/` | The Netlify edge function that writes link previews; bundled by `vite.edge.config.ts` |
-| `src/lib/` | Image detection and treatment, motion, text helpers, a guard for the browser's back button |
+| `src/lib/` | Image detection and treatment, motion, text helpers, a guard for the browser's back button, the reading list |
 | `src/styles/` | Tailwind setup and design tokens; `editorial.css` belongs to the tool |
 | `src/test/` | Test data, render helpers, test of the sample content migration; `editorial*` files for the tool |
 | `supabase/functions/articles/` | Entry and database queries of the function for readers |
@@ -51,7 +51,7 @@
 - **Two languages on one page**: an article or analysis carries its own `lang`; interface parts inside it carry the interface language. A link to another language version is written in the language that it leads to.
 - **Filters in the address**: `?format=`, `?coverage=`, `?topic=`, `?language=` and, on the search page, `?q=`, so a view can be shared. Unknown values are ignored, and the canonical address leaves the filters out. The tool's lists do the same; their parameters are in `api-documentation.md` under "Browser addresses".
 - **Only what exists is shown**: there are no placeholders for coming features. Tests assert that no button on a public page is disabled and that nothing says "kommer snart".
-- **Private texts stay private**: search texts are never written to the log. The tool logs only the status and code of an error, never a text, address or password. The feed function logs a source, an id and a reason, never content or a secret. The writer logs ids and reasons, never the prompt or the answer. Tests check this.
+- **Private texts stay private**: search texts are never written to the log on purpose; the limit of that is in `code-quality-assessment.md`. The tool logs only the status and code of an error, never a text, address or password. The feed function logs a source, an id and a reason, never content or a secret. The writer logs ids and reasons, never the prompt or the answer. Tests check this.
 - **Repository interface**: each handler sees only an interface for storage. `ArticleRepository` is implemented for Supabase, for Cypress and in the handler tests; the one for the feed in `feedRepository.ts` and in its tests, and the one for drafts in `draftRepository.ts` and in its tests.
 - **Safe to try again**: an id for something new is made once in the browser, so a lost answer followed by another try cannot make two.
 - **Only added**: records (`article_events`, `article_removals`, decisions, links, marks, draft runs, attitude versions) get new rows; a removal is a date on the row. The exceptions are `editorial_delete`, which removes an archived article with its events and links, and the link to a translation, which is one row that is changed or removed.
@@ -83,7 +83,7 @@ Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses the
 - `session.tsx` signs in and gives the pages `run`, which every request goes through. It shows the sign-in form or the no-access page when an answer calls for it. The session holds the editor's name and nothing about rights.
 - `model.ts` has the types and checks every answer about articles, their versions and contributors; `analysisModel.ts` does the same for analyses and `attitudesModel.ts` for the attitudes. Extra fields are ignored; an unknown state, format, origin, analysis status or outcome fails the whole answer. The article states are `ARTICLE_STATES` in `model.ts`: `draft`, `scheduled`, `published`. Archived is a separate field.
 - `useLoaded.ts` loads a list, with an error and a reload. The request it gets must be the same function between renders. Nothing in the tool polls for changes, except that `AnalysisDraft.tsx` asks every five seconds while a draft is being written.
-- `ui.tsx` has the shared parts: `Button`, `Field`, `Message`, `ProblemList`, `LoadError`, `Loading`, `PageTitle`, `ListPage` (the frame of a list with filters), `StateBadge`, `AttentionLabel` and `Collapsible` (a folding section with a summary).
+- `ui.tsx` has the shared parts: `Button`, `Field`, `Message`, `ProblemList`, `LoadError`, `Loading`, `PageTitle`, `ListPage` (the frame of a list with filters), `StateBadge`, `AttentionLabel` and `Collapsible` (a folding section with a summary, which remembers in the browser whether it is open).
 - `Dialog.tsx` is a modal dialog with focus handling. `ConfirmDialog` asks before something that readers notice, and `ReasonField` is the optional reason for archiving. `PublishPanel.tsx` uses it before discarding and unpublishing.
 - `ArchiveSection.tsx` archives, takes out of the archive and deletes. It stands last on the article's page, apart from the ordinary actions.
 - `versions.ts` compares two texts by paragraph and word (`diffText`) and decides what an earlier version puts in the form (`restoredContent`). `VersionsDialog.tsx` shows it.
@@ -154,7 +154,7 @@ In `supabase/functions/_shared/`:
 | `draftRepository.ts` | The five `draft_*` functions |
 | `draftTestData.ts` | An invented line, analysis and answer for tests |
 
-`commons.ts`, `commonsHandler.ts` and `imageHelp.ts` in the same folder belong to the image search (US-0614). Only the handler has been skimmed; `supabase/README.md` describes the function.
+`commons.ts` (the calls to Wikimedia Commons), `commonsHandler.ts` (requests, checks and copying an image) and `imageHelp.ts` (Claude's search words and alt text) in the same folder belong to the image search (US-0614). `supabase/README.md` describes the function.
 
 ### Newest definitions
 
@@ -202,41 +202,68 @@ Functions that have been replaced. The others stand where they were made.
 | A decision with a note | `editorial_decide` in `20261218090000` and `AnalysisDecision.tsx`: add-only, note of at most 2,000 characters |
 | A reason in one line | `ReasonField` in `Dialog.tsx` and `editorial.removal_reason`, at most 1,000 characters |
 | Something beside an article that applies at once | `editorial.article_translations` with `TranslationLink.tsx`, and `editorial.article_corrections` |
-| Contact | `src/app/contact.ts`, `CONTACT_PATH` in `navigation.ts`, `SiteFooter.tsx`, `AboutPage.tsx`, and `about.contactText` in both dictionaries. The About texts are approved and change only with the product owner's approval. |
+| Contact | `src/app/contact.ts`, `CONTACT_PATH` in `navigation.ts`, `SiteFooter.tsx`, `AboutPage.tsx`, `ContributorsPage.tsx`, and `about.contactText` in both dictionaries. The About texts are approved and change only with the product owner's approval. |
 | Errors in the public site | `invoke` in `articleResource.ts` turns every error status but 404 into `network`. A refused form would therefore look like a network failure. The tool's `editorialResource.ts` does tell `invalid` apart. |
 
 `editorial_delete` names each table it clears. A new table with an article's id must cascade, be named there, or be meant to outlive the article as `article_removals` and `article_corrections` do. The guard on archived articles is a trigger on three named tables.
 
 ### Where the contributors page is named and used
 
-From the scan for US-0213 on 2026-12-29. `src/editorial/ContributorsPage.tsx` is another component with the same name, for the tool.
+From the scan for US-0213 on 2026-12-29, corrected after the invitation was built. `src/editorial/ContributorsPage.tsx` is another component with the same name, for the tool.
 
 | Place | What is there |
 |---|---|
 | Page and route | `src/pages/ContributorsPage.tsx`, `App.tsx:66`. The profile is `App.tsx:67`. |
 | Header and menu | `NAV_ITEMS`, `navigation.ts:23`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:108` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
-| About page | `AboutPage.tsx:59-61`, `about.contributors`: "Möt skribenterna", an approved text |
-| Title and description | `ContributorsPage.tsx:12-16` in the browser and `linkPreview.ts:111` for shared links, both from `invitation.title` and `invitation.description` since US-0213 was built. The rest of this table describes the page before that. A fixed page's description is not shortened. |
-| Data | `useContributors` (`useArticle.ts:98`), `listContributors` (`articleResource.ts:150`), the action `contributors`. Nothing else in the site uses them. `toContributorList` is shared with the search. |
-| Keys of its own | `contributors.description`, `contributors.error`, `contributors.empty`. `contributors.title` is also the heading above contributor hits in `SearchPage.tsx:66`. |
-| Shared parts | `ContributorLink` is also used by search and related content |
-| Text page to copy | `AboutPage.tsx`: heading with an accent slash, paragraphs with `max-w-160 text-lg font-medium`, sections with `HEADING` and `LINK`, contact box with `bg-surface-muted p-7`. `EditorialLinePage.tsx` is the other one. |
-| Filled-in e-mail | `ReportError.tsx:14-29`: subject and body with `encodeURIComponent`, line breaks as CRLF, and the address as text for readers without an e-mail program. It is made for an article; there is no general helper. |
+| About page | `AboutPage.tsx:59-61`, a link with `invitation.title` as its text |
+| Title and description | `ContributorsPage.tsx:11-15` in the browser and `linkPreview.ts:111` for shared links, both from `invitation.title` and `invitation.description`. A fixed page's description is not shortened. |
+| Text | The keys `invitation.*` in both dictionaries, approved by the product owner |
+| Data | None: the page fetches nothing and lists nobody. The function's action `contributors` still exists, but nothing on the site calls it. `toContributorList` in `articleResource.ts` is used by the search. |
+| Key kept from the old page | `contributors.title`, the heading above contributor hits in `SearchPage.tsx:66` |
+| Shared parts | `ContributorLink` is used by search and related content |
+| Text page to copy | `AboutPage.tsx`: heading with an accent slash, paragraphs with `max-w-160 text-lg font-medium`, sections with `HEADING` and `LINK`, contact box with `bg-surface-muted p-7`. `ContributorsPage.tsx` and `EditorialLinePage.tsx` are the other ones. |
+| Filled-in e-mail | `ContributorsPage.tsx:39-48`: a subject only. `ReportError.tsx:14-29`: subject and body with `encodeURIComponent`, line breaks as CRLF. Both write the address as text for readers without an e-mail program (`report.address`). There is no general helper. |
 
 There is no sitemap, `robots.txt` or structured data.
+
+### Where a text page such as a privacy policy goes
+
+From the scan for US-1002 on 2026-12-29. The three text pages today are `/om-torgny`, `/skribenter` and `/redaktionell-linje`. None of them fetches anything.
+
+| Step | Place |
+|---|---|
+| Address | A constant in `navigation.ts:26-33` |
+| Route | `App.tsx:60-73`, inside `Layout` |
+| Page | A component in `src/pages/` with `useDocumentMeta({ title, description, canonicalUrl })` |
+| Text in the dictionaries | Keys in both `sv` and `en`, as `about.*` and `invitation.*`. The types force the same keys. Plain strings, so the component places the links. |
+| Text as a structure | As `EDITORIAL_LINE` (`_shared/editorialLine.ts:22-39`): `version`, `approvedOn`, and for each language a title, an introduction and sections with heading, text and points. `EditorialLinePage.tsx` shows it, and shows "not found" until it is approved. It does not show the version or the date, which US-1002 asks for. The editorial line is in `_shared/` only because the writer needs it too. |
+| Footer and menu | `SiteFooter.tsx:17-28` and `MORE_ITEMS`, `SiteMenu.tsx:15-19`. The header has no room for more (`shell.cy.ts`). |
+| Shared links | A line in `PAGES`, `linkPreview.ts:103-114`, in Swedish. `/laslista` and `/redaktionell-linje` have none and get the general preview without a canonical address. |
+| Live checks | The page lists in `ci.yml:258` and `monitor.yml:64`. An address that does not exist also answers 200 with `index.html`, so only `check_preview` (`monitor.yml:71-87`) with the page's own title proves that the page is there. |
+
+Tests that such a page meets:
+
+| Test | What it says |
+|---|---|
+| `App.test.tsx:155-165`, `:249` | The table of routes, and the pages that must not link to the tool. The homepage, footer included, must not say "kommer snart", "prenumerera" or "konto" (`:77-78`). |
+| `linkPreview.test.ts:209-222` | The table of fixed pages |
+| `AboutPage.test.tsx`, `ContributorsPage.test.tsx` | The model for a page test: the approved texts written out, in both languages. The About page's own test forbids words such as "konto" and "anonym" there, and fixes its lists. |
+| `cypress/e2e/shell.cy.ts:82-92` | The list of pages that are opened, and words that none may show |
+| `cypress/e2e/about.cy.ts` | The model for accessibility and width in both languages |
+| `architecture.test.ts` | Public code must not import Supabase or name the tool's modules |
 
 ### Where the preview of a shared link is made
 
 | Place | What is there |
 |---|---|
-| Request and answer | `edge.ts:17-48`: gets the page, decides whether it is one (`:22-25`), sets headers and sends it. The type of Netlify's context (`:7-9`) allows no argument to `next`. |
-| Which addresses | `config` in `edge.ts:51-58`: GET on `/*` without the tool, `/assets/*`, `/images/*` and `/.netlify/*` |
+| Request and answer | `edge.ts:17-58`: gets the page, without the header `Range` when the request has one (`:17-31`), decides whether it is a page (`:32-36`), sets headers and sends it. The type of Netlify's context (`:7-9`) allows a request as the argument to `next`. |
+| Which addresses | `config` in `edge.ts:61-75`: GET on `/*` without the tool, `/assets/*`, `/images/*`, `/.netlify/*` and `/torgny-wordmark.svg` |
 | Texts and image | `previewFor`, `linkPreview.ts:217-243`, with `PAGES` for fixed pages, `fromArticle`, `fromContributor` and `ownImage` |
-| Tags | `insertPreview`, `linkPreview.ts:261-305`. A new meta tag is one line with `meta()`, which adds `data-preview`. The pattern that clears old tags covers `description`, `og:*` and `twitter:*`. |
+| Tags | `insertPreview`, `linkPreview.ts:261-306`. A new meta tag is one line with `meta()`, which adds `data-preview`. The pattern that clears old tags covers `description`, `og:*` and `twitter:*`. `twitter:image` has the same address as `og:image` (`:291`). |
 | In the browser | `removeServerTags`, `useDocumentMeta.ts:99-105` |
-| Tests | `linkPreview.test.ts` for texts and tags (each exactly once, `:54-78`), `edge.test.ts` for the request and answer, `useDocumentMeta.test.tsx:81-126` for removal |
+| Tests | `linkPreview.test.ts` for texts and tags (each exactly once, `:54-79`), `edge.test.ts` for the request and answer, also for a part of a page (`:27-41`, `:71-91`), `useDocumentMeta.test.tsx:81-126` for removal |
 | Build and deploy | `vite.edge.config.ts`, last in `npm run build`, makes `netlify/edge-functions/link-preview.js`, which Git ignores. `ci.yml:229-249` builds and uploads it. |
-| Live checks | `ci.yml:290-323` after a deploy, `check_preview` in `monitor.yml:68-81` |
+| Live checks | `ci.yml:290-334` after a deploy, with `check_part` for a request with `Range`, and `check_preview` in `monitor.yml:71-87`, `:146` |
 
 ### Where something for a signed-in reader would touch the code
 
@@ -251,7 +278,7 @@ Nothing of this kind exists. These are the places and limits that are there toda
 | Page headers | `netlify.toml` sets `noindex` and `no-referrer` only for `/redaktion`. `useDocumentMeta` can set `robots`. The link preview function runs for every other page and gives an unknown address the general preview. |
 | Something beside an article that is not part of it | `ArticlePage.tsx:13-29` adds `ReportError` and `RelatedContent` around `ArticleView`, so the tool's preview does not get them |
 | Something on a card | `ArticleCard.tsx:36-70` is one link. The link to the other language stands after it (`:76-88`), since a control cannot be inside a link. |
-| A page with a list | `ContributorsPage.tsx`: heading, `Skeleton`, `StatusMessage` with a retry, list. `EmptyState` for an empty one, and `ArticleFeedList` with `LoadMore`, which moves focus to the first new card. |
+| A page with a list | `ReadingListPage.tsx` and `SearchPage.tsx`: heading, `Skeleton`, `StatusMessage` with a retry, list. `EmptyState` for an empty one, and `ArticleFeedList` with `LoadMore`, which moves focus to the first new card. |
 | Reading data | `useResource` in `useArticle.ts` is private to the file, only reads, and keeps nothing. No public code writes. |
 
 ### Forms on the public site
@@ -276,7 +303,7 @@ Three words are easily mixed up:
 
 ## Where a new field or filter goes
 
-- **Something stored on a reader's device**: `language.ts`, and since US-0106 `src/lib/readingList.ts` (`torgny.readingList`), are the places on the public site. `language.test.tsx` asserts that choosing a language stores one item. `src/test/setup.ts` clears localStorage after each test. The planned list of stored information is US-1003.
+- **Something stored on a reader's device**: `language.ts`, and since US-0106 `src/lib/readingList.ts` (`torgny.readingList`), are the places on the public site. `language.test.tsx` asserts that choosing a language stores one item, and that a guess stores none. `src/test/setup.ts` clears localStorage after each test. The planned list of stored information is US-1003. Anything new must also be told in the privacy policy (US-1002), once there is one.
 - **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`. The search function returns only ids, so it needs no change.
 - **Field on the article page only**: as above, with `ARTICLE_COLUMNS`, `ArticleRow`, `Article` and `toArticle` instead, and `ArticleView.tsx`.
 - **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `editorial_save`, `editorial_discard`; `20261224090000_commons_images.sql` is a whole example), `ArticleContent` in `src/editorial/model.ts`, a field in `ArticleFields.tsx`, and a line in `Comparison` in `VersionsDialog.tsx`. Kept versions from before it will lack it.
@@ -303,7 +330,7 @@ Three words are easily mixed up:
   - checks in the smoke test and in `monitor.yml`
   - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it
 - **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`.
-- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261228090000_article_corrections.sql`, which is later than the day it was made; `20261229090000` is the next free one in the pattern. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before". Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
+- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261229090000_article_dates.sql`; `20261230090000` is the next free one in the pattern, whose dates run ahead of the days the migrations were made. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before". Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration
@@ -315,6 +342,6 @@ Three words are easily mixed up:
 - **A new article state**: `editorial.state_of` and every function that reads it (`has_changes`, `article_json`, `editorial_list`, the checks in `editorial_publish`, `editorial_unpublish`, `editorial_discard`, `publish_problems`, `sources_changed`, `analysis_page`, `analysis_json`), `ARTICLE_STATES` in `model.ts`, `FILTERS` in `ArticleListPage.tsx`, `StateBadge` in `ui.tsx`, `PublishPanel.tsx`, the `state.*` texts, and the Cypress stand-in. An older open tool refuses an unknown state, so it must not reach the list before the tool that reads it. The archive avoided this by being a separate field.
 - **Function for a background job**: the same, but granted to `service_role` only, as `feed_*` and `draft_*`. `auth.uid()` is empty there: when a person is behind the call, send the id and check it with `editorial.is_editor_now`. `source_analyses.test.sql` expects exactly six functions named `feed_*`, and `perspective_drafts.test.sql` exactly five named `draft_*`.
 - **Page in the editor tool**: a route and a menu link in `EditorialApp.tsx`, an address in `paths.ts`, and texts in both languages in `src/editorial/texts.ts`. The widths and the accessibility check are in `cypress/e2e/editor.cy.ts` and `analyses.cy.ts`.
-- **Public page**: a route in `src/app/App.tsx`, the links in `navigation.ts`, `SiteFooter.tsx` or `SiteMenu.tsx`, texts in both dictionaries, and `useDocumentMeta` for title, description and canonical address. The page `ContributorsPage` in `src/pages/` is the simplest example with data, and `AboutPage` with text only. A fixed page also needs a line in `PAGES` in `linkPreview.ts`, or shared links get the general preview. Dictionary texts are plain strings without links or markup. A new data hook must also be added to the mock in `App.test.tsx`. Page lists for live checks are in `ci.yml` and `monitor.yml`.
+- **Public page**: a route in `src/app/App.tsx`, the links in `navigation.ts`, `SiteFooter.tsx` or `SiteMenu.tsx`, texts in both dictionaries, and `useDocumentMeta` for title, description and canonical address. `ContributorPage` in `src/pages/` is an example with data, and `AboutPage` with text only; see "Where a text page such as a privacy policy goes". A fixed page also needs a line in `PAGES` in `linkPreview.ts`, or shared links get the general preview. Dictionary texts are plain strings without links or markup. A new data hook must also be added to the mock in `App.test.tsx`. Page lists for live checks are in `ci.yml` and `monitor.yml`.
 
 Public routes are inside the public header and footer and are not lazily loaded. `/redaktion/*` is outside them, loaded on demand, and needs a sign-in. There is no error boundary. `useScrollToNewPage` starts a new public page at the top, or at the section named in the address, and leaves back navigation alone.

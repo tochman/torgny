@@ -878,10 +878,12 @@ export async function handleArticlesRequest(
     return await dispatch(parsed.request, repo, now);
   } catch (error) {
     // Log the details server-side, never leak them to the client.
-    // An error can quote the address of the database request, which holds what a reader has saved: then
-    // only its code is logged (US-0106 NFR1).
-    const { action } = parsed.request;
-    const details = action === 'saved' ? (error as { code?: unknown } | null)?.code : error;
+    // An error can quote the database request, which holds what a reader has saved or searched for: then
+    // only its code is logged (US-0106 NFR1, US-1002 FR3.1). The privacy policy depends on this.
+    const { request } = parsed;
+    const { action } = request;
+    const fromReader = action === 'saved' || ('q' in request && request.q !== undefined);
+    const details = fromReader ? (error as { code?: unknown } | null)?.code : error;
     logger.error(`articles handler: repository error (${action})`, details);
     return { status: 500, body: { error: 'Internal error.' } };
   }

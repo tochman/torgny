@@ -6,6 +6,7 @@ import {
   ABOUT_PATH,
   NAV_ITEMS,
   type NavItem,
+  PRIVACY_PATH,
   READING_LIST_PATH,
   SEARCH_PATH,
   WORDMARK_URL,
@@ -16,6 +17,7 @@ const MORE_ITEMS: NavItem[] = [
   { to: SEARCH_PATH, labelKey: 'control.search', testId: 'search' },
   { to: READING_LIST_PATH, labelKey: 'readingList.title', testId: 'reading-list' },
   { to: ABOUT_PATH, labelKey: 'footer.about', testId: 'about' },
+  { to: PRIVACY_PATH, labelKey: 'privacy.title', testId: 'privacy' },
 ];
 
 export interface SiteMenuProps {

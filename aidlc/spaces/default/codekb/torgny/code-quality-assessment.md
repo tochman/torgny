@@ -4,7 +4,7 @@ This assessment comes from reading the code. No test, build or linter was run.
 
 ## Summary
 
-The code is small, consistent and well tested for its size. The editor tool, the receipt of analyses and their review have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material.
+The code is small, consistent and well tested for its size. The editor tool, the receipt of analyses and their review have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. For personal data, the code collects little and stores nothing about readers, but there is no rule for how long anything is kept, and no controller is named.
 
 ## Tests
 
@@ -15,7 +15,7 @@ The code is small, consistent and well tested for its size. The editor tool, the
 | Architecture | `src/architecture.test.ts` | Supabase imports stay in `src/resources/`; public pages never load the editor tool; only the tool uses `partyAttitudes`; nothing in the site imports the AI library; no file gives a party an attitude |
 | Database | `supabase/tests/*.test.sql` | Read policies, no public inserts, constraints, search, sample content. For the tool: who may do what (every `editorial_*` called as a visitor, a stranger, a removed, deleted and blocked user, and an editor, who must be refused by none), saving, publishing, scheduling, unpublishing, discarding and the record with its copies. For dates: what counts as an update, and that readers get only two times, of public articles. For versions: which copies are listed, in which order and to whom. For translations: the link, its mark, what readers get, and the pair as one search hit. For the reader's language: which version is given in lists, counts and search. For the archive: archive, restore, delete, the administrator right, images and the record. For analyses: access, versions, failures, links, withdrawal, the hourly job, decisions, marks, publishing, languages and what readers see. For drafts: access, refusals, budget, locked label and source, and the flag. For the attitudes: the right, versions, conflicts, and a draft started without the new parameter. For Commons: the new field through save, publish and discard, and the shared budget |
 | Integration | `editorTool.integration.test.ts`, `feed.integration.test.ts` in `supabase/tests/` | The tool's, the feed's and the writer's own code against a local Supabase, with an invented answer instead of Claude's, from a signed notification to what a reader gets. The tool's test runs until an editor's access is taken away. |
-| Browser | `cypress/e2e/` | Homepage, article, section, search, about, contributors, shell, the editor tool and its analyses; axe at 390 and 1440 px on public pages and at every tested width in the tool; no sideways scroll at 320, 834, 1280 and 1920 px |
+| Browser | `cypress/e2e/` | Homepage, article, section, search, about, contributor profile, the invitation to write, shell, the editor tool and its analyses; axe at 390 and 1440 px on public pages and at every tested width in the tool; no sideways scroll at 320, 834, 1280 and 1920 px |
 | Speed | `lighthouserc.json` | Largest paint within 2.5 s and layout shift within 0.1 on the homepage, the lead article and `/eu` |
 
 How they run: `checks` runs the unit tests with coverage, `e2e` Cypress, `lighthouse` the speed check, and `database` pgTAP and the integration tests. All four must pass before a deploy. The database jobs need Docker locally; this machine has none, so they run in CI on a pull request.
@@ -27,6 +27,7 @@ Patterns for a new test in the tool:
 - **Browser**: `cy.stubEditorial()` answers in place of Supabase and records every call. For public pages, `cy.stubArticlesApi({ site })` takes other sample data; `SITE_WITH_BOTH_LANGUAGES` has one analysis in two languages and `SITE_WITH_TRANSLATION` an own article with a linked translation, published an hour after it. `SITE_WITH_CORRECTION` has an article with a correction.
 - **Dates**: in pgTAP `now()` stands still within a transaction, so events in one test share a time. `makeArticle` and `makeArticleRow` have an `updatedAt` one day after `publishedAt`, and most Cypress articles have an `updated_at` earlier than `published_at`, so a page that showed `updated_at` as it is would change many tests.
 - **Reader's language**: tests start in Swedish, because `src/test/setup.ts` clears localStorage and makes the browser ask for Swedish. `window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')` before rendering, or a click on `header-language-switch-en`, gives English. In the handler tests, `linked(translation, original)` gives `fakeRepository` a link.
+- **A text page**: `AboutPage.test.tsx` and `ContributorsPage.test.tsx` write out the approved texts in both languages and compare every paragraph, so a text cannot change by accident. `contributor.cy.ts:18-35` checks that such a page asks the function for nothing.
 
 Work that calls another service is tested without the network: `handleFeedRequest` gets `fetch`, the clock, the log, the secrets and the storage from outside. `feed.integration.test.ts` uses the same seam with a fake source and the real database. The writer is tested the same way: no test calls Claude, so how well it follows the line and the attitudes is judged only by the editor who reads the draft.
 
@@ -35,9 +36,8 @@ Gaps:
 - The 80% line floor counts `src/` only, not the shared handlers.
 - `supabase/functions/articles/index.ts`, with the real queries, is tested before a deploy only by `feed.integration.test.ts`, which calls `get`, `list` with and without a search text, and `home`. Its filters by section, coverage area and language are first tried by the smoke test. It is linted, but `tsconfig.app.json` leaves it out of the type check.
 - No test looks for dictionary keys that nothing uses, so a removed text can stay behind unnoticed.
-- `contributor.cy.ts` checks for sideways scroll on a profile only, not on `/skribenter`.
-- Neither the smoke test nor the monitor calls `get` directly or `contributors`, or opens `/skribenter`; both open the profile `/skribenter/bart-ketling`. The smoke test reads the newest article's page through the link preview, which calls `get`.
-- No test sends the link preview function a `Range` header or gives it a 206: `edge.test.ts:23-24` replaces `next` with a function that ignores its arguments. The smoke test (`ci.yml:290-323`) and the monitor (`monitor.yml:68-81, 140`) ask without `Range` too, and the monitor looks only at `og:title`. So everything passed while Facebook got no preview (US-0002).
+- Neither the smoke test nor the monitor calls `get` directly or `contributors`. Both open the profile `/skribenter/bart-ketling`, and only the monitor opens `/skribenter`. The smoke test reads the newest article's page through the link preview, which calls `get`.
+- Since the fix for Facebook (US-0002, live 2026-12-29), `edge.test.ts:27-41, 71-91`, the smoke test (`ci.yml:299-307`) and the monitor (`monitor.yml:71-87`) ask for a part of a page with `Range`. Before that nothing did, so everything passed while Facebook got no preview.
 - The built link preview function is never run before a deploy; `npm run preview` leaves it out. Only the smoke test tries it on Netlify.
 - The Cypress repository for public content decides what is published once and cannot change. The stand-in for the tool remembers changes, but does not check access or what can be published, and has no archive, delete or discard.
 - The kept copies are tested by headline, text and action. No test checks every field of a copy.
@@ -46,15 +46,16 @@ Gaps:
 - The order of lists and search is written three times: in SQL or the query, in the Cypress repository and in the handler tests' fake. Only the database tests try the real search order, and none tries the real list query.
 - Lighthouse collects the accessibility score but does not require one, and nothing limits the size of the bundle.
 - Nothing tests text resizing.
+- No test looks at the whole public site for a cookie, a new stored item or a request to a new host. What a privacy policy says about them can therefore become untrue without a warning.
 
 Some tests describe the product as it is and fail when it changes on purpose:
 
-- `App.test.tsx:78`: nothing on the homepage, header, menu and footer included, mentions "konto" or "prenumerera". `:250-261`: five public pages do not link to the editor tool.
-- The list on `/skribenter` and its texts: `ContributorPage.test.tsx:106-142`, `contributor.cy.ts:17-23, 39-40, 52-54`, and the title in `linkPreview.test.ts:213-219`, which is "Skriv för Torgny" since US-0213 (the other places here were not re-read after it). The label in the navigation: `App.test.tsx:77` ("Skribenter") and `language.test.tsx:148` ("Contributors"). The link on the About page: `AboutPage.test.tsx:23, 40`. The heading in search: `SearchPage.test.tsx:116`.
+- `App.test.tsx:78`: nothing on the homepage, header, menu and footer included, mentions "konto" or "prenumerera". `:249-261`: five public pages do not link to the editor tool.
+- The invitation on `/skribenter`: `ContributorsPage.test.tsx`, `contributor.cy.ts:18-35`, the title in `linkPreview.test.ts:213-219`, which is "Skriv för Torgny", and the title the monitor looks for (`monitor.yml:87`). The label in the navigation: `App.test.tsx:77` ("Skribenter") and `language.test.tsx:148` ("Contributors"). The link on the About page: `AboutPage.test.tsx:23, 40` and `about.cy.ts:21`. The heading in search: `SearchPage.test.tsx:116`.
 - `shell.cy.ts:29-67`: every header item fits from 305 px in both languages. The navigation has seven items from 1280 px, so a longer label there may not fit.
 - `architecture.test.ts:97`: only `editorialClient.ts` imports the full Supabase client.
 - `editorTool.integration.test.ts`: a visitor who tries to sign up is refused.
-- `language.test.tsx`: only the language is stored on the device, and a browser that asks for neither language, or for both, gets Swedish.
+- `language.test.tsx`: choosing a language stores only that, a guess stores nothing, and a browser that asks for neither language, or for both, gets Swedish.
 - `SectionPage.test.tsx:81-88`: a page filters on no language by itself. It, `SearchPage.test.tsx`, `ContributorPage.test.tsx` and `useArticle.test.tsx` compare whole arguments, so something added to a request can fail them.
 - `articleHandler.test.ts:694-761` and `home.cy.ts`: each homepage slot is the newest of its format. `articleHandler.test.ts:1015-1031` and `article.cy.ts:55-75`: the exact order of related content.
 - `article.cy.ts:98-106,152-179` and `ArticlePage.test.tsx:127`: an address shows its own version, and the interface keeps its language.
@@ -85,12 +86,28 @@ The READMEs, API table and design guidelines are good, and comments explain why 
 
 - `supabase/README.md:40` says that nobody can delete an image. An administrator can since `20261223090000`.
 - The list of migrations in `supabase/README.md` lacks `20261223090000_article_archive.sql`.
-- `supabase/README.md:235` says `author_name` is dropped. It is not.
-- `supabase/README.md:262` lists the homepage slots without `editorial`.
+- `supabase/README.md:241` says `author_name` is dropped. It is not.
+- `supabase/README.md:270` lists the homepage slots without `editorial`.
 - `README.md` described an older seed with two published articles (from an earlier scan; the file has changed since). There are eight, and one draft.
 - `supabase/README.md` does not mention that the database is shared with Fulcrum. Only a comment in `ci.yml` does.
 
 ## Technical debt
+
+### Personal data
+
+From the scan for US-1002 on 2026-12-29. The facts behind it are in `architecture.md` under "Personal Data Today".
+
+| Issue | Where | Effect |
+|---|---|---|
+| No rule for how long anything is kept | No migration deletes by age; the only scheduled job is `feed-read` | Editors' names and records, kept versions and reports stay for good. A policy can state no periods except those somebody decides. |
+| A removed editor's name and account stay | `editorial.remove_editor`, `editorial.editors` (`20261216090000_editor_tool.sql:20-30`) | Taking a name away is manual work in the database, and the records point at the row |
+| A contributor cannot be deleted in the tool | No function for it, and the articles point at the row | A request for removal needs an administrator of the database |
+| The whole error is logged when a search fails | `articleHandler.ts:879-887`: only `saved` is reduced to the error's code, since an error can quote the request's address | It is not proved that search words never reach the function's log |
+| Search words are in the page's address | `/sok?q=`, `SearchPage.tsx:109-130` | The web host receives them when the page is loaded or reloaded, and its log is outside the code |
+| Images may come from any https address | `articleBody.ts:34`, `TreatedImage.tsx:34-37`, no `img-src` in `netlify.toml:39-43` | An editor can make readers' browsers contact another host. Whether a live article does is not known. |
+| No `Referrer-Policy` for public pages | `netlify.toml:45-57` sets it for `/redaktion` only | The browser's own default decides what the storage and other hosts are told about the page |
+| A report's summary is free text | `editorial.article_reports.summary` | The rule never to say who reported rests on the editor |
+| The facts are in several places | Comments in `language.ts`, `supabase/README.md`, migrations | A policy must be updated by hand when they change |
 
 ### Language versions
 
@@ -144,7 +161,7 @@ From the scan for US-0106 on 2026-12-25. The facts behind it are in `architectur
 | Nothing sends e-mail | No SMTP in `config.jsonc`, where the limit is two messages an hour | Confirmation and recovery for readers need a sender |
 | One Auth for two projects | Fulcrum, `ci.yml:169-172` | Open sign-up for Torgny would be open for Fulcrum too. What `authenticated` may do there is unknown here. |
 | A refused request looks like a network failure | `articleResource.ts:82-86` | A reader whose session has ended would be told that the connection failed |
-| No reader's data has been stored before | | There are no rules for retention, closing an account or handing out data, and no privacy policy |
+| No reader's data has been stored before | | There are no rules for retention, closing an account or handing out data, and no privacy policy (US-1002 is in progress) |
 
 ### Archive and delete
 
@@ -209,17 +226,18 @@ Line numbers here are from earlier scans and may have moved.
 | Contributor language is not marked everywhere | `ArticleView.tsx:197,279` | Screen readers may read a role or biography on an article page in the wrong language |
 | Two text parsers | `src/domain/articleBody.ts`, `src/domain/analysisText.ts` | They accept different marks, so text that an editor copies from an analysis to an article loses some |
 | Retry button is repeated | `ArticleFeedList` and four pages | Changes must be made five times |
-| Unused code | `arrowMotion` and `LINK_HOVER` in `src/lib/motion.ts` | Small clutter. `Ad.body` is also fetched but never shown. |
+| Unused code | `arrowMotion` and `LINK_HOVER` in `src/lib/motion.ts` | Small clutter. `Ad.body` is also fetched but never shown. Since US-0213 nothing on the site calls the function's action `contributors`. |
 
-Link previews now come from a Netlify edge function (`src/preview/edge.ts`), so the earlier note that previews without JavaScript show only defaults no longer holds for articles and contributors, except when a page is asked for with `Range`. The function sends every answer but status 200 on without a preview and without a log line (`edge.ts:22-26`), so the fault left no trace. There is no `twitter:image`; the comment at `linkPreview.ts:289` relies on X reading the Open Graph tags.
+Link previews now come from a Netlify edge function (`src/preview/edge.ts`), so the earlier note that previews without JavaScript show only defaults no longer holds for articles and contributors, also when a page is asked for with `Range` (US-0002). The function sends every answer but status 200 on without a preview and without a log line (`edge.ts:32-36`), so a fault there leaves no trace in the log; the smoke test and the monitor now look for it. `twitter:image` has the same image as `og:image` (`linkPreview.ts:291`).
 
-The code had no TODO, FIXME or HACK comments when last counted. It had two `react-hooks/exhaustive-deps` suppressions, both in `src/resources/useArticle.ts`, and two lint suppressions for type declarations in `cypress/support/`. `src/preview/linkPreview.ts:293` carries one `ponytail:` note: the tags are found with regular expressions as `index.html` writes them.
+The code had no TODO, FIXME or HACK comments when last counted. It had two `react-hooks/exhaustive-deps` suppressions, both in `src/resources/useArticle.ts`, and two lint suppressions for type declarations in `cypress/support/`. Two `ponytail:` notes mark deliberate simplifications: `src/preview/linkPreview.ts:294`, where the tags are found with regular expressions as `index.html` writes them, and `src/editorial/ReportsPage.tsx:48`, where every report is loaded at once.
 
 ## Security
 
 - The browser holds only the public anon key and, for an editor, their own session. No secrets are in the repository.
+- Readers' identity is not used anywhere: the code sets no cookies, and no function reads or stores an IP address. What the hosting services log by themselves is outside the repository.
 - Public roles can only read. Drafts and scheduled articles are kept out by the read policy, and drafts also by each query.
-- Readers can read every column of a published row in `public.articles` past the content API. A new column there is public from the start.
+- Readers can read every column of a published row in `public.articles` past the content API. A new column there is public from the start. The same holds for every row in `public.contributors`, also for a contributor without a published article.
 - Editorial content and received analyses are in a private schema. Each of the tool's functions checks the caller in the database at every request, so a removed editor is refused at once. The tests call every function as a visitor, a stranger and a removed editor.
 - Kept versions can hold texts that have been taken down or that were scheduled and never public. `editorial_versions` has the same check as the other functions, and nothing of them may be logged.
 - A right beyond being an editor is checked in the database by the function that needs it, not in the tool. `remove_editor` takes the rights away together with the access, so they do not return if the person is added again.

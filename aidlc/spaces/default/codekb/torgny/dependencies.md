@@ -82,6 +82,8 @@ The two articles of an external analysis are joined by the value they share, not
 
 Apart from `article_translations`, which cascades, and `paired_article_id`, which is set to null, no reference gives way at a delete, so an analysis with a version, decision or link cannot be removed by accident, and neither can an article with a record, a link or a draft run.
 
+For the same reason an editor who has done anything in the tool cannot be deleted from `editorial.editors`: the records point at the row without giving way. Removing an editor's name would mean changing the name, not deleting the row.
+
 ```mermaid
 flowchart LR
   Events[article_events] -->|article_id, required| Working[editorial.articles]
@@ -107,17 +109,32 @@ Text fallback: the record of publications, the links to analyses and the draft r
 
 | Dependency | Why | If it fails |
 |---|---|---|
-| Supabase edge function and database | All content | Pages show an error with a retry button. The header, menu, footer and About page do not depend on it. |
+| Supabase edge function and database | All content | Pages show an error with a retry button. The header, menu, footer, About page and invitation page do not depend on it. |
 | Supabase Auth, database API and Storage | The editor tool | Editors cannot sign in, save or upload. What is written stays on the page. Readers are not affected, except that uploaded images need Storage. |
 | Riksdagsmonitor's feed | New and changed analyses | What has been received stays. Failed fetches are tried again every hour, and the tool warns when the source has not been read for three hours. Readers are not affected. |
 | Anthropic's API | Writing drafts, and help with images | The attempt is recorded as failed with a reason, and the editor can try again. Everything else works. |
 | Wikimedia Commons | The image search in the tool | The tool says that Commons is busy, and nothing in the article changes. Images that were picked are Torgny's own copies. |
 | Netlify | Delivers the site and link previews | The site is down; the monitor raises an issue. If only the preview function fails, the page is sent without it. |
-| Services that show link previews, such as Facebook and X | They fetch a page and its image when a link is shared | The link is shown without a headline or image. Facebook asks with `Range`, which the function does not handle (US-0002). It also keeps what it has fetched, so a correction shows only when it fetches again. |
+| Services that show link previews, such as Facebook and X | They fetch a page and its image when a link is shared | The link is shown without a headline or image. Facebook asks for part of a page with `Range`; since 2026-12-29 the function answers with the whole page (US-0002). Facebook also keeps what it has fetched, so a correction shows only when it fetches again. |
 
 Riksdagsmonitor's feed, Anthropic's API and Wikimedia Commons are the only outside services that the backend calls. For a draft, Anthropic gets the analysis, the editorial line and the attitudes to the parties, and nothing about readers or editors.
 
 The site loads no third-party scripts, and its fonts and sample images come from its own domain. Images uploaded by editors come from Supabase Storage. An article, contributor or ad may point to an image on another https address. The documents and references in an analysis are links to other sites. Torgny never tries them; an editor can mark one that no longer works.
+
+### Services that can handle personal data
+
+Written for the privacy policy (US-1002), from the repository at 2026-12-29. "Not stated" means that the repository does not say; it has to be looked up in the service or its agreement.
+
+| Service | What Torgny sends or keeps there | Location stated in the repository |
+|---|---|---|
+| Netlify | Every page request, with the search words when a search page is loaded or reloaded (`/sok?q=`) | Not stated |
+| Supabase | Every content request, with search words, filters, language and the addresses in a reading list. The database with contributors and editors, the sign-in accounts, the images. | The database is in Stockholm (`src/preview/linkPreview.ts:24-30`, `docs/legal/ansvarig-utgivare.md:92`). The preview's own call to the function is pinned to Frankfurt, `eu-central-1`. Readers' calls are not pinned; the same comment says that Supabase otherwise runs the function near the caller. |
+| Anthropic | For a draft: analysis, editorial line, attitudes. For image help: an article's headline and standfirst, or an image from Commons with its title and description. Names can occur in these texts. | Not stated |
+| Wikimedia Commons | The editor's search words, from Torgny's function and not from the editor's browser | Not stated |
+| GitHub | Source code, CI and alerts. No reader data. | Not stated |
+| The mail provider for `torgny-magasin@auctum.se` | All e-mail to Torgny, also from people who want to write or report an error | Not stated, and the provider is not named |
+
+Agreements, log retention, backups and transfers outside the EU/EEA are not described anywhere in the repository.
 
 ### Fulcrum
 

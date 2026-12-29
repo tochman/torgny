@@ -1,4 +1,6 @@
+import { Link } from 'react-router-dom';
 import { CONTACT_EMAIL } from '../app/contact';
+import { PRIVACY_PATH } from '../app/navigation';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
 
@@ -46,6 +48,14 @@ export function ContributorsPage() {
         <p className="m-0 text-base font-medium wrap-anywhere">
           {t('report.address', { email: CONTACT_EMAIL })}
         </p>
+        {/* People should know this before they write (US-1002 FR2.2). */}
+        <Link
+          to={PRIVACY_PATH}
+          className="self-start text-base font-extrabold underline decoration-accent decoration-3 underline-offset-4"
+          data-testid="invitation-privacy-link"
+        >
+          {t('privacy.invitationLink')}
+        </Link>
       </section>
     </div>
   );

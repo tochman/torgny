@@ -1,4 +1,5 @@
 import { EDITORIAL_LINE_PATH } from '../app/navigation';
+import { TextPage } from '../components/TextPage';
 import { EDITORIAL_LINE, type EditorialLine } from '../domain/editorialLine';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useLanguage } from '../i18n/language';
@@ -6,39 +7,14 @@ import { NotFoundPage } from './NotFoundPage';
 
 function Line({ line }: { line: EditorialLine }) {
   const { language } = useLanguage();
-  const { title, introduction, sections } = line.texts[language];
+  const text = line.texts[language];
   useDocumentMeta({
-    title: `${title} – Torgny`,
-    description: introduction,
+    title: `${text.title} – Torgny`,
+    description: text.introduction,
     canonicalUrl: `${window.location.origin}${EDITORIAL_LINE_PATH}`,
   });
 
-  return (
-    <div
-      className="mx-auto flex max-w-page flex-col gap-10 px-4 pt-10 pb-16 md:px-6 lg:px-18 lg:pt-14"
-      data-testid="editorial-line-page"
-    >
-      <header className="flex max-w-160 flex-col gap-3.5">
-        <h1 className="m-0 text-6xl font-black tracking-card md:text-display-sm md:tracking-display">
-          {title}
-        </h1>
-        <p className="m-0 text-lg font-medium lg:text-xl">{introduction}</p>
-      </header>
-      {sections.map(({ heading, text, points }) => (
-        <section key={heading} className="flex max-w-160 flex-col gap-3.5">
-          <h2 className="m-0 text-4xl font-black tracking-tight md:text-subhead">{heading}</h2>
-          {text && <p className="m-0 text-lg font-medium">{text}</p>}
-          {points && (
-            <ul className="m-0 flex list-disc flex-col gap-2 pl-6 text-lg font-medium">
-              {points.map((point) => (
-                <li key={point}>{point}</li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
-    </div>
-  );
+  return <TextPage text={text} testId="editorial-line-page" />;
 }
 
 /**

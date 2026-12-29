@@ -253,6 +253,12 @@ export const sv = {
   // Promises no source protection or anonymity (FR4.2).
   'about.contactText': 'Har du en fråga, ett tips eller en rättelse? Skriv till oss.',
 
+  // Approved wording: change it only with the product owner's approval (US-1002). The policy itself is
+  // in src/domain/privacyPolicy.ts.
+  'privacy.title': 'Integritetspolicy',
+  'privacy.description': 'Vilka personuppgifter Torgny hanterar, varför och hur länge.',
+  'privacy.invitationLink': 'Så hanterar vi dina uppgifter',
+
   'notFound.title': 'Sidan hittades inte',
   'notFound.text': 'Sidan du letar efter finns inte eller är inte publicerad.',
   'notFound.home': 'Till startsidan',
@@ -497,6 +503,10 @@ export const en: Dictionary = {
   'about.editorialLine': 'Read Torgny’s editorial line',
   'about.contactTitle': 'Contact',
   'about.contactText': 'Do you have a question, a tip or a correction? Write to us.',
+
+  'privacy.title': 'Privacy policy',
+  'privacy.description': 'Which personal data Torgny handles, why and for how long.',
+  'privacy.invitationLink': 'How we handle your details',
 
   'notFound.title': 'Page not found',
   'notFound.text': 'The page you are looking for does not exist or is not published.',

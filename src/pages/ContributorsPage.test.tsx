@@ -25,6 +25,7 @@ const APPROVED = {
     ],
     link: 'Skriv till redaktionen',
     subject: 'Jag vill skriva för Torgny',
+    privacyLink: 'Så hanterar vi dina uppgifter',
   },
   en: {
     title: 'Write for Torgny',
@@ -41,6 +42,7 @@ const APPROVED = {
     ],
     link: 'Write to the editors',
     subject: 'I would like to write for Torgny',
+    privacyLink: 'How we handle your details',
   },
 };
 
@@ -58,9 +60,18 @@ describe.each(['sv', 'en'] as const)('ContributorsPage in %s (US-0213)', (langua
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(approved.subheading);
     const paragraphs = [...screen.getByTestId('contributors-page').querySelectorAll('p')];
     expect(paragraphs.map((paragraph) => paragraph.textContent)).toEqual(approved.texts);
-    // The only link is the e-mail, so nobody is listed.
-    expect(screen.getAllByRole('link')).toHaveLength(1);
+    // The only links are the e-mail and the privacy policy, so nobody is listed.
+    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
+      approved.link,
+      approved.privacyLink,
+    ]);
     expect(getSupabaseClient).not.toHaveBeenCalled();
+  });
+
+  it('links to the privacy policy beside the e-mail address (US-1002 FR2.2)', () => {
+    const link = screen.getByRole('link', { name: approved.privacyLink });
+    expect(link).toHaveAttribute('href', '/integritetspolicy');
+    expect(link.previousElementSibling).toHaveTextContent(CONTACT_EMAIL);
   });
 
   it('opens an e-mail with a subject, and describes itself as an invitation (FR2.1, FR3.1)', () => {

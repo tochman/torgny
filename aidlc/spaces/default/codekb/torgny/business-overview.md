@@ -23,7 +23,7 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Article pages with byline, date, reading time, language, images with credit, an author presentation, and a link to the other side of an opposing pair. Below the article: up to three related articles and up to three contributors who write about the same topic.
 - Labels that show the format of an article and whether it is by a contributor, an external analysis or sponsored.
 - On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, a link to the same analysis in the other language when that is published, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
-- A list of contributors and a profile page for each. The list is to be replaced by an invitation to write (US-0213), see below.
+- An invitation to write for Torgny at `/skribenter`, with an e-mail link (US-0213), and a profile page for each contributor. No page lists all contributors.
 - A reading list of saved articles, kept in the reader's own browser (US-0106).
 - An About page with Torgny's outlook, an explanation of the labels, and one contact e-mail address; there is no form. It links to the page with the editorial line, `/redaktionell-linje`.
 - A site in Swedish or English. The reader's choice is remembered on the device. Without a choice it is English when the browser asks for English and not Swedish, and otherwise Swedish; search engines always get Swedish. Articles keep the language they were written in, and of two language versions the one in the reader's language is shown.
@@ -31,7 +31,7 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Corrections: a line by an article's date and the correction below the text, and a link on every article to report an error by e-mail (US-0607).
 - By an article's date, when it was last updated, and when it was first published if it has been published again (US-0108).
 - Torgny's own image look, applied automatically to ordinary photos.
-- Link previews: shared links to articles and contributors show their title, text and image. Not on Facebook today, where links to every page show only "Torgny" (US-0002, being corrected since 2026-12-29).
+- Link previews: shared links to articles and contributors show their title, text and image, since 2026-12-29 also when a service asks for only a part of the page, as Facebook does (US-0002).
 - An editor tool in Swedish and English, with working versions, scheduling, image upload and a warning when somebody else has saved the same article. It was redesigned as a whole in US-0613.
 - Earlier versions of an article: every published version can be compared with the text in the form and put back in it (US-0609), see below.
 - Archiving, restoring and permanent deletion of articles (US-0612), see below.
@@ -41,6 +41,8 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Attitudes to the parties in the tool, at `/redaktion/partier` (US-0713): every editor sees every version with who saved it; an editor with the right saves a new one, which applies from the next draft.
 
 Nothing on the site is marked as coming soon. Features that do not exist are not shown.
+
+The site has no privacy policy, terms or cookie information (US-1001, US-1002, US-1003). US-1002 is in progress, see below.
 
 The first analyses arrived on 2026-12-16, and the first perspective piece was written and published the same day. Nothing is received from EU Parliament Monitor.
 
@@ -82,6 +84,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Correction | Torgny's own text to readers about what was wrong in an article and has changed. Called "rättelse till läsarna" in the tool. Not the same as a source's correction of an analysis. |
 | Report | What somebody has said is wrong in an article, entered by an editor. Readers never see it. The tool calls it "anmälan". |
 | Restore | To take an article out of the archive. Bringing back an earlier version is called "Lägg tillbaka den här versionen" in the tool. |
+| Data controller | The legal person that decides why and how personal data are handled, "personuppgiftsansvarig". Torgny's is not named in any document. Not the same as the responsible publisher, "ansvarig utgivare", who is not appointed either. |
 
 ## Business rules in force
 
@@ -103,6 +106,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 - Only analyses with a text in Swedish or English are received.
 - What a source did not give is shown as not given. Nothing is filled in.
 - A received analysis is never deleted, and neither are its earlier versions.
+- Nothing is deleted because of its age. No rule for how long anything is kept exists.
 
 For perspective pieces:
 
@@ -119,6 +123,33 @@ For the attitudes to the parties:
 - Every save is a new version; nothing is changed or removed. A draft records the version it got, and a change applies from the next draft.
 
 An article that an editor has written can build on any analysis, also one that is undecided, rejected or withdrawn. No rule stops its publication.
+
+## Privacy policy (US-1002)
+
+In progress since 2026-12-29: a short policy on the site, in Swedish and English, about how Torgny handles personal data today, including the e-mails from people who want to write. A policy may only say what is verified. The facts below are; how each was found is in `architecture.md` under "Personal Data Today".
+
+What can be said from the code:
+
+- Readers have no accounts, and the database holds nothing about them. There is no analytics, tracking, outside advertising network, embed or outside font, and the code sets no cookies.
+- Two things are stored in the reader's own browser: the language, when the reader has chosen it, and the articles in the reading list. They stay until the reader removes them.
+- To answer a request, Torgny's function gets search words, filters, the reader's language and the addresses in the reading list. Torgny does not store them.
+- E-mail about errors, contact and writing for Torgny goes from the reader's own mail program to one address, `torgny-magasin@auctum.se`, and does not pass through the site or the database.
+- Contributors' names, texts and portraits are public. Editors' names, and who did what in the tool, are kept for the editors only.
+- The site is served by Netlify, and content comes from Supabase, whose database the documents place in Stockholm. Editors' AI help uses Anthropic.
+
+What US-1002 asks for and nobody has decided or written down:
+
+| Asked for | What is missing |
+|---|---|
+| The data controller and contact details | The legal entity, its organisation number and address, and who answers questions about privacy |
+| Purposes and legal bases | The legal basis for each purpose, and what the exemption for journalism covers |
+| Retention | How long e-mails, editors' names and kept versions are kept |
+| Recipients and transfers outside the EU/EEA | What the providers log, where and for how long, and the agreements with them |
+| Rights and how to use them | Who handles a request, and how |
+| A date and a version | Nothing for the policy; the editorial line has a pattern that can be copied |
+| Approval | Who approves the text, whether a lawyer reads it, and which language version applies |
+
+Profiling and automated decisions: none exist for readers. The story depends on US-0407, US-1006, US-1008 and US-1010, which are all only planned. US-1003 (what is stored on the device) covers a part of the same facts. Where such a page would be placed in the code is in `code-structure.md` under "Where a text page such as a privacy policy goes".
 
 ## Language versions (US-0103)
 
@@ -163,6 +194,8 @@ Deployed 2026-12-23. Decided the same day (EPIC-06), and built:
 
 How it is built is in `architecture.md` under "Updates, Corrections and Contact Today".
 
+"Torgny stores nothing about the person who reports" is about the tool and the database. The e-mail itself stays in the mailbox, and how long is not written down. The summary in the tool is free text, so it is up to the editor to leave the person out.
+
 Related, and not built:
 
 | Source | What it says |
@@ -170,7 +203,7 @@ Related, and not built:
 | US-1007 (planned) | Contact routes tell general enquiries, privacy requests and complaints apart, and promise no source protection or anonymity |
 | US-0608, US-0610, US-0611 (planned) | Appeals, planning and restrictions. US-0608 limits exposure of a reporter's identity. |
 | US-0709 (planned) | Editors decide what a source problem leads to; material corrections are shown "in accordance with the correction policy" |
-| US-1002, US-1005, US-1006 (planned) | Privacy policy, controller, legal basis and retention for personal data. None is in place. |
+| US-1002 (in progress), US-1005, US-1006 (planned) | Privacy policy, controller, legal basis and retention for personal data. None is in place. |
 | `docs/legal/ansvarig-utgivare.md` | With a publishing certificate, what was published must be kept at least six months after it is removed. A permanent delete today removes every kept version. |
 
 Open in the documents: what readers are told after a withdrawal, which contact addresses there will be and who answers them, who the data controller is, and how long things are kept. No document mentions a right of reply.
@@ -191,7 +224,7 @@ Cards, lists and metadata show none of it. How it is built is in `architecture.m
 
 ## Saving an article (US-0106)
 
-Built and released without accounts: a reader saves an article to a list at `/laslista`, which exists only in that browser. Two language versions are one item, and an article that is no longer public is said to be unavailable, without saying why. The code was not analyzed deeply after it was built.
+Built and released without accounts: a reader saves an article to a list at `/laslista`, which exists only in that browser. Two language versions are one item, and an article that is no longer public is said to be unavailable, without saying why. The browser stores each article's address, its other language version's address, headline and language. The addresses are sent to Torgny's function when the list is opened, to get the articles' present state, and are not stored there.
 
 The table was made before that, when the list was meant to belong to an account. It holds what such a list would need or touch:
 
@@ -203,18 +236,19 @@ The table was made before that, when the list was meant to belong to an account.
 | US-0402, US-0406, US-0407, US-0408 (planned) | Settings, closing an account, privacy choices and sessions. Closing an account would have to include the reading list. |
 | US-0612 | Archiving and deleting must handle saved copies without broken links or errors (EPIC-06, not met) |
 | Decided 2026-12-18 | The address of an archived article does not reveal that the article existed. This pulls against explaining the state of a saved item. |
-| US-1001, US-1002, US-1003, US-1006 (planned) | Terms, privacy policy, list of what is stored on the device, and records of personal data. None exists. |
+| US-1001, US-1003, US-1006 (planned), US-1002 (in progress) | Terms, list of what is stored on the device, records of personal data, and privacy policy. None exists. |
 | EPIC-08 | Names "saved reading features" as something that members may get |
 
 What the code has today is in `architecture.md` under "Accounts Today" and "What a Reference to an Article Meets".
 
 ## Invitation to write (US-0213)
 
-In progress since 2026-12-29. `/skribenter` shall invite people who miss social-liberal debate and commentary to write for Torgny, in Swedish and English, with a clear way to contact the editors, instead of listing the current contributors. Profile pages stay. The product owner approves the wording before it is published.
+Deployed 2026-12-29. `/skribenter` invites people who miss social-liberal debate and commentary to write for Torgny, in Swedish and English, with an e-mail link to the editors, instead of listing the current contributors. The product owner approved the wording.
 
-- After the change no page lists all contributors. A profile is reached from bylines, the author box, the homepage card, related contributors and search.
-- US-0110 decided on 2026-12-15 that the About page presents nobody by name and links to the contributors page. That link stays, but its text "Möt skribenterna" would no longer be true.
-- Contributors still have nothing to use themselves (US-0201 is planned), so the invitation can only promise contact by e-mail.
+- No page lists all contributors. A profile is reached from bylines, the author box, the homepage card, related contributors and search.
+- US-0110 decided on 2026-12-15 that the About page presents nobody by name and links to the contributors page. That link stays, with the title of the invitation as its text.
+- Contributors still have nothing to use themselves (US-0201 is planned), so the invitation promises only that the editors read everything that comes in and decide what is published.
+- The link opens an e-mail to `torgny-magasin@auctum.se` with the subject "Jag vill skriva för Torgny" or "I would like to write for Torgny" and no text. The page asks for ideas or finished texts. It says nothing about how the person's details are handled, which is why US-1002 follows.
 
 Where it touches the code is in `code-structure.md` under "Where the contributors page is named and used".
 
@@ -244,12 +278,12 @@ How it is built is in `architecture.md` under "Article Versions".
 
 `docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions.
 
-| Status on 2026-12-25, from `docs/FEATURES.md` | Stories |
+| Status on 2026-12-29, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress or partly live | US-0002 (previews on Facebook, started 2026-12-29), US-0106 (saving an article; released since, but still marked in progress on 2026-12-29), US-0213 (invitation to write, started 2026-12-29), US-0401 (accounts and sign-in), US-0605 (roles) |
+| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0213, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
+| In progress or partly live | US-0106 (saving an article; released since, but still marked in progress on 2026-12-29), US-0401 (accounts and sign-in), US-0605 (roles), US-1002 (privacy policy, started 2026-12-29) |
 
-Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms, privacy information and records of personal data (US-1001, US-1002, US-1006) are also only planned. The only accounts are those of editors.
+Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms and records of personal data (US-1001, US-1006) are also only planned. The only accounts are those of editors.
 
 ### Analyses from other sites
 
@@ -278,4 +312,4 @@ Decided by the product owner:
 - How editors compare versions of an analysis (US-0707), and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.
 - Retention periods and legal hold for archived articles, translations among them (open question "Content lifecycle and retention").
-- The questions about corrections and complaints, and about saving an article, above.
+- The questions about corrections and complaints, about saving an article, and about the privacy policy, above.

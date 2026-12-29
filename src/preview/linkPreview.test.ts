@@ -220,6 +220,13 @@ describe('the other pages (FR3)', () => {
     ],
     ['/sok?q=energi', 'Sök', 'Sök – Torgny', sv['search.description'], '/sok'],
     ['/om-torgny', 'Om Torgny', 'Om Torgny – Torgny', sv['about.description'], '/om-torgny'],
+    [
+      '/integritetspolicy',
+      'Integritetspolicy',
+      'Integritetspolicy – Torgny',
+      sv['privacy.description'],
+      '/integritetspolicy',
+    ],
   ])(
     '%s has its own texts and asks for nothing (FR3.1)',
     async (path, title, pageTitle, description, canonical) => {
