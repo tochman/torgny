@@ -3,25 +3,61 @@
 ## Run Record
 
 - Date: 2026-12-29
-- Commit: f74bdc0f6cbb6a8dd54010c47d7c5f1018da03c0
-- Intent: privacy-policy
+- Commit: 3fadb34908bd026644296e7f6762ab9e1770a1cf
+- Intent: provider-contact
 
-Focused scan for the privacy policy (US-1002): what is stored in the browser, which requests a reader's browser makes, which tables hold personal data and for how long, what the functions log and send to other services, the e-mail links, what the documents say about who runs Torgny, and how a text page is built. It updates the store from the scan for US-0002 (intent facebook-link-preview). That fix and the invitation page (US-0213) are live since then, and what the store said about both is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Migrations that were only searched or read in part are shallow. Text about other areas is kept from the earlier scans. Project files were read only; nothing was run, and neither the live site nor any service's dashboard was looked at.
+Focused scan for provider details and contact routes (US-1007): what a reader finds today when looking for contact, where the e-mail address is used, what the code and documents say about who runs Torgny, how the privacy policy page (US-1002) was built, how a public page is added, whether texts can be changed without a release, and which tests hold the present contact behaviour. It updates the store from the scan for US-1002 (intent privacy-policy). That policy is live since then, and what the store said about it, about the controller and about the logging of search words is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans. Project files were read only; nothing was run, and neither the live site nor any service's dashboard was looked at.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: privacy-policy
-fingerprint: 052814904ed64f8d39ea355b48f890bd6978fa28
+intent: provider-contact
+fingerprint: 51abc4b4bfa8d061222c0289448d7cb506dd9f08
 analyzed:
   paths:
     - src/main.tsx
     - src/app/
+    - src/i18n/dictionaries.ts
+    - src/preview/linkPreview.ts
+    - src/preview/edge.ts
+    - src/hooks/useScrollToNewPage.ts
+    - src/hooks/useDocumentMeta.ts
+    - src/components/TextPage.tsx
+    - src/components/ReportError.tsx
+    - src/components/ReportError.test.tsx
+    - src/domain/privacyPolicy.ts
+    - src/domain/editorialLine.ts
+    - src/pages/AboutPage.tsx
+    - src/pages/AboutPage.test.tsx
+    - src/pages/ContributorsPage.tsx
+    - src/pages/ContributorsPage.test.tsx
+    - src/pages/PrivacyPage.tsx
+    - src/pages/PrivacyPage.test.tsx
+    - src/pages/EditorialLinePage.tsx
+    - src/pages/EditorialLinePage.test.tsx
+    - src/editorial/AttitudesPage.tsx
+    - cypress/e2e/about.cy.ts
+    - cypress/e2e/contributor.cy.ts
+    - cypress/e2e/privacy.cy.ts
+    - cypress/e2e/shell.cy.ts
+    - index.html
+    - netlify.toml
+    - .github/workflows/ci.yml
+    - .github/workflows/monitor.yml
+    - docs/legal/ansvarig-utgivare.md
+    - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
+  components:
+    - Application shell
+    - Document metadata hook
+    - Link previews
+    - Uptime monitor
+shallow:
+  paths:
     - src/i18n/
     - src/preview/
-    - src/hooks/useDocumentMeta.ts
+    - src/preview/linkPreview.test.ts
     - src/hooks/useDocumentMeta.test.tsx
     - src/hooks/useArticleFilters.ts
     - src/lib/readingList.ts
@@ -30,30 +66,17 @@ analyzed:
     - src/resources/editorialClient.ts
     - src/resources/articleResource.ts
     - src/resources/useArticle.ts
-    - src/components/ReportError.tsx
     - src/components/SaveArticle.tsx
     - src/components/TreatedImage.tsx
-    - src/pages/AboutPage.tsx
-    - src/pages/AboutPage.test.tsx
-    - src/pages/ContributorsPage.tsx
-    - src/pages/ContributorsPage.test.tsx
     - src/pages/ContributorPage.tsx
     - src/pages/ReadingListPage.tsx
-    - src/pages/EditorialLinePage.tsx
-    - src/pages/EditorialLinePage.test.tsx
     - src/pages/SearchPage.tsx
     - src/pages/NotFoundPage.tsx
     - src/domain/articleBody.ts
-    - src/domain/editorialLine.ts
     - src/editorial/session.tsx
     - src/editorial/sessionContext.ts
     - src/editorial/SignInForm.tsx
-    - index.html
-    - netlify.toml
     - package.json
-    - .github/workflows/ci.yml
-    - .github/workflows/monitor.yml
-    - docs/legal/ansvarig-utgivare.md
     - supabase/config.jsonc
     - supabase/README.md
     - supabase/seed.sql
@@ -78,31 +101,12 @@ analyzed:
     - supabase/migrations/20261223090000_article_archive.sql
     - supabase/migrations/20261225090000_article_versions.sql
     - supabase/migrations/20261229090000_article_dates.sql
-  components:
-    - Application shell
-    - Interface language
-    - Document metadata hook
-    - Link previews
-    - Articles edge function
-    - Article request handler
-    - Feed edge function
-    - Write-draft edge function
-    - Commons images edge function
-    - Article versions function
-    - Article dates function
-    - Article archive schema and functions
-    - Uptime monitor
-shallow:
-  paths:
     - vite.edge.config.ts
     - src/pages/ContributorPage.test.tsx
     - src/components/ContributorLink.tsx
     - src/components/home/ContributorCard.tsx
     - src/components/home/AdCard.tsx
     - src/resources/useArticle.test.tsx
-    - cypress/e2e/contributor.cy.ts
-    - cypress/e2e/about.cy.ts
-    - cypress/e2e/shell.cy.ts
     - src/architecture.test.ts
     - src/resources/articleResource.test.ts
     - src/domain/article.ts
@@ -180,7 +184,6 @@ shallow:
     - src/test/editorialRender.tsx
     - supabase/tests/article_translations.test.sql
     - supabase/tests/reader_language.test.sql
-    - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
     - docs/epics/OPEN-QUESTIONS.md
     - src/pages/HomePage.tsx
     - src/pages/HomePage.test.tsx
@@ -207,7 +210,6 @@ shallow:
     - src/editorial/ArticleListPage.tsx
     - supabase/tests/commons_images.test.sql
     - src/editorial/ArchiveSection.test.tsx
-    - src/editorial/AttitudesPage.tsx
     - supabase/migrations/20261222090000_party_attitudes.sql
     - src/editorial/ArticleEditPage.test.tsx
     - supabase/functions/_shared/partyAttitudes.ts

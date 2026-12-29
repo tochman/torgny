@@ -39,10 +39,11 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - Analyses from Riksdagsmonitor: received when the source announces them, or at the hourly read. Editors can list, search and read them with their documents, evidence and corrections, record decisions, mark addresses that no longer work, publish a selected analysis unchanged, and link analyses to articles. If a source withdraws an analysis, the articles linked to it are flagged.
 - Perspective pieces: an editor asks for a draft from a selected analysis, in Swedish or English. Claude writes it in the background. The editor sees every factual claim with what it rests on, changes the text and decides whether to publish. A new version of the analysis flags the piece.
 - Attitudes to the parties in the tool, at `/redaktion/partier` (US-0713): every editor sees every version with who saved it; an editor with the right saves a new one, which applies from the next draft.
+- A privacy policy in Swedish and English at `/integritetspolicy`, linked from the footer, the menu and the invitation to write (US-1002), see below.
 
 Nothing on the site is marked as coming soon. Features that do not exist are not shown.
 
-The site has no privacy policy, terms or cookie information (US-1001, US-1002, US-1003). US-1002 is in progress, see below.
+The site has no terms and no page about cookies (US-1001, US-1003); the privacy policy says what is stored in the browser. The company behind Torgny is named only in the privacy policy. US-1007, in progress, is about that and about separate contact routes, see "Provider details and contact" below.
 
 The first analyses arrived on 2026-12-16, and the first perspective piece was written and published the same day. Nothing is received from EU Parliament Monitor.
 
@@ -84,7 +85,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Correction | Torgny's own text to readers about what was wrong in an article and has changed. Called "rättelse till läsarna" in the tool. Not the same as a source's correction of an analysis. |
 | Report | What somebody has said is wrong in an article, entered by an editor. Readers never see it. The tool calls it "anmälan". |
 | Restore | To take an article out of the archive. Bringing back an earlier version is called "Lägg tillbaka den här versionen" in the tool. |
-| Data controller | The legal person that decides why and how personal data are handled, "personuppgiftsansvarig". Torgny's is not named in any document. Not the same as the responsible publisher, "ansvarig utgivare", who is not appointed either. |
+| Data controller | The legal person that decides why and how personal data are handled, "personuppgiftsansvarig". Torgny's is Auctum Solutions AB, according to the privacy policy. Not the same as the responsible publisher, "ansvarig utgivare", who is not appointed either. |
 
 ## Business rules in force
 
@@ -106,7 +107,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 - Only analyses with a text in Swedish or English are received.
 - What a source did not give is shown as not given. Nothing is filled in.
 - A received analysis is never deleted, and neither are its earlier versions.
-- Nothing is deleted because of its age. No rule for how long anything is kept exists.
+- Nothing in the database is deleted because of its age. The only rule for how long something is kept is about e-mail, in the privacy policy: at most 12 months after the last contact, or as long as a text that came of it is on the site. Following it is manual work in the mailbox.
 
 For perspective pieces:
 
@@ -126,9 +127,9 @@ An article that an editor has written can build on any analysis, also one that i
 
 ## Privacy policy (US-1002)
 
-In progress since 2026-12-29: a short policy on the site, in Swedish and English, about how Torgny handles personal data today, including the e-mails from people who want to write. A policy may only say what is verified. The facts below are; how each was found is in `architecture.md` under "Personal Data Today".
+Deployed 2026-12-29 (pull request #41): a short policy at `/integritetspolicy`, in Swedish and English, about how Torgny handles personal data today, including the e-mails from people who want to write. It is version 1 and applies from 2026-12-29. The wording is approved and a legal commitment by the company, so it changes only with the product owner's approval, and it must change when something it says is no longer true (`src/domain/privacyPolicy.ts:3-9`). How the facts in the code were found is in `architecture.md` under "Personal Data Today".
 
-What can be said from the code:
+What the code shows:
 
 - Readers have no accounts, and the database holds nothing about them. There is no analytics, tracking, outside advertising network, embed or outside font, and the code sets no cookies.
 - Two things are stored in the reader's own browser: the language, when the reader has chosen it, and the articles in the reading list. They stay until the reader removes them.
@@ -137,19 +138,48 @@ What can be said from the code:
 - Contributors' names, texts and portraits are public. Editors' names, and who did what in the tool, are kept for the editors only.
 - The site is served by Netlify, and content comes from Supabase, whose database the documents place in Stockholm. Editors' AI help uses Anthropic.
 
-What US-1002 asks for and nobody has decided or written down:
+What the policy settles:
 
-| Asked for | What is missing |
+| Subject | What it says |
 |---|---|
-| The data controller and contact details | The legal entity, its organisation number and address, and who answers questions about privacy |
-| Purposes and legal bases | The legal basis for each purpose, and what the exemption for journalism covers |
-| Retention | How long e-mails, editors' names and kept versions are kept |
-| Recipients and transfers outside the EU/EEA | What the providers log, where and for how long, and the agreements with them |
-| Rights and how to use them | Who handles a request, and how |
-| A date and a version | Nothing for the policy; the editorial line has a pattern that can be copied |
-| Approval | Who approves the text, whether a lawyer reads it, and which language version applies |
+| Data controller | Auctum Solutions AB publishes Torgny and is the controller. Organisation number, address and the e-mail address are given. |
+| Legal basis | Legitimate interest, for running the site and for answering e-mail. Journalism has special exemptions. |
+| E-mail | Read by the person at the company who is responsible for Torgny; the mailbox is at one.com; deleted at most 12 months after the last contact, or kept while a text that came of it is on the site. No source protection is promised. |
+| Recipients | Netlify, Supabase, one.com and Anthropic, with what the transfers outside the EU rest on |
+| Rights | Requests go to the same e-mail address and are answered within one month. Complaints go to Integritetsskyddsmyndigheten. |
 
-Profiling and automated decisions: none exist for readers. The story depends on US-0407, US-1006, US-1008 and US-1010, which are all only planned. US-1003 (what is stored on the device) covers a part of the same facts. Where such a page would be placed in the code is in `code-structure.md` under "Where a text page such as a privacy policy goes".
+Not settled: how long editors' names and kept versions are kept, who in future approves policy texts and gives legal review, and which language version applies if they differ (open in EPIC-10).
+
+Profiling and automated decisions: none exist for readers. The story depended on US-0407, US-1006, US-1008 and US-1010, which are all only planned. US-1003 (what is stored on the device) covers a part of the same facts. How the page is built is in `code-structure.md` under "Where a text page goes".
+
+## Provider details and contact (US-1007)
+
+In progress since 2026-12-29. The story (`EPIC-10:124-142`) asks for the provider's details in a lasting place, separate routes for general questions, privacy requests, complaints, notices of illegal content, news tips, article ideas and corrections, the "Kontakt" entry in the footer, texts that an authorised role can change without a release "where appropriate", and a review against Swedish and EU rules.
+
+What is there today:
+
+| Asked for | Today |
+|---|---|
+| Who provides the service | Only in the first section of the privacy policy (`privacyPolicy.ts:33`, `:95`): Auctum Solutions AB, org.nr 556486-3206, Spinnerivägen 1, #5029, 448 50 Tollered. Not on the About page, in the footer or beside the contact address. |
+| VAT number, telephone, a named person, a responsible publisher | In no code or document |
+| General questions, tips, corrections | One sentence and one address on the About page, `/om-torgny#kontakt` |
+| Privacy requests | The privacy policy, the same address |
+| Article ideas | The invitation at `/skribenter`, the same address with a subject |
+| Corrections of an article | A link on every article (US-0607), the same address with subject and text |
+| Complaints, notices of illegal content or service decisions | Nothing of their own |
+| "Kontakt" / "Contact" in the footer | There since US-0110, in both languages. "Kommer snart" is nowhere on the site. The menu has no contact entry. |
+| Source protection | Never promised. The privacy policy says that it cannot be. The About page does not mention it. |
+| Change without a release | Not possible: address and texts are code |
+
+What the documents say, and where they do not agree:
+
+- `docs/legal/ansvarig-utgivare.md:98` says that a commercial online service must show the operator's name, address and e-mail, and where applicable its organisation number and VAT number (8 § lagen 2002:562). It is the project's own note, dated 2026-12-15, not legal advice.
+- Which legal entity operates Torgny is still an open question in `EPIC-10:240`, `OPEN-QUESTIONS.md:58` and `ansvarig-utgivare.md:115`, although the published policy names it. The documents have not been brought up to date.
+- Open: which contact addresses will be used and who answers them (`EPIC-10:249`), whether and how the Digital Services Act applies (`:246`), and who approves and reviews policy texts (`:248`).
+- The responsible publisher and a publishing certificate are US-1012, planned. The site must not claim either.
+- The invitation says that "Redaktionen" (the editors) reads everything that comes in; the policy says that one person at the company does.
+
+The privacy policy describes one address, one mailbox and one reader of it. Another address, provider, form or reader makes it untrue, so the policy must then get a new version.
 
 ## Language versions (US-0103)
 
@@ -194,19 +224,19 @@ Deployed 2026-12-23. Decided the same day (EPIC-06), and built:
 
 How it is built is in `architecture.md` under "Updates, Corrections and Contact Today".
 
-"Torgny stores nothing about the person who reports" is about the tool and the database. The e-mail itself stays in the mailbox, and how long is not written down. The summary in the tool is free text, so it is up to the editor to leave the person out.
+"Torgny stores nothing about the person who reports" is about the tool and the database. The e-mail itself stays in the mailbox, for as long as the privacy policy says. The summary in the tool is free text, so it is up to the editor to leave the person out.
 
 Related, and not built:
 
 | Source | What it says |
 |---|---|
-| US-1007 (planned) | Contact routes tell general enquiries, privacy requests and complaints apart, and promise no source protection or anonymity |
+| US-1007 (in progress) | Contact routes tell general enquiries, privacy requests and complaints apart, and promise no source protection or anonymity |
 | US-0608, US-0610, US-0611 (planned) | Appeals, planning and restrictions. US-0608 limits exposure of a reporter's identity. |
 | US-0709 (planned) | Editors decide what a source problem leads to; material corrections are shown "in accordance with the correction policy" |
-| US-1002 (in progress), US-1005, US-1006 (planned) | Privacy policy, controller, legal basis and retention for personal data. None is in place. |
+| US-1002 (deployed), US-1005, US-1006 (planned) | The privacy policy names the controller, the legal basis and how long e-mail is kept. Handling of requests and records of processing are not in place. |
 | `docs/legal/ansvarig-utgivare.md` | With a publishing certificate, what was published must be kept at least six months after it is removed. A permanent delete today removes every kept version. |
 
-Open in the documents: what readers are told after a withdrawal, which contact addresses there will be and who answers them, who the data controller is, and how long things are kept. No document mentions a right of reply.
+Open in the documents: what readers are told after a withdrawal, which contact addresses there will be and who answers them, and how long anything but e-mail is kept. No document mentions a right of reply.
 
 The tool uses "Rättad" and "Rättelser" for changes that a source has made to an analysis it sent. Torgny's own are always "rättelse till läsarna" there. On the public site "Rättad" and "Rättelser" are Torgny's own.
 
@@ -236,7 +266,7 @@ The table was made before that, when the list was meant to belong to an account.
 | US-0402, US-0406, US-0407, US-0408 (planned) | Settings, closing an account, privacy choices and sessions. Closing an account would have to include the reading list. |
 | US-0612 | Archiving and deleting must handle saved copies without broken links or errors (EPIC-06, not met) |
 | Decided 2026-12-18 | The address of an archived article does not reveal that the article existed. This pulls against explaining the state of a saved item. |
-| US-1001, US-1003, US-1006 (planned), US-1002 (in progress) | Terms, list of what is stored on the device, records of personal data, and privacy policy. None exists. |
+| US-1001, US-1003, US-1006 (planned), US-1002 (deployed) | Terms, list of what is stored on the device and records of personal data do not exist. The privacy policy does, and names the reading list. |
 | EPIC-08 | Names "saved reading features" as something that members may get |
 
 What the code has today is in `architecture.md` under "Accounts Today" and "What a Reference to an Article Meets".
@@ -248,7 +278,7 @@ Deployed 2026-12-29. `/skribenter` invites people who miss social-liberal debate
 - No page lists all contributors. A profile is reached from bylines, the author box, the homepage card, related contributors and search.
 - US-0110 decided on 2026-12-15 that the About page presents nobody by name and links to the contributors page. That link stays, with the title of the invitation as its text.
 - Contributors still have nothing to use themselves (US-0201 is planned), so the invitation promises only that the editors read everything that comes in and decide what is published.
-- The link opens an e-mail to `torgny-magasin@auctum.se` with the subject "Jag vill skriva för Torgny" or "I would like to write for Torgny" and no text. The page asks for ideas or finished texts. It says nothing about how the person's details are handled, which is why US-1002 follows.
+- The link opens an e-mail to `torgny-magasin@auctum.se` with the subject "Jag vill skriva för Torgny" or "I would like to write for Torgny" and no text. The page asks for ideas or finished texts. Since US-1002 it links to the privacy policy beside the address, "Så hanterar vi dina uppgifter".
 
 Where it touches the code is in `code-structure.md` under "Where the contributors page is named and used".
 
@@ -280,8 +310,8 @@ How it is built is in `architecture.md` under "Article Versions".
 
 | Status on 2026-12-29, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0213, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901 |
-| In progress or partly live | US-0106 (saving an article; released since, but still marked in progress on 2026-12-29), US-0401 (accounts and sign-in), US-0605 (roles), US-1002 (privacy policy, started 2026-12-29) |
+| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0213, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002 |
+| In progress or partly live | US-0106 (saving an article; released since, but still marked in progress on 2026-12-29), US-0401 (accounts and sign-in), US-0605 (roles), US-1007 (provider details and contact, started 2026-12-29) |
 
 Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms and records of personal data (US-1001, US-1006) are also only planned. The only accounts are those of editors.
 
@@ -312,4 +342,4 @@ Decided by the product owner:
 - How editors compare versions of an analysis (US-0707), and what readers are told after a correction or a withdrawal.
 - What to do when a cited source cannot be opened or turns out to be wrong.
 - Retention periods and legal hold for archived articles, translations among them (open question "Content lifecycle and retention").
-- The questions about corrections and complaints, about saving an article, and about the privacy policy, above.
+- The questions about corrections and complaints, about saving an article, about the privacy policy, and about provider details and contact, above.

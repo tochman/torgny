@@ -42,6 +42,40 @@ describe('About page', () => {
     });
   });
 
+  it('shows the company and the seven routes in both languages, when the service fails (US-1007 FR3.1, FR3.2)', () => {
+    cy.stubArticlesApi({ failing: ['get', 'list', 'filters', 'home', 'contributor'] });
+    cy.visit('/skribenter');
+    cy.get('[data-testid="footer-contact"]').click();
+    cy.focused().should('have.attr', 'id', 'kontakt');
+    for (const [language, company, tip] of [
+      ['sv', 'Torgny ges ut av Auctum Solutions AB, org.nr 556486-3206', 'Nyhetstips'],
+      [
+        'en',
+        'Torgny is published by Auctum Solutions AB, company registration number 556486-3206',
+        'News tip',
+      ],
+    ] as const) {
+      cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+      cy.get('html').should('have.attr', 'lang', language);
+      cy.get('#kontakt').should('be.visible').and('contain', company);
+      cy.get('#kontakt li').should('have.length', 7);
+      cy.get('[data-testid="contact-tip"]')
+        .should('have.text', tip)
+        .and(
+          'have.attr',
+          'href',
+          `mailto:torgny-magasin@auctum.se?subject=${encodeURIComponent(tip)}`,
+        );
+    }
+    cy.get('[role="alert"]').should('not.exist');
+
+    cy.get('[data-testid="contact-privacy-policy"]').click();
+    cy.location('pathname').should('eq', '/integritetspolicy');
+    cy.go('back');
+    cy.get('[data-testid="contact-write"]').click();
+    cy.location('pathname').should('eq', '/skribenter');
+  });
+
   // Each holds both before and after the product owner has approved the line.
   it('leads to the editorial line only when that is approved (US-0711 FR1.1, FR1.4)', () => {
     cy.visit('/om-torgny');
@@ -63,11 +97,15 @@ describe('About page', () => {
     [390, 844],
     [1440, 900],
   ] as const) {
-    it(`passes axe at ${width} px (NFR1)`, () => {
+    it(`passes axe at ${width} px in both languages (NFR1, US-1007 NFR2)`, () => {
       cy.viewport(width, height);
       cy.visit('/om-torgny');
-      cy.get('[data-testid="about-contact"]').should('exist');
-      cy.checkSeriousA11y();
+      for (const language of ['en', 'sv']) {
+        cy.get(`[data-testid="header-language-switch-${language}"]`).click();
+        cy.get('html').should('have.attr', 'lang', language);
+        cy.get('[data-testid="about-contact"]').should('exist');
+        cy.checkSeriousA11y();
+      }
     });
   }
 

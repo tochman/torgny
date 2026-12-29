@@ -7,7 +7,7 @@
 //
 // To change it: change both languages, raise `version` by one, set `appliesFrom` to the day when the
 // new text is published, and update PrivacyPage.test.tsx.
-import { CONTACT_EMAIL } from '../app/contact';
+import { COMPANY, CONTACT_EMAIL } from '../app/contact';
 import type { Language } from './article';
 import type { EditorialLineText } from './editorialLine';
 
@@ -30,7 +30,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
       sections: [
         {
           heading: 'Vem ansvarar?',
-          text: `Auctum Solutions AB, org.nr 556486-3206, Spinnerivägen 1, #5029, 448 50 Tollered, ger ut Torgny och är personuppgiftsansvarigt. Frågor om dina uppgifter skickar du till ${CONTACT_EMAIL}.`,
+          text: `${COMPANY.sv}, ger ut Torgny och är personuppgiftsansvarigt. Frågor om dina uppgifter skickar du till ${CONTACT_EMAIL}.`,
         },
         {
           heading: 'När du läser Torgny',
@@ -92,7 +92,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
       sections: [
         {
           heading: 'Who is responsible?',
-          text: `Auctum Solutions AB, company registration number 556486-3206, Spinnerivägen 1, #5029, SE-448 50 Tollered, Sweden, publishes Torgny and is the data controller. Send questions about your data to ${CONTACT_EMAIL}.`,
+          text: `${COMPANY.en}, publishes Torgny and is the data controller. Send questions about your data to ${CONTACT_EMAIL}.`,
         },
         {
           heading: 'When you read Torgny',

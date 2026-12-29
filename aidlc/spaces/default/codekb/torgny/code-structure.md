@@ -5,10 +5,10 @@
 | Folder | Holds |
 |---|---|
 | `src/app/` | Routes, header, menu, footer, navigation list, contact address, language switch |
-| `src/pages/` | One file per page: home, article, section, search, contributor, the invitation to write (`ContributorsPage`), reading list, about, editorial line, not found |
+| `src/pages/` | One file per page: home, article, section, search, contributor, the invitation to write (`ContributorsPage`), reading list, about, editorial line, privacy policy, not found |
 | `src/components/` | Shared building blocks; `home/` has the homepage cards |
 | `src/editorial/` | The editor tool: pages, forms, dialogs, sign-in, earlier versions, links to translations, archive, image search, review of analyses, drafts, attitudes to the parties, answer checks, its own texts |
-| `src/domain/` | Types, allowed values, validating mappers, the parsers for article and analysis text |
+| `src/domain/` | Types, allowed values, validating mappers, the parsers for article and analysis text, the privacy policy |
 | `src/resources/` | The only code that talks to Supabase, and the hooks pages use |
 | `src/hooks/` | Title and meta tags, filters in the address, loading near the screen, where a new page starts |
 | `src/i18n/` | Swedish and English texts of the public site, language provider, formatting |
@@ -202,10 +202,26 @@ Functions that have been replaced. The others stand where they were made.
 | A decision with a note | `editorial_decide` in `20261218090000` and `AnalysisDecision.tsx`: add-only, note of at most 2,000 characters |
 | A reason in one line | `ReasonField` in `Dialog.tsx` and `editorial.removal_reason`, at most 1,000 characters |
 | Something beside an article that applies at once | `editorial.article_translations` with `TranslationLink.tsx`, and `editorial.article_corrections` |
-| Contact | `src/app/contact.ts`, `CONTACT_PATH` in `navigation.ts`, `SiteFooter.tsx`, `AboutPage.tsx`, `ContributorsPage.tsx`, and `about.contactText` in both dictionaries. The About texts are approved and change only with the product owner's approval. |
+| Contact | See "Where contact and the company are named" |
 | Errors in the public site | `invoke` in `articleResource.ts` turns every error status but 404 into `network`. A refused form would therefore look like a network failure. The tool's `editorialResource.ts` does tell `invalid` apart. |
 
 `editorial_delete` names each table it clears. A new table with an article's id must cascade, be named there, or be meant to outlive the article as `article_removals` and `article_corrections` do. The guard on archived articles is a trigger on three named tables.
+
+### Where contact and the company are named
+
+From the scan for US-1007 on 2026-12-29.
+
+| Place | What is there |
+|---|---|
+| The address | `CONTACT_EMAIL`, `src/app/contact.ts:5`, `torgny-magasin@auctum.se`. The only real e-mail address in the repository. Written out again only in `PrivacyPage.test.tsx:28, 32, 51, 55`. The deploy stops if the file contains `example.com` (`ci.yml:141-146`). |
+| Contact section | `AboutPage.tsx:63-77`, id `kontakt`; texts `about.contactTitle` and `about.contactText`, `dictionaries.ts:252-254` and `:504-505`. The About texts are approved and change only with the product owner's approval. |
+| Its address | `CONTACT_PATH`, `navigation.ts:31`. Scrolling and focus: `useScrollToNewPage.ts:33-40`. |
+| Footer | `SiteFooter.tsx:33-35`, `footer-contact`, text `footer.contact` (`dictionaries.ts:72`, `:338`) |
+| Menu | `MORE_ITEMS`, `SiteMenu.tsx:16-21`: no contact entry. It marks the current page with `NavLink`, which looks at the path and not the section, so an entry with `CONTACT_PATH` would be marked together with About. |
+| Report an error | `ReportError.tsx:14-29`, texts `report.*`, `dictionaries.ts:116-122`, `:378-383` |
+| Invitation | `ContributorsPage.tsx:41-58`, texts `invitation.*`, `dictionaries.ts:188-203`, `:446-459` |
+| Privacy policy | `privacyPolicy.ts:33, 80, 95, 142` put the address in the text; `TextPage.tsx:5-9` makes it a link. Only that address and `imy.se` become links, so another address or an address with a subject needs a change there. |
+| The company | `privacyPolicy.ts:33` (Swedish) and `:95` (English), as part of a sentence; repeated in `PrivacyPage.test.tsx:28, 51`. No constant holds the name, number or address. |
 
 ### Where the contributors page is named and used
 
@@ -213,43 +229,44 @@ From the scan for US-0213 on 2026-12-29, corrected after the invitation was buil
 
 | Place | What is there |
 |---|---|
-| Page and route | `src/pages/ContributorsPage.tsx`, `App.tsx:66`. The profile is `App.tsx:67`. |
-| Header and menu | `NAV_ITEMS`, `navigation.ts:23`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:108` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
+| Page and route | `src/pages/ContributorsPage.tsx`, `App.tsx:67`. The profile is `App.tsx:68`. |
+| Header and menu | `NAV_ITEMS`, `navigation.ts:23`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:110` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
 | About page | `AboutPage.tsx:59-61`, a link with `invitation.title` as its text |
-| Title and description | `ContributorsPage.tsx:11-15` in the browser and `linkPreview.ts:111` for shared links, both from `invitation.title` and `invitation.description`. A fixed page's description is not shortened. |
+| Title and description | `ContributorsPage.tsx:13-17` in the browser and `linkPreview.ts:111` for shared links, both from `invitation.title` and `invitation.description`. A fixed page's description is not shortened. |
 | Text | The keys `invitation.*` in both dictionaries, approved by the product owner |
 | Data | None: the page fetches nothing and lists nobody. The function's action `contributors` still exists, but nothing on the site calls it. `toContributorList` in `articleResource.ts` is used by the search. |
 | Key kept from the old page | `contributors.title`, the heading above contributor hits in `SearchPage.tsx:66` |
 | Shared parts | `ContributorLink` is used by search and related content |
-| Text page to copy | `AboutPage.tsx`: heading with an accent slash, paragraphs with `max-w-160 text-lg font-medium`, sections with `HEADING` and `LINK`, contact box with `bg-surface-muted p-7`. `ContributorsPage.tsx` and `EditorialLinePage.tsx` are the other ones. |
-| Filled-in e-mail | `ContributorsPage.tsx:39-48`: a subject only. `ReportError.tsx:14-29`: subject and body with `encodeURIComponent`, line breaks as CRLF. Both write the address as text for readers without an e-mail program (`report.address`). There is no general helper. |
+| Text page to copy | `AboutPage.tsx`: heading with an accent slash, paragraphs with `max-w-160 text-lg font-medium`, sections with `HEADING` and `LINK`, contact box with `bg-surface-muted p-7`. `ContributorsPage.tsx` is the other one with a layout of its own. A page that is only headings, text and points uses `TextPage`, see below. |
+| Filled-in e-mail | `ContributorsPage.tsx:41-50`: a subject only. `ReportError.tsx:14-29`: subject and body with `encodeURIComponent`, line breaks as CRLF. Both write the address as text for readers without an e-mail program (`report.address`). There is no general helper. |
 
 There is no sitemap, `robots.txt` or structured data.
 
-### Where a text page such as a privacy policy goes
+### Where a text page goes
 
-From the scan for US-1002 on 2026-12-29. The three text pages today are `/om-torgny`, `/skribenter` and `/redaktionell-linje`. None of them fetches anything.
+From the scan for US-1002 on 2026-12-29, corrected after the privacy policy was built. The four text pages today are `/om-torgny`, `/skribenter`, `/redaktionell-linje` and `/integritetspolicy`. None of them fetches anything. The privacy policy (commit 950370b) is the newest and the closest one to copy: it touched every place below.
 
 | Step | Place |
 |---|---|
-| Address | A constant in `navigation.ts:26-33` |
-| Route | `App.tsx:60-73`, inside `Layout` |
-| Page | A component in `src/pages/` with `useDocumentMeta({ title, description, canonicalUrl })` |
-| Text in the dictionaries | Keys in both `sv` and `en`, as `about.*` and `invitation.*`. The types force the same keys. Plain strings, so the component places the links. |
-| Text as a structure | As `EDITORIAL_LINE` (`_shared/editorialLine.ts:22-39`): `version`, `approvedOn`, and for each language a title, an introduction and sections with heading, text and points. `EditorialLinePage.tsx` shows it, and shows "not found" until it is approved. It does not show the version or the date, which US-1002 asks for. The editorial line is in `_shared/` only because the writer needs it too. |
-| Footer and menu | `SiteFooter.tsx:17-28` and `MORE_ITEMS`, `SiteMenu.tsx:15-19`. The header has no room for more (`shell.cy.ts`). |
-| Shared links | A line in `PAGES`, `linkPreview.ts:103-114`, in Swedish. `/laslista` and `/redaktionell-linje` have none and get the general preview without a canonical address. |
-| Live checks | The page lists in `ci.yml:258` and `monitor.yml:64`. An address that does not exist also answers 200 with `index.html`, so only `check_preview` (`monitor.yml:71-87`) with the page's own title proves that the page is there. |
+| Address | A constant in `navigation.ts:26-34` |
+| Route | `App.tsx:61-75`, inside `Layout` |
+| Page | A component in `src/pages/` with `useDocumentMeta({ title, description, canonicalUrl })`. `PrivacyPage.tsx` is 28 lines. |
+| Text in the dictionaries | Keys in both `sv` and `en`, as `about.*` and `invitation.*`. The types force the same keys. Plain strings, so the component places the links. The policy has only its title, description and the invitation's link there (`privacy.*`, `:256-260`, `:507-509`). |
+| Text as a structure | `EditorialLineText`: for each language a title, an introduction and sections with heading, text and points. `src/domain/privacyPolicy.ts` holds the policy with `version` and `appliesFrom`, and the page puts them in the text at `{version}` and `{date}`. `EDITORIAL_LINE` (`_shared/editorialLine.ts:22-39`) has `version` and `approvedOn`, and its page shows "not found" until it is approved. That one is in `_shared/` only because the writer needs it too. |
+| Drawing | `src/components/TextPage.tsx`, shared by the editorial line and the policy. It makes links only of the contact address and `imy.se`, and gives sections no ids, so nothing can link to one of them. |
+| Footer and menu | `SiteFooter.tsx:26-40` and `MORE_ITEMS`, `SiteMenu.tsx:16-21`. The header has no room for more (`shell.cy.ts`). |
+| Shared links | A line in `PAGES`, `linkPreview.ts:103-115`, in Swedish. `/laslista` and `/redaktionell-linje` have none and get the general preview without a canonical address. |
+| Live checks | The list of pages and the title check in `ci.yml:258` and `:324-326`, and `check_preview` in `monitor.yml:85-89`. An address that does not exist also answers 200 with `index.html`, so only the page's own title proves that the page is there. |
 
 Tests that such a page meets:
 
 | Test | What it says |
 |---|---|
-| `App.test.tsx:155-165`, `:249` | The table of routes, and the pages that must not link to the tool. The homepage, footer included, must not say "kommer snart", "prenumerera" or "konto" (`:77-78`). |
-| `linkPreview.test.ts:209-222` | The table of fixed pages |
-| `AboutPage.test.tsx`, `ContributorsPage.test.tsx` | The model for a page test: the approved texts written out, in both languages. The About page's own test forbids words such as "konto" and "anonym" there, and fixes its lists. |
-| `cypress/e2e/shell.cy.ts:82-92` | The list of pages that are opened, and words that none may show |
-| `cypress/e2e/about.cy.ts` | The model for accessibility and width in both languages |
+| `App.test.tsx:171-186`, `:266` | The table of routes, and the pages that must not link to the tool. The homepage, footer included, must not say "kommer snart", "prenumerera" or "konto" (`:77`). `:109-123` opens the policy from the footer and the menu. |
+| `linkPreview.test.ts:210-230` | The table of fixed pages |
+| `PrivacyPage.test.tsx`, `AboutPage.test.tsx`, `ContributorsPage.test.tsx` | The model for a page test: the approved texts written out, in both languages. The policy's test also fixes its exact links and that both languages have as many sections and points. The About page's own test forbids words such as "konto", "anonym" and "källskydd" there, and fixes its lists. |
+| `cypress/e2e/shell.cy.ts:82-93` | The list of pages that are opened, and words that none may show |
+| `cypress/e2e/privacy.cy.ts`, `about.cy.ts` | The model for accessibility and width in both languages |
 | `architecture.test.ts` | Public code must not import Supabase or name the tool's modules |
 
 ### Where the preview of a shared link is made
@@ -303,7 +320,7 @@ Three words are easily mixed up:
 
 ## Where a new field or filter goes
 
-- **Something stored on a reader's device**: `language.ts`, and since US-0106 `src/lib/readingList.ts` (`torgny.readingList`), are the places on the public site. `language.test.tsx` asserts that choosing a language stores one item, and that a guess stores none. `src/test/setup.ts` clears localStorage after each test. The planned list of stored information is US-1003. Anything new must also be told in the privacy policy (US-1002), once there is one.
+- **Something stored on a reader's device**: `language.ts`, and since US-0106 `src/lib/readingList.ts` (`torgny.readingList`), are the places on the public site. `language.test.tsx` asserts that choosing a language stores one item, and that a guess stores none. `src/test/setup.ts` clears localStorage after each test. The planned list of stored information is US-1003. Anything new must also be told in the privacy policy, `src/domain/privacyPolicy.ts` (US-1002).
 - **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`. The search function returns only ids, so it needs no change.
 - **Field on the article page only**: as above, with `ARTICLE_COLUMNS`, `ArticleRow`, `Article` and `toArticle` instead, and `ArticleView.tsx`.
 - **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `editorial_save`, `editorial_discard`; `20261224090000_commons_images.sql` is a whole example), `ArticleContent` in `src/editorial/model.ts`, a field in `ArticleFields.tsx`, and a line in `Comparison` in `VersionsDialog.tsx`. Kept versions from before it will lack it.
@@ -319,6 +336,7 @@ Three words are easily mixed up:
   - its version, if it has one: a column in `editorial.draft_runs` and a parameter of `draft_start`. A new parameter makes a second function unless the old one is dropped; give it a default, so that the function that is live still can call it (`20261222090000` drops and recreates `draft_start` this way).
   - tests that compare whole answers: `perspective_drafts.test.sql`, `party_attitudes.test.sql`, `draftHandler.test.ts`, `draftPrompt.test.ts`
 - **A new reason why no draft can be started**: `Refusal` or the handler's answers in `draftHandler.ts`, `DRAFT_ANSWERS` in `analysisModel.ts`, `REFUSED` in `AnalysisDraft.tsx`, and a text. An older open tool cannot read it.
+- **A changed privacy policy**: both languages, `version` and `appliesFrom` in `src/domain/privacyPolicy.ts`, and `PrivacyPage.test.tsx`. Needs the product owner's approval.
 - **A changed editorial line**: both languages, `version` and `approvedOn` in `editorialLine.ts`, and a new fingerprint in `editorialLine.test.ts`.
 - **Another source**: a row in `editorial.sources` and a secret in Supabase, as described at the top of `20261217090000_source_analyses.sql`. Its coverage area is described at the top of `20261220090000_analysis_languages.sql`.
 - **Another edge function**:
@@ -342,6 +360,6 @@ Three words are easily mixed up:
 - **A new article state**: `editorial.state_of` and every function that reads it (`has_changes`, `article_json`, `editorial_list`, the checks in `editorial_publish`, `editorial_unpublish`, `editorial_discard`, `publish_problems`, `sources_changed`, `analysis_page`, `analysis_json`), `ARTICLE_STATES` in `model.ts`, `FILTERS` in `ArticleListPage.tsx`, `StateBadge` in `ui.tsx`, `PublishPanel.tsx`, the `state.*` texts, and the Cypress stand-in. An older open tool refuses an unknown state, so it must not reach the list before the tool that reads it. The archive avoided this by being a separate field.
 - **Function for a background job**: the same, but granted to `service_role` only, as `feed_*` and `draft_*`. `auth.uid()` is empty there: when a person is behind the call, send the id and check it with `editorial.is_editor_now`. `source_analyses.test.sql` expects exactly six functions named `feed_*`, and `perspective_drafts.test.sql` exactly five named `draft_*`.
 - **Page in the editor tool**: a route and a menu link in `EditorialApp.tsx`, an address in `paths.ts`, and texts in both languages in `src/editorial/texts.ts`. The widths and the accessibility check are in `cypress/e2e/editor.cy.ts` and `analyses.cy.ts`.
-- **Public page**: a route in `src/app/App.tsx`, the links in `navigation.ts`, `SiteFooter.tsx` or `SiteMenu.tsx`, texts in both dictionaries, and `useDocumentMeta` for title, description and canonical address. `ContributorPage` in `src/pages/` is an example with data, and `AboutPage` with text only; see "Where a text page such as a privacy policy goes". A fixed page also needs a line in `PAGES` in `linkPreview.ts`, or shared links get the general preview. Dictionary texts are plain strings without links or markup. A new data hook must also be added to the mock in `App.test.tsx`. Page lists for live checks are in `ci.yml` and `monitor.yml`.
+- **Public page**: a route in `src/app/App.tsx`, the links in `navigation.ts`, `SiteFooter.tsx` or `SiteMenu.tsx`, texts in both dictionaries, and `useDocumentMeta` for title, description and canonical address. `ContributorPage` in `src/pages/` is an example with data, and `AboutPage` with text only; see "Where a text page goes". A fixed page also needs a line in `PAGES` in `linkPreview.ts`, or shared links get the general preview. Dictionary texts are plain strings without links or markup. A new data hook must also be added to the mock in `App.test.tsx`. Page lists for live checks are in `ci.yml` and `monitor.yml`.
 
 Public routes are inside the public header and footer and are not lazily loaded. `/redaktion/*` is outside them, loaded on demand, and needs a sign-in. There is no error boundary. `useScrollToNewPage` starts a new public page at the top, or at the section named in the address, and leaves back navigation alone.

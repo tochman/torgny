@@ -250,8 +250,33 @@ export const sv = {
   'about.origin.sponsored': 'är innehåll som någon har betalat för. Annonser märks med ordet Annons.',
   'about.editorialLine': 'Läs Torgnys redaktionella linje',
   'about.contactTitle': 'Kontakt',
-  // Promises no source protection or anonymity (FR4.2).
-  'about.contactText': 'Har du en fråga, ett tips eller en rättelse? Skriv till oss.',
+
+  // Approved wording: change it only with the product owner's approval (US-1007). The page puts links
+  // at {email} and {policy}. The company itself is in src/app/contact.ts.
+  'contact.company': 'Torgny ges ut av {company}.',
+  'contact.address': 'Alla mejl går till {email}. Välj vad det gäller, så fylls ämnesraden i.',
+  'contact.question': 'Allmän fråga',
+  'contact.question.subject': 'Fråga till Torgny',
+  'contact.tip': 'Nyhetstips',
+  'contact.tip.text':
+    'Vi kan inte lova källskydd eller anonymitet. Skicka inte känsliga uppgifter.',
+  'contact.tip.subject': 'Nyhetstips',
+  'contact.write': 'Skriv en artikel',
+  'contact.write.text': 'Så gör du om du vill skriva för Torgny.',
+  'contact.error': 'Fel i en artikel',
+  'contact.error.text':
+    'Det enklaste är länken under artikeln. Skriv annars vilken artikel det gäller.',
+  'contact.error.subject': 'Fel i en artikel',
+  'contact.privacy': 'Dina personuppgifter',
+  'contact.privacy.text': 'Läs mer i vår {policy}.',
+  'contact.privacy.policy': 'integritetspolicy',
+  'contact.privacy.subject': 'Mina personuppgifter',
+  'contact.complaint': 'Klagomål',
+  'contact.complaint.text': 'Om du är missnöjd med något vi har gjort eller beslutat.',
+  'contact.complaint.subject': 'Klagomål',
+  'contact.illegal': 'Olagligt innehåll',
+  'contact.illegal.text': 'Skriv sidans adress och varför du anser att innehållet är olagligt.',
+  'contact.illegal.subject': 'Olagligt innehåll',
 
   // Approved wording: change it only with the product owner's approval (US-1002). The policy itself is
   // in src/domain/privacyPolicy.ts.
@@ -502,7 +527,32 @@ export const en: Dictionary = {
   'about.origin.sponsored': 'content has been paid for. Advertisements are marked with the word Advertisement.',
   'about.editorialLine': 'Read Torgny’s editorial line',
   'about.contactTitle': 'Contact',
-  'about.contactText': 'Do you have a question, a tip or a correction? Write to us.',
+
+  'contact.company': 'Torgny is published by {company}.',
+  'contact.address':
+    'All e-mails go to {email}. Choose what it is about, and the subject line is filled in.',
+  'contact.question': 'General question',
+  'contact.question.subject': 'Question for Torgny',
+  'contact.tip': 'News tip',
+  'contact.tip.text':
+    'We cannot promise source protection or anonymity. Please do not send sensitive details.',
+  'contact.tip.subject': 'News tip',
+  'contact.write': 'Write an article',
+  'contact.write.text': 'How to write for Torgny.',
+  'contact.error': 'Error in an article',
+  'contact.error.text':
+    'The easiest way is the link below the article. Otherwise, tell us which article it is.',
+  'contact.error.subject': 'Error in an article',
+  'contact.privacy': 'Your personal data',
+  'contact.privacy.text': 'Read more in our {policy}.',
+  'contact.privacy.policy': 'privacy policy',
+  'contact.privacy.subject': 'My personal data',
+  'contact.complaint': 'Complaint',
+  'contact.complaint.text': 'If you are unhappy with something we have done or decided.',
+  'contact.complaint.subject': 'Complaint',
+  'contact.illegal': 'Illegal content',
+  'contact.illegal.text': "Tell us the page's address and why you believe the content is illegal.",
+  'contact.illegal.subject': 'Illegal content',
 
   'privacy.title': 'Privacy policy',
   'privacy.description': 'Which personal data Torgny handles, why and for how long.',
