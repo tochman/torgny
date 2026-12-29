@@ -164,7 +164,7 @@
     "slug": "write-for-torgny",
     "dirName": "261229-write-for-torgny",
     "scope": "express",
-    "status": "in-flight",
+    "status": "complete",
     "request": "0b148650"
   },
   {
@@ -172,7 +172,7 @@
     "slug": "facebook-link-preview",
     "dirName": "261229-facebook-link-preview",
     "scope": "bugfix",
-    "status": "in-flight",
+    "status": "complete",
     "request": "82dfec63"
   }
 ]

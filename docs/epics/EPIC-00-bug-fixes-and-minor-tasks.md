@@ -33,12 +33,12 @@ No feature stories are preallocated to EPIC-00. Record eligible defects and mino
   - [x] **Technical/product behaviour:** Uptime monitoring (`.github/workflows/monitor.yml`) checks the custom domain.
 - **Dependencies:** The open question in US-1012 and in the publishing-certificate notes: what is the permanent domain.
 
-**US-0002: See the image and headline when a link is shared on Facebook** 🚧 In progress
+**US-0002: See the image and headline when a link is shared on Facebook** 🚀 Deployed
 
 - As a **reader**, in order to **let the people I share with see what an article is about**, I would like to **have the article's own headline, summary and image shown when I paste a link on Facebook or X**.
 
 - **Epic:** EPIC-00
-- **Status:** In progress, started 2026-12-29
+- **Status:** Deployed 2026-12-29 (pull request #40). Checked in Facebook's Sharing Debugger. Not checked yet: what a draft post on X shows
 - **Context:** Corrects US-0111, which is deployed and promises this.
 - **Observed:** Reported by the product owner 2026-12-29. Facebook's preview of `/articles/sverige-maste-vaga-saga-folkrattsbrott` shows only "Torgny", with no summary and no image.
 - **Expected:** The article's headline, summary and lead image.
@@ -48,12 +48,12 @@ No feature stories are preallocated to EPIC-00. Record eligible defects and mino
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Given a published article with a lead image, when its link is pasted on Facebook, then the preview shows the article's headline, summary and image.
+  - [x] **User experience:** Given a published article with a lead image, when its link is pasted on Facebook, then the preview shows the article's headline, summary and image.
   - [ ] **User experience:** Given the same link, when it is posted on X, then the preview shows the headline and image.
-  - [ ] **Technical/product behaviour:** Given a request for a public page with a `Range` header, when the server answers, then the HTML holds the same title, description, `og:` tags and `twitter:` tags as without the header.
-  - [ ] **Technical/product behaviour:** Given any public page, then the first HTML has a `twitter:image` as well as an `og:image`, with the same address.
-  - [ ] **Technical/product behaviour:** An automated test fails if a request with a `Range` header gets a page without the preview.
-  - [ ] **Technical/product behaviour:** Images and other files can still be fetched in parts, and a draft or unknown address still reveals nothing.
+  - [x] **Technical/product behaviour:** Given a request for a public page with a `Range` header, when the server answers, then the HTML holds the same title, description, `og:` tags and `twitter:` tags as without the header.
+  - [x] **Technical/product behaviour:** Given any public page, then the first HTML has a `twitter:image` as well as an `og:image`, with the same address.
+  - [x] **Technical/product behaviour:** An automated test fails if a request with a `Range` header gets a page without the preview.
+  - [x] **Technical/product behaviour:** Images and other files can still be fetched in parts, and a draft or unknown address still reveals nothing.
   - [ ] **Business:** After the deployment, the reported article and the front page are fetched again with Facebook's Sharing Debugger, the article's link is looked at in a draft post on X, and both are checked by hand. Other links that Facebook has already stored are updated when Facebook next fetches them.
 - **Dependencies:** US-0111
 

@@ -10,4 +10,6 @@ A. Now
 B. Later
 X. Other (please specify)
 
-[Answer]: B
+[Answer]: A
+
+First answered B (later). Later on 2026-12-29 the product owner chose to deploy it together with US-0002, and then answered "Now" to that question.

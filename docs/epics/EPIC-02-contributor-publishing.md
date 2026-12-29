@@ -213,12 +213,12 @@
   - [ ] **Technical/product behaviour:** The contributor can control optional public profile fields, subject to platform rules. (Moved from US-0205.)
 - **Dependencies:** US-0205, US-0402, US-0404
 
-**US-0213: Be invited to write for Torgny** ✅ Done
+**US-0213: Be invited to write for Torgny** 🚀 Deployed
 
 - As a **reader who misses social-liberal voices in the public debate**, in order to **know that I can contribute to Torgny and how to go about it**, I would like to **be met by an invitation to write on the contributors page**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-29 (pull request #40). Not deployed yet.
+- **Status:** Deployed 2026-12-29 (pull request #40).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
