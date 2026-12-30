@@ -235,26 +235,26 @@
 - **Dependencies:** US-0201, US-0301, US-0603, US-1007, US-1010
 - **Background:** [Ansvarig utgivare and utgivningsbevis](../legal/ansvarig-utgivare.md) (findings checked 2026-12-15; general information, not legal advice).
 
-**US-1013: Write to Torgny with a contact form** 🚧 In progress
+**US-1013: Write to Torgny with a contact form** 🚀 Deployed
 
 - As a **visitor**, in order to **reach Torgny without opening an e-mail program**, I would like to **write and send my message in a form on the site**.
 
 - **Epic:** EPIC-10
-- **Status:** In progress since 2026-12-30
+- **Status:** Deployed 2026-12-30
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** The contact section on the About page has a form with name, e-mail address, what it is about, and a message, in Swedish and English. No account is needed.
-  - [ ] **User experience:** "What it is about" offers the reasons from US-1007 that go by e-mail today. Article ideas still lead to the invitation to write (US-0213).
-  - [ ] **User experience:** The visitor sees whether the message was sent. If it was not, the text stays in the form and the e-mail address is shown as another way.
-  - [ ] **User experience:** The form works with keyboard and screen reader, and every error is explained at its field.
-  - [ ] **User experience:** The company's details and the e-mail address remain on the page. The form links to the privacy policy, and does not promise source protection or anonymity.
-  - [ ] **Technical/product behaviour:** The message is saved in Supabase first, and then sent with Resend to torgny-magasin@auctum.se. The subject says what it is about, and a reply goes to the visitor.
-  - [ ] **Technical/product behaviour:** If the e-mail cannot be sent, the message is still saved, the failure is recorded, and someone at Torgny finds out.
-  - [ ] **Technical/product behaviour:** Only the server can save and read messages; the public key gives no access to them. The Resend key is a secret on the server, and message contents are not logged.
-  - [ ] **Technical/product behaviour:** The server checks every field and its length. Automated and repeated messages are stopped without a tracking cookie, so that the form cannot be used to flood the mailbox.
-  - [ ] **Business:** Before the form goes live, a new version of the privacy policy (US-1002) says that messages are saved in Supabase, that Resend sends them, how long they are kept and on what grounds data may leave the EU.
-  - [ ] **Business:** Saved messages are deleted automatically when their time is up, and can be found and deleted when a person asks for it (US-1005).
+  - [x] **User experience:** The contact section on the About page has a form with name, e-mail address, what it is about, and a message, in Swedish and English. No account is needed.
+  - [x] **User experience:** "What it is about" offers the reasons from US-1007 that go by e-mail today. Article ideas still lead to the invitation to write (US-0213).
+  - [x] **User experience:** The visitor sees whether the message was sent. If it was not, the text stays in the form and the e-mail address is shown as another way.
+  - [ ] **User experience:** The form works with keyboard and screen reader, and every error is explained at its field. (Keyboard and errors are tested; a screen reader has not been tried.)
+  - [x] **User experience:** The company's details and the e-mail address remain on the page. The form links to the privacy policy, and does not promise source protection or anonymity.
+  - [x] **Technical/product behaviour:** The message is saved in Supabase first, and then sent with Resend to torgny-magasin@auctum.se. The subject says what it is about, and a reply goes to the visitor.
+  - [x] **Technical/product behaviour:** If the e-mail cannot be sent, the message is still saved, the failure is recorded, and someone at Torgny finds out.
+  - [x] **Technical/product behaviour:** Only the server can save and read messages; the public key gives no access to them. The Resend key is a secret on the server, and message contents are not logged.
+  - [x] **Technical/product behaviour:** The server checks every field and its length. Automated and repeated messages are stopped without a tracking cookie, so that the form cannot be used to flood the mailbox.
+  - [x] **Business:** Before the form goes live, a new version of the privacy policy (US-1002) says that messages are saved in Supabase, that Resend sends them, how long they are kept and on what grounds data may leave the EU.
+  - [x] **Business:** Saved messages are deleted automatically when their time is up, and can be found and deleted when a person asks for it (US-1005).
 - **Needed before it can go live:** a data processing agreement with Resend. The sending domain inbox.auctum.se and the key are shared with Fulcrum, according to its code and notes; a real message must be tried before the form is called finished.
 - **Changes earlier decisions:** Torgny stores no messages today, and US-1007 uses e-mail links. The link for reporting an error under each article (US-0607) stays an e-mail link.
 - **Dependencies:** US-0213, US-0607, US-1002, US-1005, US-1006, US-1007
