@@ -28,9 +28,7 @@ describe('About page', () => {
     cy.get('[data-testid="footer-contact"]').click();
     cy.location('hash').should('eq', '#kontakt');
     cy.focused().should('have.attr', 'id', 'kontakt');
-    cy.get('[data-testid="about-contact-link"]')
-      .should('have.attr', 'href')
-      .and('match', /^mailto:.+@.+/);
+    cy.get('#kontakt').should('contain', 'mejla torgny-magasin@auctum.se.');
 
     cy.scrollTo('top');
     cy.get('[data-testid="footer-contact"]').click();
@@ -42,7 +40,7 @@ describe('About page', () => {
     });
   });
 
-  it('shows the company and the seven routes in both languages, when the service fails (US-1007 FR3.1, FR3.2)', () => {
+  it('shows the company and the form in both languages, when the content service fails (US-1007 FR3.1, US-1013 FR1.1, FR1.4)', () => {
     cy.stubArticlesApi({ failing: ['get', 'list', 'filters', 'home', 'contributor'] });
     cy.visit('/skribenter');
     cy.get('[data-testid="footer-contact"]').click();
@@ -58,14 +56,8 @@ describe('About page', () => {
       cy.get(`[data-testid="header-language-switch-${language}"]`).click();
       cy.get('html').should('have.attr', 'lang', language);
       cy.get('#kontakt').should('be.visible').and('contain', company);
-      cy.get('#kontakt li').should('have.length', 7);
-      cy.get('[data-testid="contact-tip"]')
-        .should('have.text', tip)
-        .and(
-          'have.attr',
-          'href',
-          `mailto:torgny-magasin@auctum.se?subject=${encodeURIComponent(tip)}`,
-        );
+      // The six reasons, and the choice that nothing is chosen.
+      cy.get('[data-testid="contact-reason"] option').should('have.length', 7).and('contain', tip);
     }
     cy.get('[role="alert"]').should('not.exist');
 
@@ -74,6 +66,65 @@ describe('About page', () => {
     cy.go('back');
     cy.get('[data-testid="contact-write"]').click();
     cy.location('pathname').should('eq', '/skribenter');
+  });
+
+  it('sends a message with the keyboard alone, and confirms it (US-1013 FR2.1, NFR3)', () => {
+    cy.intercept('POST', '**/functions/v1/contact', { body: { outcome: 'received' } }).as(
+      'contact',
+    );
+    cy.visit('/om-torgny#kontakt');
+    cy.focused().should('have.attr', 'id', 'kontakt');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'data-testid', 'contact-write');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    // Cypress cannot open a native list with a key.
+    cy.focused().should('have.attr', 'data-testid', 'contact-reason').select('tip');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'data-testid', 'contact-message').type('Hej!{enter}Ett tips.');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'data-testid', 'contact-name');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'data-testid', 'contact-email').type('anna@example.se');
+    // Past the hidden field, which the keyboard never reaches.
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'data-testid', 'contact-privacy-policy');
+    cy.press(Cypress.Keyboard.Keys.TAB);
+    cy.focused().should('have.attr', 'data-testid', 'contact-submit').type('{enter}');
+
+    cy.wait('@contact').its('request.body').should('deep.include', {
+      action: 'send',
+      reason: 'tip',
+      message: 'Hej!\nEtt tips.',
+      name: null,
+      email: 'anna@example.se',
+      language: 'sv',
+      website: '',
+    });
+    cy.focused()
+      .should('have.attr', 'data-testid', 'contact-done')
+      .and('have.attr', 'role', 'status')
+      .and('have.text', 'Tack! Vi har fått ditt meddelande.')
+      .and('be.visible');
+    cy.get('[data-testid="contact-form"]').should('not.exist');
+    cy.checkSeriousA11y();
+  });
+
+  it('keeps the message and shows the address when it was not saved (US-1013 FR2.3)', () => {
+    cy.intercept('POST', '**/functions/v1/contact', {
+      statusCode: 500,
+      body: { error: 'internal' },
+    }).as('contact');
+    cy.visit('/om-torgny');
+    cy.get('[data-testid="contact-reason"]').select('complaint');
+    cy.get('[data-testid="contact-message"]').type('Hej!');
+    cy.get('[data-testid="contact-submit"]').click();
+    cy.wait('@contact');
+    cy.get('[data-testid="contact-error"]')
+      .should('be.visible')
+      .and('have.attr', 'role', 'alert')
+      .and('contain', 'mejla torgny-magasin@auctum.se.');
+    cy.get('[data-testid="contact-reason"]').should('have.value', 'complaint');
+    cy.get('[data-testid="contact-message"]').should('have.value', 'Hej!');
   });
 
   // Each holds both before and after the product owner has approved the line.
@@ -106,6 +157,10 @@ describe('About page', () => {
         cy.get('[data-testid="about-contact"]').should('exist');
         cy.checkSeriousA11y();
       }
+      // The form with its errors shown (US-1013 NFR3).
+      cy.get('[data-testid="contact-submit"]').click();
+      cy.focused().should('have.attr', 'data-testid', 'contact-reason');
+      cy.checkSeriousA11y();
     });
   }
 
@@ -118,9 +173,13 @@ describe('About page', () => {
     it(`has no horizontal scroll at ${width} px in both languages (NFR2)`, () => {
       cy.viewport(width, height);
       cy.visit('/om-torgny');
+      // With the longest help text and an error, which stay when the language is changed.
+      cy.get('[data-testid="contact-reason"]').select('error');
+      cy.get('[data-testid="contact-submit"]').click();
       for (const language of ['sv', 'en']) {
         cy.get(`[data-testid="header-language-switch-${language}"]`).click();
         cy.get('html').should('have.attr', 'lang', language);
+        cy.get('[data-testid="contact-message"]').should('have.attr', 'aria-invalid', 'true');
         cy.assertNoHorizontalScroll();
       }
     });

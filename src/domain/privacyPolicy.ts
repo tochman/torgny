@@ -20,8 +20,8 @@ export interface PrivacyPolicy {
 }
 
 export const PRIVACY_POLICY: PrivacyPolicy = {
-  version: 1,
-  appliesFrom: '2026-12-29',
+  version: 2,
+  appliesFrom: '2026-12-30',
   texts: {
     sv: {
       title: 'Integritetspolicy',
@@ -51,13 +51,14 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
           ],
         },
         {
-          heading: 'När du mejlar oss',
+          heading: 'När du skriver till oss',
           points: [
-            'Vi får ditt namn, din mejladress och det du skriver. Vi använder det för att svara dig, bedöma din idé eller text och rätta fel.',
-            'Mejlen läses av den på Auctum Solutions AB som ansvarar för Torgny. Brevlådan finns hos one.com.',
-            'Leder mejlet inte till en publicerad text tar vi bort det senast 12 månader efter vår sista kontakt. Publicerar vi din text sparar vi mejlen så länge texten finns på webbplatsen.',
+            'Vi får det du skriver och, om du anger dem, ditt namn och din mejladress. Vi använder det för att svara dig, bedöma din idé eller text och rätta fel.',
+            'Skriver du i kontaktformuläret sparas meddelandet i vår databas hos Supabase och skickas till vår brevlåda med tjänsten Resend. Kopian i databasen tas bort automatiskt efter 12 månader. Resend sparar mejlet i upp till 30 dagar.',
+            'Meddelandena läses av den på Auctum Solutions AB som ansvarar för Torgny. Brevlådan finns hos one.com.',
+            'Leder det du skriver inte till en publicerad text tar vi bort mejlet senast 12 månader efter vår sista kontakt. Publicerar vi din text sparar vi mejlen så länge texten finns på webbplatsen.',
             'Rättslig grund: vårt berättigade intresse av att svara dig och ge ut magasinet.',
-            'Skicka inte känsliga uppgifter som vi inte behöver. Vi kan inte lova källskydd för det du mejlar.',
+            'Skicka inte känsliga uppgifter som vi inte behöver. Vi kan inte lova källskydd för det du skickar till oss.',
           ],
         },
         {
@@ -73,7 +74,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         },
         {
           heading: 'Vilka får uppgifterna?',
-          text: 'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, som finns i Stockholm), one.com (mejlen) och Anthropic (AI-hjälp till redaktionen). Vi säljer inga uppgifter. Netlify, Supabase och Anthropic kan behandla uppgifter utanför EU, bland annat i USA. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify och EU:s standardavtalsklausuler för Supabase och Anthropic.',
+          text: 'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, som finns i Stockholm), Resend (skickar meddelanden från kontaktformuläret), one.com (mejlen) och Anthropic (AI-hjälp till redaktionen). Vi säljer inga uppgifter. Netlify, Supabase, Resend och Anthropic kan behandla uppgifter utanför EU, bland annat i USA. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify och Resend och EU:s standardavtalsklausuler för Supabase, Resend och Anthropic.',
         },
         {
           heading: 'Dina rättigheter',
@@ -113,13 +114,14 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
           ],
         },
         {
-          heading: 'When you e-mail us',
+          heading: 'When you write to us',
           points: [
-            'We receive your name, your e-mail address and what you write. We use it to answer you, consider your idea or text and correct errors.',
-            'The e-mails are read by the person at Auctum Solutions AB who is responsible for Torgny. The mailbox is at one.com.',
-            'If your e-mail does not lead to a published text, we delete it no later than 12 months after our last contact. If we publish your text, we keep the e-mails for as long as the text is on the site.',
+            'We receive what you write and, if you give them, your name and e-mail address. We use it to answer you, consider your idea or text and correct errors.',
+            'If you use the contact form, your message is saved in our database at Supabase and sent to our mailbox with the service Resend. The copy in the database is deleted automatically after 12 months. Resend keeps the e-mail for up to 30 days.',
+            'The messages are read by the person at Auctum Solutions AB who is responsible for Torgny. The mailbox is at one.com.',
+            'If what you write does not lead to a published text, we delete the e-mail no later than 12 months after our last contact. If we publish your text, we keep the e-mails for as long as the text is on the site.',
             'Legal basis: our legitimate interest in answering you and publishing the magazine.',
-            'Please do not send sensitive details that we do not need. We cannot promise source protection for what you e-mail.',
+            'Please do not send sensitive details that we do not need. We cannot promise source protection for what you send us.',
           ],
         },
         {
@@ -135,7 +137,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         },
         {
           heading: 'Who receives the data?',
-          text: "Our providers: Netlify (the website), Supabase (the database, which is in Stockholm), one.com (e-mail) and Anthropic (AI help for the editors). We do not sell any data. Netlify, Supabase and Anthropic may process data outside the EU, including in the USA. This is based on the EU-U.S. Data Privacy Framework for Netlify and the EU's standard contractual clauses for Supabase and Anthropic.",
+          text: "Our providers: Netlify (the website), Supabase (the database, which is in Stockholm), Resend (sends messages from the contact form), one.com (e-mail) and Anthropic (AI help for the editors). We do not sell any data. Netlify, Supabase, Resend and Anthropic may process data outside the EU, including in the USA. This is based on the EU-U.S. Data Privacy Framework for Netlify and Resend and the EU's standard contractual clauses for Supabase, Resend and Anthropic.",
         },
         {
           heading: 'Your rights',

@@ -2,59 +2,94 @@
 
 ## Run Record
 
-- Date: 2026-12-29
-- Commit: 3fadb34908bd026644296e7f6762ab9e1770a1cf
-- Intent: provider-contact
+- Date: 2026-12-30
+- Commit: d07cfd8be8f145c97cdfb3cb1fab2d38f9b91868
+- Intent: contact-form
 
-Focused scan for provider details and contact routes (US-1007): what a reader finds today when looking for contact, where the e-mail address is used, what the code and documents say about who runs Torgny, how the privacy policy page (US-1002) was built, how a public page is added, whether texts can be changed without a release, and which tests hold the present contact behaviour. It updates the store from the scan for US-1002 (intent privacy-policy). That policy is live since then, and what the store said about it, about the controller and about the logging of search words is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans. Project files were read only; nothing was run, and neither the live site nor any service's dashboard was looked at.
+Focused scan for a contact form (US-1013): the contact section as US-1007 left it, how a public page calls a function and how forms are built, how the four edge functions are made, how a function writes to the closed schema, scheduled jobs, limits and personal data, how functions and secrets reach production, and which statements in the privacy policy a stored and sent message would make untrue. It updates the store from the scan for US-1007 (intent provider-contact). That story is live since then, and what the store said about the contact section, the company's details and their tests is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans. Project files were read only, and the working tree had uncommitted changes to documents. Nothing was run, and neither the live site nor any service's dashboard was looked at.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: provider-contact
-fingerprint: 51abc4b4bfa8d061222c0289448d7cb506dd9f08
+intent: contact-form
+fingerprint: 9b519d8b5c9b120fe2957a0e49f40d7df0daad44
 analyzed:
   paths:
-    - src/main.tsx
-    - src/app/
-    - src/i18n/dictionaries.ts
-    - src/preview/linkPreview.ts
-    - src/preview/edge.ts
-    - src/hooks/useScrollToNewPage.ts
-    - src/hooks/useDocumentMeta.ts
-    - src/components/TextPage.tsx
-    - src/components/ReportError.tsx
-    - src/components/ReportError.test.tsx
-    - src/domain/privacyPolicy.ts
-    - src/domain/editorialLine.ts
+    - src/app/contact.ts
+    - src/app/App.tsx
+    - src/app/navigation.ts
+    - src/app/SiteFooter.tsx
     - src/pages/AboutPage.tsx
     - src/pages/AboutPage.test.tsx
     - src/pages/ContributorsPage.tsx
-    - src/pages/ContributorsPage.test.tsx
     - src/pages/PrivacyPage.tsx
     - src/pages/PrivacyPage.test.tsx
-    - src/pages/EditorialLinePage.tsx
-    - src/pages/EditorialLinePage.test.tsx
-    - src/editorial/AttitudesPage.tsx
+    - src/components/ReportError.tsx
+    - src/components/SearchForm.tsx
+    - src/components/SelectFilter.tsx
+    - src/components/StatusMessage.tsx
+    - src/components/TextPage.tsx
+    - src/domain/privacyPolicy.ts
+    - src/hooks/useScrollToNewPage.ts
+    - src/i18n/dictionaries.ts
+    - src/i18n/language.ts
+    - src/i18n/LanguageProvider.tsx
+    - src/resources/supabaseClient.ts
+    - src/resources/editorialClient.ts
+    - src/resources/articleResource.ts
+    - src/test/setup.ts
+    - src/test/render.tsx
+    - src/architecture.test.ts
+    - supabase/config.jsonc
+    - supabase/README.md
+    - supabase/functions/articles/
+    - supabase/functions/feed/
+    - supabase/functions/write-draft/
+    - supabase/functions/commons-images/index.ts
+    - supabase/functions/_shared/draftHandler.ts
+    - supabase/functions/_shared/draftRepository.ts
+    - supabase/functions/_shared/feedHandler.ts
+    - supabase/functions/_shared/feedRepository.ts
+    - supabase/functions/_shared/commonsHandler.ts
+    - supabase/migrations/20261229090000_article_dates.sql
+    - supabase/tests/commons_images.test.sql
     - cypress/e2e/about.cy.ts
-    - cypress/e2e/contributor.cy.ts
     - cypress/e2e/privacy.cy.ts
     - cypress/e2e/shell.cy.ts
-    - index.html
-    - netlify.toml
-    - .github/workflows/ci.yml
-    - .github/workflows/monitor.yml
-    - docs/legal/ansvarig-utgivare.md
+    - cypress/support/commands.ts
+    - cypress/support/e2e.ts
+    - scripts/articles-stub-server.ts
+    - .github/workflows/
     - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
+    - netlify.toml
+    - package.json
+    - .env.example
+    - vitest.config.ts
   components:
-    - Application shell
-    - Document metadata hook
-    - Link previews
+    - Articles edge function
+    - Feed edge function
+    - Write-draft edge function
+    - Article dates function
     - Uptime monitor
 shallow:
   paths:
+    - src/main.tsx
+    - src/app/
+    - src/app/App.test.tsx
+    - src/preview/linkPreview.ts
+    - src/preview/edge.ts
+    - src/hooks/useDocumentMeta.ts
+    - src/components/ReportError.test.tsx
+    - src/domain/editorialLine.ts
+    - src/pages/ContributorsPage.test.tsx
+    - src/pages/EditorialLinePage.tsx
+    - src/pages/EditorialLinePage.test.tsx
+    - src/editorial/AttitudesPage.tsx
+    - cypress/e2e/contributor.cy.ts
+    - index.html
+    - docs/legal/ansvarig-utgivare.md
     - src/i18n/
     - src/preview/
     - src/preview/linkPreview.test.ts
@@ -62,9 +97,7 @@ shallow:
     - src/hooks/useArticleFilters.ts
     - src/lib/readingList.ts
     - src/lib/backGuard.ts
-    - src/resources/supabaseClient.ts
-    - src/resources/editorialClient.ts
-    - src/resources/articleResource.ts
+    - src/resources/supabaseClient.test.ts
     - src/resources/useArticle.ts
     - src/components/SaveArticle.tsx
     - src/components/TreatedImage.tsx
@@ -76,22 +109,11 @@ shallow:
     - src/editorial/session.tsx
     - src/editorial/sessionContext.ts
     - src/editorial/SignInForm.tsx
-    - package.json
-    - supabase/config.jsonc
-    - supabase/README.md
     - supabase/seed.sql
-    - supabase/functions/articles/index.ts
-    - supabase/functions/feed/index.ts
-    - supabase/functions/commons-images/index.ts
-    - supabase/functions/write-draft/index.ts
     - supabase/functions/_shared/articleHandler.ts
-    - supabase/functions/_shared/feedHandler.ts
-    - supabase/functions/_shared/feedRepository.ts
-    - supabase/functions/_shared/commonsHandler.ts
+    - supabase/functions/_shared/commonsHandler.test.ts
     - supabase/functions/_shared/commons.ts
     - supabase/functions/_shared/imageHelp.ts
-    - supabase/functions/_shared/draftHandler.ts
-    - supabase/functions/_shared/draftRepository.ts
     - supabase/functions/_shared/draftPrompt.ts
     - supabase/functions/_shared/claudeWriter.ts
     - supabase/functions/_shared/editorialLine.ts
@@ -100,14 +122,12 @@ shallow:
     - supabase/migrations/20261215120000_finish_partial_stories.sql
     - supabase/migrations/20261223090000_article_archive.sql
     - supabase/migrations/20261225090000_article_versions.sql
-    - supabase/migrations/20261229090000_article_dates.sql
     - vite.edge.config.ts
     - src/pages/ContributorPage.test.tsx
     - src/components/ContributorLink.tsx
     - src/components/home/ContributorCard.tsx
     - src/components/home/AdCard.tsx
     - src/resources/useArticle.test.tsx
-    - src/architecture.test.ts
     - src/resources/articleResource.test.ts
     - src/domain/article.ts
     - src/components/ArticleView.tsx
@@ -115,18 +135,13 @@ shallow:
     - src/components/ArticleFeedList.tsx
     - src/components/ArticleMeta.tsx
     - src/components/EmptyState.tsx
-    - src/components/StatusMessage.tsx
     - src/components/Skeleton.tsx
     - src/components/LoadMore.tsx
     - src/pages/ArticlePage.tsx
-    - src/test/setup.ts
-    - src/test/render.tsx
     - src/test/factories.ts
     - supabase/migrations/20261226090000_article_translations.sql
     - supabase/migrations/20261227090000_reader_language.sql
     - supabase/tests/article_dates.test.sql
-    - cypress/support/commands.ts
-    - cypress/support/e2e.ts
     - cypress/support/inMemoryRepository.ts
     - src/components/ArticleSources.tsx
     - src/components/home/NewsCard.tsx
@@ -192,7 +207,6 @@ shallow:
     - src/pages/SearchPage.test.tsx
     - src/components/ArticleFilters.tsx
     - src/components/RelatedContent.test.tsx
-    - src/components/SelectFilter.tsx
     - src/components/home/LeadStory.tsx
     - src/components/home/OpposingViewsCard.tsx
     - src/components/home/BigQuestionCard.tsx
@@ -208,12 +222,10 @@ shallow:
     - src/editorial/AnalysisLinks.tsx
     - src/editorial/ArticleFields.tsx
     - src/editorial/ArticleListPage.tsx
-    - supabase/tests/commons_images.test.sql
     - src/editorial/ArchiveSection.test.tsx
     - supabase/migrations/20261222090000_party_attitudes.sql
     - src/editorial/ArticleEditPage.test.tsx
     - supabase/functions/_shared/partyAttitudes.ts
-    - supabase/functions/write-draft/
     - supabase/tests/perspective_drafts.test.sql
     - supabase/tests/party_attitudes.test.sql
     - src/editorial/ContributorsPage.tsx
@@ -254,8 +266,6 @@ shallow:
     - scripts/
     - assets/design/
     - public/images/
-    - .github/workflows/
-    - supabase/functions/feed/
     - supabase/tests/source_analyses.test.sql
     - docs/epics/README.md
     - docs/epics/EPIC-00-bug-fixes-and-minor-tasks.md
@@ -269,8 +279,9 @@ shallow:
     - README.md
     - package-lock.json
     - lighthouserc.json
+    - tsconfig.app.json
     - vite.config.ts
-    - vitest.config.ts
+    - vitest.integration.config.ts
     - cypress.config.ts
     - eslint.config.js
     - supabase/functions/_shared/draftFormat.ts

@@ -209,19 +209,21 @@ Functions that have been replaced. The others stand where they were made.
 
 ### Where contact and the company are named
 
-From the scan for US-1007 on 2026-12-29.
+From the scan for US-1007 on 2026-12-29, corrected on 2026-12-30 after it was built.
 
 | Place | What is there |
 |---|---|
-| The address | `CONTACT_EMAIL`, `src/app/contact.ts:5`, `torgny-magasin@auctum.se`. The only real e-mail address in the repository. Written out again only in `PrivacyPage.test.tsx:28, 32, 51, 55`. The deploy stops if the file contains `example.com` (`ci.yml:141-146`). |
-| Contact section | `AboutPage.tsx:63-77`, id `kontakt`; texts `about.contactTitle` and `about.contactText`, `dictionaries.ts:252-254` and `:504-505`. The About texts are approved and change only with the product owner's approval. |
+| The address | `CONTACT_EMAIL`, `src/app/contact.ts:5`, `torgny-magasin@auctum.se`. Written out again in `PrivacyPage.test.tsx` and `AboutPage.test.tsx:179`. The deploy stops if this one file contains `example.com` (`ci.yml:141-146`), so an address kept elsewhere is not checked. |
+| Contact section | `AboutPage.tsx:77-128`, id and hash `kontakt`, `tabIndex={-1}`, region named by its heading, test id `about-contact`. Company in one paragraph and the address in another, then a list from `CONTACT_ROUTES` (`:14-22`) with test ids `contact-<reason>`, `contact-write` and `contact-privacy-policy`. |
+| Its texts | `about.contactTitle` and `contact.*`, `dictionaries.ts:252-279` and `:529-555`: for each reason a name, an explanation and a subject. `{email}` and `{policy}` are split in the component (`:32-33`). `contact.address` says that all e-mail goes to the address and that the choice fills in the subject. Approved wording, changed only with the product owner's approval. |
 | Its address | `CONTACT_PATH`, `navigation.ts:31`. Scrolling and focus: `useScrollToNewPage.ts:33-40`. |
-| Footer | `SiteFooter.tsx:33-35`, `footer-contact`, text `footer.contact` (`dictionaries.ts:72`, `:338`) |
+| Footer | `SiteFooter.tsx:33-35`, `footer-contact`, text `footer.contact` (`dictionaries.ts:72`, `:363`) |
 | Menu | `MORE_ITEMS`, `SiteMenu.tsx:16-21`: no contact entry. It marks the current page with `NavLink`, which looks at the path and not the section, so an entry with `CONTACT_PATH` would be marked together with About. |
-| Report an error | `ReportError.tsx:14-29`, texts `report.*`, `dictionaries.ts:116-122`, `:378-383` |
-| Invitation | `ContributorsPage.tsx:41-58`, texts `invitation.*`, `dictionaries.ts:188-203`, `:446-459` |
+| Report an error | `ReportError.tsx:14-29`, texts `report.*`, `dictionaries.ts:117-122`, `:403-408`. Stays an e-mail link after US-1013. |
+| Invitation | `ContributorsPage.tsx:41-58`, texts `invitation.*`, `dictionaries.ts:190-203`, `:471-484`. Uses `report.address` for the address as text. |
 | Privacy policy | `privacyPolicy.ts:33, 80, 95, 142` put the address in the text; `TextPage.tsx:5-9` makes it a link. Only that address and `imy.se` become links, so another address or an address with a subject needs a change there. |
-| The company | `privacyPolicy.ts:33` (Swedish) and `:95` (English), as part of a sentence; repeated in `PrivacyPage.test.tsx:28, 51`. No constant holds the name, number or address. |
+| The company | `COMPANY` in `contact.ts:11-14`, one text for each language, used by the contact section and the privacy policy. A change there changes the policy's published text. |
+| Other `mailto:` | `articleBody.ts:120` lets an article link to an e-mail address |
 
 ### Where the contributors page is named and used
 
@@ -231,7 +233,7 @@ From the scan for US-0213 on 2026-12-29, corrected after the invitation was buil
 |---|---|
 | Page and route | `src/pages/ContributorsPage.tsx`, `App.tsx:67`. The profile is `App.tsx:68`. |
 | Header and menu | `NAV_ITEMS`, `navigation.ts:23`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:110` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
-| About page | `AboutPage.tsx:59-61`, a link with `invitation.title` as its text |
+| About page | `AboutPage.tsx:73-75`, a link with `invitation.title` as its text, and `:101-103` in the contact section |
 | Title and description | `ContributorsPage.tsx:13-17` in the browser and `linkPreview.ts:111` for shared links, both from `invitation.title` and `invitation.description`. A fixed page's description is not shortened. |
 | Text | The keys `invitation.*` in both dictionaries, approved by the product owner |
 | Data | None: the page fetches nothing and lists nobody. The function's action `contributors` still exists, but nothing on the site calls it. `toContributorList` in `articleResource.ts` is used by the search. |
@@ -251,7 +253,7 @@ From the scan for US-1002 on 2026-12-29, corrected after the privacy policy was 
 | Address | A constant in `navigation.ts:26-34` |
 | Route | `App.tsx:61-75`, inside `Layout` |
 | Page | A component in `src/pages/` with `useDocumentMeta({ title, description, canonicalUrl })`. `PrivacyPage.tsx` is 28 lines. |
-| Text in the dictionaries | Keys in both `sv` and `en`, as `about.*` and `invitation.*`. The types force the same keys. Plain strings, so the component places the links. The policy has only its title, description and the invitation's link there (`privacy.*`, `:256-260`, `:507-509`). |
+| Text in the dictionaries | Keys in both `sv` and `en`, as `about.*` and `invitation.*`. The types force the same keys. Plain strings, so the component places the links. The policy has only its title, description and the invitation's link there (`privacy.*`, `:283-285`, `:557-559`). |
 | Text as a structure | `EditorialLineText`: for each language a title, an introduction and sections with heading, text and points. `src/domain/privacyPolicy.ts` holds the policy with `version` and `appliesFrom`, and the page puts them in the text at `{version}` and `{date}`. `EDITORIAL_LINE` (`_shared/editorialLine.ts:22-39`) has `version` and `approvedOn`, and its page shows "not found" until it is approved. That one is in `_shared/` only because the writer needs it too. |
 | Drawing | `src/components/TextPage.tsx`, shared by the editorial line and the policy. It makes links only of the contact address and `imy.se`, and gives sections no ids, so nothing can link to one of them. |
 | Footer and menu | `SiteFooter.tsx:26-40` and `MORE_ITEMS`, `SiteMenu.tsx:16-21`. The header has no room for more (`shell.cy.ts`). |
@@ -300,7 +302,11 @@ Nothing of this kind exists. These are the places and limits that are there toda
 
 ### Forms on the public site
 
-`SearchForm` is the only form, and the model for a text field: visible label, hint announced as a status, `aria-invalid`, and focus on the field after an error. `SelectFilter` wraps a native select, and `FormatFilter` shows toggle buttons. No form library is installed. The tool has its own fields in `ui.tsx`.
+`SearchForm` is the only form, and the model for a text field: visible label with `useId`, a hint that is always in the page as `role="status"` and named by `aria-describedby`, `aria-invalid`, focus on the field after an error, and test ids `search-*`. `SelectFilter` wraps a native select with a label, and `FormatFilter` shows toggle buttons. `StatusMessage` has the role alert or status. No public form has several fields, a text area, or a state for sending, and no form library is installed.
+
+The tool has what is missing in `ui.tsx`: `Field` (`:56-96`) ties label, hint and error to a field, `ProblemList` (`:99-121`) sums up errors, and `Message` (`:124-142`) shows a result. Public code may not import it: `architecture.test.ts:58-99` stops anything from `src/editorial/`, so a shared part would have to move to `src/components/`.
+
+A public form also meets these: every key is needed in both dictionaries, no public page may have a disabled button (`shell.cy.ts:81-103`), only `src/resources/` may call the backend, and the axe and width checks of the page it stands on.
 
 ### Reusable for a preview
 
@@ -345,9 +351,10 @@ Three words are easily mixed up:
   - its name in the deploy step in `ci.yml`, which deploys each function by name
   - the JWT check in `supabase/config.jsonc`, if callers have no Supabase key
   - its secrets, which are set by hand in Supabase
-  - checks in the smoke test and in `monitor.yml`
-  - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it
-- **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`.
+  - checks in the smoke test and in `monitor.yml`. Those for `feed` and `write-draft` send `{}` and expect the function's own refusal, so they store nothing (`ci.yml:365-387`, `monitor.yml:161-187`); `commons-images` has none.
+  - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it. Both cover only `articles` today, and the stub server answers 404 for anything else.
+  - a paragraph in `supabase/README.md`, also about its secret. `write-draft/` with `draftHandler.ts` and `draftRepository.ts` is the closest one to copy for a function that writes.
+- **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`. A job that only runs SQL needs neither. `source_analyses.test.sql:329` shows how a job's schedule is tested.
 - **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261229090000_article_dates.sql`; `20261230090000` is the next free one in the pattern, whose dates run ahead of the days the migrations were made. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before". Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value

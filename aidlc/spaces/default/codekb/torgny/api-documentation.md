@@ -262,6 +262,24 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 
 What leaves Torgny: the search words or the file's title to Wikimedia Commons, from the function and not from the editor's browser. To Anthropic, for `suggest`, the article's headline and standfirst; for `pick`, the image with its title and description. The editor's name is not sent.
 
+## What the functions have in common
+
+From the scan for US-1013 on 2026-12-30. No function is both public and writing: `articles` is public and only reads, and the three that write check a signature, a key or an editor's sign-in.
+
+| | `articles` | `feed` | `write-draft` | `commons-images` |
+|---|---|---|---|---|
+| Platform's key check (`config.jsonc:470-487`) | On, by default | Off | Off | Off |
+| Database key | anon | service role | service role | service role |
+| Largest request | No limit: `req.json()` (`articles/index.ts:284-309`) | 2,000 bytes | 1,000 bytes | 2,000 bytes |
+| Work after the answer | No | Yes, `EdgeRuntime.waitUntil` | Yes (`write-draft/index.ts:60`) | No |
+| A missing secret | None needed | The notification is refused | 200 with `not_set_up` (`draftHandler.ts:160-161`) | 200 with `no_help` |
+
+- CORS is the same block, copied in the three functions that browsers call: any origin, the headers `authorization, x-client-info, apikey, content-type`, and `POST, OPTIONS`.
+- The anon key is in the site's code, so the platform's key check stops nobody who has read it. It is no protection against spam.
+- A result that is not an error is 200 with `outcome`. An error is `{ "error": "<word>" }` with 400, 401, 403, 405 or 500, and never says more.
+- None reads the caller's IP address or limits how often somebody calls. None answers 429.
+- Supabase stops a function after 400 seconds, according to `20261219090000_perspective_drafts.sql:117-126`.
+
 ## Browser addresses
 
 | Address | Page |
@@ -275,7 +293,7 @@ What leaves Torgny: the search words or the file's title to Wikimedia Commons, f
 | `/skribenter` | The invitation to write for Torgny (US-0213), with a `mailto:` link. Lists nobody. |
 | `/skribenter/:slug` | Contributor profile |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
-| `/om-torgny` | About Torgny; `#kontakt` is the contact section, with a `mailto:` link and no form |
+| `/om-torgny` | About Torgny; `#kontakt` is the contact section, with the company, the address, six `mailto:` links with a subject each, a link to the invitation, and no form (US-1007) |
 | `/integritetspolicy` | The privacy policy, with its version and date (US-1002) |
 | `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=`, `?status=` (`draft`, `scheduled`, `published`, `changes`, `archived`), `?lang=`, `?format=`, `?by=` (contributor) and `?attention=1`. Archived articles are shown only when chosen. |
 | `/redaktion/artiklar/:id` | Editor tool: one article; `ny` instead of the id starts a new one |
@@ -384,11 +402,13 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 - In `public`: take it away from `public` and `anon`, and grant it to the one role that needs it. For a function that only the backend may call, take it from `authenticated` too.
 - Use `security definer` with an empty `search_path`, and check the caller first.
 
+For a function that only the backend may call, `20261224090000_commons_images.sql:535-551` is the short model: revoke from `public`, `anon` and `authenticated` by name, then grant to `service_role`. Since `service_role` has no access to the tables in `editorial`, such a function is also the only way for an edge function to write there.
+
 `supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, `article_translations.test.sql` the links between translations, `article_corrections.test.sql` reports and corrections, and `commons_images.test.sql` the image functions.
 
 ### Personal data in the database
 
-No table holds anything about readers or an e-mail that has come in.
+No table holds anything about readers or an e-mail that has come in (still so on 2026-12-30). A saved message from a visitor, as US-1013 asks for, would be the first.
 
 | Table | Personal data | Who can read it |
 |---|---|---|

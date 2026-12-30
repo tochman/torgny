@@ -1,6 +1,5 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { CONTACT_EMAIL } from '../app/contact';
 import { EDITORIAL_LINE } from '../domain/editorialLine';
 import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import { renderWithProviders } from '../test/render';
@@ -25,39 +24,9 @@ const APPROVED = {
     contact: 'Kontakt',
     company:
       'Torgny ges ut av Auctum Solutions AB, org.nr 556486-3206, Spinnerivägen 1, #5029, 448 50 Tollered.',
-    address:
-      'Alla mejl går till torgny-magasin@auctum.se. Välj vad det gäller, så fylls ämnesraden i.',
-    // Each route: its link, the whole of its text, and the subject line or the page it opens.
-    routes: [
-      ['Allmän fråga', 'Allmän fråga', 'Fråga till Torgny'],
-      [
-        'Nyhetstips',
-        'Nyhetstips Vi kan inte lova källskydd eller anonymitet. Skicka inte känsliga uppgifter.',
-        'Nyhetstips',
-      ],
-      [
-        'Skriv en artikel',
-        'Skriv en artikel Så gör du om du vill skriva för Torgny.',
-        '/skribenter',
-      ],
-      [
-        'Fel i en artikel',
-        'Fel i en artikel Det enklaste är länken under artikeln. Skriv annars vilken artikel det gäller.',
-        'Fel i en artikel',
-      ],
-      [
-        'Dina personuppgifter',
-        'Dina personuppgifter Läs mer i vår integritetspolicy.',
-        'Mina personuppgifter',
-      ],
-      ['Klagomål', 'Klagomål Om du är missnöjd med något vi har gjort eller beslutat.', 'Klagomål'],
-      [
-        'Olagligt innehåll',
-        'Olagligt innehåll Skriv sidans adress och varför du anser att innehållet är olagligt.',
-        'Olagligt innehåll',
-      ],
-    ],
-    policy: 'integritetspolicy',
+    introduction: 'Skriv till oss här, eller mejla torgny-magasin@auctum.se.',
+    writers: 'Vill du skriva för Torgny? Så gör du.',
+    writersLink: 'Så gör du.',
     noProtection: 'Vi kan inte lova källskydd eller anonymitet.',
     notPromised: /nyhetsbrev|prenumer|konto|kommer snart|anonym|källskydd/i,
     notShown: /moms|SE556486320601|telefon|\+46|ansvarig utgivare|utgivningsbevis/i,
@@ -79,38 +48,9 @@ const APPROVED = {
     contact: 'Contact',
     company:
       'Torgny is published by Auctum Solutions AB, company registration number 556486-3206, Spinnerivägen 1, #5029, SE-448 50 Tollered, Sweden.',
-    address:
-      'All e-mails go to torgny-magasin@auctum.se. Choose what it is about, and the subject line is filled in.',
-    routes: [
-      ['General question', 'General question', 'Question for Torgny'],
-      [
-        'News tip',
-        'News tip We cannot promise source protection or anonymity. Please do not send sensitive details.',
-        'News tip',
-      ],
-      ['Write an article', 'Write an article How to write for Torgny.', '/skribenter'],
-      [
-        'Error in an article',
-        'Error in an article The easiest way is the link below the article. Otherwise, tell us which article it is.',
-        'Error in an article',
-      ],
-      [
-        'Your personal data',
-        'Your personal data Read more in our privacy policy.',
-        'My personal data',
-      ],
-      [
-        'Complaint',
-        'Complaint If you are unhappy with something we have done or decided.',
-        'Complaint',
-      ],
-      [
-        'Illegal content',
-        "Illegal content Tell us the page's address and why you believe the content is illegal.",
-        'Illegal content',
-      ],
-    ],
-    policy: 'privacy policy',
+    introduction: 'Write to us here, or e-mail torgny-magasin@auctum.se.',
+    writers: 'Would you like to write for Torgny? Here is how.',
+    writersLink: 'Here is how.',
     noProtection: 'We cannot promise source protection or anonymity.',
     notPromised: /newsletter|subscri|account|coming soon|anonym|source protection/i,
     notShown: /\bVAT\b|SE556486320601|phone|\+46|responsible publisher|publishing certificate/i,
@@ -158,32 +98,17 @@ describe.each(['sv', 'en'] as const)('AboutPage in %s (FR3, FR4)', (language) =>
     );
   });
 
-  it('says which company runs Torgny, and shows the address as text (US-1007 FR1.1, FR2.5)', () => {
+  it('says which company runs Torgny, shows the address as text, and has the form in place of the e-mail links (US-1007 FR1.1, US-1013 FR1.1, FR1.4)', () => {
     const contact = screen.getByRole('region', { name: approved.contact });
     expect(contact).toHaveAttribute('id', 'kontakt');
-    const texts = [...contact.querySelectorAll('p')].map((text) => text.textContent);
-    expect(texts).toEqual([approved.company, approved.address]);
-    expect(within(contact).getByRole('link', { name: CONTACT_EMAIL })).toHaveAttribute(
+    const texts = [...contact.querySelectorAll(':scope > p')].map((text) => text.textContent);
+    expect(texts).toEqual([approved.company, approved.introduction, approved.writers]);
+    expect(within(contact).getByRole('link', { name: approved.writersLink })).toHaveAttribute(
       'href',
-      `mailto:${CONTACT_EMAIL}`,
+      '/skribenter',
     );
-  });
-
-  it('lists the seven routes, each with its subject line or page (US-1007 FR2.1 to FR2.4)', () => {
-    const contact = screen.getByRole('region', { name: approved.contact });
-    const items = within(contact).getAllByRole('listitem');
-    const routes = items.map((item) => {
-      const link = within(item).getAllByRole('link')[0]!;
-      const href = link.getAttribute('href') ?? '';
-      const [address, subject] = href.split('?subject=');
-      if (subject !== undefined) expect(address).toBe('mailto:torgny-magasin@auctum.se');
-      return [link.textContent, item.textContent, decodeURIComponent(subject ?? href)];
-    });
-    expect(routes).toEqual(approved.routes);
-    expect(within(contact).getByRole('link', { name: approved.policy })).toHaveAttribute(
-      'href',
-      '/integritetspolicy',
-    );
+    expect(within(contact).getByTestId('contact-form')).toBeInTheDocument();
+    expect(contact.querySelector('a[href^="mailto:"]')).toBeNull();
   });
 
   it('promises and shows nothing that does not exist, and no source protection (FR3.5, US-1007 FR1.2, FR2.6)', () => {

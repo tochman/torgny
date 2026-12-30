@@ -6,7 +6,7 @@
 
 > Establish the public rules, transparency information and operational safeguards required to run Torgny as a public digital publication and community. This epic covers terms of use, privacy information, cookies and consent, user rights, legal contact information and the internal processes needed to keep these commitments accurate. It does not replace legal review by qualified counsel.
 
-**Stories:** US-1001, US-1002, US-1003, US-1004, US-1005, US-1006, US-1007, US-1008, US-1009, US-1010, US-1011, US-1012
+**Stories:** US-1001, US-1002, US-1003, US-1004, US-1005, US-1006, US-1007, US-1008, US-1009, US-1010, US-1011, US-1012, US-1013
 
 **Status:** Working draft — product and legal review required. Stories are draft requirements, not approved implementation scope.
 
@@ -121,24 +121,24 @@
   - [ ] **Business:** Retention is not defined as indefinite by default; any exceptions require a documented purpose and applicable basis.
 - **Dependencies:** US-0406, US-0802, US-0905, US-1002, US-1005, US-1010
 
-**US-1007: Find the service provider and contact Torgny** 🚧 In progress
+**US-1007: Find the service provider and contact Torgny** 🚀 Deployed
 
 - As a **visitor or user**, in order to **know who operates Torgny and where to direct a question, tip, article idea or complaint**, I would like to **find clear provider information and appropriate contact routes**.
 
 - **Epic:** EPIC-10
-- **Status:** In progress since 2026-12-29
+- **Status:** Deployed 2026-12-30
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Torgny publicly identifies the legal entity or person providing the service, including the required business and contact details for the markets in which it operates.
-  - [ ] **User experience:** Visitors can find the information without signing in, including from a persistent site location.
-  - [ ] **User experience:** Contact routes distinguish general enquiries, privacy requests, complaints and, where applicable, notices concerning illegal content or service decisions.
-  - [ ] **User experience:** Contact routes also cover the newsroom: news tips, article pitches from would-be contributors, and corrections of published articles (handled under US-0607).
-  - [ ] **User experience:** The "Kontakt" / "Contact" entry in the footer opens the contact information, in Swedish and English, and no longer says "Kommer snart" / "Coming soon".
-  - [ ] **Business:** The page does not promise source protection or anonymity for tips beyond what has been legally and technically confirmed.
-  - [ ] **Technical/product behaviour:** Contact information and routes are maintained by an authorized role and can be updated without a software release where appropriate.
-  - [ ] **Business:** The published information is reviewed against applicable Swedish and EU requirements before public launch.
-- **Already in place:** US-0110 gives the About page a contact section with one e-mail address, and "Kontakt" / "Contact" in the footer opens it. US-0607 gives every article a link for reporting an error to the same address. The operator's details and the separate contact routes remain in this story.
+  - [x] **Business:** Torgny publicly identifies the legal entity or person providing the service, including the required business and contact details for the markets in which it operates.
+  - [x] **User experience:** Visitors can find the information without signing in, including from a persistent site location.
+  - [x] **User experience:** Contact routes distinguish general enquiries, privacy requests, complaints and, where applicable, notices concerning illegal content or service decisions.
+  - [x] **User experience:** Contact routes also cover the newsroom: news tips, article pitches from would-be contributors, and corrections of published articles (handled under US-0607).
+  - [x] **User experience:** The "Kontakt" / "Contact" entry in the footer opens the contact information, in Swedish and English, and no longer says "Kommer snart" / "Coming soon".
+  - [x] **Business:** The page does not promise source protection or anonymity for tips beyond what has been legally and technically confirmed.
+  - [ ] **Technical/product behaviour:** Contact information and routes are maintained by an authorized role and can be updated without a software release where appropriate. (Decided 2026-12-29: the details stay in the code, so a change is a small release.)
+  - [ ] **Business:** The published information is reviewed against applicable Swedish and EU requirements before public launch. (Remains: legal review in US-1010.)
+- **Built:** The contact section on the About page names Auctum Solutions AB and lists seven routes, six of them to one e-mail address with a subject line each. The company is not registered for VAT, so no number is shown.
 - **Dependencies:** US-0607, US-1001, US-1002, US-1005, US-1010
 
 **US-1008: Manage policy versions and notify users of material changes** 📋 Planned
@@ -235,6 +235,30 @@
 - **Dependencies:** US-0201, US-0301, US-0603, US-1007, US-1010
 - **Background:** [Ansvarig utgivare and utgivningsbevis](../legal/ansvarig-utgivare.md) (findings checked 2026-12-15; general information, not legal advice).
 
+**US-1013: Write to Torgny with a contact form** 🚧 In progress
+
+- As a **visitor**, in order to **reach Torgny without opening an e-mail program**, I would like to **write and send my message in a form on the site**.
+
+- **Epic:** EPIC-10
+- **Status:** In progress since 2026-12-30
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The contact section on the About page has a form with name, e-mail address, what it is about, and a message, in Swedish and English. No account is needed.
+  - [ ] **User experience:** "What it is about" offers the reasons from US-1007 that go by e-mail today. Article ideas still lead to the invitation to write (US-0213).
+  - [ ] **User experience:** The visitor sees whether the message was sent. If it was not, the text stays in the form and the e-mail address is shown as another way.
+  - [ ] **User experience:** The form works with keyboard and screen reader, and every error is explained at its field.
+  - [ ] **User experience:** The company's details and the e-mail address remain on the page. The form links to the privacy policy, and does not promise source protection or anonymity.
+  - [ ] **Technical/product behaviour:** The message is saved in Supabase first, and then sent with Resend to torgny-magasin@auctum.se. The subject says what it is about, and a reply goes to the visitor.
+  - [ ] **Technical/product behaviour:** If the e-mail cannot be sent, the message is still saved, the failure is recorded, and someone at Torgny finds out.
+  - [ ] **Technical/product behaviour:** Only the server can save and read messages; the public key gives no access to them. The Resend key is a secret on the server, and message contents are not logged.
+  - [ ] **Technical/product behaviour:** The server checks every field and its length. Automated and repeated messages are stopped without a tracking cookie, so that the form cannot be used to flood the mailbox.
+  - [ ] **Business:** Before the form goes live, a new version of the privacy policy (US-1002) says that messages are saved in Supabase, that Resend sends them, how long they are kept and on what grounds data may leave the EU.
+  - [ ] **Business:** Saved messages are deleted automatically when their time is up, and can be found and deleted when a person asks for it (US-1005).
+- **Needed before it can go live:** a data processing agreement with Resend. The sending domain inbox.auctum.se and the key are shared with Fulcrum, according to its code and notes; a real message must be tried before the form is called finished.
+- **Changes earlier decisions:** Torgny stores no messages today, and US-1007 uses e-mail links. The link for reporting an error under each article (US-0607) stays an e-mail link.
+- **Dependencies:** US-0213, US-0607, US-1002, US-1005, US-1006, US-1007
+
 ## Outstanding product and legal decisions
 
 - [x] Which legal entity will operate Torgny and act as data controller? Auctum Solutions AB, decided 2026-12-29 (US-1002).
@@ -250,6 +274,10 @@
 - [ ] US-1012: Will Torgny apply for an utgivningsbevis, and who will be ansvarig utgivare?
 - [x] US-1012: Which permanent domain will be registered? torgnymagasin.se, decided 2026-12-18 (US-0001).
 - [ ] US-1012: Does the current hosting (site on Netlify, database in Stockholm) meet the requirement that transmissions originate from Sweden?
+- [x] US-1013: Does the form replace the e-mail links in the contact section, or stand beside them? It replaces them, and the address stays as text, decided 2026-12-30.
+- [x] US-1013: How long are saved messages kept? 12 months, decided 2026-12-30. That is the limit that the privacy policy sets for e-mail that does not lead to a published text.
+- [x] US-1013: Are messages read only in the mailbox, or also in the editor tool? Only in the mailbox at first, decided 2026-12-30.
+- [x] US-1013: Which address does Resend send from? torgny-magasin@inbox.auctum.se. Fulcrum already sends from inbox.auctum.se with Resend, and Torgny uses the same set-up, decided 2026-12-30.
 
 ## Scope boundaries
 

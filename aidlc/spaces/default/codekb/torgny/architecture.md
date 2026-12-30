@@ -324,9 +324,30 @@ An update and a correction from the same day, Swedish time, show only the correc
 
 **Language versions.** Each is an article of its own with its own dates, events and corrections. The answer about the other version has only its address, headline and language, so nothing about its changes can be shown by mistake.
 
-**What comes in from readers.** Nothing is stored. There are four places with e-mail links, all to the one address in `contact.ts`: on every article, with its headline and address filled in; in the contact section of the About page, which the footer links to; on the invitation to write, with a subject (US-0213); and in the privacy policy, twice, without a subject (US-1002). How a reader gets to them is under "Finding contact information". No database function or policy lets a person who is not signed in write. There is no mail sending, rate limit or spam protection to build on; `feed` is the only entry without sign-in that stores data, and it needs a signature or a key.
+**What comes in from readers.** Nothing is stored. There are four places with e-mail links, all to the one address in `contact.ts`: on every article, with its headline and address filled in; in the contact section of the About page, which the footer links to, once without a subject and six times with one (US-1007); on the invitation to write, with a subject (US-0213); and in the privacy policy, twice, without a subject (US-1002). How a reader gets to them is under "Finding contact information", and what the backend has for a message from a visitor under "A Message From a Visitor".
 
 **External analyses.** Their text cannot be changed in the tool, so an error in one can only be put right by a new version from the source. A correction can be published on one, since nothing checks the origin.
+
+### A Message From a Visitor
+
+From the focused scan for US-1013 on 2026-12-30. Nothing of this kind exists. This is what the code has that comes closest, and what it lacks.
+
+| Part | What exists | What is missing |
+|---|---|---|
+| Call from a public page | `getSupabaseClient().functions.invoke`, typed results (`articleResource.ts:78-112`) | A public call that writes. The public client has no time limit (`supabaseClient.ts:39-43`; the tool's has 60 seconds, `editorialClient.ts:11-15`), and every error but 404 becomes `network`. |
+| Function | `write-draft` without its sign-in check: limited body, strict reading, key from the surroundings, `not_set_up`, work after the answer, recorded failure (`draftHandler.ts:107-230`) | A function that anybody may call and that writes |
+| Storage | The closed schema `editorial`, written through `public.*` functions for `service_role` only | A table for visitors' data |
+| Sending | `fetch` with a 10-second limit and no redirects (`feedHandler.ts:236-261`) | Any mail provider or key |
+| Limit on use | A month's budget under a row lock (`20261219090000_perspective_drafts.sql:81-141, 223-266`) and advisory locks (`:349`) | A limit for each caller, an answer 429, a captcha, use of the IP address |
+| Deleting by age | `pg_cron` with one job, `feed-read` (`20261217090000_source_analyses.sql:345`), which calls a function in `editorial` | A job that deletes |
+| Telling a person | The monitor opens a GitHub issue twice a day at most (`monitor.yml`); the tool shows failed fetches and drafts | Anything that reports a failure from a visitor's request |
+
+**What holds for such a path**
+
+- Database errors can quote content. The repositories therefore throw only `database error <code>` (`draftRepository.ts:9-14`, `feedRepository.ts:14-19`), and logs get ids and reasons. In the browser `articleResource.ts:87` logs the whole error object, which does not hold the request's body.
+- The answer can go before the work is done, but then the page cannot say how the work went. The tool learns it by asking the database afterwards, which a visitor cannot.
+- If a function is ended between storing and sending, nothing notices by itself. For drafts, an attempt that is not finished in 8 minutes counts as failed when it is next read (`20261219090000:117-126`).
+- The migrations, tests and handlers are in a public repository (`supabase/README.md:128`), so any rule against spam can be read there.
 
 ### Texts That Need a Release
 
@@ -462,7 +483,8 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 | A link between languages stands beside the articles, not in them | It applies at once, and no version, save or publication can change it by accident |
 | A correction stands beside the article, without a key to it | It reaches readers without publishing the text, no save or earlier version can change it, and it outlives a permanent delete. Nothing ties it to the publication that changed the text. |
 | The reading list and the language are kept in the reader's browser only | Torgny holds nothing about a reader, but a list cannot follow the reader to another device |
-| Contact is an e-mail link, not a form | Nothing from readers passes through Torgny's systems, and nothing in the code can say how an e-mail is handled afterwards |
+| Contact is an e-mail link, not a form | Nothing from readers passes through Torgny's systems, and nothing in the code can say how an e-mail is handled afterwards. US-1013, started 2026-12-30, changes this for the contact section; the link on articles stays. |
+| The company's details and the address are constants in `contact.ts` | The contact section and the policy cannot come apart, but a change there also changes the policy's published text |
 
 ### Improvement Opportunities
 
@@ -476,7 +498,7 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 - Ads can only be entered directly in the database.
 - Secrets for functions are set by hand, and there is no staging environment to try a new source or service in.
 - Nothing decides how long personal data in the database is kept, and no test guards what the privacy policy says about storage and requests, except that search words are not logged.
-- The company behind Torgny is named only inside the privacy policy, as part of a sentence in each language. Another page that shows it would repeat it.
+- Nothing public can store or send anything, so a first form needs its own answers to misuse, time limits, failed sending and deletion by age. See "A Message From a Visitor".
 
 Details and locations are in `code-quality-assessment.md`.
 
@@ -607,13 +629,16 @@ flowchart LR
   Invite -->|beside the address| Policy
   Article[Article] --> Report[Link for reporting an error]
   Policy --> Company[Company, organisation number, address]
-  About -->|empty e-mail| Mail[One mailbox]
+  About -->|company| Company
+  About -->|Skriv en artikel| Invite
+  About -->|integritetspolicy| Policy
+  About -->|empty, or one of six subjects| Mail[One mailbox]
   Invite -->|subject filled in| Mail
   Report -->|subject, headline and address filled in| Mail
   Policy -->|empty e-mail| Mail
 ```
 
-Text fallback: the footer on every public page links to the contact section of the About page, to the top of that page and to the privacy policy. The menu links to the About page and the privacy policy but has no entry for contact. "Skribenter" in the header and menu, and a link on the About page, lead to the invitation to write, which also links to the privacy policy. Every article has a link for reporting an error. All four, the contact section, the invitation, the article's link and the privacy policy, open the reader's own mail program with the same address. The invitation fills in a subject, and the article's link a subject, headline and address. Only the privacy policy says which company is behind Torgny. The contact section does not link to the policy, the invitation or anything else.
+Text fallback: the footer on every public page links to the contact section of the About page, to the top of that page and to the privacy policy. The menu links to the About page and the privacy policy but has no entry for contact. "Skribenter" in the header and menu, and a link on the About page, lead to the invitation to write, which also links to the privacy policy. Every article has a link for reporting an error. All four, the contact section, the invitation, the article's link and the privacy policy, open the reader's own mail program with the same address. The invitation fills in a subject, and the article's link a subject, headline and address. The contact section and the privacy policy both say which company is behind Torgny, from one constant. Since US-1007 the contact section also links to the invitation and the policy, and six of its links open an e-mail with a subject of their own.
 
 The footer's link carries the section in the address, `/om-torgny#kontakt`. `useScrollToNewPage` scrolls to the section and gives it focus, also when the link is followed on the page itself or opened from outside.
 

@@ -1,6 +1,6 @@
 /**
- * The address readers write to, shown on the About page (FR4.1). This is the only place to
- * change it. The deploy job refuses to release a site with a placeholder address (FR4.3).
+ * The address readers write to, shown on the About page (FR4.1). The contact form's messages go to the
+ * same one: change it in supabase/functions/_shared/contactHandler.ts too (US-1013). The deploy job refuses to release a site with a placeholder address (FR4.3).
  */
 export const CONTACT_EMAIL = 'torgny-magasin@auctum.se';
 

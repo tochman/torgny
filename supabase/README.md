@@ -175,6 +175,69 @@ The search words and the alt text are written by `claude-haiku-5-5` with the sam
 
 These can only be called by `commons-images`, with the service key.
 
+### Messages from the contact form
+
+The form on `/om-torgny` calls the function `contact`. It saves the message in `editorial.contact_messages`, answers the visitor, and then sends the message with Resend from `torgny-magasin@inbox.auctum.se` to `torgny-magasin@auctum.se`. A reply goes to the visitor, if they gave an address. Messages are read only in the mailbox, not in the editor tool.
+
+The function has no sign-in. It takes a `POST` with one of three actions:
+
+| Action | Body | Answer |
+|---|---|---|
+| `send` | `{ "action": "send", "reason", "message", "name", "email", "language", "website", "elapsed" }` | `{ "outcome": "received" }`, also for a message that is already saved, or `{ "outcome": "limit" }`. `website` is a hidden field that must be empty, and `elapsed` the milliseconds since the form was shown, at least 3,000. Otherwise 400 `{ "error": "refused" }` |
+| `retry` | `{ "action": "retry" }` | `{ "outcome": "started" }`. Sends what is due, at most once an hour for each message, so it does no harm that anybody can call it |
+| `status` | `{ "action": "status" }` | `{ "waiting": true \| false }`: whether a message has waited for more than two hours |
+
+These database functions can only be called by `contact`, with the service key.
+
+| Function | Does |
+|---|---|
+| `contact_save` | Saves a message, at most 20 in an hour and 50 in 24 hours for everyone together. The same message from the same address within 24 hours is saved only once |
+| `contact_due` | Takes at most 20 messages that are to be tried again |
+| `contact_result` | Records that a message was sent, or a code for why not |
+| `contact_waiting` | Says whether a message has waited for more than two hours |
+
+Two jobs run in the database. `contact-retry` tries every hour to send what was not sent, for three days. `contact-delete` deletes messages every night, 12 months after they were received. The privacy policy depends on that time.
+
+**The key to Resend** is the secret `RESEND_API_KEY` in the Supabase dashboard under **Edge Functions → Secrets**. Fulcrum uses the same key and the same account, so a change also applies there, and the limit on e-mails for each day is shared. It takes effect without a release. Never write it in a file in the project.
+
+**When the monitor says "a contact message has waited more than two hours",** this shows why in the SQL editor, without the messages themselves:
+
+```sql
+select id, received_at, tried_at, failure
+from editorial.contact_messages
+where sent_at is null
+order by received_at;
+```
+
+| `failure` | What to do |
+|---|---|
+| `no_key` | Set `RESEND_API_KEY`, see above |
+| `http_401`, `http_403` | The key is wrong, or `inbox.auctum.se` is no longer verified at Resend |
+| `http_429` | Too many e-mails. It passes by itself, at the latest the next day |
+| `http_422` or another `http_4…` | Resend does not accept the e-mail. Look in Resend's own log |
+| `http_5…`, `unreachable` | Resend is down or slow |
+| empty | The function stopped before it was done, or could not record how it went |
+
+When the cause is gone, the next attempt is made within two hours. A message older than three days is not tried again: read it in the SQL editor, take care of it, and mark it as done. The alert stays until then:
+
+```sql
+select reason, name, email, language, message from editorial.contact_messages where id = '...';
+update editorial.contact_messages set sent_at = now() where id = '...';
+```
+
+**Find and delete a person's messages** when somebody asks for it (US-1005). Search for the address, and also for the name, since the address is optional and the person can be mentioned in a message:
+
+```sql
+select id, received_at, reason, name, email, message
+from editorial.contact_messages
+where email ilike '%namn@example.org%' or name ilike '%Efternamn%' or message ilike '%Efternamn%'
+order by received_at;
+
+delete from editorial.contact_messages where id in ('...');
+```
+
+Look through the mailbox too: the copies there are deleted by hand. Resend's copies disappear after 30 days.
+
 ### Add or remove an editor
 
 Only someone with administrator access to Supabase can do this. Public sign-up must be closed first, see below.
@@ -255,6 +318,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 - `20261227090000_reader_language.sql`: two language versions as one article, in the reader's language. It adds the functions `language_versions` and `articles_for_reader`, and gives `search_articles` a last parameter, `p_reader_language`, that can be left out. No table or row is changed, so the site and function that are live before the release keep working. It can stay in place after a rollback: without a reader's language, everything answers as before.
 - `20261228090000_article_corrections.sql`: reports of errors, and corrections beside the article. It adds the tables `editorial.article_reports`, `editorial.article_report_decisions` and `editorial.article_corrections`, which are empty from the start, five `editorial_*` functions, and the function `article_corrections`, which tells readers only about corrections of published articles. No existing table, row or function is changed, so the site and function that are live before the release keep working. It can stay in place after a rollback. What has been entered is then kept, but the older site does not show the corrections, and the older tool does not show the reports.
 - `20261229090000_article_dates.sql`: when an article was first published and last updated. It adds only the function `article_dates`, which reads the times from `editorial.articles` and from the event `changes_published` in `editorial.article_events`, and answers only for articles that are public right now. The function `articles` and the preview in the tool both call it. It also applies to changes published before the release. No table, row or existing function is changed, so the site and function that are live before the release keep working, and it can stay in place after a rollback.
+- `20261230090000_contact_messages.sql`: messages from the contact form. It adds the table `editorial.contact_messages`, which is empty from the start, four functions for `contact`, and the jobs `contact-retry` and `contact-delete`. No existing table, row or function is changed, so the site and functions that are live before the release keep working. Leave it in place after a rollback: messages that wait are still sent, and old ones still deleted.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -293,9 +357,10 @@ A release applies the migrations, then deploys the function, then the site, so e
 - **Take down published articles written with the help of AI before rolling back to the site before `20261219090000_perspective_drafts.sql`.** That site would show them without saying how they are written. Leave the migration in place: drafts, costs and the link to the analysis stay.
 - **After the release of `20261222090000_party_attitudes.sql`, no draft can be written until the attitudes to the parties are saved in the tool.** Give the product owner the right to change them, and let the product owner choose and save all eight. If the functions are rolled back, the older `write-draft` uses the attitudes that were in its own code. Leave the migration in place: the saved versions stay.
 - **Leave the editor tool's migration in place.** The read rule it changed is what hides scheduled articles: putting the old rule back would show them at once. Drafts and old versions are only in the schema `editorial`, so never drop it without a backup.
+- **The contact form and version 2 of the privacy policy go together.** Both are in the site, so they are released and rolled back at the same time. Messages that have already been received are still kept for 12 months after a rollback, although version 1 of the policy does not say so.
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. No test calls the AI service or Wikimedia. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. No test calls the AI service, Wikimedia or Resend. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.
