@@ -1,9 +1,12 @@
 // Supabase Edge Function `access` (Deno runtime): an editor invites somebody to write for Torgny, and that
-// person chooses a password with the link in the e-mail (US-0201). Everything it does, and the checks that
-// guard it, are in ../_shared/accessHandler.ts.
+// person chooses a password with the link in the e-mail (US-0201). It also sends links for forgotten passwords.
+// Everything it does, and the checks that guard it, are in ../_shared/accessHandler.ts.
 import { createClient } from '@supabase/supabase-js';
 import { handleAccessRequest } from '../_shared/accessHandler.ts';
 import { createAccessRepository, createAccountService } from '../_shared/accessRepository.ts';
+
+/** Keeps the function alive until a promise is done, after the answer has been sent. */
+declare const EdgeRuntime: { waitUntil(work: Promise<unknown>): void };
 
 /** No call to the database or the account service may take longer (writing NFR7.2). */
 const TIMEOUT_MS = 10_000;
@@ -52,6 +55,7 @@ Deno.serve(async (request) => {
     repository,
     accounts,
     signedIn,
+    later: (work) => EdgeRuntime.waitUntil(work),
     key: () => Deno.env.get('RESEND_API_KEY'),
     fetch,
     log: {

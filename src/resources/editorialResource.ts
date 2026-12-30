@@ -78,7 +78,12 @@ import {
   toTranslationOutcome,
   toTranslationOverview,
 } from '../editorial/model';
-import { type Person, toPerson } from '../editorial/contributorModel';
+import {
+  type AcceptOutcome,
+  type Person,
+  toAcceptOutcome,
+  toPerson,
+} from '../editorial/contributorModel';
 import { type Answer, PAGE_WAIT_MS, call, logFailure, read } from './editorialCalls';
 import { getEditorialClient } from './editorialClient';
 
@@ -172,6 +177,15 @@ export function onAccount(listener: (account: string) => void): () => void {
 /** Who the signed-in person is: an editor, a contributor, or nobody with access (writing BR3.1). */
 export function whoAmI(): Answer<Person> {
   return call('tool_me', {}, toPerson, PAGE_WAIT_MS);
+}
+
+/**
+ * Accepts the terms for the contributor who was shown them, and in the version that was shown: never for
+ * somebody else who has signed in since (entry BR1.3, writing NFR1.14).
+ */
+export function acceptTerms(contributorId: string, version: string): Answer<AcceptOutcome> {
+  const args = { p_contributor: contributorId, p_version: version };
+  return call('contributor_accept_terms', args, toAcceptOutcome, PAGE_WAIT_MS);
 }
 
 /** The signed-in editor's name, or null for an account that is not an editor (FR1.4). */

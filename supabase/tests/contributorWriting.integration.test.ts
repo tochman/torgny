@@ -10,6 +10,7 @@ import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EMPTY_TEXT, type TextContent } from '../../src/editorial/contributorModel';
 import {
+  askForPassword,
   choosePassword,
   getSubmission,
   inviteContributor,
@@ -25,6 +26,7 @@ import {
   submitOwnText,
 } from '../../src/resources/contributorResource';
 import {
+  acceptTerms,
   getEditorialArticle,
   listEditorialArticles,
   signIn,
@@ -145,6 +147,8 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
   /** What the mail service was given, the newest last. */
   const mails: { to: string[]; text: string }[] = [];
   const times: string[] = [];
+  /** What the function goes on with after its answer. */
+  const afterwards: Promise<void>[] = [];
 
   /** The single value that a query gives. */
   const sql = (query: string): string =>
@@ -161,6 +165,7 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       mails.push(JSON.parse(String(init?.body)));
       return new Response('{}');
     },
+    later: (work) => afterwards.push(work),
     log: { info: () => undefined, error: () => undefined },
   };
 
@@ -197,6 +202,19 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     await signOut();
     expect(invited).toEqual({ outcome: 'sent' });
     return id;
+  }
+  /** Asks for a new password, and waits for what goes on after the answer. Gives the number of e-mails. */
+  async function forget(email: string): Promise<number> {
+    const before = mails.length;
+    expect(data(await askForPassword(email, 'sv'))).toBe('received');
+    await Promise.all(afterwards.splice(0));
+    return mails.length - before;
+  }
+  /** Accepts the terms that the signed-in person has to accept. */
+  async function acceptNewest() {
+    const me = data(await whoAmI());
+    if (me.role !== 'contributor' || !me.terms) throw new Error('There is nothing to accept.');
+    expect(data(await acceptTerms(me.contributorId, me.terms.version))).toBe('accepted');
   }
   async function resend(contributor: string) {
     data(await signIn(editor.email, editor.password));
@@ -256,7 +274,9 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
 
     data(await signIn(email, password));
     const me = data(await whoAmI());
-    expect(me).toEqual({ role: 'contributor', name: 'Åsa Prov', contributorId: invitation.id });
+    const terms = { version: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) as string, first: true };
+    const asa = { role: 'contributor', name: 'Åsa Prov', contributorId: invitation.id };
+    expect(me).toEqual({ ...asa, language: 'sv', terms });
     expect(await listEditorialArticles()).toEqual({ ok: false, error: 'no_access' });
     expect(await listWaiting()).toEqual({ ok: false, error: 'no_access' });
 
@@ -264,6 +284,10 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     const content: TextContent = { ...EMPTY_TEXT, headline: `Rubrik ${run}` };
     const save = (revision: number | null, what: TextContent) =>
       saveOwnText({ ...text, revision, content: what });
+    // Nothing can be written before the terms are accepted (entry BR1.6).
+    expect(await save(null, content)).toEqual({ ok: false, error: 'no_access' });
+    await acceptNewest();
+    expect(data(await whoAmI())).toEqual({ ...asa, language: 'sv', terms: null });
     const first = data(await timed('save', 1_000, save(null, content)));
     expect(first).toMatchObject({ outcome: 'saved', text: { revision: 1, state: 'draft' } });
     expect(data(await submitOwnText(text.contributorId, text.id, 1))).toMatchObject({
@@ -355,20 +379,50 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     await signOut();
   });
 
-  it('never touches an account that somebody already has (NFR3.2)', async () => {
-    const theirs = person();
+  /** Makes an account like one of another product's. Gives a way to read its whole row. */
+  async function accountElsewhere(theirs: { email: string; password: string }) {
     const made = await admin.auth.admin.createUser({
       ...theirs,
       email_confirm: true,
       app_metadata: { from: 'another product' },
     });
     expect(made.error).toBeNull();
+    // Without the two times that every sign-in changes, whoever signs in.
     const row = () =>
-      sql(`select to_jsonb(u) from auth.users u where u.id = '${made.data.user?.id}'`);
-    const before = row();
-    expect(before).toContain('encrypted_password');
+      sql(`select to_jsonb(u) - 'last_sign_in_at' - 'updated_at'
+           from auth.users u where u.id = '${made.data.user?.id}'`);
+    expect(row()).toContain('encrypted_password');
+    return row;
+  }
 
+  it('lets somebody with an account sign in with the password they have (entry BR2.1 to BR2.5)', async () => {
+    const theirs = person();
+    const row = await accountElsewhere(theirs);
+    const before = row();
+    // An account alone gives nothing.
+    data(await signIn(theirs.email, theirs.password));
+    expect(data(await whoAmI())).toEqual({ role: 'none' });
+    await signOut();
+
+    const id = await invite(theirs.email);
+    expect(mails.at(-1)?.to).toEqual([theirs.email]);
+    expect(mails.at(-1)?.text).not.toContain('#kod=');
+    data(await signIn(theirs.email, theirs.password));
+    expect(data(await whoAmI())).toMatchObject({ contributorId: id, terms: { first: true } });
+    await acceptNewest();
+    const text = { contributorId: id, id: randomUUID(), revision: null };
+    expect(
+      data(await saveOwnText({ ...text, content: { ...EMPTY_TEXT, headline: 'En rubrik' } })),
+    ).toMatchObject({ outcome: 'saved' });
+    await signOut();
+    expect(row()).toBe(before);
+  });
+
+  it('never touches an account that was made after the invitation (NFR3.2)', async () => {
+    const theirs = person();
     await invite(theirs.email);
+    const row = await accountElsewhere(theirs);
+    const before = row();
     const code = codeSentTo(theirs.email);
     expect(data(await choosePassword(code, randomUUID()))).toEqual({ outcome: 'account_exists' });
     expect(row()).toBe(before);
@@ -377,7 +431,7 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
   });
 
   /** Somebody who can write already, signed in with a connection of their own. */
-  async function contributor(name: string): Promise<{ id: string; client: SupabaseClient }> {
+  async function contributor(name: string) {
     const account = person();
     const made = await admin.auth.admin.createUser({ ...account, email_confirm: true });
     const id = randomUUID();
@@ -385,10 +439,130 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
            (id, name, email, message_language, account_id, account_made_for_torgny, invited_by, accepted_at)
          select '${id}', '${name}', '${account.email}', 'sv', '${made.data.user?.id}', true, user_id, now()
          from editorial.editors limit 1`);
+    sql(`insert into editorial.terms_acceptances (contributor_id, version)
+         select '${id}', max(version) from editorial.terms_versions`);
+    return { id, account, client: await signedInElsewhere(account) };
+  }
+  /** A sign-in on another device. */
+  async function signedInElsewhere(account: { email: string; password: string }) {
     const client = createClient(local.url, local.publicKey, noSession);
     expect((await client.auth.signInWithPassword(account)).error).toBeNull();
-    return { id, client };
+    return client;
   }
+  async function anotherEditor() {
+    const account = person();
+    const { error } = await admin.auth.admin.createUser({ ...account, email_confirm: true });
+    expect(error).toBeNull();
+    sql(`select editorial.add_editor('${account.email}', 'Another Editor')`);
+    return account;
+  }
+
+  it('gives an editor and a contributor new passwords, and ends their earlier sign-ins (entry W4, W5)', async () => {
+    const writer = await contributor('Den som har glömt');
+    const colleague = await anotherEditor();
+    for (const { account, earlier, role } of [
+      { account: writer.account, earlier: writer.client, role: 'contributor' },
+      { account: colleague, earlier: await signedInElsewhere(colleague), role: 'editor' },
+    ]) {
+      expect(await forget(account.email.toUpperCase())).toBe(1);
+      const code = codeSentTo(account.email);
+      expect(data(await openLink(code))).toBe('password');
+      // Nothing is changed until the link is used.
+      expect((await earlier.auth.refreshSession()).error).toBeNull();
+
+      const password = randomUUID();
+      expect(data(await choosePassword(code, password))).toEqual({
+        outcome: 'done',
+        email: account.email,
+      });
+      expect((await earlier.auth.refreshSession()).error).not.toBeNull();
+      expect(data(await openLink(code))).toBe('invalid');
+      expect(await signIn(account.email, account.password)).toEqual({ ok: false, error: 'wrong' });
+      data(await signIn(account.email, password));
+      expect(data(await whoAmI())).toMatchObject({ role });
+      await signOut();
+    }
+  });
+
+  it('sends nothing to an address that the account does not have any more (entry BR3.2, BR3.6)', async () => {
+    const { account } = await contributor('Den som byter adress');
+    expect(await forget(account.email)).toBe(1);
+    const code = codeSentTo(account.email);
+    const id = sql(`select id from auth.users where email = '${account.email}'`);
+    const { email } = person();
+    const changed = await admin.auth.admin.updateUserById(id, { email, email_confirm: true });
+    expect(changed.error).toBeNull();
+
+    expect(data(await openLink(code))).toBe('invalid');
+    expect(data(await choosePassword(code, randomUUID()))).toEqual({ outcome: 'invalid' });
+    expect(await forget(account.email)).toBe(0);
+    data(await signIn(email, account.password));
+    await signOut();
+  });
+
+  it('sets one password when two links for an editor are used at once (entry NFR1.19)', async () => {
+    const { email } = await anotherEditor();
+    const codes: string[] = [];
+    // The mail service sends the e-mails and says that it did not, so that both links work.
+    const keepBoth: Partial<AccessSurroundings> = {
+      fetch: async (address, init) => {
+        await around.fetch(address, init);
+        return new Response(null, { status: 500 });
+      },
+    };
+    for (let link = 0; link < 2; link += 1) {
+      await ask({ action: 'forgot', email, language: 'sv' }, keepBoth);
+      await Promise.all(afterwards.splice(0));
+      codes.push(codeSentTo(email));
+    }
+    for (const code of codes) expect(data(await openLink(code))).toBe('password');
+
+    const tries = codes.map((code) => ({ code, password: randomUUID() }));
+    const outcomes = await Promise.all(
+      tries.map(async (fields) => (await ask({ action: 'use', ...fields })).outcome),
+    );
+    expect(outcomes.filter((outcome) => outcome === 'done')).toHaveLength(1);
+    for (const [index, { code, password }] of tries.entries()) {
+      const signedIn = await signIn(email, password);
+      expect(signedIn.ok).toBe(outcomes[index] === 'done');
+      expect(data(await openLink(code))).toBe('invalid');
+    }
+    await signOut();
+  });
+
+  it('asks for a new version of the terms while somebody writes (entry BR1.2, BR1.3)', async () => {
+    const { id, account } = await contributor('Den som skriver');
+    data(await signIn(account.email, account.password));
+    const save = (revision: number | null, headline: string) =>
+      saveOwnText({
+        contributorId: id,
+        id: textId,
+        revision,
+        content: { ...EMPTY_TEXT, headline },
+      });
+    const textId = randomUUID();
+    expect(data(await save(null, 'Före'))).toMatchObject({ outcome: 'saved' });
+    const earlier = sql('select max(version) from editorial.terms_versions');
+    const version = '2999-01-01';
+    try {
+      sql(
+        `insert into editorial.terms_versions (version, must_be_accepted) values ('${version}', true)`,
+      );
+      expect(data(await save(1, 'Efter'))).toEqual({ outcome: 'terms_required' });
+      expect(data(await submitOwnText(id, textId, 1))).toEqual({ outcome: 'terms_required' });
+      expect(data(await whoAmI())).toMatchObject({ terms: { version, first: false } });
+      expect(data(await acceptTerms(id, earlier))).toBe('newer_version');
+      expect(data(await acceptTerms(id, version))).toBe('accepted');
+      expect(data(await save(1, 'Efter'))).toMatchObject({
+        outcome: 'saved',
+        text: { revision: 2, content: { headline: 'Efter' } },
+      });
+    } finally {
+      sql(`delete from editorial.terms_acceptances where version = '${version}'`);
+      sql(`delete from editorial.terms_versions where version = '${version}'`);
+      await signOut();
+    }
+  });
   const textState = (id: string) =>
     sql(`select state from editorial.contributor_texts where id = '${id}'`);
   const wholeText = {
@@ -559,6 +733,15 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     });
   });
 
+  it('the real function says received about an address that nobody has (entry BR3.1)', async () => {
+    const links = () =>
+      sql(`select count(*) from editorial.access_links where purpose = 'password'`);
+    const before = links();
+    const unknown = { action: 'forgot', email: person().email, language: 'sv' };
+    expect(await askFunction(unknown)).toEqual({ status: 200, body: { outcome: 'received' } });
+    expect(links()).toBe(before);
+  });
+
   it('the real function saves an invitation from an editor, and says that it was not sent (ID R-02)', async () => {
     const visitor = createClient(local.url, local.publicKey, noSession);
     const { data: signedIn } = await visitor.auth.signInWithPassword(editor);
@@ -576,7 +759,9 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
   // Last, since it uses up what is left of the day's invitations.
   it('sends 20 e-mails and no more when 21 are asked for at once (NFR9.1, NFR9.3)', async () => {
     const editorId = sql(`select id from auth.users where email = '${editor.email}'`);
-    const used = Number(sql('select count(*) from editorial.code_mails'));
+    const count = () =>
+      Number(sql(`select count(*) from editorial.code_mails where purpose = 'invitation'`));
+    const used = count();
     expect(used).toBeLessThan(20);
     const answers = await Promise.all(
       Array.from({ length: 21 }, () =>
@@ -592,6 +777,6 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       ...Array<string>(1 + used).fill('limit'),
       ...Array<string>(20 - used).fill('send'),
     ]);
-    expect(sql('select count(*) from editorial.code_mails')).toBe('20');
+    expect(count()).toBe(20);
   });
 });

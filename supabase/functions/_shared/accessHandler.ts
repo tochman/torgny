@@ -1,12 +1,20 @@
 // The logic of the function `access`: an editor invites somebody to write for Torgny, and that person chooses
-// a password with the link in the e-mail (US-0201). No Deno or Supabase imports: everything outside is given
-// as a parameter, so that it can be tested without a network. Ids such as "writing BR2.4" are those of this
-// work's rules.
+// a password with the link in the e-mail (US-0201). Anybody who can sign in to the tool can also ask for a new
+// password. No Deno or Supabase imports: everything outside is given as a parameter, so that it can be tested
+// without a network. Ids such as "writing BR2.4" and "entry BR3.1" are those of the rules of this work's first
+// and second part.
 //
-// It never gives out a sign-in, and never says why a link does not work. An account that Torgny did not
-// make for this very person is never changed or deleted.
-import { invitationMail } from './accessMail.ts';
-import type { AccessRepository, AccountService, Invitation, Prepared } from './accessRepository.ts';
+// It never gives out a sign-in, and never says why a link does not work, or whether an address has an account.
+// An invitation never changes or deletes an account that Torgny did not make for this very person. A link for a
+// new password changes the password of the account that it was made for, and nothing else.
+import { invitationMail, newPasswordMail } from './accessMail.ts';
+import type {
+  AccessRepository,
+  AccountService,
+  Invitation,
+  Language,
+  Prepared,
+} from './accessRepository.ts';
 import { readContent } from './contactHandler.ts';
 import { isEmailAddress } from './contactMessage.ts';
 import { type MailSurroundings, sendMail } from './mailer.ts';
@@ -34,6 +42,8 @@ export interface AccessSurroundings extends MailSurroundings {
   accounts: AccountService;
   /** The id of the person that a sign-in belongs to, or null when it is not valid. */
   signedIn: (token: string) => Promise<string | null>;
+  /** Keeps the function going until this is done, after the answer has been given. It never fails. */
+  later: (work: Promise<void>) => void;
   log: AccessLog;
 }
 
@@ -54,6 +64,20 @@ const INVALID: Answer = { status: 400, body: { error: 'invalid' } };
 
 const describe = (error: unknown) => (error instanceof Error ? error.message : 'unknown error');
 
+/** One line about something that is done. A limit that is reached or an e-mail that was not sent is an error. */
+function writeLine(
+  log: AccessLog,
+  started: number,
+  action: string,
+  result: string,
+  whom?: string | null,
+  detail?: string | null,
+) {
+  const level = ['not_sent', 'limit', 'failed'].includes(result) ? 'error' : 'info';
+  const words = [action, result, whom, detail && `(${detail})`, `ms=${Date.now() - started}`];
+  log[level](words.filter(Boolean).join(' '));
+}
+
 async function fingerprintOf(code: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -68,11 +92,12 @@ function newCode(): string {
 }
 
 const isId = (value: unknown): value is string => typeof value === 'string' && UUID.test(value);
+const isLanguage = (value: unknown): value is Language => value === 'sv' || value === 'en';
 
 /** Who is to be invited, or null when a field is not allowed (writing BR1.2). */
 function toInvitation({ id, name, email, language }: Record<string, unknown>): Invitation | null {
   if (!isId(id) || typeof name !== 'string' || typeof email !== 'string') return null;
-  if (language !== 'sv' && language !== 'en') return null;
+  if (!isLanguage(language)) return null;
   const tidy = { name: name.trim(), email: email.trim().toLowerCase() };
   if (tidy.name === '' || [...tidy.name].length > MAX_NAME || CONTROL.test(tidy.name)) return null;
   return isEmailAddress(tidy.email) ? { id, ...tidy, language } : null;
@@ -104,12 +129,54 @@ async function sendInvitation(
     around,
     Math.max(INVITING_MS - signInMs, 0),
   );
-  try {
-    await around.repository.sent(fingerprint, failure);
-  } catch (error) {
-    around.log.error(`the result was not recorded: ${describe(error)}`);
-  }
+  await record(around, fingerprint, failure);
   return outcome(failure ? 'not_sent' : 'sent', { contributor, detail: failure ?? undefined });
+}
+
+/** The e-mail has gone or not, whether that can be recorded or not. */
+async function record(
+  { repository, log }: AccessSurroundings,
+  fingerprint: string,
+  failure: string | null,
+) {
+  try {
+    await repository.sent(fingerprint, failure);
+  } catch (error) {
+    log.error(`the result was not recorded: ${describe(error)}`);
+  }
+}
+
+/**
+ * Sends a link for a new password, if the address has access (entry W4). Whoever asked has had the same answer
+ * as everybody before anything is looked up here, and never gets to know how it went (entry BR3.1).
+ */
+async function sendNewPassword(email: string, language: Language, around: AccessSurroundings) {
+  const started = Date.now();
+  const line = (result: string, whom?: string, detail?: string | null) =>
+    writeLine(around.log, started, 'forgot', result, whom, detail);
+  try {
+    const code = newCode();
+    const fingerprint = await fingerprintOf(code);
+    const prepared = await around.repository.forgot(email, language, fingerprint);
+    if (prepared.outcome !== 'send') return line(prepared.outcome);
+    const failure = await sendMail(
+      newPasswordMail(prepared, code),
+      `password-${fingerprint}`,
+      around,
+    );
+    await record(around, fingerprint, failure);
+    line(failure ? 'not_sent' : 'sent', `id=${prepared.id}`, failure);
+  } catch (error) {
+    line('failed', undefined, describe(error));
+  }
+}
+
+function forgot({ email, language }: Record<string, unknown>, around: AccessSurroundings): Answer {
+  if (typeof email !== 'string' || !isEmailAddress(email.trim()) || !isLanguage(language)) {
+    return INVALID;
+  }
+  around.later(sendNewPassword(email.trim(), language, around));
+  return outcome('received');
 }
 
 async function open(code: string, { repository }: AccessSurroundings): Promise<Answer> {
@@ -123,13 +190,14 @@ async function open(code: string, { repository }: AccessSurroundings): Promise<A
 
 /**
  * Makes the account, or sets the password on one that an earlier try made and did not finish. Otherwise the
- * answer to give, also when the address has an account that is somebody's own (writing BR2.5 to BR2.7).
+ * answer to give, also when the address has an account that is somebody's own (writing BR2.5 to BR2.7). With a
+ * link for a new password the account is always the one that the link names (entry BR3.4).
  */
 async function giveAccount(
   password: string,
   reserve: () => ReturnType<AccessRepository['reserve']>,
   accounts: AccountService,
-): Promise<{ id: string; email: string; contributor: string } | Answer> {
+): Promise<{ id: string; email: string; contributor: string | null } | Answer> {
   let taken = await reserve();
   if (taken.outcome === 'reserved' && taken.account === 'none') {
     const { contributor_id: contributor, email } = taken;
@@ -152,7 +220,7 @@ async function giveAccount(
     : refusedPassword('too_common', contributor);
 }
 
-const refusedPassword = (reason: string, contributor?: string): Answer => ({
+const refusedPassword = (reason: string, contributor?: string | null): Answer => ({
   status: 200,
   body: { outcome: 'password_refused', reason },
   contributor,
@@ -231,12 +299,17 @@ async function ask(
       return typeof code === 'string' && typeof password === 'string'
         ? choosePassword(code, password, around)
         : INVALID;
+    case 'forgot':
+      return forgot(content, around);
     default:
       return INVALID;
   }
 }
 
-/** Answers one request, with one line in the log about how it went (writing NFR7.15). */
+/**
+ * Answers one request, with one line in the log about how it went (writing NFR7.15). Asking for a new password
+ * gives a second one when the work after the answer is done (entry NFR7.27).
+ */
 export async function handleAccessRequest(
   request: Request,
   around: AccessSurroundings,
@@ -246,27 +319,25 @@ export async function handleAccessRequest(
   // Only our own words: what somebody sent is never logged.
   let action = 'unknown';
   const line = (result: string, contributor?: string | null, detail?: string) =>
-    [
+    writeLine(
+      around.log,
+      started,
       action,
       result,
       contributor && `contributor=${contributor}`,
-      detail && `(${detail})`,
-      `ms=${Date.now() - started}`,
-    ]
-      .filter(Boolean)
-      .join(' ');
+      detail,
+    );
 
   try {
     const content = await readContent(request, MAX_REQUEST_BYTES);
-    action = ['invite', 'resend', 'open', 'use'].find((name) => name === content.action) ?? action;
+    action =
+      ['invite', 'resend', 'open', 'use', 'forgot'].find((name) => name === content.action) ??
+      action;
     const { status, body, contributor, detail } = await ask(request, content, around);
-    const result = body.outcome ?? body.error ?? '';
-    // A limit that is reached or an e-mail that was not sent is something to look into.
-    const level = ['not_sent', 'limit'].includes(result) ? 'error' : 'info';
-    around.log[level](line(result, contributor, detail));
+    line(body.outcome ?? body.error ?? '', contributor, detail);
     return Response.json(body, { status });
   } catch (error) {
-    around.log.error(line('failed', null, describe(error)));
+    line('failed', null, describe(error));
     return Response.json({ error: 'internal' }, { status: 500 });
   }
 }

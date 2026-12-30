@@ -163,6 +163,7 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
       case 'state_changed':
         showChangedState(result.data.text, sent);
         return null;
+      case 'terms_required':
       case 'not_found':
         setFailure('write.saveFailed');
         return null;
@@ -218,6 +219,7 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
         return setConflict({ outcome: 'conflict', changedAt: result.data.changedAt });
       case 'state_changed':
         return showChangedState(result.data.text, own.content);
+      case 'terms_required':
       case 'not_found':
         return setFailure('write.submitFailed');
     }

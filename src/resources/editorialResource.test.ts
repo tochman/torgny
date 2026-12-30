@@ -1013,17 +1013,46 @@ describe('editorialResource', () => {
     rpc.mockResolvedValueOnce(answer({ role: 'editor', name: 'Anna' }));
     expect(await resource.whoAmI()).toEqual({ ok: true, data: { role: 'editor', name: 'Anna' } });
     expect(rpc).toHaveBeenCalledWith('tool_me', {});
-    rpc.mockResolvedValueOnce(
-      answer({ role: 'contributor', contributor_id: 'c-1', name: 'Karin', language: 'sv' }),
-    );
-    expect(await resource.whoAmI()).toEqual({
-      ok: true,
-      data: { role: 'contributor', contributorId: 'c-1', name: 'Karin' },
-    });
+    const row = { role: 'contributor', contributor_id: 'c-1', name: 'Karin', language: 'en' };
+    const karin = { role: 'contributor', contributorId: 'c-1', name: 'Karin', language: 'en' };
+    const version = '2026-12-31';
+    // entry BR1.2. No terms in the answer means that there is nothing to accept.
+    for (const [terms, expected] of [
+      [
+        { must_accept: true, version, first: true },
+        { version, first: true },
+      ],
+      [{ must_accept: false, version, first: false }, null],
+      [undefined, null],
+    ]) {
+      rpc.mockResolvedValueOnce(answer({ ...row, terms }));
+      expect(await resource.whoAmI()).toEqual({ ok: true, data: { ...karin, terms: expected } });
+    }
+    rpc.mockResolvedValueOnce(answer({ ...row, terms: { must_accept: 'yes' } }));
+    expect(await resource.whoAmI()).toEqual({ ok: false, error: 'invalid_data' });
     rpc.mockResolvedValueOnce(answer({ role: 'none' }));
     expect(await resource.whoAmI()).toEqual({ ok: true, data: { role: 'none' } });
     rpc.mockResolvedValueOnce(answer({ role: 'owner', name: 'Anna' }));
     expect(await resource.whoAmI()).toEqual({ ok: false, error: 'invalid_data' });
+  });
+
+  it('accepts the terms for the person and in the version that were shown (US-0201)', async () => {
+    rpc.mockResolvedValueOnce(answer({ outcome: 'accepted' }));
+    expect(await resource.acceptTerms('c-1', '2026-12-31')).toEqual({ ok: true, data: 'accepted' });
+    expect(rpc).toHaveBeenCalledWith('contributor_accept_terms', {
+      p_contributor: 'c-1',
+      p_version: '2026-12-31',
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'newer_version' }));
+    expect(await resource.acceptTerms('c-1', '2026-12-31')).toEqual({
+      ok: true,
+      data: 'newer_version',
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'something new' }));
+    expect(await resource.acceptTerms('c-1', '2026-12-31')).toEqual({
+      ok: false,
+      error: 'invalid_data',
+    });
   });
 
   it('tells which account is signed in, also when it changes in another tab (US-0201)', async () => {

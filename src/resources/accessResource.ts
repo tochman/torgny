@@ -1,4 +1,4 @@
-// Inviting contributors, choosing a password with the link in the invitation, and what editors see of what
+// Inviting contributors, choosing a password with the link in an e-mail, and what editors see of what
 // contributors have submitted (US-0201). The code of a link and a password are only sent, never logged.
 import {
   type Access,
@@ -11,6 +11,7 @@ import {
   toInviteOutcome,
   toLinkState,
   toPasswordOutcome,
+  toReceived,
   toSubmission,
   toWaiting,
 } from '../editorial/contributorModel';
@@ -53,7 +54,12 @@ export function resendInvitation(contributorId: string): Answer<InviteOutcome> {
   return access('resend', { contributor_id: contributorId }, toInviteOutcome);
 }
 
-/** Whether the link in an invitation works. Asking does not use it up. */
+/** Asks for a link to choose a new password. The answer never says whether the address has access. */
+export function askForPassword(email: string, language: Language): Answer<'received'> {
+  return access('forgot', { email: email.trim(), language }, toReceived);
+}
+
+/** Whether a link works, and what it is for. Asking does not use it up. */
 export function openLink(code: string): Answer<LinkState> {
   return access('open', { code }, toLinkState);
 }

@@ -1,5 +1,6 @@
 // What the function `access` asks the database and the account service for (US-0201). The service role may
-// run these functions and nobody else may (supabase/migrations/20261231090000_contributor_writing.sql).
+// run these functions and nobody else may (supabase/migrations/20261231090000_contributor_writing.sql and
+// 20261231100000_contributor_entry.sql).
 import type { DatabaseClient } from './feedRepository.ts';
 
 export type Language = 'sv' | 'en';
@@ -22,7 +23,19 @@ export type NotInvited =
       since: string;
     };
 export type Prepared =
-  { outcome: 'send'; name: string; email: string; language: Language } | NotInvited;
+  | {
+      outcome: 'send';
+      /** The link to choose a password, or "sign in with the one you have" (entry BR2.2). Never logged. */
+      mail: 'link' | 'sign_in';
+      name: string;
+      email: string;
+      language: Language;
+    }
+  | NotInvited;
+/** Never told to whoever asked (entry BR3.1). The id is the contributor's or the editor's. */
+export type Forgotten =
+  | { outcome: 'send'; email: string; language: Language; id: string }
+  | { outcome: 'no_access' | 'limit' };
 
 /** Why a link does not work is for the log only (writing NFR1.9). */
 interface Refusal {
@@ -30,17 +43,29 @@ interface Refusal {
   contributor_id?: string | null;
 }
 export type Opened =
-  { outcome: 'invitation'; contributor_id: string } | ({ outcome: 'invalid' } & Refusal);
+  | { outcome: 'invitation' | 'password'; contributor_id: string | null }
+  | ({ outcome: 'invalid' } & Refusal);
 export type Reserved =
   | {
       outcome: 'reserved';
+      purpose: 'invitation';
       contributor_id: string;
       email: string;
       /** Whether the address has an account, and whether it was made for this contributor. */
       account: 'none' | 'ours' | 'other';
       account_id: string | null;
     }
-  | { outcome: 'busy'; contributor_id: string }
+  | {
+      outcome: 'reserved';
+      purpose: 'password';
+      /** Null for an editor. */
+      contributor_id: string | null;
+      email: string;
+      account: 'ours';
+      /** The account that the link names (entry BR3.4). */
+      account_id: string;
+    }
+  | { outcome: 'busy'; contributor_id: string | null }
   | ({ outcome: 'invalid' } & Refusal);
 export type Finished =
   { outcome: 'done' } | { outcome: 'invalid'; reason: string; may_delete: boolean };
@@ -48,6 +73,8 @@ export type Finished =
 export interface AccessRepository {
   invite(editor: string, invitation: Invitation, fingerprint: string): Promise<Prepared>;
   resend(editor: string, contributor: string, fingerprint: string): Promise<Prepared>;
+  /** Saves a link for a forgotten password, if the address has access and no limit is reached. */
+  forgot(email: string, language: Language, fingerprint: string): Promise<Forgotten>;
   /** Records that the e-mail was sent, or a code for why it was not. */
   sent(fingerprint: string, failure: string | null): Promise<void>;
   open(fingerprint: string): Promise<Opened>;
@@ -115,6 +142,8 @@ export function createAccessRepository(client: DatabaseClient): AccessRepository
         p_contributor: contributor,
         p_fingerprint: fingerprint,
       }),
+    forgot: (email, language, fingerprint) =>
+      call('access_forgot', { p_email: email, p_language: language, p_fingerprint: fingerprint }),
     sent: (fingerprint, failure) =>
       call('access_sent', { p_fingerprint: fingerprint, p_failure: failure }),
     open: (fingerprint) => call('access_open', { p_fingerprint: fingerprint }),

@@ -81,6 +81,7 @@ describe("a contributor's own texts", () => {
       { outcome: 'conflict', changedAt: '2026-12-30T10:00:00Z' },
     ],
     [{ outcome: 'not_found' }, { outcome: 'not_found' }],
+    [{ outcome: 'terms_required' }, { outcome: 'terms_required' }],
     [
       { outcome: 'state_changed', text: makeTextRow({ state: 'waiting' }) },
       { outcome: 'state_changed', text: { state: 'waiting' } },
@@ -115,6 +116,11 @@ describe("a contributor's own texts", () => {
     );
     expect(await resource.submitOwnText('c-1', 't-1', 2)).toMatchObject({
       data: { problems: [{ field: 'body', reason: 'write' }] },
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'terms_required' }));
+    expect(await resource.submitOwnText('c-1', 't-1', 2)).toEqual({
+      ok: true,
+      data: { outcome: 'terms_required' },
     });
   });
 

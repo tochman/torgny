@@ -32,11 +32,34 @@ const choice = <T extends string>(row: Row, name: string, allowed: readonly T[])
   row[name] === null ? '' : check(row, name, isOneOf(allowed));
 const words = (row: Row, name: string): string => optional(row, name) ?? '';
 
+/** The terms that somebody has to accept before writing (entry BR1.2). */
+export interface TermsToAccept {
+  /** Must be the version that the page shows, or the person would accept something else (entry BR1.3). */
+  version: string;
+  /** Whether the person has never accepted any. */
+  first: boolean;
+}
+
 /** Who is signed in: the database says it at every start of the tool (writing BR3.1). */
 export type Person =
   | { role: 'editor'; name: string }
-  | { role: 'contributor'; name: string; contributorId: string }
+  | {
+      role: 'contributor';
+      name: string;
+      contributorId: string;
+      /** The language that the person was invited in. */
+      language: Language;
+      /** Null when there is nothing to accept. */
+      terms: TermsToAccept | null;
+    }
   | { role: 'none' };
+
+function toTerms(value: unknown): TermsToAccept | null {
+  if (value === undefined || value === null) return null;
+  const row = asRow(value, 'terms');
+  if (!check(row, 'must_accept', isBoolean)) return null;
+  return { version: check(row, 'version', isString), first: check(row, 'first', isBoolean) };
+}
 
 export function toPerson(value: unknown): Person {
   const row = asRow(value, 'person');
@@ -48,6 +71,8 @@ export function toPerson(value: unknown): Person {
         role: 'contributor',
         name: check(row, 'name', isString),
         contributorId: check(row, 'contributor_id', isString),
+        language: check(row, 'language', isLanguage),
+        terms: toTerms(row.terms),
       };
     case 'none':
       return { role: 'none' };
@@ -55,6 +80,11 @@ export function toPerson(value: unknown): Person {
       throw new InvalidAnswerError('role');
   }
 }
+
+/** newer_version: the version that was shown is not the one that applies any more (entry BR1.3). */
+export type AcceptOutcome = 'accepted' | 'newer_version';
+export const toAcceptOutcome = (value: unknown): AcceptOutcome =>
+  check(asRow(value, 'answer'), 'outcome', isOneOf(['accepted', 'newer_version'] as const));
 
 /** The formats and sections that a contributor may suggest. The other formats are the editors' own. */
 export const SUGGESTED_FORMATS = ['analysis', 'column', 'explainer', 'interview'] as const;
@@ -157,7 +187,8 @@ type NotStored =
   | { outcome: 'conflict'; changedAt: string }
   /** It is not a draft any more. The text is as it is now. */
   | { outcome: 'state_changed'; text: OwnText }
-  | { outcome: 'not_found' };
+  /** terms_required: there are terms to accept first, and nothing was changed (entry BR1.2). */
+  | { outcome: 'not_found' | 'terms_required' };
 export type SaveTextOutcome = { outcome: 'saved'; text: OwnText } | NotStored;
 export type SubmitTextOutcome = { outcome: 'submitted'; text: OwnText } | NotStored;
 
@@ -176,7 +207,8 @@ function toNotStored(row: Row): NotStored {
     case 'state_changed':
       return { outcome: 'state_changed', text: toOwnText(row.text) };
     case 'not_found':
-      return { outcome: 'not_found' };
+    case 'terms_required':
+      return { outcome: row.outcome };
     default:
       throw new InvalidAnswerError('outcome');
   }
@@ -309,9 +341,15 @@ export function toInviteOutcome(value: unknown): InviteOutcome {
   return { outcome: check(row, 'outcome', isOneOf(PLAIN_INVITE)) };
 }
 
-export type LinkState = 'invitation' | 'invalid';
+/** password: a link for somebody who has forgotten the password. */
+const LINK_STATES = ['invitation', 'password', 'invalid'] as const;
+export type LinkState = (typeof LINK_STATES)[number];
 export const toLinkState = (value: unknown): LinkState =>
-  check(asRow(value, 'answer'), 'outcome', isOneOf(['invitation', 'invalid'] as const));
+  check(asRow(value, 'answer'), 'outcome', isOneOf(LINK_STATES));
+
+/** The answer to asking for a new password is the same for every address (entry BR3.1). */
+export const toReceived = (value: unknown): 'received' =>
+  check(asRow(value, 'answer'), 'outcome', isOneOf(['received'] as const));
 
 const REFUSED_PASSWORD = ['too_short', 'too_long', 'too_common'] as const;
 export type PasswordOutcome =

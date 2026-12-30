@@ -62,6 +62,8 @@ describe('invitations, links and what waits', () => {
   it('asks about a link and uses it', async () => {
     invoke.mockResolvedValueOnce(said({ outcome: 'invitation' }));
     expect(await resource.openLink('hemlig-kod')).toEqual({ ok: true, data: 'invitation' });
+    invoke.mockResolvedValueOnce(said({ outcome: 'password' }));
+    expect(await resource.openLink('hemlig-kod')).toEqual({ ok: true, data: 'password' });
     invoke.mockResolvedValueOnce(said({ outcome: 'done', email: 'sam@example.org' }));
     expect(await resource.choosePassword('hemlig-kod', 'ett hemligt lösenord')).toEqual({
       ok: true,
@@ -71,6 +73,22 @@ describe('invitations, links and what waits', () => {
     expect(await resource.choosePassword('hemlig-kod', 'ett hemligt lösenord')).toEqual({
       ok: true,
       data: { outcome: 'password_refused', reason: 'too_common' },
+    });
+  });
+
+  it('asks for a new password, and gets the same answer for every address (entry BR3.1)', async () => {
+    invoke.mockResolvedValueOnce(said({ outcome: 'received' }));
+    expect(await resource.askForPassword(' sam@example.org ', 'en')).toEqual({
+      ok: true,
+      data: 'received',
+    });
+    expect(invoke).toHaveBeenCalledWith('access', {
+      body: { action: 'forgot', email: 'sam@example.org', language: 'en' },
+    });
+    invoke.mockResolvedValueOnce(said({ outcome: 'no_access' }));
+    expect(await resource.askForPassword('sam@example.org', 'sv')).toEqual({
+      ok: false,
+      error: 'invalid_data',
     });
   });
 

@@ -15,18 +15,21 @@ const INVITE = {
 };
 const SEND = {
   outcome: 'send',
+  mail: 'link',
   name: 'Karin Holm',
   email: 'karin@example.org',
   language: 'sv',
 } as const;
-const RESERVED: Reserved = {
+const RESERVED = {
   outcome: 'reserved',
+  purpose: 'invitation',
   contributor_id: PERSON,
   email: 'karin@example.org',
   account: 'none',
   account_id: null,
-};
+} satisfies Reserved;
 const OURS: Reserved = { ...RESERVED, account: 'ours', account_id: 'account-0' };
+const FORGOT = { action: 'forgot', email: ' Karin@Example.org ', language: 'en' };
 
 type Mocks<T> = {
   [K in keyof T]: T[K] extends (...a: infer A) => infer R
@@ -38,6 +41,8 @@ let accounts: Mocks<AccountService>;
 let mailService: ReturnType<typeof vi.fn<typeof fetch>>;
 let around: AccessSurroundings;
 let logged: string[];
+/** What goes on after the answer. */
+let afterwards: Promise<void>[];
 
 async function ask(
   body: unknown,
@@ -63,9 +68,16 @@ async function fingerprintOf(code: string) {
 
 beforeEach(() => {
   logged = [];
+  afterwards = [];
   repository = {
     invite: vi.fn<AccessRepository['invite']>(async () => SEND),
     resend: vi.fn<AccessRepository['resend']>(async () => SEND),
+    forgot: vi.fn<AccessRepository['forgot']>(async () => ({
+      outcome: 'send',
+      email: 'karin@example.org',
+      language: 'sv',
+      id: PERSON,
+    })),
     sent: vi.fn<AccessRepository['sent']>(async () => undefined),
     open: vi.fn<AccessRepository['open']>(async () => ({
       outcome: 'invitation',
@@ -85,6 +97,7 @@ beforeEach(() => {
     repository,
     accounts,
     signedIn: async (token) => (token === 'EDITOR' ? 'editor-1' : null),
+    later: (work) => afterwards.push(work),
     key: () => 'NYCKELN',
     fetch: mailService,
     log: { info: (line) => logged.push(line), error: (line) => logged.push(`! ${line}`) },
@@ -175,6 +188,17 @@ describe('inviting (US-0201)', () => {
     around.key = () => undefined;
     expect(await answers(INVITE)).toEqual({ outcome: 'not_sent' });
     expect(repository.sent.mock.lastCall?.[1]).toBe('no_key');
+  });
+
+  it('entry BR2.2, BR2.4: asks somebody who has a password to sign in, and tells nobody', async () => {
+    await ask(INVITE);
+    repository.invite.mockResolvedValue({ ...SEND, mail: 'sign_in' });
+    expect(await ask(INVITE)).toEqual({ status: 200, body: { outcome: 'sent' } });
+    expect(mailed(1).text).not.toContain('#kod=');
+    // Recorded and logged as every other invitation.
+    expect(repository.sent).toHaveBeenCalledTimes(2);
+    const [link, signIn] = logged.map((line) => line.replace(/ms=\d+$/, ''));
+    expect(signIn).toBe(link);
   });
 
   it('is sent also when the result could not be recorded', async () => {
@@ -335,6 +359,97 @@ describe('choosing a password (US-0201)', () => {
     repository.release.mockRejectedValue(new Error('database error 57014'));
     accounts.make.mockResolvedValue({ outcome: 'refused' });
     expect(await answers(USE)).toMatchObject({ outcome: 'password_refused' });
+  });
+});
+
+describe('a forgotten password (US-0201)', () => {
+  const lines = () => logged.map((line) => line.replace(/ms=\d+$/, 'ms=0'));
+
+  it('BR3.1: answers before anything has been looked up', async () => {
+    let answer = (_: { outcome: 'no_access' }) => {};
+    repository.forgot.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    expect(await ask(FORGOT, {})).toEqual({ status: 200, body: { outcome: 'received' } });
+    expect(lines()).toEqual(['forgot received ms=0']);
+    answer({ outcome: 'no_access' });
+    await Promise.all(afterwards);
+    expect(lines()).toEqual(['forgot received ms=0', 'forgot no_access ms=0']);
+    expect(mailService).not.toHaveBeenCalled();
+  });
+
+  it('BR3.2, BR3.7: sends a link to the address of the account, in the language of the person', async () => {
+    await ask(FORGOT, {});
+    await Promise.all(afterwards);
+    const [email, language, fingerprint] = repository.forgot.mock.calls[0] ?? [];
+    expect([email, language]).toEqual(['Karin@Example.org', 'en']);
+    expect(mailed()).toMatchObject({
+      to: ['karin@example.org'],
+      subject: 'Välj ett nytt lösenord',
+    });
+    const code = /losenord#kod=([A-Za-z0-9_-]{43})\n/.exec(mailed().text)?.[1] ?? '';
+    expect(await fingerprintOf(code)).toBe(fingerprint);
+    expect(repository.sent).toHaveBeenCalledExactlyOnceWith(fingerprint, null);
+  });
+
+  it.each([
+    ['no address', { ...FORGOT, email: undefined }],
+    ['an address that is not one', { ...FORGOT, email: 'karin' }],
+    ['another language', { ...FORGOT, language: 'de' }],
+  ])('BR3.1: is refused by its form alone: %s', async (_name, body) => {
+    expect(await ask(body, {})).toEqual({ status: 400, body: { error: 'invalid' } });
+    expect(afterwards).toEqual([]);
+  });
+
+  it('BR5.1, NFR7.27, NFR7.28: logs two lines, without the address, and what went wrong as errors', async () => {
+    await ask(FORGOT, {});
+    await Promise.all(afterwards);
+    mailService.mockResolvedValue(new Response(null, { status: 429 }));
+    await ask(FORGOT, {});
+    await Promise.all(afterwards);
+    repository.forgot.mockResolvedValue({ outcome: 'limit' });
+    await ask(FORGOT, {});
+    await Promise.all(afterwards);
+    repository.forgot.mockRejectedValue(new Error('database error 57014'));
+    await ask(FORGOT, {});
+    await Promise.all(afterwards);
+    expect(lines()).toEqual([
+      'forgot received ms=0',
+      `forgot sent id=${PERSON} ms=0`,
+      'forgot received ms=0',
+      `! forgot not_sent id=${PERSON} (http_429) ms=0`,
+      'forgot received ms=0',
+      '! forgot limit ms=0',
+      'forgot received ms=0',
+      '! forgot failed (database error 57014) ms=0',
+    ]);
+    expect(repository.sent.mock.lastCall?.[1]).toBe('http_429');
+  });
+
+  it('BR3.4: changes only the account that the link names, also an editor’s', async () => {
+    repository.open.mockResolvedValue({ outcome: 'password', contributor_id: null });
+    expect(await answers({ action: 'open', code: CODE })).toEqual({ outcome: 'password' });
+    repository.reserve.mockResolvedValue({
+      outcome: 'reserved',
+      purpose: 'password',
+      contributor_id: null,
+      email: 'karin@example.org',
+      account: 'ours',
+      account_id: 'editor-1',
+    });
+    const use = { action: 'use', code: CODE, password: PASSWORD };
+    expect(await answers(use)).toEqual({ outcome: 'done', email: 'karin@example.org' });
+    expect(accounts.setPassword).toHaveBeenCalledExactlyOnceWith('editor-1', PASSWORD);
+    expect(repository.finish.mock.lastCall?.[2]).toBe('editor-1');
+
+    // The access or the address has changed meanwhile.
+    repository.finish.mockResolvedValue({
+      outcome: 'invalid',
+      reason: 'closed',
+      may_delete: false,
+    });
+    expect(await answers(use)).toEqual({ outcome: 'invalid' });
+    expect(accounts.make).not.toHaveBeenCalled();
+    expect(accounts.remove).not.toHaveBeenCalled();
+    expect(logged.at(-1)).toMatch(/^use invalid \(closed\) ms=\d+$/);
   });
 });
 

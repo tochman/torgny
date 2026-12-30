@@ -30,6 +30,7 @@ describe('accessRepository (US-0201)', () => {
       'f',
     );
     await repository.resend('editor-1', 'c-1', 'f');
+    await repository.forgot('karin@example.org', 'en', 'f');
     await repository.sent('f', 'http_500');
     await repository.open('f');
     await repository.reserve('f', 'm');
@@ -48,6 +49,7 @@ describe('accessRepository (US-0201)', () => {
         },
       ],
       ['access_resend', { p_editor: 'editor-1', p_contributor: 'c-1', p_fingerprint: 'f' }],
+      ['access_forgot', { p_email: 'karin@example.org', p_language: 'en', p_fingerprint: 'f' }],
       ['access_sent', { p_fingerprint: 'f', p_failure: 'http_500' }],
       ['access_open', { p_fingerprint: 'f' }],
       ['access_reserve', { p_fingerprint: 'f', p_mark: 'm' }],
