@@ -95,7 +95,7 @@ describe('writing a text (US2.1, US3.1)', () => {
     await openStored();
     await userEvent.type(headline(), '!');
     await submit();
-    expect(await screen.findByTestId('text-submitted')).toHaveTextContent('Texten är inskickad.');
+    expect(await screen.findByRole('status')).toHaveTextContent('Texten är inskickad.');
     expect(resource.saveOwnText).toHaveBeenCalledOnce();
     expect(resource.submitOwnText).toHaveBeenCalledWith('c-9', 't-1', 2);
     expect(screen.getByTestId('text-state')).toHaveTextContent('Väntar');
@@ -182,7 +182,8 @@ describe('writing a text (US2.1, US3.1)', () => {
     await openStored();
     await userEvent.type(headline(), '!');
     await save();
-    expect(await screen.findByTestId('save-failed')).toHaveTextContent('Vi fick inget svar.');
+    // Announced to screen readers too (NFR5.2).
+    expect(await screen.findByRole('alert')).toHaveTextContent('Vi fick inget svar.');
     expect(headline()).toHaveValue('Därför behövs byn!');
 
     const content = { ...stored.content, headline: 'Därför behövs byn!' };

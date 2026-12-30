@@ -821,7 +821,8 @@ const sv = {
   'password.hide': 'Dölj lösenordet',
   'password.fulcrum': 'Använder du samma adress i Fulcrum gäller lösenordet där också.',
   'password.too_short': 'Lösenordet är för kort. Det behöver minst 12 tecken.',
-  'password.too_long': 'Lösenordet är för långt. Ta bort några tecken.',
+  'password.too_long':
+    'Lösenordet är för långt. Det får ha högst 72 tecken, där å, ä och ö räknas som två.',
   'password.too_common': 'Lösenordet är för lätt att gissa. Välj ett annat.',
   'password.busy': 'Vi arbetar redan med det. Försök igen om en minut.',
   'password.failed': 'Det gick inte just nu',
@@ -1751,7 +1752,8 @@ const en: Record<TextKey, string> = {
   'password.hide': 'Hide the password',
   'password.fulcrum': 'If you use the same address in Fulcrum, the password applies there too.',
   'password.too_short': 'The password is too short. It needs at least 12 characters.',
-  'password.too_long': 'The password is too long. Remove a few characters.',
+  'password.too_long':
+    'The password is too long. It can have at most 72 characters, where å, ä and ö count as two.',
   'password.too_common': 'The password is too easy to guess. Choose another one.',
   'password.busy': 'We are already working on it. Try again in a minute.',
   'password.failed': 'It did not work just now',

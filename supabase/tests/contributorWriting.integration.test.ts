@@ -4,7 +4,7 @@
 //
 // The logic of the function `access` runs here and not in the function's own process, so that a stand-in
 // can keep the e-mails. The last tests call the real function as well, which has no key for e-mail in CI.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -342,22 +342,33 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     expect(data(await openLink(code))).toBe('invitation');
   });
 
+  /** Somebody who can write already, signed in with a connection of their own. */
+  async function contributor(name: string): Promise<{ id: string; client: SupabaseClient }> {
+    const account = person();
+    const made = await admin.auth.admin.createUser({ ...account, email_confirm: true });
+    const id = randomUUID();
+    sql(`insert into editorial.contributors
+           (id, name, email, message_language, account_id, account_made_for_torgny, invited_by, accepted_at)
+         select '${id}', '${name}', '${account.email}', 'sv', '${made.data.user?.id}', true, user_id, now()
+         from editorial.editors limit 1`);
+    const client = createClient(local.url, local.publicKey, noSession);
+    expect((await client.auth.signInWithPassword(account)).error).toBeNull();
+    return { id, client };
+  }
+  const textState = (id: string) =>
+    sql(`select state from editorial.contributor_texts where id = '${id}'`);
+  const wholeText = {
+    language: 'sv',
+    headline: 'En hel text',
+    standfirst: 'Kort.',
+    body: 'Ett ord.',
+    suggested_format: null,
+    suggested_section: null,
+  };
+
   it('answers 10 people who save at once within 15 seconds (NFR7.5)', async () => {
     const people = await Promise.all(
-      Array.from({ length: 10 }, async (_, index) => {
-        const account = person();
-        const made = await admin.auth.admin.createUser({ ...account, email_confirm: true });
-        const id = randomUUID();
-        sql(`insert into editorial.contributors
-               (id, name, email, message_language, account_id, account_made_for_torgny, invited_by, accepted_at)
-             select '${id}', 'Person ${index}', '${account.email}', 'sv', '${made.data.user?.id}', true,
-               user_id, now()
-             from editorial.editors limit 1`);
-        const client = createClient(local.url, local.publicKey, noSession);
-        const signedIn = await client.auth.signInWithPassword(account);
-        expect(signedIn.error).toBeNull();
-        return { id, client };
-      }),
+      Array.from({ length: 10 }, (_, index) => contributor(`Person ${index}`)),
     );
     const save = async ({ id, client }: (typeof people)[number]) => {
       const started = Date.now();
@@ -373,6 +384,96 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     const slowest = Math.max(...(await Promise.all(people.map(save))));
     times.push(`the slowest of 10 saves at once: ${slowest} ms`);
     expect(slowest).toBeLessThan(15_000);
+  });
+
+  it('saves a draft while somebody else holds the lock for addresses (NFR7.6)', async () => {
+    const { id, client } = await contributor('Den som väntar');
+    const lock = "hashtext('editorial.slug')";
+    const holder = spawn('psql', [
+      local.database,
+      '-c',
+      `begin; select pg_advisory_xact_lock(${lock}); select pg_sleep(30); commit;`,
+    ]);
+    const isHeld = () =>
+      sql(`select count(*) from pg_locks
+           where locktype = 'advisory' and granted and objid = (${lock}::bigint & 4294967295)::oid`) !==
+      '0';
+    try {
+      await vi.waitFor(() => expect(isHeld()).toBe(true), { timeout: 10_000 });
+      const args = { p_contributor: id, p_id: randomUUID() };
+      const saved = await client.rpc('contributor_save', {
+        ...args,
+        p_revision: null,
+        p_content: wholeText,
+      });
+      expect(saved.data).toMatchObject({ outcome: 'saved' });
+      expect(isHeld()).toBe(true);
+      // Submitting does wait for it, which shows that this is the right lock.
+      let isDone = false;
+      const submitting = client.rpc('contributor_submit', { ...args, p_revision: 1 }).then(() => {
+        isDone = true;
+      });
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      expect(isDone).toBe(false);
+      sql(`select pg_terminate_backend(pid) from pg_locks
+           where locktype = 'advisory' and granted and objid = (${lock}::bigint & 4294967295)::oid`);
+      await submitting;
+      expect(textState(args.p_id)).toBe('waiting');
+    } finally {
+      holder.kill();
+    }
+  });
+
+  /** Makes every write of one kind fail while `work` is done, as the last step of something larger. */
+  async function whileFailing<T>(
+    when: 'insert' | 'update',
+    table: string,
+    work: () => PromiseLike<T>,
+  ): Promise<T> {
+    sql(`create function editorial.fails_in_test() returns trigger language plpgsql
+           as $$ begin raise exception 'made to fail'; end; $$;
+         create trigger fails_in_test before ${when} on editorial.${table}
+           for each row execute function editorial.fails_in_test();`);
+    try {
+      return await work();
+    } finally {
+      sql('drop function editorial.fails_in_test() cascade');
+    }
+  }
+
+  it('does nothing at all when the last step fails: submitting (NFR7.8, BR5.4)', async () => {
+    const { id, client } = await contributor('Den som skickar in');
+    const args = { p_contributor: id, p_id: randomUUID() };
+    await client.rpc('contributor_save', { ...args, p_revision: null, p_content: wholeText });
+    const submit = () => client.rpc('contributor_submit', { ...args, p_revision: 1 });
+    expect((await whileFailing('insert', 'review_records', submit)).error).not.toBeNull();
+    expect(textState(args.p_id)).toBe('draft');
+    expect(sql(`select count(*) from editorial.articles where id = '${args.p_id}'`)).toBe('0');
+    expect((await submit()).data).toMatchObject({ outcome: 'submitted' });
+  });
+
+  it('does nothing at all when the last step fails: inviting and coming in (NFR7.8, BR2.8)', async () => {
+    const { email, password } = person();
+    const sent = mails.length;
+    data(await signIn(editor.email, editor.password));
+    const invitation = { id: randomUUID(), name: 'X', email, language: 'sv' } as const;
+    const refused = await whileFailing('insert', 'access_links', () =>
+      inviteContributor(invitation),
+    );
+    expect(refused.ok).toBe(false);
+    expect(mails).toHaveLength(sent);
+    expect(sql(`select count(*) from editorial.contributors where email = '${email}'`)).toBe('0');
+    expect(data(await inviteContributor(invitation))).toEqual({ outcome: 'sent' });
+    await signOut();
+
+    const code = codeSentTo(email);
+    const failed = await whileFailing('update', 'contributors', () =>
+      choosePassword(code, password),
+    );
+    expect(failed.ok).toBe(false);
+    expect(data(await openLink(code))).toBe('invitation');
+    // The same link finishes what was interrupted (BR2.7).
+    expect(data(await choosePassword(code, password))).toEqual({ outcome: 'done', email });
   });
 
   /** Calls the real function over the network. */
@@ -409,5 +510,27 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     expect(sql(`select failure from editorial.access_links where contributor_id = '${id}'`)).toBe(
       'no_key',
     );
+  });
+
+  // Last, since it uses up what is left of the day's invitations.
+  it('sends 20 e-mails and no more when 21 are asked for at once (NFR9.1, NFR9.3)', async () => {
+    const editorId = sql(
+      `select user_id from editorial.editors where name = 'Test Editor' limit 1`,
+    );
+    const used = Number(sql('select count(*) from editorial.code_mails'));
+    expect(used).toBeLessThan(20);
+    const answers = await Promise.all(
+      Array.from({ length: 21 }, () =>
+        around.repository.invite(
+          editorId,
+          { id: randomUUID(), name: 'X', email: person().email, language: 'sv' },
+          `${randomUUID()}${randomUUID()}`.replaceAll('-', ''),
+        ),
+      ),
+    );
+    const outcomes = answers.map(({ outcome }) => outcome);
+    expect(outcomes.filter((outcome) => outcome === 'send')).toHaveLength(20 - used);
+    expect(outcomes.filter((outcome) => outcome === 'limit')).toHaveLength(1 + used);
+    expect(sql('select count(*) from editorial.code_mails')).toBe('20');
   });
 });

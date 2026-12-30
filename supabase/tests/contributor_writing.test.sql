@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(72);
+select plan(74);
 
 -- People and helpers -----------------------------------------------------------------------------------
 
@@ -719,6 +719,25 @@ select results_eq(
   'BR6.3: a contributor''s article cannot be changed, deleted, published or linked, whoever tries'
 );
 
+-- Long lists (NFR7.4) ---------------------------------------------------------------------------------------------------
+
+insert into editorial.contributor_texts (id, contributor_id, headline, body)
+select gen_random_uuid(), pg_temp.writer('nils'), 'Text ' || n, 'Bara i texten' from generate_series(1, 200) as n;
+select results_eq(
+  $$ select jsonb_array_length(list) >= 200, list::text like '%Bara i texten%', list @? '$[*].content.body' from (values
+       (pg_temp.does('nils', 'select public.contributor_texts()'))) as answer (list) $$,
+  $$ values (true, false, false) $$, 'NFR7.4: a list of 200 texts comes in one call, without the texts themselves'
+);
+insert into editorial.contributors (id, name, email, message_language, invited_by)
+select gen_random_uuid(), 'Skribent ' || n, 'writing-many-' || n || '@example.org', 'sv', pg_temp.person('anna')
+from generate_series(1, 200) as n;
+select results_eq(
+  $$ select jsonb_array_length(list) >= 200, list::text like '%Bara i texten%' from (values
+       (pg_temp.does('anna', 'select public.editorial_access()'))) as answer (list) $$,
+  $$ values (true, false) $$, 'NFR7.4: as does a list of 200 contributors'
+);
+
+select pg_temp.save('nils', 60, null), pg_temp.submit('nils', 60, 1);
 -- Taking away the test person after the release: the statements in supabase/README.md, "Invitations and sign-in".
 create temporary table test_person on commit drop as
   select id from editorial.contributors where email = 'writing-karin@example.org';
@@ -737,9 +756,9 @@ select is(
   'README: a test person can be taken away with everything they wrote'
 );
 select is(
-  pg_temp.write('delete from editorial.articles where id = $A') || ' '
-    || (select count(*) > 0 from editorial.contributor_texts where contributor_id = pg_temp.writer('nils')),
-  '22023 This article belongs to a contributor and waits for a decision. true',
+  pg_temp.write(format('delete from editorial.articles where id = %L', pg_temp.id(60))) || ' '
+    || (select state from editorial.contributor_texts where id = pg_temp.id(60)),
+  '22023 This article belongs to a contributor and waits for a decision. waiting',
   'README: and everybody else''s texts are still there, and still protected'
 );
 

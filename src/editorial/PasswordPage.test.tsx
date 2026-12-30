@@ -64,14 +64,14 @@ describe('choosing a password (US1.2)', () => {
     expect(field).toHaveAttribute('type', 'password');
   });
 
-  it('says at the field what is wrong, without asking the server (BR2.3)', async () => {
+  it('says at the field what is wrong, without asking the server (BR2.3, NFR1.8)', async () => {
     open();
     await choose('kort');
     const field = screen.getByLabelText('Lösenord');
     expect(field).toHaveAccessibleDescription(/för kort/);
     expect(field).toHaveFocus();
     await choose('å'.repeat(37));
-    expect(field).toHaveAccessibleDescription(/för långt/);
+    expect(field).toHaveAccessibleDescription(/högst 72 tecken, där å, ä och ö räknas som två/);
     expect(access.choosePassword).not.toHaveBeenCalled();
   });
 
