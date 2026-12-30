@@ -59,10 +59,12 @@ describe('architecture: resource pattern (FR3.3, FR3.4)', () => {
 // resource modules that belong to it are only reached through one delayed import.
 describe('architecture: the editor tool is loaded on demand', () => {
   const isTool = (path: string) =>
-    path.startsWith('./editorial/') || path.startsWith('./resources/editorial');
+    path.startsWith('./editorial/') ||
+    /^\.\/resources\/(?:editorial|contributorResource|accessResource)/.test(path);
   const isTest = (path: string) => path.startsWith('./test/') || /\.test\.tsx?$/.test(path);
   const publicSources = Object.entries(sources).filter(([path]) => !isTool(path) && !isTest(path));
-  const TOOL_MODULE = /['"][^'"\n]*\/(?:editorial\/|editorial(?:Client|Resource))[^'"\n]*['"]/g;
+  const TOOL_MODULE =
+    /['"][^'"\n]*\/(?:editorial\/|editorial(?:Client|Resource|Calls)|contributorResource|accessResource)[^'"\n]*['"]/g;
 
   it('no public module imports it, except the delayed import in App.tsx', () => {
     expect(publicSources.length).toBeGreaterThan(20);

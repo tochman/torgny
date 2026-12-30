@@ -1,10 +1,41 @@
 // The way of a contributor against a real local Supabase (US-0201). Run by `npm run test:integration`
 // after `supabase start`, in the "Database tests" job in CI. The accounts exist only in that temporary
 // database and get random passwords.
+//
+// The logic of the function `access` runs here and not in the function's own process, so that a stand-in
+// can keep the e-mails. The last tests call the real function as well, which has no key for e-mail in CI.
 import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { EMPTY_TEXT, type TextContent } from '../../src/editorial/contributorModel';
+import {
+  choosePassword,
+  getSubmission,
+  inviteContributor,
+  listAccess,
+  listWaiting,
+  openLink,
+  resendInvitation,
+} from '../../src/resources/accessResource';
+import {
+  getOwnText,
+  listOwnTexts,
+  saveOwnText,
+  submitOwnText,
+} from '../../src/resources/contributorResource';
+import {
+  getEditorialArticle,
+  listEditorialArticles,
+  signIn,
+  signOut,
+  whoAmI,
+} from '../../src/resources/editorialResource';
+import { type AccessSurroundings, handleAccessRequest } from '../functions/_shared/accessHandler';
+import {
+  createAccessRepository,
+  createAccountService,
+} from '../functions/_shared/accessRepository';
 
 /** The addresses and keys of the running local Supabase. */
 function localSupabase() {
@@ -60,5 +91,321 @@ describe('an account for a contributor, with a real Supabase', () => {
     await visitor.auth.updateUser({ data: { torgny_contributor: randomUUID() } });
     const after = await admin.auth.admin.getUserById(made.data.user?.id ?? '');
     expect(after.data.user?.app_metadata).toMatchObject(mark);
+  });
+});
+
+type Answer<T> = { ok: true; data: T } | { ok: false; error: string };
+function data<T>(answer: Answer<T>): T {
+  if (!answer.ok) throw new Error(`The request failed: ${answer.error}`);
+  return answer.data;
+}
+
+describe('from an invitation to what an editor sees, with a real Supabase', () => {
+  const local = localSupabase();
+  const editor = person();
+  const run = randomUUID().slice(0, 8);
+  const accessAddress = `${local.url}/functions/v1/access`;
+  const network = globalThis.fetch;
+  const admin = createClient(local.url, local.adminKey, noSession);
+  const accounts = createAccountService(admin);
+  /** What the mail service was given, the newest last. */
+  const mails: { to: string[]; text: string }[] = [];
+  const times: string[] = [];
+
+  /** The single value that a query gives. */
+  const sql = (query: string): string =>
+    execFileSync('psql', [local.database, '-v', 'ON_ERROR_STOP=1', '-At', '-c', query], {
+      encoding: 'utf8',
+    }).trim();
+
+  const around: AccessSurroundings = {
+    repository: createAccessRepository(admin),
+    accounts,
+    signedIn: async (token) => (await admin.auth.getUser(token)).data.user?.id ?? null,
+    key: () => 'a stand-in for the key',
+    fetch: async (_address, init) => {
+      mails.push(JSON.parse(String(init?.body)));
+      return new Response('{}');
+    },
+    log: { info: () => undefined, error: () => undefined },
+  };
+
+  /** Calls the logic here, as the function would. */
+  const ask = async (body: Record<string, string>, changes: Partial<AccessSurroundings> = {}) => {
+    const response = await handleAccessRequest(
+      new Request(accessAddress, { method: 'POST', body: JSON.stringify(body) }),
+      { ...around, ...changes },
+    );
+    return (await response.json()) as { outcome?: string; error?: string };
+  };
+
+  /** Runs one step, and notes the time it took (writing NFR7.3). */
+  async function timed<T>(what: string, limitMs: number, work: Promise<T>): Promise<T> {
+    const started = Date.now();
+    const result = await work;
+    const ms = Date.now() - started;
+    times.push(`${what}: ${ms} ms${ms > limitMs ? `, SLOWER than ${limitMs} ms` : ''}`);
+    return result;
+  }
+
+  const codeSentTo = (email: string): string => {
+    const text = mails.filter(({ to }) => to.includes(email)).at(-1)?.text ?? '';
+    const code = /\/redaktion\/losenord#kod=([\w-]{43})\s/.exec(text)?.[1];
+    if (!code) throw new Error('No e-mail with a link was sent.');
+    return code;
+  };
+
+  /** Invites as the editor, who is signed in only meanwhile. */
+  async function invite(email: string, name = 'Test Contributor'): Promise<string> {
+    const id = randomUUID();
+    data(await signIn(editor.email, editor.password));
+    const invited = data(await inviteContributor({ id, name, email, language: 'sv' }));
+    await signOut();
+    expect(invited).toEqual({ outcome: 'sent' });
+    return id;
+  }
+  async function resend(contributor: string) {
+    data(await signIn(editor.email, editor.password));
+    const sent = data(await resendInvitation(contributor));
+    await signOut();
+    expect(sent).toEqual({ outcome: 'sent' });
+  }
+
+  beforeAll(async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', local.url);
+    vi.stubEnv('VITE_SUPABASE_ANON_KEY', local.publicKey);
+    // The tool's own calls of the function are answered here. Everything else goes to Supabase.
+    vi.stubGlobal('fetch', ((input, init) =>
+      String(input instanceof Request ? input.url : input) === accessAddress
+        ? handleAccessRequest(new Request(input, init), around)
+        : network(input, init)) satisfies typeof fetch);
+    const { error } = await admin.auth.admin.createUser({ ...editor, email_confirm: true });
+    if (error) throw error;
+    sql(`select editorial.add_editor('${editor.email}', 'Test Editor')`);
+  });
+  afterAll(() => {
+    console.info(['Times in the whole chain:', ...times].join('\n  '));
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
+
+  it('invites, chooses a password, writes, submits, and is read by an editor (W1 to W7)', async () => {
+    const { email, password } = person();
+    const invitation = { id: randomUUID(), name: 'Åsa Prov', email, language: 'sv' } as const;
+
+    data(await signIn(editor.email, editor.password));
+    expect(data(await whoAmI())).toEqual({ role: 'editor', name: 'Test Editor' });
+    const before = data(await listWaiting()).count;
+    expect(data(await timed('invite', 3_000, inviteContributor(invitation)))).toEqual({
+      outcome: 'sent',
+    });
+    // The same call again, as after an answer that never arrived, invites nobody twice (NFR7.9).
+    const sent = mails.length;
+    expect(data(await inviteContributor(invitation))).toEqual({ outcome: 'sent' });
+    expect(mails).toHaveLength(sent);
+    expect(data(await listAccess())).toContainEqual(
+      expect.objectContaining({ contributorId: invitation.id, state: 'invited', wasSent: true }),
+    );
+    await signOut();
+
+    const code = codeSentTo(email);
+    expect(data(await openLink(code))).toBe('invitation');
+    expect(data(await choosePassword(code, 'kort'))).toEqual({
+      outcome: 'password_refused',
+      reason: 'too_short',
+    });
+    expect(data(await timed('choose a password', 3_000, choosePassword(code, password)))).toEqual({
+      outcome: 'done',
+      email,
+    });
+    expect(data(await openLink(code))).toBe('invalid');
+
+    data(await signIn(email, password));
+    const me = data(await whoAmI());
+    expect(me).toEqual({ role: 'contributor', name: 'Åsa Prov', contributorId: invitation.id });
+    expect(await listEditorialArticles()).toEqual({ ok: false, error: 'no_access' });
+    expect(await listWaiting()).toEqual({ ok: false, error: 'no_access' });
+
+    const text = { contributorId: invitation.id, id: randomUUID() };
+    const content: TextContent = { ...EMPTY_TEXT, headline: `Rubrik ${run}` };
+    const save = (revision: number | null, what: TextContent) =>
+      saveOwnText({ ...text, revision, content: what });
+    const first = data(await timed('save', 1_000, save(null, content)));
+    expect(first).toMatchObject({ outcome: 'saved', text: { revision: 1, state: 'draft' } });
+    expect(data(await submitOwnText(text.contributorId, text.id, 1))).toMatchObject({
+      outcome: 'problems',
+      problems: [{ field: 'language' }, { field: 'standfirst' }, { field: 'body' }],
+    });
+    const whole: TextContent = {
+      ...content,
+      language: 'sv',
+      standfirst: 'Kort.',
+      body: 'Ett **viktigt** ord.',
+      suggestedSection: 'eu',
+    };
+    expect(data(await save(1, whole))).toMatchObject({ outcome: 'saved', text: { revision: 2 } });
+    expect(data(await save(1, content))).toMatchObject({ outcome: 'conflict' });
+    const submitted = await timed('submit', 1_000, submitOwnText(text.contributorId, text.id, 2));
+    expect(data(submitted)).toMatchObject({ outcome: 'submitted', text: { state: 'waiting' } });
+    expect(data(await submitOwnText(text.contributorId, text.id, 2))).toMatchObject({
+      outcome: 'submitted',
+    });
+    expect(data(await timed('list of texts', 1_000, listOwnTexts()))).toMatchObject([
+      { id: text.id, state: 'waiting' },
+    ]);
+    await signOut();
+
+    data(await signIn(editor.email, editor.password));
+    const waiting = data(await timed('list of what waits', 1_000, listWaiting()));
+    expect(waiting.count).toBe(before + 1);
+    expect(waiting.texts).toContainEqual(
+      expect.objectContaining({ id: text.id, contributorName: 'Åsa Prov' }),
+    );
+    expect(data(await getSubmission(text.id))).toMatchObject({
+      contributorName: 'Åsa Prov',
+      headline: `Rubrik ${run}`,
+      body: 'Ett **viktigt** ord.',
+      suggestedSection: 'eu',
+    });
+    // Closed to what editors do with articles (BR6.3), and no function for them reads the text (BR4.2).
+    expect(data(await getEditorialArticle(text.id))).toBeNull();
+    expect(data(await listEditorialArticles()).map(({ id }) => id)).not.toContain(text.id);
+    expect(await getOwnText(text.id)).toEqual({ ok: false, error: 'no_access' });
+    await signOut();
+  });
+
+  /** A call that has made the account, and waits before it goes on. */
+  function heldCall(code: string, password: string) {
+    let goOn = () => {};
+    let reached = () => {};
+    const made = new Promise<void>((resolve) => (reached = resolve));
+    const held = new Promise<void>((resolve) => (goOn = resolve));
+    const call = ask(
+      { action: 'use', code, password },
+      {
+        accounts: {
+          ...accounts,
+          make: async (...values) => {
+            const result = await accounts.make(...values);
+            reached();
+            await held;
+            return result;
+          },
+        },
+      },
+    );
+    return { call, made, goOn: () => goOn() };
+  }
+
+  it.each([
+    ['before the earlier call is done', true],
+    ['after the earlier call has given up', false],
+  ])('lets the person in with a new link that is used %s (ND R-01)', async (_when, newFirst) => {
+    const { email, password } = person();
+    const contributor = await invite(email);
+    const earlier = heldCall(codeSentTo(email), randomUUID());
+    await earlier.made;
+    await resend(contributor);
+    const useNew = () => ask({ action: 'use', code: codeSentTo(email), password });
+
+    if (newFirst) expect(await useNew()).toEqual({ outcome: 'done', email });
+    earlier.goOn();
+    expect(await earlier.call).toEqual({ outcome: 'invalid' });
+    if (!newFirst) expect(await useNew()).toEqual({ outcome: 'done', email });
+
+    // The earlier call has neither deleted the account nor left its own password on it.
+    data(await signIn(email, password));
+    expect(data(await whoAmI())).toMatchObject({ role: 'contributor', contributorId: contributor });
+    await signOut();
+  });
+
+  it('never touches an account that somebody already has (NFR3.2)', async () => {
+    const theirs = person();
+    const made = await admin.auth.admin.createUser({
+      ...theirs,
+      email_confirm: true,
+      app_metadata: { from: 'another product' },
+    });
+    expect(made.error).toBeNull();
+    const row = () =>
+      sql(`select to_jsonb(u) from auth.users u where u.id = '${made.data.user?.id}'`);
+    const before = row();
+    expect(before).toContain('encrypted_password');
+
+    await invite(theirs.email);
+    const code = codeSentTo(theirs.email);
+    expect(data(await choosePassword(code, randomUUID()))).toEqual({ outcome: 'account_exists' });
+    expect(row()).toBe(before);
+    // Nothing was used up either.
+    expect(data(await openLink(code))).toBe('invitation');
+  });
+
+  it('answers 10 people who save at once within 15 seconds (NFR7.5)', async () => {
+    const people = await Promise.all(
+      Array.from({ length: 10 }, async (_, index) => {
+        const account = person();
+        const made = await admin.auth.admin.createUser({ ...account, email_confirm: true });
+        const id = randomUUID();
+        sql(`insert into editorial.contributors
+               (id, name, email, message_language, account_id, account_made_for_torgny, invited_by, accepted_at)
+             select '${id}', 'Person ${index}', '${account.email}', 'sv', '${made.data.user?.id}', true,
+               user_id, now()
+             from editorial.editors limit 1`);
+        const client = createClient(local.url, local.publicKey, noSession);
+        const signedIn = await client.auth.signInWithPassword(account);
+        expect(signedIn.error).toBeNull();
+        return { id, client };
+      }),
+    );
+    const save = async ({ id, client }: (typeof people)[number]) => {
+      const started = Date.now();
+      const { data: answer } = await client.rpc('contributor_save', {
+        p_contributor: id,
+        p_id: randomUUID(),
+        p_revision: null,
+        p_content: { headline: 'Samtidigt', body: 'ord '.repeat(5_000) },
+      });
+      expect(answer).toMatchObject({ outcome: 'saved' });
+      return Date.now() - started;
+    };
+    const slowest = Math.max(...(await Promise.all(people.map(save))));
+    times.push(`the slowest of 10 saves at once: ${slowest} ms`);
+    expect(slowest).toBeLessThan(15_000);
+  });
+
+  /** Calls the real function over the network. */
+  const askFunction = async (body: Record<string, string>, token = local.publicKey) => {
+    const response = await network(accessAddress, {
+      method: 'POST',
+      headers: { apikey: local.publicKey, Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    return { status: response.status, body: (await response.json()) as unknown };
+  };
+
+  it('the real function answers about an unknown link, and refuses a visitor who invites', async () => {
+    expect(await askFunction({ action: 'open', code: 'A'.repeat(43) })).toEqual({
+      status: 200,
+      body: { outcome: 'invalid' },
+    });
+    const invitation = { action: 'invite', id: randomUUID(), name: 'X', email: person().email };
+    expect(await askFunction({ ...invitation, language: 'sv' })).toEqual({
+      status: 401,
+      body: { error: 'refused' },
+    });
+  });
+
+  it('the real function saves an invitation from an editor, and says that it was not sent (ID R-02)', async () => {
+    const visitor = createClient(local.url, local.publicKey, noSession);
+    const { data: signedIn } = await visitor.auth.signInWithPassword(editor);
+    const id = randomUUID();
+    const invitation = { action: 'invite', id, name: 'X', email: person().email, language: 'en' };
+    expect(await askFunction(invitation, signedIn.session?.access_token)).toEqual({
+      status: 200,
+      body: { outcome: 'not_sent' },
+    });
+    expect(sql(`select failure from editorial.access_links where contributor_id = '${id}'`)).toBe(
+      'no_key',
+    );
   });
 });

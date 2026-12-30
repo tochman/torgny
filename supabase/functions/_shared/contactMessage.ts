@@ -75,6 +75,9 @@ function problemWithEmail(text: string | null): ContactProblem | undefined {
   return valid ? undefined : 'email_invalid';
 }
 
+/** Also for an address that is invited to write for Torgny (US-0201). */
+export const isEmailAddress = (text: string) => text !== '' && !problemWithEmail(text);
+
 /** The message as it is saved, or what is wrong with each field. */
 export function checkContact(
   values: Record<string, unknown>,

@@ -1009,6 +1009,42 @@ describe('editorialResource', () => {
     expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
+  it('says who is signed in: an editor, a contributor or nobody (US-0201)', async () => {
+    rpc.mockResolvedValueOnce(answer({ role: 'editor', name: 'Anna' }));
+    expect(await resource.whoAmI()).toEqual({ ok: true, data: { role: 'editor', name: 'Anna' } });
+    expect(rpc).toHaveBeenCalledWith('tool_me', {});
+    rpc.mockResolvedValueOnce(
+      answer({ role: 'contributor', contributor_id: 'c-1', name: 'Karin', language: 'sv' }),
+    );
+    expect(await resource.whoAmI()).toEqual({
+      ok: true,
+      data: { role: 'contributor', contributorId: 'c-1', name: 'Karin' },
+    });
+    rpc.mockResolvedValueOnce(answer({ role: 'none' }));
+    expect(await resource.whoAmI()).toEqual({ ok: true, data: { role: 'none' } });
+    rpc.mockResolvedValueOnce(answer({ role: 'owner', name: 'Anna' }));
+    expect(await resource.whoAmI()).toEqual({ ok: false, error: 'invalid_data' });
+  });
+
+  it('tells which account is signed in, also when it changes in another tab (US-0201)', async () => {
+    auth.getSession.mockResolvedValueOnce({ data: { session: { user: { id: 'u-1' } } } });
+    expect(await resource.getAccount()).toBe('u-1');
+    auth.getSession.mockRejectedValueOnce(new Error('anna@example.org'));
+    expect(await resource.getAccount()).toBeNull();
+
+    const unsubscribe = vi.fn();
+    auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe } } });
+    const listener = vi.fn();
+    const stop = resource.onAccount(listener);
+    const emit = auth.onAuthStateChange.mock.calls[0]?.[0] as (event: string, s: unknown) => void;
+    emit('SIGNED_OUT', null);
+    expect(listener).not.toHaveBeenCalled();
+    emit('SIGNED_IN', { user: { id: 'u-2' } });
+    expect(listener).toHaveBeenCalledWith('u-2');
+    stop();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it('uploads an image under a random name, never the name of the file (FR5.2)', async () => {
     upload.mockResolvedValue({ error: null });
     const file = new File(['x'], 'hemlig-rubrik.webp', { type: 'image/webp' });

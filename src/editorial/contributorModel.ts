@@ -1,0 +1,330 @@
+// What contributors write, and what editors see of it and of who has access (US-0201), with checks of the
+// database's answers. Snake case in the database, camel case here.
+import {
+  FORMATS,
+  type Format,
+  LANGUAGES,
+  type Language,
+  SECTIONS,
+  type Section,
+  isLanguage,
+} from '../domain/article';
+import {
+  InvalidAnswerError,
+  type Problem,
+  type Row,
+  asRow,
+  check,
+  isBoolean,
+  isNumber,
+  isString,
+  optional,
+  toProblems,
+} from './model';
+
+const isOneOf =
+  <T extends string>(allowed: readonly T[]) =>
+  (value: unknown): value is T =>
+    (allowed as readonly unknown[]).includes(value);
+
+/** One of the allowed words, or nothing: null in the database is an empty choice in a form. */
+const choice = <T extends string>(row: Row, name: string, allowed: readonly T[]): T | '' =>
+  row[name] === null ? '' : check(row, name, isOneOf(allowed));
+const words = (row: Row, name: string): string => optional(row, name) ?? '';
+
+/** Who is signed in: the database says it at every start of the tool (writing BR3.1). */
+export type Person =
+  | { role: 'editor'; name: string }
+  | { role: 'contributor'; name: string; contributorId: string }
+  | { role: 'none' };
+
+export function toPerson(value: unknown): Person {
+  const row = asRow(value, 'person');
+  switch (row.role) {
+    case 'editor':
+      return { role: 'editor', name: check(row, 'name', isString) };
+    case 'contributor':
+      return {
+        role: 'contributor',
+        name: check(row, 'name', isString),
+        contributorId: check(row, 'contributor_id', isString),
+      };
+    case 'none':
+      return { role: 'none' };
+    default:
+      throw new InvalidAnswerError('role');
+  }
+}
+
+/** The formats and sections that a contributor may suggest. The other formats are the editors' own. */
+export const SUGGESTED_FORMATS = ['analysis', 'column', 'explainer', 'interview'] as const;
+export type SuggestedFormat = (typeof SUGGESTED_FORMATS)[number];
+
+export interface TextContent {
+  /** Never chosen in advance, whatever language the tool is shown in (writing BR4.10). */
+  language: Language | '';
+  headline: string;
+  standfirst: string;
+  body: string;
+  suggestedFormat: SuggestedFormat | '';
+  suggestedSection: Section | '';
+}
+
+export const EMPTY_TEXT: TextContent = {
+  language: '',
+  headline: '',
+  standfirst: '',
+  body: '',
+  suggestedFormat: '',
+  suggestedSection: '',
+};
+
+export const TEXT_STATES = ['draft', 'waiting', 'returned', 'declined', 'accepted'] as const;
+export type TextState = (typeof TEXT_STATES)[number];
+
+export interface OwnTextSummary {
+  id: string;
+  state: TextState;
+  /** When it was last saved, or submitted. */
+  savedAt: string;
+  headline: string;
+  language: Language | '';
+}
+
+export interface OwnText {
+  id: string;
+  revision: number;
+  state: TextState;
+  savedAt: string;
+  content: TextContent;
+}
+
+const tidy = (content: TextContent): string =>
+  JSON.stringify(
+    (Object.keys(EMPTY_TEXT) as (keyof TextContent)[]).map((key) =>
+      key === 'body' ? content.body.replace(/\r\n?/g, '\n') : content[key].trim(),
+    ),
+  );
+/** Whether two texts are the same once the database has tidied them. */
+export const sameText = (a: TextContent, b: TextContent): boolean => tidy(a) === tidy(b);
+
+export function toOwnTexts(value: unknown): OwnTextSummary[] {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('texts');
+  return value.map((item) => {
+    const row = asRow(item, 'texts');
+    const content = asRow(row.content, 'content');
+    return {
+      id: check(row, 'id', isString),
+      state: check(row, 'state', isOneOf(TEXT_STATES)),
+      savedAt: check(row, 'saved_at', isString),
+      headline: words(content, 'headline'),
+      language: choice(content, 'language', LANGUAGES),
+    };
+  });
+}
+
+export function toOwnText(value: unknown): OwnText {
+  const row = asRow(value, 'text');
+  const content = asRow(row.content, 'content');
+  return {
+    id: check(row, 'id', isString),
+    revision: check(row, 'revision', isNumber),
+    state: check(row, 'state', isOneOf(TEXT_STATES)),
+    savedAt: check(row, 'saved_at', isString),
+    content: {
+      language: choice(content, 'language', LANGUAGES),
+      headline: words(content, 'headline'),
+      standfirst: words(content, 'standfirst'),
+      body: words(content, 'body'),
+      suggestedFormat: choice(content, 'suggested_format', SUGGESTED_FORMATS),
+      suggestedSection: choice(content, 'suggested_section', SECTIONS),
+    },
+  };
+}
+
+export const toContentRow = (content: TextContent): Row => ({
+  language: content.language || null,
+  headline: content.headline,
+  standfirst: content.standfirst,
+  body: content.body,
+  suggested_format: content.suggestedFormat || null,
+  suggested_section: content.suggestedSection || null,
+});
+
+type NotStored =
+  | { outcome: 'problems'; problems: Problem[] }
+  | { outcome: 'conflict'; changedAt: string }
+  /** It is not a draft any more. The text is as it is now. */
+  | { outcome: 'state_changed'; text: OwnText }
+  | { outcome: 'not_found' };
+export type SaveTextOutcome = { outcome: 'saved'; text: OwnText } | NotStored;
+export type SubmitTextOutcome = { outcome: 'submitted'; text: OwnText } | NotStored;
+
+/** What is missing is said as something to do, unlike in the editors' own list of problems. */
+const toTextProblems = (value: unknown): Problem[] =>
+  toProblems(value).map((problem) =>
+    problem.reason === 'missing' ? { ...problem, reason: 'write' } : problem,
+  );
+
+function toNotStored(row: Row): NotStored {
+  switch (row.outcome) {
+    case 'problems':
+      return { outcome: 'problems', problems: toTextProblems(row.problems) };
+    case 'conflict':
+      return { outcome: 'conflict', changedAt: check(row, 'changed_at', isString) };
+    case 'state_changed':
+      return { outcome: 'state_changed', text: toOwnText(row.text) };
+    case 'not_found':
+      return { outcome: 'not_found' };
+    default:
+      throw new InvalidAnswerError('outcome');
+  }
+}
+
+export function toSaveTextOutcome(value: unknown): SaveTextOutcome {
+  const row = asRow(value, 'answer');
+  return row.outcome === 'saved'
+    ? { outcome: 'saved', text: toOwnText(row.text) }
+    : toNotStored(row);
+}
+
+export function toSubmitTextOutcome(value: unknown): SubmitTextOutcome {
+  const row = asRow(value, 'answer');
+  return row.outcome === 'submitted'
+    ? { outcome: 'submitted', text: toOwnText(row.text) }
+    : toNotStored(row);
+}
+
+/** What waits for a decision, the oldest first (writing BR6.1). */
+export interface Waiting {
+  count: number;
+  texts: {
+    id: string;
+    contributorName: string;
+    headline: string;
+    language: Language;
+    submittedAt: string;
+  }[];
+}
+
+export function toWaiting(value: unknown): Waiting {
+  const row = asRow(value, 'waiting');
+  if (!Array.isArray(row.texts)) throw new InvalidAnswerError('texts');
+  return {
+    count: check(row, 'count', isNumber),
+    texts: row.texts.map((item) => {
+      const text = asRow(item, 'texts');
+      return {
+        id: check(text, 'id', isString),
+        contributorName: check(text, 'contributor_name', isString),
+        headline: check(text, 'headline', isString),
+        language: check(text, 'language', isLanguage),
+        submittedAt: check(text, 'submitted_at', isString),
+      };
+    }),
+  };
+}
+
+/** One submitted text, for an editor to read (writing BR6.2). */
+export interface Submission {
+  contributorName: string;
+  submittedAt: string;
+  language: Language;
+  headline: string;
+  standfirst: string;
+  body: string;
+  suggestedFormat: Format | '';
+  suggestedSection: Section | '';
+}
+
+/** Null when the text does not wait any more. */
+export function toSubmission(value: unknown): Submission | null {
+  const row = asRow(value, 'answer');
+  if (row.outcome === 'not_found') return null;
+  if (row.outcome !== 'done') throw new InvalidAnswerError('outcome');
+  const text = asRow(row.text, 'text');
+  return {
+    contributorName: check(text, 'contributor_name', isString),
+    submittedAt: check(text, 'submitted_at', isString),
+    language: check(text, 'language', isLanguage),
+    headline: check(text, 'headline', isString),
+    standfirst: words(text, 'standfirst'),
+    body: check(text, 'body', isString),
+    suggestedFormat: choice(text, 'suggested_format', FORMATS),
+    suggestedSection: choice(text, 'suggested_section', SECTIONS),
+  };
+}
+
+export const ACCESS_STATES = ['invited', 'active', 'removed'] as const;
+/** Somebody who can write for Torgny, or could, or is invited to (writing BR6.4). */
+export interface Access {
+  contributorId: string;
+  name: string;
+  email: string;
+  state: (typeof ACCESS_STATES)[number];
+  since: string;
+  /** Whether the e-mail with the newest link was sent. */
+  wasSent: boolean;
+}
+
+export function toAccessList(value: unknown): Access[] {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('access');
+  return value.map((item) => {
+    const row = asRow(item, 'access');
+    return {
+      contributorId: check(row, 'contributor_id', isString),
+      name: check(row, 'name', isString),
+      email: check(row, 'email', isString),
+      state: check(row, 'state', isOneOf(ACCESS_STATES)),
+      since: check(row, 'since', isString),
+      wasSent: check(row, 'was_sent', isBoolean),
+    };
+  });
+}
+
+const PLAIN_INVITE = [
+  'sent',
+  'not_sent',
+  'limit',
+  'busy',
+  'is_editor',
+  /** The person is not invited any more, so there is nothing to send again. */
+  'state_changed',
+] as const;
+const KNOWN_ADDRESS = ['already_invited', 'already_active', 'was_removed'] as const;
+export type InviteOutcome =
+  | { outcome: (typeof PLAIN_INVITE)[number] }
+  | { outcome: (typeof KNOWN_ADDRESS)[number]; name: string; since: string };
+
+export function toInviteOutcome(value: unknown): InviteOutcome {
+  const row = asRow(value, 'answer');
+  if (isOneOf(KNOWN_ADDRESS)(row.outcome)) {
+    return {
+      outcome: row.outcome,
+      name: check(row, 'name', isString),
+      since: check(row, 'since', isString),
+    };
+  }
+  return { outcome: check(row, 'outcome', isOneOf(PLAIN_INVITE)) };
+}
+
+export type LinkState = 'invitation' | 'invalid';
+export const toLinkState = (value: unknown): LinkState =>
+  check(asRow(value, 'answer'), 'outcome', isOneOf(['invitation', 'invalid'] as const));
+
+const REFUSED_PASSWORD = ['too_short', 'too_long', 'too_common'] as const;
+export type PasswordOutcome =
+  | { outcome: 'done'; email: string }
+  | { outcome: 'password_refused'; reason: (typeof REFUSED_PASSWORD)[number] }
+  | { outcome: 'account_exists' | 'busy' | 'invalid' };
+
+export function toPasswordOutcome(value: unknown): PasswordOutcome {
+  const row = asRow(value, 'answer');
+  if (row.outcome === 'done') return { outcome: 'done', email: check(row, 'email', isString) };
+  if (row.outcome === 'password_refused') {
+    return { outcome: 'password_refused', reason: check(row, 'reason', isOneOf(REFUSED_PASSWORD)) };
+  }
+  return {
+    outcome: check(row, 'outcome', isOneOf(['account_exists', 'busy', 'invalid'] as const)),
+  };
+}

@@ -78,80 +78,16 @@ import {
   toTranslationOutcome,
   toTranslationOverview,
 } from '../editorial/model';
+import { type Person, toPerson } from '../editorial/contributorModel';
+import { type Answer, PAGE_WAIT_MS, call, logFailure, read } from './editorialCalls';
 import { getEditorialClient } from './editorialClient';
 
-/**
- * session_ended: nobody is signed in any more. no_access: signed in, but not an editor.
- * invalid: the request was refused. network: no answer, or the service has a fault.
- */
-export type EditorialError = 'session_ended' | 'no_access' | 'invalid' | 'network' | 'invalid_data';
+export type { EditorialError } from './editorialCalls';
 
 export type SignInError = 'wrong' | 'too_many' | 'network';
 
-type Answer<T> = Promise<Result<T, EditorialError>>;
-
 const IMAGE_BUCKET = 'images';
 const ONE_YEAR_SECONDS = '31536000';
-
-function logFailure(what: string, status?: number, code?: string) {
-  console.error(
-    `[editorialResource] ${what} failed (status ${status ?? '-'}, code ${code ?? '-'})`,
-  );
-}
-
-function errorFor(status: number): EditorialError {
-  if (status === 401) return 'session_ended';
-  if (status === 403) return 'no_access';
-  return status >= 400 && status < 500 ? 'invalid' : 'network';
-}
-
-/** What came back from a request: the error as its code only. */
-interface Reply {
-  data: unknown;
-  failed: boolean;
-  status: number;
-  code?: string;
-}
-
-/** Sends a request and checks the form of its answer. */
-async function read<T>(
-  name: string,
-  send: () => Promise<Reply>,
-  map: (value: unknown) => T,
-): Answer<T> {
-  let answer: unknown;
-  try {
-    const { data, failed, status, code } = await send();
-    if (failed) {
-      logFailure(name, status, code);
-      return err(errorFor(status));
-    }
-    answer = data;
-  } catch {
-    logFailure(name);
-    return err('network');
-  }
-  try {
-    return ok(map(answer));
-  } catch (error) {
-    const reason = error instanceof InvalidAnswerError ? error.message : '';
-    console.error(`[editorialResource] ${name} gave an unexpected answer. ${reason}`);
-    return err('invalid_data');
-  }
-}
-
-/** Runs one of the tool's database functions. */
-function call<T>(
-  name: string,
-  args: Record<string, unknown>,
-  map: (value: unknown) => T,
-): Answer<T> {
-  const send = async () => {
-    const { data, error, status } = await getEditorialClient().rpc(name, args);
-    return { data: data as unknown, failed: error !== null, status, code: error?.code };
-  };
-  return read(name, send, map);
-}
 
 // Sign-in (FR1) --------------------------------------------------------------------
 
@@ -204,6 +140,38 @@ export function onSessionEnd(listener: () => void): () => void {
     logFailure('listening to the session');
     return () => undefined;
   }
+}
+
+/** The id of the account that this device is signed in with, or null. */
+export async function getAccount(): Promise<string | null> {
+  try {
+    const { data } = await getEditorialClient().auth.getSession();
+    return data.session?.user.id ?? null;
+  } catch {
+    logFailure('reading the account');
+    return null;
+  }
+}
+
+/**
+ * Tells which account is signed in each time somebody signs in, also in another tab (writing NFR1.13). It is
+ * often the same as before. Returns a function that stops it.
+ */
+export function onAccount(listener: (account: string) => void): () => void {
+  try {
+    const { data } = getEditorialClient().auth.onAuthStateChange((_event, session) => {
+      if (session) listener(session.user.id);
+    });
+    return () => data.subscription.unsubscribe();
+  } catch {
+    logFailure('listening to the account');
+    return () => undefined;
+  }
+}
+
+/** Who the signed-in person is: an editor, a contributor, or nobody with access (writing BR3.1). */
+export function whoAmI(): Answer<Person> {
+  return call('tool_me', {}, toPerson, PAGE_WAIT_MS);
 }
 
 /** The signed-in editor's name, or null for an account that is not an editor (FR1.4). */

@@ -488,6 +488,12 @@
     // call it: it checks and limits what it saves (functions/_shared/contactHandler.ts).
     "contact": {
       "verify_jwt": false
+    },
+    // Whoever has the link in an invitation calls this one without a sign-in. For inviting, the function
+    // asks Supabase Auth who the caller is, and the database whether the caller is an editor
+    // (functions/_shared/accessHandler.ts).
+    "access": {
+      "verify_jwt": false
     }
   },
 
