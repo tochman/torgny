@@ -5699,11 +5699,11 @@
       "totals": {
         "usd": 0,
         "tokens": {
-          "input": 206,
-          "output": 166090,
-          "cacheCreate5m": 1460385,
-          "cacheCreate1h": 818513,
-          "cacheRead": 21606056
+          "input": 226,
+          "output": 180183,
+          "cacheCreate5m": 1543399,
+          "cacheCreate1h": 827022,
+          "cacheRead": 23143934
         }
       },
       "byStage": {
@@ -5803,32 +5803,32 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 36,
-              "output": 24995,
-              "cacheCreate5m": 73023,
-              "cacheCreate1h": 322581,
-              "cacheRead": 3987843
+              "input": 56,
+              "output": 39088,
+              "cacheCreate5m": 156037,
+              "cacheCreate1h": 331090,
+              "cacheRead": 5525721
             }
           },
           "byModel": {
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 34,
-                "output": 24610,
+                "input": 40,
+                "output": 27964,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 322581,
-                "cacheRead": 3987843
+                "cacheCreate1h": 331090,
+                "cacheRead": 4723684
               }
             },
             "claude-sonnet-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 2,
-                "output": 385,
-                "cacheCreate5m": 73023,
+                "input": 16,
+                "output": 11124,
+                "cacheCreate5m": 156037,
                 "cacheCreate1h": 0,
-                "cacheRead": 0
+                "cacheRead": 802037
               }
             }
           },
@@ -5836,21 +5836,21 @@
             "main": {
               "usd": 0,
               "tokens": {
-                "input": 34,
-                "output": 24610,
+                "input": 40,
+                "output": 27964,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 322581,
-                "cacheRead": 3987843
+                "cacheCreate1h": 331090,
+                "cacheRead": 4723684
               }
             },
             "aidlc-product-lead-agent": {
               "usd": 0,
               "tokens": {
-                "input": 2,
-                "output": 385,
-                "cacheCreate5m": 73023,
+                "input": 16,
+                "output": 11124,
+                "cacheCreate5m": 156037,
                 "cacheCreate1h": 0,
-                "cacheRead": 0
+                "cacheRead": 802037
               }
             }
           }
@@ -5860,21 +5860,21 @@
         "claude-opus-5-6": {
           "usd": 0,
           "tokens": {
-            "input": 204,
-            "output": 165705,
+            "input": 210,
+            "output": 169059,
             "cacheCreate5m": 1387362,
-            "cacheCreate1h": 818513,
-            "cacheRead": 21606056
+            "cacheCreate1h": 827022,
+            "cacheRead": 22341897
           }
         },
         "claude-sonnet-5-6": {
           "usd": 0,
           "tokens": {
-            "input": 2,
-            "output": 385,
-            "cacheCreate5m": 73023,
+            "input": 16,
+            "output": 11124,
+            "cacheCreate5m": 156037,
             "cacheCreate1h": 0,
-            "cacheRead": 0
+            "cacheRead": 802037
           }
         }
       },
@@ -5882,11 +5882,11 @@
         "main": {
           "usd": 0,
           "tokens": {
-            "input": 124,
-            "output": 49081,
+            "input": 130,
+            "output": 52435,
             "cacheCreate5m": 0,
-            "cacheCreate1h": 818513,
-            "cacheRead": 13232111
+            "cacheCreate1h": 827022,
+            "cacheRead": 13967952
           }
         },
         "aidlc-developer-agent": {
@@ -5912,11 +5912,11 @@
         "aidlc-product-lead-agent": {
           "usd": 0,
           "tokens": {
-            "input": 2,
-            "output": 385,
-            "cacheCreate5m": 73023,
+            "input": 16,
+            "output": 11124,
+            "cacheCreate5m": 156037,
             "cacheCreate1h": 0,
-            "cacheRead": 0
+            "cacheRead": 802037
           }
         }
       }
