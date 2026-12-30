@@ -121,12 +121,12 @@
   - [ ] **Business:** Retention is not defined as indefinite by default; any exceptions require a documented purpose and applicable basis.
 - **Dependencies:** US-0406, US-0802, US-0905, US-1002, US-1005, US-1010
 
-**US-1007: Find the service provider and contact Torgny** 📋 Planned
+**US-1007: Find the service provider and contact Torgny** 🚧 In progress
 
 - As a **visitor or user**, in order to **know who operates Torgny and where to direct a question, tip, article idea or complaint**, I would like to **find clear provider information and appropriate contact routes**.
 
 - **Epic:** EPIC-10
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2026-12-29
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -237,7 +237,7 @@
 
 ## Outstanding product and legal decisions
 
-- [ ] Which legal entity will operate Torgny and act as data controller?
+- [x] Which legal entity will operate Torgny and act as data controller? Auctum Solutions AB, decided 2026-12-29 (US-1002).
 - [ ] Which countries will be targeted at initial launch, and will access be offered outside Sweden and the EU/EEA?
 - [ ] Will Torgny permit users under 18, and if so, what age-related terms, privacy safeguards and consent rules apply?
 - [ ] Which analytics, advertising, embedded media, payment and newsletter providers are planned? The cookie inventory and privacy policy depend on the actual services selected.
@@ -246,7 +246,7 @@
 - [ ] What is the legal applicability of the Digital Services Act to Torgny's specific service model and size?
 - [ ] Which language version of each legal document will be authoritative if the Swedish and English versions differ?
 - [ ] Who is responsible for approving policy text and changes, and who will provide legal review?
-- [ ] US-1007: Which contact addresses will be used, and who answers them?
+- [x] US-1007: Which contact addresses will be used, and who answers them? One address, torgny-magasin@auctum.se, read by the person at Auctum Solutions AB who is responsible for Torgny, decided 2026-12-29.
 - [ ] US-1012: Will Torgny apply for an utgivningsbevis, and who will be ansvarig utgivare?
 - [x] US-1012: Which permanent domain will be registered? torgnymagasin.se, decided 2026-12-18 (US-0001).
 - [ ] US-1012: Does the current hosting (site on Netlify, database in Stockholm) meet the requirement that transmissions originate from Sweden?

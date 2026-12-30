@@ -55,7 +55,7 @@ Do not treat an unanswered item as permission for an implementation agent to inv
 
 EPIC-10 now contains draft stories for terms of use, privacy information, cookie information and consent, personal data rights, processing and retention records, legal contact information, policy versioning, community rules, legal applicability assessment, personal data incident handling and the ansvarig utgivare. The following decisions remain open:
 
-- [ ] Which legal entity will operate Torgny and act as data controller?
+- [x] Which legal entity will operate Torgny and act as data controller? **Decided 2026-12-29:** Auctum Solutions AB (US-1002).
 - [ ] Which countries will be targeted at initial launch?
 - [ ] Will users under 18 be permitted, and what age-related safeguards are needed?
 - [ ] Which analytics, advertising, embedded media, payment and newsletter providers are planned?

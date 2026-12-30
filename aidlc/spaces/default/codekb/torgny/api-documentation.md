@@ -84,7 +84,7 @@ The `state` of a reference is `available`, `missing` (no address), `unusable` (n
 
 `{ "error": "..." }` with 400 for an invalid request, 404 for not found, 405 for a wrong method and 500 for a failure. A 500 never includes details; those go to the function log. The function itself never answers 401, 403 or 409, and errors do not name a field. On the site, `invoke` in `articleResource.ts` tells only 404 apart (`not_found`); every other error status becomes `network`, so a refused request looks like a lost connection.
 
-The log gets the name of the action and the database's error. For `saved` it gets only the error's code, because an error can quote the address of the database request, which holds what the reader has saved (`articleHandler.ts:879-887`).
+The log gets the name of the action and the database's error. For `saved`, and for every request with `q`, it gets only the error's code, because an error can quote the database request, which holds what the reader has saved or searched for (`articleHandler.ts:880-887`, US-1002).
 
 ## Editor tool functions
 
@@ -276,6 +276,7 @@ What leaves Torgny: the search words or the file's title to Wikimedia Commons, f
 | `/skribenter/:slug` | Contributor profile |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section, with a `mailto:` link and no form |
+| `/integritetspolicy` | The privacy policy, with its version and date (US-1002) |
 | `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=`, `?status=` (`draft`, `scheduled`, `published`, `changes`, `archived`), `?lang=`, `?format=`, `?by=` (contributor) and `?attention=1`. Archived articles are shown only when chosen. |
 | `/redaktion/artiklar/:id` | Editor tool: one article; `ny` instead of the id starts a new one |
 | `/redaktion/analyser` | Editor tool: received analyses; accepts `?q=`, `?status=` and `?decision=` |

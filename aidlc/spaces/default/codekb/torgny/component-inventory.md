@@ -3,13 +3,13 @@
 ## Application shell
 
 - **Location**: `src/main.tsx`, `src/app/`
-- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to the reading list, About and Contact, language switch, and the contact address (`contact.ts`, one e-mail address). Loads the editor tool on demand, outside the public header and footer.
+- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to the reading list, About, Contact and the privacy policy (the menu has the same except Contact), language switch, and the contact address (`contact.ts`, one e-mail address). Loads the editor tool on demand, outside the public header and footer.
 - **Uses**: Pages, Editor tool, Interface language, Shared components
 
 ## Pages
 
 - **Location**: `src/pages/`
-- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, reading list, about, editorial line and not found. About, contributors and editorial line are text pages that load nothing. `/skribenter` (`ContributorsPage`) lists nobody: it invites readers to write for Torgny, with an e-mail link (US-0213, live 2026-12-29). Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section, with a `mailto:` link.
+- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, reading list, about, editorial line, privacy policy and not found. About, contributors, editorial line and privacy policy are text pages that load nothing. `PrivacyPage` fills in the policy's version and date. `/skribenter` (`ContributorsPage`) lists nobody: it invites readers to write for Torgny, with an e-mail link (US-0213, live 2026-12-29). Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section, with a `mailto:` link.
 - **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
 ## Shared components
@@ -23,7 +23,8 @@
   - Homepage, where article cards name an article's language when it is not the reader's: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
   - Feedback: `Skeleton`, `StatusMessage`, `EmptyState`
   - Basics: `ContentLabel`, `TreatedImage`
-- **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer.
+  - Text pages: `TextPage`, which draws the editorial line and the privacy policy and makes links of the contact address and `imy.se`
+- **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` also uses the Resource layer. `ReportError` and `TextPage` use the contact address in the Application shell.
 
 `ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards. `ArticleView` links to the opposing side with `PairLink` and to the other language of an external analysis with `LanguageVersionLink`. `TranslationInfo` shows how a translation was made and links to the other version of an own article. All three take no space when there is nothing to show, and neither do the line by the date and the section that `ArticleView` has for corrections. `ArticleCard` has a link to the other language below a search hit that has one. List cards name the article's language through `ArticleMeta`; the homepage cards only set `lang`.
 
@@ -56,7 +57,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: the editorial line for the site, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion` (external analyses) or `translation` (own articles), and a list of `corrections`. A summary has `otherLanguage` only as a search hit.
+- **Does**: the editorial line for the site, the privacy policy with its version and date (`privacyPolicy.ts`, which takes the contact address from the Application shell), content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion` (external analyses) or `translation` (own articles), and a list of `corrections`. A summary has `otherLanguage` only as a search hit.
 - **Uses**: nothing
 
 ## Resource layer
@@ -106,7 +107,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Article request handler
 
 - **Location**: `supabase/functions/_shared/articleHandler.ts`
-- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis, the linked version of an own article, and the corrections and dates of an article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published. When the database fails it logs the action and the error; for `saved` only the error's code, since an error can quote what a reader has saved.
+- **Does**: validates requests and builds every answer, including search, related content, filter options, homepage slots, opposing pairs, the other language of an external analysis, the linked version of an own article, and the corrections and dates of an article. With a reader's language, every action but `get` and `filters` treats two versions as one. Passes provenance on and reads only the analysis's id in it. `get` and `related` answer 404 for a row that is missing or not published. When the database fails it logs the action and the error; for `saved` and for every request with search words only the error's code, since an error can quote what a reader has saved or searched for (US-1002).
 - **Uses**: nothing; storage, log and clock are passed in
 
 ## Feed edge function
@@ -242,13 +243,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. The smoke test also asks for a part of a page as Facebook does, and requires the whole page with a title, an image, and the same image for X. It tells the database where the feed function is, but sets no secrets for any function.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. The smoke test also asks for a part of a page as Facebook does, and requires the whole page with a title, an image, and the same image for X, and that `/integritetspolicy` has its own title. It tells the database where the feed function is, but sets no secrets for any function.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes eight live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage, the invitation page `/skribenter` and the newest article have the right `og:title` and a `twitter:image` when asked for in part with `Range`, that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
+- **Does**: twice a day, probes nine live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage, the invitation page `/skribenter`, the privacy policy and the newest article have the right `og:title` and a `twitter:image` when asked for in part with `Range`, that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification and that `write-draft` refuses a call without a sign-in, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
 - **Uses**: the live site and functions
 
 ## Product and design documentation

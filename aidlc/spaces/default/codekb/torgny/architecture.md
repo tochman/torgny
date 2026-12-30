@@ -97,7 +97,7 @@ The browser stores the interface language, the articles a reader has saved and, 
 
 ### Personal Data Today
 
-From the focused scan for US-1002 on 2026-12-29. What follows is what the code shows. What the hosting services do by themselves cannot be seen in the repository and is listed last.
+From the focused scan for US-1002 on 2026-12-29, corrected after the privacy policy was published the same day. What follows is what the code shows. What the hosting services do by themselves cannot be seen in the code; what the policy states about them is listed last.
 
 **In the browser**
 
@@ -129,15 +129,17 @@ There is no analytics, tracking, advertising network, embed, outside script or o
 **On the server**
 
 - The database holds nothing about readers. Which tables hold data about contributors, editors, photographers and people named in texts is in `api-documentation.md` under "Personal data in the database".
-- No function of Torgny's reads or logs an IP address. `articles` logs the action and the database's error; for `saved` only the error's code. `feed` logs source, id and reason, `write-draft` and `commons-images` ids. `link-preview` logs the kind of error.
-- Search words are not logged on purpose, but the whole error is logged when a search fails, and an error can quote the request (`articleHandler.ts:879-887`).
+- No function of Torgny's reads or logs an IP address. `articles` logs the action and the database's error; for `saved`, and for a request with search words, only the error's code. `feed` logs source, id and reason, `write-draft` and `commons-images` ids. `link-preview` logs the kind of error.
+- Search words never reach the function's log. An error can quote the request, so since US-1002 only its code is logged when a search fails (`articleHandler.ts:880-887`). The privacy policy depends on this.
 - Claude gets analyses, the line and the attitudes for a draft, and an article's headline and standfirst or an image for image help. Nothing about a reader or an editor is sent, but texts can name people.
 
 **How long.** No migration deletes by age, and `feed-read` is the only scheduled job. An article's data goes with a permanent delete by an administrator, except the record of who deleted it, reports and corrections. An editor who is removed loses access, but the name and the account stay. A contributor cannot be deleted in the tool.
 
-**Where.** The database is in Stockholm, according to `linkPreview.ts:24-30` and `docs/legal/ansvarig-utgivare.md:92`. The preview's call runs in `eu-central-1`; readers' calls are not pinned to a region. Nothing is stated for Netlify, Anthropic, GitHub or the mailbox.
+**Where.** The database is in Stockholm, according to `linkPreview.ts:24-30` and `docs/legal/ansvarig-utgivare.md:92`. The preview's call runs in `eu-central-1`; readers' calls are not pinned to a region.
 
-**Not known from the repository**: who the data controller is; who reads the mailbox, where it is and how long e-mails are kept; what the services log, for how long and where; whether they set cookies; backups; whether measurement is turned on in a dashboard; agreements and transfers outside the EU/EEA.
+**What the privacy policy states, and the code cannot show** (`src/domain/privacyPolicy.ts`): the controller is Auctum Solutions AB; one person there reads the mailbox, which is at one.com; e-mail is deleted at most 12 months after the last contact unless a text came of it; how long Netlify and Supabase keep their logs; that Supabase's server can set a security cookie from Cloudflare; and what transfers outside the EU rest on. What is said of each service is in `dependencies.md` under "Services that can handle personal data".
+
+**Not known from the repository**: backups; whether measurement is turned on in a dashboard; the agreements themselves; anything about GitHub.
 
 ### Article Versions
 
@@ -322,9 +324,24 @@ An update and a correction from the same day, Swedish time, show only the correc
 
 **Language versions.** Each is an article of its own with its own dates, events and corrections. The answer about the other version has only its address, headline and language, so nothing about its changes can be shown by mistake.
 
-**What comes in from readers.** Nothing is stored. There are three e-mail links, all to the one address in `contact.ts`: on every article, with its headline and address filled in; in the contact section of the About page, which the footer links to; and on the invitation to write, with a subject (US-0213). No database function or policy lets a person who is not signed in write. There is no mail sending, rate limit or spam protection to build on; `feed` is the only entry without sign-in that stores data, and it needs a signature or a key.
+**What comes in from readers.** Nothing is stored. There are four places with e-mail links, all to the one address in `contact.ts`: on every article, with its headline and address filled in; in the contact section of the About page, which the footer links to; on the invitation to write, with a subject (US-0213); and in the privacy policy, twice, without a subject (US-1002). How a reader gets to them is under "Finding contact information". No database function or policy lets a person who is not signed in write. There is no mail sending, rate limit or spam protection to build on; `feed` is the only entry without sign-in that stores data, and it needs a signature or a key.
 
 **External analyses.** Their text cannot be changed in the tool, so an error in one can only be put right by a new version from the source. A correction can be published on one, since nothing checks the origin.
+
+### Texts That Need a Release
+
+From the scan for US-1007 on 2026-12-29. No text on a fixed page can be changed without a release. The contact address, the About page, the invitation, the privacy policy and the editorial line are all code, and no table or tool page holds page text. What editors can change is articles, contributors, corrections and the attitudes to the parties.
+
+The nearest pattern for a value that an authorised editor changes in the tool is the attitudes (US-0713):
+
+- a table where every save is a new row with a version, a person and a time (`20261222090000_party_attitudes.sql:69-78`)
+- a right of its own in `editorial.editors`, given by an administrator in the SQL editor (`:84-119`)
+- one function to read and one to save, which refuses when somebody else has saved
+- one page in the tool, `AttitudesPage.tsx`
+
+It lacks one thing: readers never get the attitudes. To reach readers, a value also needs a public function with the owner's rights, as `article_dates` has, and an action in the `articles` function, or a public table with a read policy, as `public.contributors` has.
+
+What that would cost: today the text pages fetch nothing and work when Supabase does not, and tests hold them to it. Contact details from the database would need a fallback in the code. The link preview and the deploy's check for a placeholder address read the code too, and would not see a value in the database.
 
 ### Access Model
 
@@ -458,7 +475,8 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
 - Ads can only be entered directly in the database.
 - Secrets for functions are set by hand, and there is no staging environment to try a new source or service in.
-- Nothing decides how long personal data is kept, and no test guards what a privacy policy would say about storage and requests.
+- Nothing decides how long personal data in the database is kept, and no test guards what the privacy policy says about storage and requests, except that search words are not logged.
+- The company behind Torgny is named only inside the privacy policy, as part of a sentence in each language. Another page that shows it would repeat it.
 
 Details and locations are in `code-quality-assessment.md`.
 
@@ -573,6 +591,31 @@ What a change here has to respect:
 - `/assets/*`, `/images/*`, `/.netlify/*` and `/torgny-wordmark.svg` never pass the function and can be fetched in parts whatever it does.
 - An error while a new request is made must not cost the reader the page. `onError: 'bypass'` covers it, but then without a preview.
 - The function sees the reader's request, but passes on only an article's or contributor's address, and logs only the kind of error.
+
+### Finding contact information
+
+```mermaid
+flowchart LR
+  Footer[Footer on every public page] -->|Kontakt| About[About page, section kontakt]
+  Footer -->|Integritetspolicy| Policy[Privacy policy]
+  Footer -->|Om Torgny| AboutTop[About page, top]
+  Menu[Menu] -->|Om Torgny| AboutTop
+  Menu -->|Integritetspolicy| Policy
+  AboutTop -->|further down| About
+  AboutTop -->|Skriv för Torgny| Invite[Invitation to write]
+  Nav[Header and menu, Skribenter] --> Invite
+  Invite -->|beside the address| Policy
+  Article[Article] --> Report[Link for reporting an error]
+  Policy --> Company[Company, organisation number, address]
+  About -->|empty e-mail| Mail[One mailbox]
+  Invite -->|subject filled in| Mail
+  Report -->|subject, headline and address filled in| Mail
+  Policy -->|empty e-mail| Mail
+```
+
+Text fallback: the footer on every public page links to the contact section of the About page, to the top of that page and to the privacy policy. The menu links to the About page and the privacy policy but has no entry for contact. "Skribenter" in the header and menu, and a link on the About page, lead to the invitation to write, which also links to the privacy policy. Every article has a link for reporting an error. All four, the contact section, the invitation, the article's link and the privacy policy, open the reader's own mail program with the same address. The invitation fills in a subject, and the article's link a subject, headline and address. Only the privacy policy says which company is behind Torgny. The contact section does not link to the policy, the invitation or anything else.
+
+The footer's link carries the section in the address, `/om-torgny#kontakt`. `useScrollToNewPage` scrolls to the section and gives it focus, also when the link is followed on the page itself or opened from outside.
 
 ### Browsing a section
 

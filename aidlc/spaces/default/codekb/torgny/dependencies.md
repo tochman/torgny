@@ -43,7 +43,7 @@ flowchart TD
 
 Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle`, `articleDescription` and `articleAlternates` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder, and the tool the list of parties and the scale. On the backend side, the four functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other outside that folder.
 
-Two links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`. In the tests, `cypress/e2e/editor.cy.ts` uses `diffText` from `src/editorial/versions.ts`.
+Some links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `ReportError` and `TextPage` in `src/components/`, and `src/domain/privacyPolicy.ts`, take the contact address from `src/app/contact.ts`, which imports nothing. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`. In the tests, `cypress/e2e/editor.cy.ts` uses `diffText` from `src/editorial/versions.ts`.
 
 Rules:
 
@@ -109,7 +109,7 @@ Text fallback: the record of publications, the links to analyses and the draft r
 
 | Dependency | Why | If it fails |
 |---|---|---|
-| Supabase edge function and database | All content | Pages show an error with a retry button. The header, menu, footer, About page and invitation page do not depend on it. |
+| Supabase edge function and database | All content | Pages show an error with a retry button. The header, menu, footer, About page with the contact section, invitation page, editorial line and privacy policy do not depend on it. |
 | Supabase Auth, database API and Storage | The editor tool | Editors cannot sign in, save or upload. What is written stays on the page. Readers are not affected, except that uploaded images need Storage. |
 | Riksdagsmonitor's feed | New and changed analyses | What has been received stays. Failed fetches are tried again every hour, and the tool warns when the source has not been read for three hours. Readers are not affected. |
 | Anthropic's API | Writing drafts, and help with images | The attempt is recorded as failed with a reason, and the editor can try again. Everything else works. |
@@ -123,18 +123,18 @@ The site loads no third-party scripts, and its fonts and sample images come from
 
 ### Services that can handle personal data
 
-Written for the privacy policy (US-1002), from the repository at 2026-12-29. "Not stated" means that the repository does not say; it has to be looked up in the service or its agreement.
+Written for the privacy policy (US-1002), from the repository at 2026-12-29, and completed with what the published policy says. "Not stated" means that the repository does not say; it has to be looked up in the service or its agreement. The policy's statements about the services were not checked against them.
 
-| Service | What Torgny sends or keeps there | Location stated in the repository |
+| Service | What Torgny sends or keeps there | Location and time stated in the repository |
 |---|---|---|
-| Netlify | Every page request, with the search words when a search page is loaded or reloaded (`/sok?q=`) | Not stated |
-| Supabase | Every content request, with search words, filters, language and the addresses in a reading list. The database with contributors and editors, the sign-in accounts, the images. | The database is in Stockholm (`src/preview/linkPreview.ts:24-30`, `docs/legal/ansvarig-utgivare.md:92`). The preview's own call to the function is pinned to Frankfurt, `eu-central-1`. Readers' calls are not pinned; the same comment says that Supabase otherwise runs the function near the caller. |
-| Anthropic | For a draft: analysis, editorial line, attitudes. For image help: an article's headline and standfirst, or an image from Commons with its title and description. Names can occur in these texts. | Not stated |
+| Netlify | Every page request, with the search words when a search page is loaded or reloaded (`/sok?q=`) | Policy: logs for 30 days, then an archive for up to 13 months; can be handled in the USA, under the Data Privacy Framework |
+| Supabase | Every content request, with search words, filters, language and the addresses in a reading list. The database with contributors and editors, the sign-in accounts, the images. | The database is in Stockholm (`src/preview/linkPreview.ts:24-30`, `docs/legal/ansvarig-utgivare.md:92`). The preview's own call to the function is pinned to Frankfurt, `eu-central-1`. Readers' calls are not pinned; the same comment says that Supabase otherwise runs the function near the caller. Policy: logs for up to 7 days, a possible security cookie from Cloudflare, and standard contractual clauses for transfers. |
+| Anthropic | For a draft: analysis, editorial line, attitudes. For image help: an article's headline and standfirst, or an image from Commons with its title and description. Names can occur in these texts. | Policy: normally deleted within 30 days; standard contractual clauses for transfers |
 | Wikimedia Commons | The editor's search words, from Torgny's function and not from the editor's browser | Not stated |
 | GitHub | Source code, CI and alerts. No reader data. | Not stated |
-| The mail provider for `torgny-magasin@auctum.se` | All e-mail to Torgny, also from people who want to write or report an error | Not stated, and the provider is not named |
+| one.com, the mail provider for `torgny-magasin@auctum.se` | All e-mail to Torgny, also from people who want to write or report an error | The policy names the provider, but no location. E-mail is deleted at most 12 months after the last contact, unless a text came of it. |
 
-Agreements, log retention, backups and transfers outside the EU/EEA are not described anywhere in the repository.
+The agreements themselves and backups are not described anywhere in the repository.
 
 ### Fulcrum
 

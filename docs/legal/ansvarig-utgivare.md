@@ -112,7 +112,7 @@ YGL is reissued with amendments (SFS 2026:1903). Comparing the two versions, the
 
 - [ ] Will Torgny apply?
 - [ ] Who will be ansvarig utgivare, and will there be a deputy?
-- [ ] Which legal entity is the operator?
+- [x] Which legal entity is the operator? Auctum Solutions AB, decided 2026-12-29 (US-1002).
 - [x] What is the permanent domain? torgnymagasin.se, decided 2026-12-18.
 
 ## Sources
