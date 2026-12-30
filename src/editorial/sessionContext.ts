@@ -3,8 +3,10 @@ import type { Result } from '../domain/article';
 import type { EditorialError } from '../resources/editorialResource';
 
 export interface Session {
-  /** The signed-in editor's name. */
+  /** The signed-in person's name. */
   name: string;
+  /** Only for a contributor. Everything they save says whose it is (writing NFR1.14). */
+  contributorId?: string;
   signOut: () => void;
   /**
    * Waits for an answer from the resource, and shows the sign-in form or the page for accounts

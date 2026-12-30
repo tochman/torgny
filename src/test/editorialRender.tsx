@@ -9,6 +9,17 @@ export function renderAsEditor(element: ReactElement, options?: RenderOptions) {
   return renderWithProviders(<SessionContext value={session}>{element}</SessionContext>, options);
 }
 
+/** The same for a signed-in contributor (US-0201). */
+export function renderAsContributor(element: ReactElement, options?: RenderOptions) {
+  const session: Session = {
+    name: 'Nils',
+    contributorId: 'c-9',
+    signOut: vi.fn(),
+    run: (request) => request,
+  };
+  return renderWithProviders(<SessionContext value={session}>{element}</SessionContext>, options);
+}
+
 /** A successful answer from the resource. */
 export const answered = <T,>(data: T) => Promise.resolve({ ok: true as const, data });
 /** A failed one. */

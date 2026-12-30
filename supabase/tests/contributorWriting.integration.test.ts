@@ -298,9 +298,9 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
   }
 
   it.each([
-    ['before the earlier call is done', true],
-    ['after the earlier call has given up', false],
-  ])('lets the person in with a new link that is used %s (ND R-01)', async (_when, newFirst) => {
+    ['tried while the earlier call is running, and again after it', true],
+    ['used after the earlier call has given up', false],
+  ])('lets the person in with a new link that is %s (ND R-01)', async (_when, newFirst) => {
     const { email, password } = person();
     const contributor = await invite(email);
     const earlier = heldCall(codeSentTo(email), randomUUID());
@@ -308,10 +308,12 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     await resend(contributor);
     const useNew = () => ask({ action: 'use', code: codeSentTo(email), password });
 
-    if (newFirst) expect(await useNew()).toEqual({ outcome: 'done', email });
+    // One call at a time for each person: otherwise the earlier one could put its password on the account
+    // after the new one is done.
+    if (newFirst) expect(await useNew()).toEqual({ outcome: 'busy' });
     earlier.goOn();
     expect(await earlier.call).toEqual({ outcome: 'invalid' });
-    if (!newFirst) expect(await useNew()).toEqual({ outcome: 'done', email });
+    expect(await useNew()).toEqual({ outcome: 'done', email });
 
     // The earlier call has neither deleted the account nor left its own password on it.
     data(await signIn(email, password));

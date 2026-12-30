@@ -15,6 +15,16 @@ export const EDITOR = {
   name: 'Anna Ek',
 };
 
+/** Somebody who writes for Torgny (US-0201). The password is the one that a test chooses with the link. */
+export const CONTRIBUTOR = {
+  id: 'c0000000-0000-4000-8000-000000000009',
+  email: 'nils@example.org',
+  password: 'tolv ord i rad',
+  name: 'Nils Prov',
+};
+/** The code of the link in the contributor's invitation. */
+export const LINK_CODE = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
+
 export interface EditorialStub {
   /** Every call of a function, with its arguments. */
   calls: { name: string; args: Row }[];
@@ -33,6 +43,10 @@ export interface EditorialStub {
    * TEST_ATTITUDES: Torgny's own must never be written here. A test can change both fields.
    */
   attitudes: { mayChange: boolean; versions: Row[] };
+  /** The contributor's texts (US-0201), the last changed first. */
+  texts: Row[];
+  /** The people who can write for Torgny, or are invited to. */
+  access: Row[];
 }
 
 const VERSION = '0123456789abcdef';
@@ -150,8 +164,24 @@ const ANALYSIS_CONTENT: Row = {
 
 const base64 = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
 
-/** A token that only looks like one; nothing here checks it. */
-const TOKEN = `${base64({ alg: 'none' })}.${base64({ sub: 'u-1', role: 'authenticated', exp: 4102444800 })}.x`;
+/** The answer to a sign-in. The token only looks like one; nothing here checks it. */
+const sessionOf = (id: string, email: string) => ({
+  access_token: `${base64({ alg: 'none' })}.${base64({ sub: id, role: 'authenticated', exp: 4102444800 })}.x`,
+  refresh_token: 'refresh',
+  token_type: 'bearer',
+  expires_in: 3600,
+  user: {
+    id,
+    aud: 'authenticated',
+    email,
+    app_metadata: {},
+    user_metadata: {},
+    created_at: NOW,
+  },
+});
+const EDITOR_SESSION = sessionOf('u-1', EDITOR.email);
+/** For a test where the contributor signs in in another tab. */
+export const CONTRIBUTOR_SESSION = sessionOf('u-2', CONTRIBUTOR.email);
 
 Cypress.Commands.add('stubEditorial', () => {
   let signedOut = false;
@@ -174,6 +204,8 @@ Cypress.Commands.add('stubEditorial', () => {
   const contributors: Row[] = SITE.contributors.map((row) => ({ ...row, updated_at: NOW }));
   const stub: EditorialStub = {
     calls: [],
+    texts: [],
+    access: [],
     uploads: [],
     endSession: () => {
       signedOut = true;
@@ -419,6 +451,20 @@ Cypress.Commands.add('stubEditorial', () => {
   });
   const corrected = (id: unknown): Row => ({ ...articles.get(id as string), deleted: false });
 
+  const keepText = (id: unknown, content: Row, state: string): Row => {
+    const place = stub.texts.findIndex((text) => text.id === id);
+    const [before] = place < 0 ? [] : stub.texts.splice(place, 1);
+    const text = { id, revision: Number(before?.revision ?? 0) + 1, state, saved_at: NOW, content };
+    stub.texts.unshift(text);
+    return text;
+  };
+  const submission = ({ id, saved_at, content }: Row): Row => ({
+    ...(content as Row),
+    id,
+    contributor_name: CONTRIBUTOR.name,
+    submitted_at: saved_at,
+  });
+
   const functions: Record<string, (args: Row) => unknown> = {
     editorial_corrections: (args) => correctionsOf(args.p_article),
     editorial_add_report: (args) => {
@@ -482,7 +528,32 @@ Cypress.Commands.add('stubEditorial', () => {
       removeLink(args.p_article);
       return translationAnswer(args.p_article);
     },
-    editorial_me: () => EDITOR.name,
+    editorial_waiting: () => {
+      const waiting = stub.texts.filter(({ state }) => state === 'waiting').reverse();
+      return { count: waiting.length, texts: waiting.map(submission) };
+    },
+    editorial_submission: (args) => {
+      const text = stub.texts.find(({ id, state }) => id === args.p_id && state === 'waiting');
+      return text ? { outcome: 'done', text: submission(text) } : { outcome: 'not_found' };
+    },
+    editorial_access: () => stub.access,
+    contributor_texts: () => stub.texts,
+    contributor_text: (args) => stub.texts.find(({ id }) => id === args.p_id) ?? null,
+    contributor_save: (args) => {
+      const now = stub.texts.find(({ id }) => id === args.p_id);
+      if (now && now.revision !== args.p_revision) {
+        return { outcome: 'conflict', changed_at: now.saved_at };
+      }
+      return { outcome: 'saved', text: keepText(args.p_id, args.p_content as Row, 'draft') };
+    },
+    contributor_submit: (args) => {
+      const content = stub.texts.find(({ id }) => id === args.p_id)?.content as Row;
+      const problems = ['language', 'headline', 'standfirst', 'body']
+        .filter((field) => !content[field])
+        .map((field) => ({ field, reason: 'missing', detail: null }));
+      if (problems.length > 0) return { outcome: 'problems', problems };
+      return { outcome: 'submitted', text: keepText(args.p_id, content, 'waiting') };
+    },
     editorial_analyses: () => ({
       sources: [
         {
@@ -707,7 +778,11 @@ Cypress.Commands.add('stubEditorial', () => {
 
   cy.intercept('POST', '**/auth/v1/token*', (req) => {
     const body = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as Row;
-    if (body.email !== EDITOR.email || body.password !== EDITOR.password) {
+    const session = [
+      { ...EDITOR, session: EDITOR_SESSION },
+      { ...CONTRIBUTOR, session: CONTRIBUTOR_SESSION },
+    ].find(({ email, password }) => email === body.email && password === body.password)?.session;
+    if (!session) {
       req.reply({
         statusCode: 400,
         body: { code: 'invalid_credentials', msg: 'Invalid login credentials' },
@@ -715,20 +790,7 @@ Cypress.Commands.add('stubEditorial', () => {
       return;
     }
     signedOut = false;
-    req.reply({
-      access_token: TOKEN,
-      refresh_token: 'refresh',
-      token_type: 'bearer',
-      expires_in: 3600,
-      user: {
-        id: 'u-1',
-        aud: 'authenticated',
-        email: EDITOR.email,
-        app_metadata: {},
-        user_metadata: {},
-        created_at: NOW,
-      },
-    });
+    req.reply(session);
   }).as('signIn');
   cy.intercept('POST', '**/auth/v1/logout*', { statusCode: 204, body: '' });
 
@@ -738,6 +800,17 @@ Cypress.Commands.add('stubEditorial', () => {
     stub.calls.push({ name, args });
     if (signedOut) {
       req.reply({ statusCode: 401, body: { code: 'PGRST303', message: 'JWT expired' } });
+      return;
+    }
+    if (name === 'tool_me') {
+      const isContributor = String(req.headers.authorization).endsWith(
+        CONTRIBUTOR_SESSION.access_token,
+      );
+      req.reply(
+        isContributor
+          ? { role: 'contributor', name: CONTRIBUTOR.name, contributor_id: CONTRIBUTOR.id }
+          : { role: 'editor', name: EDITOR.name },
+      );
       return;
     }
     const answer = functions[name];
@@ -753,6 +826,27 @@ Cypress.Commands.add('stubEditorial', () => {
         body: { code: 'PGRST202', message: `No stand-in for ${name}` },
       });
   }).as('editorial');
+
+  // Invitations, and choosing a password (US-0201). No e-mail is sent.
+  let linkWorks = true;
+  cy.intercept('POST', '**/functions/v1/access', (req) => {
+    const args = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as Row;
+    stub.calls.push({ name: `access ${String(args.action)}`, args });
+    if (args.action === 'invite') {
+      const { id, name, email } = args;
+      const person = { name, email, state: 'invited', since: NOW, was_sent: true };
+      stub.access.unshift({ contributor_id: id, ...person });
+    }
+    let answer: Row = { outcome: 'sent' };
+    if (args.action === 'open' || args.action === 'use') {
+      const works = linkWorks && args.code === LINK_CODE;
+      if (!works) answer = { outcome: 'invalid' };
+      else if (args.action === 'open') answer = { outcome: 'invitation' };
+      else answer = { outcome: 'done', email: CONTRIBUTOR.email };
+      if (args.action === 'use') linkWorks = false;
+    }
+    req.reply({ statusCode: 200, body: answer });
+  }).as('access');
 
   // The writer. The real one answers at once too, and writes in the background (US-0711).
   cy.intercept('POST', '**/functions/v1/write-draft', (req) => {
@@ -792,11 +886,13 @@ Cypress.Commands.add('stubEditorial', () => {
 });
 
 /** Signs in with the form that is on the page. */
-Cypress.Commands.add('signInAsEditor', () => {
-  cy.get('[data-testid="sign-in-email"]').type(EDITOR.email);
-  cy.get('[data-testid="sign-in-password"]').type(EDITOR.password, { log: false });
+const signIn = ({ email, password }: { email: string; password: string }) => {
+  cy.get('[data-testid="sign-in-email"]').type(email);
+  cy.get('[data-testid="sign-in-password"]').type(password, { log: false });
   cy.get('[data-testid="sign-in-submit"]').click();
-});
+};
+Cypress.Commands.add('signInAsEditor', () => signIn(EDITOR));
+Cypress.Commands.add('signInAsContributor', () => signIn(CONTRIBUTOR));
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -805,6 +901,7 @@ declare global {
       /** Stands in for Supabase's sign-in, editorial functions and file storage. */
       stubEditorial(): Chainable<EditorialStub>;
       signInAsEditor(): Chainable<void>;
+      signInAsContributor(): Chainable<void>;
     }
   }
 }

@@ -1,0 +1,456 @@
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { LANGUAGES, SECTIONS } from '../domain/article';
+import { useT } from '../i18n/language';
+import { getOwnText, saveOwnText, submitOwnText } from '../resources/contributorResource';
+import type { EditorialError } from '../resources/editorialResource';
+import { BodyField } from './BodyField';
+import {
+  EMPTY_TEXT,
+  type OwnText,
+  SUGGESTED_FORMATS,
+  type TextContent,
+  sameText,
+} from './contributorModel';
+import { useFieldErrors } from './fieldProblems';
+import type { Conflict, Problem } from './model';
+import { LIST_PATH, type PlaceState, textPath } from './paths';
+import { useSession } from './sessionContext';
+import { type TextKey, useTexts } from './texts';
+import {
+  Button,
+  Field,
+  LoadError,
+  Loading,
+  Message,
+  PageTitle,
+  ProblemList,
+  inputClass,
+  textareaClass,
+} from './ui';
+import { useUnsavedWarning } from './unsaved';
+import { useSaveKeys } from './useSaveKeys';
+import { ChoiceField, ConflictNotice, LeftOver, TextState, TextToRead } from './WritingParts';
+
+/** The field of a problem has the database's name, "suggested_format", and the form's is suggestedFormat. */
+const inForm = (field: string) =>
+  field.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase());
+
+export interface WriteTextPageProps {
+  id: string;
+  /** Not saved yet, so there is nothing to load. */
+  isNew: boolean;
+}
+
+/** Writes and submits one text, and shows it to read once it is submitted (US2.1, US3.1). */
+export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
+  const t = useT();
+  const { text, moment } = useTexts();
+  const { run, contributorId = '' } = useSession();
+  const navigate = useNavigate();
+
+  const [loading, setLoading] = useState(!isNew);
+  const [loadError, setLoadError] = useState<EditorialError | 'not_found' | null>(null);
+  /** The text as it is stored. */
+  const [stored, setStored] = useState<OwnText | null>(null);
+  /** What is written on the page. */
+  const [content, setContent] = useState<TextContent>(EMPTY_TEXT);
+  const [working, setWorking] = useState<'saving' | 'submitting' | null>(null);
+  const [failure, setFailure] = useState<TextKey | null>(null);
+  const [problems, setProblems] = useState<Problem[]>([]);
+  /** The text is saved, but was not submitted because of the problems. */
+  const [notSubmitted, setNotSubmitted] = useState(false);
+  const [conflict, setConflict] = useState<Conflict | null>(null);
+  const [justSubmitted, setJustSubmitted] = useState(false);
+  /** What was written and could not be saved, because the text is no longer a draft. */
+  const [leftOver, setLeftOver] = useState<TextContent | null>(null);
+
+  const isDraft = stored === null || stored.state === 'draft';
+  const hasUnsaved = isDraft && !sameText(content, stored?.content ?? EMPTY_TEXT);
+  useUnsavedWarning(hasUnsaved || leftOver !== null);
+
+  const clearMessages = () => {
+    setFailure(null);
+    setProblems([]);
+    setNotSubmitted(false);
+    setConflict(null);
+  };
+
+  const show = useCallback((own: OwnText) => {
+    setStored(own);
+    setContent(own.content);
+    setProblems([]);
+    setConflict(null);
+    setFailure(null);
+  }, []);
+
+  const fetchText = useCallback(async () => {
+    const result = await run(getOwnText(id));
+    setLoading(false);
+    if (!result.ok) setLoadError(result.error);
+    else if (result.data === null) setLoadError('not_found');
+    else show(result.data);
+  }, [id, run, show]);
+
+  // Only when the page opens: after its first save a new text is already here.
+  const startedNew = useRef(isNew);
+  useEffect(() => {
+    if (!startedNew.current) void fetchText();
+  }, [fetchText]);
+
+  const load = () => {
+    setLoading(true);
+    setLoadError(null);
+    void fetchText();
+  };
+
+  const change = (part: Partial<TextContent>) => {
+    setContent((now) => ({ ...now, ...part }));
+    // What is corrected is no longer pointed out. The next try checks everything again.
+    setProblems((now) => now.filter(({ field }) => !(inForm(field) in part)));
+    setNotSubmitted(false);
+  };
+
+  /** Takes over what was stored, but keeps what has been written since `sent` was sent. */
+  const accept = (own: OwnText, sent: TextContent) => {
+    setStored(own);
+    setContent((now) => {
+      const written = (Object.keys(EMPTY_TEXT) as (keyof TextContent)[]).filter(
+        (key) => now[key] !== sent[key],
+      );
+      return { ...own.content, ...Object.fromEntries(written.map((key) => [key, now[key]])) };
+    });
+    if (!stored) {
+      const state: PlaceState = { keepPlace: true };
+      void navigate(textPath(id), { replace: true, state });
+    }
+  };
+
+  /** The text is not a draft any more. What was written here can still be copied. */
+  const showChangedState = (own: OwnText, written: TextContent) => {
+    if (!sameText(own.content, written)) setLeftOver(written);
+    show(own);
+  };
+
+  /** Saves over the revision given. Null when nothing was saved, and the page then says why. */
+  const store = async (revision: number | null): Promise<OwnText | null> => {
+    const sent = content;
+    const result = await run(saveOwnText({ contributorId, id, revision, content: sent }));
+    if (!result.ok) {
+      if (result.error !== 'network') {
+        setFailure('write.saveFailed');
+        return null;
+      }
+      // It may have been saved all the same: look before anybody tries again (BR4.8).
+      const now = await run(getOwnText(id));
+      if (now.ok && now.data && sameText(now.data.content, sent)) {
+        accept(now.data, sent);
+        return now.data;
+      }
+      setFailure('write.noAnswer');
+      return null;
+    }
+    switch (result.data.outcome) {
+      case 'saved':
+        accept(result.data.text, sent);
+        return result.data.text;
+      case 'problems':
+        setProblems(result.data.problems);
+        return null;
+      case 'conflict':
+        setConflict({ outcome: 'conflict', changedAt: result.data.changedAt });
+        return null;
+      case 'state_changed':
+        showChangedState(result.data.text, sent);
+        return null;
+      case 'not_found':
+        setFailure('write.saveFailed');
+        return null;
+    }
+  };
+
+  const save = async () => {
+    if (working) return;
+    clearMessages();
+    setWorking('saving');
+    await store(stored?.revision ?? null);
+    setWorking(null);
+  };
+
+  useSaveKeys(() => {
+    if (hasUnsaved) void save();
+  });
+
+  /** Saves what is on the page over a version from somewhere else, whatever that one is now (AC2.1.5). */
+  const keep = async () => {
+    if (working) return;
+    clearMessages();
+    setWorking('saving');
+    const now = await run(getOwnText(id));
+    if (now.ok && now.data) await store(now.data.revision);
+    else setFailure('write.saveFailed');
+    setWorking(null);
+  };
+
+  const showSubmitted = (own: OwnText) => {
+    show(own);
+    setJustSubmitted(true);
+  };
+
+  const send = async () => {
+    // Always once, so that somebody who has written nothing also gets to know what is missing (NFR7.12).
+    const own = stored && !hasUnsaved ? stored : await store(stored?.revision ?? null);
+    if (!own || own.state !== 'draft') return;
+    const result = await run(submitOwnText(contributorId, id, own.revision));
+    if (!result.ok) {
+      // It may have been submitted all the same.
+      const now = result.error === 'network' ? await run(getOwnText(id)) : null;
+      if (now?.ok && now.data?.state === 'waiting') return showSubmitted(now.data);
+      return setFailure(result.error === 'network' ? 'write.noAnswer' : 'write.submitFailed');
+    }
+    switch (result.data.outcome) {
+      case 'submitted':
+        return showSubmitted(result.data.text);
+      case 'problems':
+        setNotSubmitted(true);
+        return setProblems(result.data.problems);
+      case 'conflict':
+        return setConflict({ outcome: 'conflict', changedAt: result.data.changedAt });
+      case 'state_changed':
+        return showChangedState(result.data.text, own.content);
+      case 'not_found':
+        return setFailure('write.submitFailed');
+    }
+  };
+
+  const submit = async () => {
+    if (working) return;
+    clearMessages();
+    setWorking('submitting');
+    await send();
+    setWorking(null);
+  };
+
+  const messages = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The list of what is missing, which leads to each field.
+    if (problems.length > 0 && notSubmitted) messages.current?.focus();
+  }, [problems, notSubmitted]);
+  useEffect(() => {
+    // The buttons can be far below, and what went wrong must not be missed.
+    if (failure || conflict) messages.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [failure, conflict]);
+  const title = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    // The button that was used is gone, and the page is another one now.
+    if (justSubmitted) title.current?.focus();
+  }, [justSubmitted]);
+
+  const errorsOf = useFieldErrors(problems);
+  const heading = (name: string, state?: ReactNode) => (
+    <div className="flex flex-col gap-3">
+      <Link to={LIST_PATH} className="self-start text-base font-bold" data-testid="to-texts">
+        <span aria-hidden="true">←&nbsp;</span>
+        {text('write.back')}
+      </Link>
+      <div
+        ref={title}
+        tabIndex={-1}
+        className="flex flex-wrap items-center gap-x-4 gap-y-2 focus:outline-none"
+      >
+        <PageTitle>{name}</PageTitle>
+        {state}
+      </div>
+    </div>
+  );
+
+  if (loading) return <Loading />;
+  if (loadError) {
+    return (
+      <div className="flex flex-col gap-4">
+        {heading(text('write.edit'))}
+        {loadError === 'not_found' ? (
+          <Message kind="error" testId="text-not-found">
+            {text('write.notFound')}
+          </Message>
+        ) : (
+          <LoadError title="write.oneFailed" error={loadError} onRetry={load} />
+        )}
+      </div>
+    );
+  }
+
+  if (stored && stored.state !== 'draft') {
+    const { language, suggestedFormat } = stored.content;
+    return (
+      <div className="flex flex-col gap-6" data-testid="read-text">
+        {heading(text('inbox.text'), <TextState state={stored.state} />)}
+        {justSubmitted && (
+          <Message kind="info" testId="text-submitted">
+            {text('write.submitted')}
+          </Message>
+        )}
+        {leftOver && (
+          <Message kind="error" testId="state-changed">
+            <p className="m-0 mb-3">{text('write.stateChanged')}</p>
+            <LeftOver content={leftOver} />
+          </Message>
+        )}
+        <p className="m-0 text-meta font-medium text-text-muted">
+          {[
+            language && t(`language.${language}`),
+            suggestedFormat && t(`format.${suggestedFormat}`),
+            text('write.submittedAt', { time: moment(stored.savedAt) }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <TextToRead content={stored.content} />
+      </div>
+    );
+  }
+
+  const language = content.language || undefined;
+  let saveState: string = text('edit.notSavedYet');
+  if (working === 'saving') saveState = text('edit.saving');
+  else if (hasUnsaved) saveState = text('edit.unsaved');
+  else if (stored) saveState = text('write.savedAt', { time: moment(stored.savedAt) });
+
+  return (
+    <div className="flex flex-col gap-6">
+      {heading(text(stored ? 'write.edit' : 'write.new'), stored && <TextState state="draft" />)}
+
+      <div
+        ref={messages}
+        tabIndex={-1}
+        className="flex flex-col gap-3 empty:hidden focus:outline-none"
+      >
+        {failure && (
+          <Message kind="error" testId="save-failed">
+            {text(failure)}
+          </Message>
+        )}
+        {conflict && (
+          <ConflictNotice
+            conflict={conflict}
+            content={content}
+            onLoad={load}
+            onKeep={() => void keep()}
+          />
+        )}
+        <ProblemList problems={problems} />
+        {notSubmitted && (
+          <Message kind="info" testId="not-submitted">
+            {text('write.notSubmitted')}
+          </Message>
+        )}
+      </div>
+
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_25rem]">
+        {/* Not while it is submitted: what is written then would be on no page afterwards. */}
+        <fieldset
+          disabled={working === 'submitting'}
+          className="m-0 flex min-w-0 flex-col gap-5 border-0 p-0"
+          aria-label={text('edit.text')}
+        >
+          <div className="grid gap-5 md:grid-cols-3">
+            <ChoiceField
+              label={text('edit.language')}
+              name="language"
+              errors={errorsOf('language')}
+              value={content.language}
+              options={LANGUAGES.map((value) => ({ value, label: t(`language.${value}`) }))}
+              empty={text('edit.chooseLanguage')}
+              onChoose={(chosen) => change({ language: chosen })}
+              testId="edit-language"
+            />
+            <ChoiceField
+              label={text('write.suggestFormat')}
+              name="suggested_format"
+              errors={errorsOf('suggested_format')}
+              value={content.suggestedFormat}
+              options={SUGGESTED_FORMATS.map((value) => ({ value, label: t(`format.${value}`) }))}
+              empty={text('write.noSuggestion')}
+              onChoose={(suggestedFormat) => change({ suggestedFormat })}
+              testId="edit-suggested-format"
+            />
+            <ChoiceField
+              label={text('write.suggestSection')}
+              name="suggested_section"
+              errors={errorsOf('suggested_section')}
+              value={content.suggestedSection}
+              options={SECTIONS.map((value) => ({ value, label: t(`section.${value}`) }))}
+              empty={text('write.noSuggestion')}
+              onChoose={(suggestedSection) => change({ suggestedSection })}
+              testId="edit-suggested-section"
+            />
+          </div>
+          <Field label={text('edit.headline')} name="headline" errors={errorsOf('headline')}>
+            {(control) => (
+              <input
+                {...control}
+                lang={language}
+                value={content.headline}
+                onChange={(event) => change({ headline: event.target.value })}
+                className={`${inputClass} h-14 text-2xl font-black`}
+                data-testid="edit-headline"
+              />
+            )}
+          </Field>
+          <Field label={text('edit.standfirst')} name="standfirst" errors={errorsOf('standfirst')}>
+            {(control) => (
+              <textarea
+                {...control}
+                lang={language}
+                rows={3}
+                value={content.standfirst}
+                onChange={(event) => change({ standfirst: event.target.value })}
+                className={textareaClass}
+                data-testid="edit-standfirst"
+              />
+            )}
+          </Field>
+          <BodyField
+            value={content.body}
+            onChange={(body) => change({ body })}
+            language={language}
+            errors={errorsOf('body')}
+            own
+          />
+        </fieldset>
+
+        <section
+          aria-labelledby="ready-title"
+          className="flex flex-col gap-4 border-2 border-ink bg-paper p-4.5"
+        >
+          <h2 id="ready-title" className="m-0 text-2xl font-black">
+            {text('write.ready')}
+          </h2>
+          <span
+            role="status"
+            className={`self-start px-2.5 py-1 text-base font-extrabold text-ink ${hasUnsaved ? 'bg-accent' : 'bg-surface-muted'}`}
+            data-testid="save-state"
+          >
+            {saveState}
+          </span>
+          {/* Not disabled while working: that would take the keyboard's place on the page. */}
+          <div className="flex flex-wrap gap-2.5">
+            <Button
+              look="primary"
+              aria-disabled={working !== null}
+              onClick={() => void submit()}
+              testId="submit"
+            >
+              {text(working === 'submitting' ? 'write.submitting' : 'write.submit')}
+            </Button>
+            <Button aria-disabled={working !== null} onClick={() => void save()} testId="save">
+              {text(working === 'saving' ? 'edit.saving' : 'edit.save')}
+            </Button>
+          </div>
+          <p className="m-0 text-meta font-medium text-text-muted">{text('write.submitSaves')}</p>
+          <p className="m-0 text-base font-medium">{text('write.editorReads')}</p>
+        </section>
+      </div>
+    </div>
+  );
+}

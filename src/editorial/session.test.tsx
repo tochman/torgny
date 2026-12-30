@@ -15,7 +15,9 @@ const resource = vi.hoisted(() => ({
   signOut: vi.fn(),
   hasSession: vi.fn(),
   onSessionEnd: vi.fn(),
-  getEditorName: vi.fn(),
+  getAccount: vi.fn(),
+  onAccount: vi.fn(),
+  whoAmI: vi.fn(),
   listEditorialArticles: vi.fn(),
   getEditorialArticle: vi.fn(),
   saveArticle: vi.fn(),
@@ -37,6 +39,20 @@ const resource = vi.hoisted(() => ({
   listCorrections: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
+const access = vi.hoisted(() => ({
+  listWaiting: vi.fn(),
+  listAccess: vi.fn(),
+  openLink: vi.fn(),
+  choosePassword: vi.fn(),
+}));
+vi.mock('../resources/accessResource', () => access);
+const own = vi.hoisted(() => ({
+  listOwnTexts: vi.fn(),
+  getOwnText: vi.fn(),
+  saveOwnText: vi.fn(),
+  submitOwnText: vi.fn(),
+}));
+vi.mock('../resources/contributorResource', () => own);
 
 const { default: EditorialApp } = await import('./EditorialApp');
 
@@ -51,6 +67,7 @@ async function fillIn(email = 'anna@example.org', password = 'ett långt löseno
 
 describe('signing in to the editor tool (FR1)', () => {
   let endSession: () => void;
+  let signedInElsewhere: (account: string) => void;
 
   beforeEach(() => {
     vi.resetAllMocks();
@@ -60,7 +77,15 @@ describe('signing in to the editor tool (FR1)', () => {
       endSession = listener;
       return vi.fn();
     });
-    resource.getEditorName.mockImplementation(() => answered('Anna'));
+    resource.whoAmI.mockImplementation(() => answered({ role: 'editor', name: 'Anna' }));
+    resource.getAccount.mockResolvedValue('u-anna');
+    resource.onAccount.mockImplementation((listener: (account: string) => void) => {
+      signedInElsewhere = listener;
+      return vi.fn();
+    });
+    access.listWaiting.mockImplementation(() => answered({ count: 0, texts: [] }));
+    access.listAccess.mockImplementation(() => answered([]));
+    own.listOwnTexts.mockImplementation(() => answered([]));
     resource.signOut.mockResolvedValue(undefined);
     resource.listEditorialArticles.mockImplementation(() => answered([makeListItem()]));
     resource.listEditorialContributors.mockImplementation(() => answered([]));
@@ -104,6 +129,7 @@ describe('signing in to the editor tool (FR1)', () => {
     const menu = within(screen.getByRole('navigation', { name: 'Redaktionens meny' }));
     expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual([
       'Artiklar',
+      'Inkommet',
       'Analyser',
       'Anmälningar',
       'Skribenter',
@@ -160,7 +186,7 @@ describe('signing in to the editor tool (FR1)', () => {
 
   it('tells an account that is not an editor, and shows nothing (FR1.4)', async () => {
     resource.hasSession.mockResolvedValue(true);
-    resource.getEditorName.mockImplementation(() => answered(null));
+    resource.whoAmI.mockImplementation(() => answered({ role: 'none' }));
     openTool();
     expect(await screen.findByTestId('no-access')).toHaveTextContent('Kontot har inte tillgång');
     expect(screen.queryByTestId('article-row')).not.toBeInTheDocument();
@@ -222,14 +248,14 @@ describe('signing in to the editor tool (FR1)', () => {
     resource.hasSession.mockResolvedValue(true);
     openTool();
     await screen.findByTestId('article-row');
-    resource.hasSession.mockResolvedValue(false);
+    resource.getAccount.mockResolvedValue(null);
     fireEvent(window, Object.assign(new Event('pageshow'), { persisted: true }));
     expect(await screen.findByTestId('session-expired')).toBeInTheDocument();
   });
 
   it('offers another try when the service cannot be reached', async () => {
     resource.hasSession.mockResolvedValue(true);
-    resource.getEditorName.mockImplementationOnce(() => failed('network'));
+    resource.whoAmI.mockImplementationOnce(() => failed('network'));
     openTool();
     await userEvent.click(await screen.findByTestId('unavailable-retry'));
     expect(await screen.findByTestId('article-row')).toBeInTheDocument();
@@ -294,5 +320,124 @@ describe('signing in to the editor tool (FR1)', () => {
     const [first, second] = resource.saveArticle.mock.calls.map(([request]) => request);
     expect(first).toMatchObject({ revision: null, slugProposed: true });
     expect(second).toMatchObject({ id: first.id, revision: 1 });
+  });
+
+  describe('for a contributor too (US-0201)', () => {
+    const nils = { role: 'contributor', name: 'Nils', contributorId: 'c-9' };
+    const becomeNils = () => {
+      resource.getAccount.mockResolvedValue('u-nils');
+      resource.whoAmI.mockImplementation(() => answered(nils));
+    };
+
+    it('shows their own menu and pages, and none of the editors’ (writing BR3.2)', async () => {
+      resource.hasSession.mockResolvedValue(true);
+      becomeNils();
+      openTool();
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Mina texter' }),
+      ).toBeInTheDocument();
+      const menu = within(screen.getByRole('navigation', { name: 'Skribentens meny' }));
+      expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mina texter']);
+      expect(screen.getByTestId('new-text')).toHaveAttribute('href', '/redaktion/texter/ny');
+      expect(screen.getByTestId('foot-privacy')).toBeInTheDocument();
+      expect(resource.listEditorialArticles).not.toHaveBeenCalled();
+      expect(access.listWaiting).not.toHaveBeenCalled();
+    });
+
+    it('says that an editor’s address does not exist (writing BR3.2)', async () => {
+      resource.hasSession.mockResolvedValue(true);
+      becomeNils();
+      openTool('/redaktion/artiklar/a-1');
+      expect(
+        await screen.findByRole('heading', { level: 1, name: /finns inte/ }),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId('to-list')).toHaveTextContent('Till mina texter');
+      expect(resource.getEditorialArticle).not.toHaveBeenCalled();
+    });
+
+    it('empties the page and starts over when somebody else signs in in another tab (NFR1.13)', async () => {
+      resource.hasSession.mockResolvedValue(true);
+      openTool('/redaktion/artiklar/a-1');
+      await userEvent.type(await screen.findByTestId('edit-headline'), ' hemligt');
+      let answer = (_value: unknown) => {};
+      resource.getAccount.mockResolvedValue('u-nils');
+      resource.whoAmI.mockImplementation(() => new Promise((resolve) => (answer = resolve)));
+
+      act(() => signedInElsewhere('u-nils'));
+      expect(screen.queryByTestId('edit-headline')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('signed-in-as')).not.toBeInTheDocument();
+
+      await waitFor(() => expect(resource.whoAmI).toHaveBeenCalledTimes(2));
+      await act(async () => answer({ ok: true, data: nils }));
+      expect(await screen.findByTestId('signed-in-as')).toHaveTextContent('Inloggad som Nils');
+    });
+
+    it('leaves the page alone when the same person signs in again', async () => {
+      resource.hasSession.mockResolvedValue(true);
+      openTool('/redaktion/artiklar/a-1');
+      const headline = await screen.findByTestId('edit-headline');
+      act(() => signedInElsewhere('u-anna'));
+      expect(screen.getByTestId('edit-headline')).toBe(headline);
+      expect(resource.whoAmI).toHaveBeenCalledOnce();
+    });
+
+    it('starts over when another person signs in over an ended session', async () => {
+      resource.hasSession.mockResolvedValue(true);
+      resource.signIn.mockImplementation(() => {
+        becomeNils();
+        return answered(null);
+      });
+      openTool('/redaktion/artiklar/a-1');
+      await screen.findByTestId('edit-headline');
+      act(() => endSession());
+      await fillIn();
+      expect(await screen.findByTestId('signed-in-as')).toHaveTextContent('Inloggad som Nils');
+      expect(screen.queryByTestId('edit-headline')).not.toBeInTheDocument();
+    });
+
+    it('asks again when the account changed while it was being asked about', async () => {
+      resource.hasSession.mockResolvedValue(true);
+      resource.getAccount.mockResolvedValueOnce('u-anna').mockResolvedValue('u-nils');
+      resource.whoAmI
+        .mockImplementationOnce(() => answered({ role: 'editor', name: 'Anna' }))
+        .mockImplementation(() => answered(nils));
+      openTool();
+      expect(await screen.findByTestId('signed-in-as')).toHaveTextContent('Inloggad som Nils');
+      expect(resource.listEditorialArticles).not.toHaveBeenCalled();
+    });
+
+    it('shows an editor how many texts wait, and looks again on the next page (US4.1)', async () => {
+      resource.hasSession.mockResolvedValue(true);
+      access.listWaiting.mockImplementationOnce(() => answered({ count: 3, texts: [] }));
+      openTool();
+      expect(
+        await screen.findByRole('link', { name: 'Inkommet, 3 texter väntar' }),
+      ).toBeInTheDocument();
+      await userEvent.click(screen.getByTestId('nav-reports'));
+      await waitFor(() => expect(screen.queryByTestId('nav-inbox-count')).not.toBeInTheDocument());
+    });
+
+    it('takes the code of an invitation out of the address, also of a second one (NFR1.10)', async () => {
+      const setItem = vi.spyOn(Storage.prototype, 'setItem');
+      access.openLink.mockImplementation(() => {
+        expect(window.location.hash).toBe('');
+        return answered('invitation');
+      });
+      const follow = (code: string) =>
+        window.history.replaceState({ idx: 4 }, '', `/redaktion/losenord#kod=${code}`);
+      follow('first');
+      const { unmount } = openTool('/redaktion/losenord');
+      expect(window.location.hash).toBe('');
+      expect(window.history.state).toEqual({ idx: 4 });
+      expect(await screen.findByTestId('password-form')).toBeInTheDocument();
+      expect(access.openLink).toHaveBeenLastCalledWith('first');
+      unmount();
+      follow('second');
+      openTool('/redaktion/losenord');
+      await waitFor(() => expect(access.openLink).toHaveBeenLastCalledWith('second'));
+      expect(JSON.stringify(setItem.mock.calls)).not.toMatch(/first|second/);
+      setItem.mockRestore();
+      window.history.replaceState(null, '', '/');
+    });
   });
 });

@@ -186,6 +186,25 @@ jobs:
           done
           $refused || { ok=false; detail="$detail function write-draft did not refuse a call without a sign-in;"; }
 
+          # Invitations and sign-in for contributors (US-0201): a link that does not exist is invalid. This
+          # shows that the function reaches the database, without an account or an e-mail. The goal is an
+          # answer within a second, and a slower one is only noted. What to do is in supabase/README.md,
+          # "Invitations and sign-in".
+          unknown=false
+          for attempt in 1 2 3; do
+            out=$(curl --silent --output access.json --max-time 15 --write-out '%{http_code} %{time_total}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/access" -H 'Content-Type: application/json' \
+              --data "{\"action\":\"open\",\"code\":\"$(printf 'A%.0s' {1..43})\"}") || out="000 15"
+            code=${out%% *}
+            access_ms=$(awk -v t="${out##* }" 'BEGIN { printf "%d", t * 1000 }')
+            echo "function access: HTTP $code in ${access_ms} ms (attempt $attempt)"
+            if [ "$code" = "200" ] && [ "$(jq -r '.outcome? // empty' access.json)" = "invalid" ]; then
+              unknown=true; break
+            fi
+            sleep 10
+          done
+          $unknown || { ok=false; detail="$detail function access failed;"; }
+
           # Messages from the contact form are read only in the mailbox, so somebody must be told when one
           # has not got there (US-1013 FR3.5). The answer is only yes or no. What to do is in
           # supabase/README.md, "Messages from the contact form".
@@ -213,6 +232,7 @@ jobs:
             echo "### Production probe"
             echo "- availability: $($ok && echo up || echo down)"
             echo "- articles function latency (home): ${latency_ms} ms (budget ${LATENCY_BUDGET_MS} ms)"
+            echo "- access function latency: ${access_ms} ms (goal 1000 ms)"
             echo "- detail: ${detail:-all checks passed}"
           } >> "$GITHUB_STEP_SUMMARY"
 

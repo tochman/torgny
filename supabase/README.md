@@ -299,6 +299,49 @@ order by e.id desc;
 
 Copy the text into the article in the tool. Drafts that were never published have no copies.
 
+### Invitations and sign-in
+
+People who write for Torgny sign in at `/redaktion` too, and get pages of their own there (US-0201). An editor invites them in **Skribenter → Tillgång**. The person gets an e-mail with a link that works for seven days, chooses a password, and is let in. Who may write is in `editorial.contributors`, and what they write is in `editorial.contributor_texts`. A submitted text also becomes an article, which no other function for editors can read, change or publish.
+
+The function `access` sends the invitations and makes the accounts. It takes a `POST` with one of four actions: `invite` and `resend`, with an editor's sign-in, and `open` and `use`, with the code of a link. It never gives out a sign-in, and never changes an account that Torgny did not make for the same person. Its log has one line for each call, with ids and outcomes, and never a name, an address, a password or a link. It uses the same key to Resend as the contact form.
+
+**When something fails:**
+
+| What you see | What to do |
+|---|---|
+| The monitor says "function access failed" | Look at the log of `access` in the Supabase dashboard. If the latest release caused it, go back as described below |
+| "Inbjudan är inte skickad" in the list | Press **Försök igen**. If it happens again, the log has the reason, as below |
+| `no_key` in the log | Set `RESEND_API_KEY`, see "Messages from the contact form" |
+| `http_401` or `http_403` in the log | The key to Resend is wrong or has been changed |
+| `http_429` in the log | The daily limit at Resend is reached, perhaps by Fulcrum |
+| `limit` in the log | Torgny's own limit of 20 invitations in 24 hours is reached. If that happens more than once in a week, raise the number in `editorial.make_invitation`, in a new migration |
+
+**The way back.** Make a revert of the merge **that keeps the migration file** (`20261231090000_contributor_writing.sql`), on a pull request. If the file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost.
+
+**After the release,** the product owner tries it with one test person, who has an address that has no account:
+
+1. Invite the person in **Skribenter → Tillgång**, and check that the e-mail arrives and not among the junk mail.
+2. Choose a password with the link, sign in, and write and submit a text.
+3. Check that an editor sees the text in **Inkommet**.
+4. Take the person away with this in the SQL editor, with the right address in the first statement. Then delete the account under **Authentication → Users** in the Supabase dashboard. Use it only for the test person.
+
+```sql
+begin;
+create temporary table test_person on commit drop as
+  select id from editorial.contributors where email = 'namn@example.org';
+alter table editorial.articles disable trigger articles_contributor_guard;
+delete from editorial.articles where from_contributor in (select id from test_person);
+alter table editorial.articles enable trigger articles_contributor_guard;
+delete from editorial.review_records
+where text_id in (select id from editorial.contributor_texts where contributor_id in (select id from test_person));
+delete from editorial.contributor_texts where contributor_id in (select id from test_person);
+delete from editorial.access_links where contributor_id in (select id from test_person);
+delete from editorial.contributors where id in (select id from test_person);
+commit;
+```
+
+Invite real contributors only after that, and when the new privacy policy and the terms for contributors are in place.
+
 ## Migrations
 
 - `20261215090000_content_model.sql`: the `contributors` and `ads` tables and the new article columns. Existing articles are moved to the editorial desk, given the `editorial` format and a section; `author_name` is dropped.
@@ -361,6 +404,6 @@ A release applies the migrations, then deploys the function, then the site, so e
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. No test calls the AI service, Wikimedia or Resend. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. `contributor_writing.test.sql` tries who can call each function for contributors, the links, the limit for invitations, saving and submitting, and that no function that editors had before can reach a contributor's article. No test calls the AI service, Wikimedia or Resend. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.

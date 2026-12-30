@@ -25,59 +25,11 @@ import type {
 } from './model';
 import { analysisPath } from './paths';
 import { useTexts } from './texts';
-import {
-  Button,
-  Field,
-  FieldErrors,
-  type FieldProps,
-  Message,
-  inputClass,
-  textareaClass,
-} from './ui';
+import { Button, Field, FieldErrors, Message, inputClass, textareaClass } from './ui';
+import { ChoiceField } from './WritingParts';
 
 /** The labels that an editor can choose between. The others are protected (FR3.5). */
 const EDITOR_ORIGINS: ContentOrigin[] = ['editorial', 'contributor'];
-
-interface ChoiceFieldProps<T extends string> extends Omit<FieldProps, 'children'> {
-  value: T | '';
-  options: readonly { value: T; label: string }[];
-  /** The text for "nothing chosen". Left out when something is always chosen. */
-  empty?: string;
-  onChoose: (value: T | '') => void;
-  testId: string;
-}
-
-function ChoiceField<T extends string>({
-  value,
-  options,
-  empty,
-  onChoose,
-  testId,
-  ...field
-}: ChoiceFieldProps<T>) {
-  return (
-    <Field {...field}>
-      {(control) => (
-        <select
-          {...control}
-          value={value}
-          onChange={(event) =>
-            onChoose(options.find((option) => option.value === event.target.value)?.value ?? '')
-          }
-          className={inputClass}
-          data-testid={testId}
-        >
-          {empty !== undefined && <option value="">{empty}</option>}
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      )}
-    </Field>
-  );
-}
 
 export interface ArticleFieldsProps {
   content: ArticleContent;

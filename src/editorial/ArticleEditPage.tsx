@@ -57,7 +57,9 @@ import {
 import { useUnsavedWarning } from './unsaved';
 import { useLoaded } from './useLoaded';
 import type { EmptiedField, KeptField, Restored } from './versions';
+import { useSaveKeys } from './useSaveKeys';
 import { VersionsDialog } from './VersionsDialog';
+import { ConflictNotice } from './WritingParts';
 
 const slugFor = (headline: string) => proposeSlug(headline, 'artikel');
 
@@ -67,57 +69,6 @@ function isProposed({ slug, headline }: ArticleContent): boolean {
   return (
     slug === proposed ||
     (slug.startsWith(`${proposed}-`) && /^\d+$/.test(slug.slice(proposed.length + 1)))
-  );
-}
-
-function ConflictNotice({
-  conflict,
-  content,
-  onLoad,
-}: {
-  conflict: Conflict;
-  content: ArticleContent;
-  onLoad: () => void;
-}) {
-  const { text, moment } = useTexts();
-  const [copied, setCopied] = useState<boolean | null>(null);
-
-  const copy = async () => {
-    const parts = [content.headline, content.standfirst, content.body];
-    try {
-      await navigator.clipboard.writeText(parts.filter(Boolean).join('\n\n'));
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  };
-
-  return (
-    <Message kind="error" testId="conflict">
-      <p className="m-0 mb-1.5 text-lg font-black">{text('conflict.title')}</p>
-      <p className="m-0 mb-3">
-        {text('conflict.text', {
-          name: conflict.changedBy ?? text('conflict.somebody'),
-          time: moment(conflict.changedAt),
-        })}
-      </p>
-      <div className="flex flex-wrap gap-2.5">
-        <Button onClick={() => void copy()} testId="conflict-copy">
-          {text('conflict.copy')}
-        </Button>
-        <Button
-          onClick={() => window.confirm(text('conflict.confirm')) && onLoad()}
-          testId="conflict-load"
-        >
-          {text('conflict.load')}
-        </Button>
-      </div>
-      {copied !== null && (
-        <p className="m-0 mt-3" data-testid="conflict-copied">
-          {text(copied ? 'conflict.copied' : 'conflict.copyFailed')}
-        </p>
-      )}
-    </Message>
   );
 }
 
@@ -544,21 +495,9 @@ export function ArticleEditPage({ id, isNew }: ArticleEditPageProps) {
   );
 
   const busy = saving || publishing;
-  const saveRef = useRef<() => void>(() => undefined);
-  useEffect(() => {
-    saveRef.current = () => {
-      if (!busy && hasUnsaved) void save();
-    };
+  useSaveKeys(() => {
+    if (!busy && hasUnsaved) void save();
   });
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 's') return;
-      event.preventDefault();
-      if (!document.querySelector('dialog[open]')) saveRef.current();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
 
   const previewButton = useRef<HTMLButtonElement>(null);
   const problemsRef = useRef<HTMLDivElement>(null);

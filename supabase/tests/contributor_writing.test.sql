@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(70);
+select plan(72);
 
 -- People and helpers -----------------------------------------------------------------------------------
 
@@ -717,6 +717,30 @@ select results_eq(
      ]) with ordinality as writes (statement, nr) $$,
   $$ select nr, '22023 This article belongs to a contributor and waits for a decision.' from generate_series(1::bigint, 7) as nr $$,
   'BR6.3: a contributor''s article cannot be changed, deleted, published or linked, whoever tries'
+);
+
+-- Taking away the test person after the release: the statements in supabase/README.md, "Invitations and sign-in".
+create temporary table test_person on commit drop as
+  select id from editorial.contributors where email = 'writing-karin@example.org';
+alter table editorial.articles disable trigger articles_contributor_guard;
+delete from editorial.articles where from_contributor in (select id from test_person);
+alter table editorial.articles enable trigger articles_contributor_guard;
+delete from editorial.review_records
+where text_id in (select id from editorial.contributor_texts where contributor_id in (select id from test_person));
+delete from editorial.contributor_texts where contributor_id in (select id from test_person);
+delete from editorial.access_links where contributor_id in (select id from test_person);
+delete from editorial.contributors where id in (select id from test_person);
+select is(
+  (select count(*)::integer from editorial.contributors where email = 'writing-karin@example.org')
+    + (select count(*)::integer from editorial.articles where from_contributor = pg_temp.writer('karin'))
+    + (select count(*)::integer from editorial.contributor_texts where contributor_id = pg_temp.writer('karin')), 0,
+  'README: a test person can be taken away with everything they wrote'
+);
+select is(
+  pg_temp.write('delete from editorial.articles where id = $A') || ' '
+    || (select count(*) > 0 from editorial.contributor_texts where contributor_id = pg_temp.writer('nils')),
+  '22023 This article belongs to a contributor and waits for a decision. true',
+  'README: and everybody else''s texts are still there, and still protected'
 );
 
 select * from finish();

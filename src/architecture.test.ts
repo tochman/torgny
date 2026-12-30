@@ -75,6 +75,38 @@ describe('architecture: the editor tool is loaded on demand', () => {
     expect(sources['./app/App.tsx']).toContain("import('../editorial/EditorialApp')");
   });
 
+  /** Every module that comes along when `path` is loaded, without those that it loads on demand. */
+  const loadedWith = (path: string, found = new Set<string>()): Set<string> => {
+    found.add(path);
+    for (const [, specifier = ''] of (sources[path] ?? '').matchAll(
+      /(?:from|import)\s*'(\.[^']+)'/g,
+    )) {
+      const { pathname } = new URL(specifier, `file:///${path.slice(2)}`);
+      const next = [`.${pathname}.ts`, `.${pathname}.tsx`].find((file) => file in sources);
+      if (next && !found.has(next)) loadedWith(next, found);
+    }
+    return found;
+  };
+
+  it('contributors never load the pages for editors, or the other way round (writing NFR8.3)', () => {
+    const entrance = [...loadedWith('./editorial/EditorialApp.tsx')];
+    const forContributors = [...loadedWith('./editorial/ContributorPages.tsx')];
+    const forEditors = [...loadedWith('./editorial/EditorPages.tsx')];
+    const contributorsOwn = ['MyTextsPage', 'WriteTextPage', 'ContributorPages'];
+    const editorsOwn = [
+      ...['EditorPages', 'ArticleEditPage', 'ArticleListPage', 'ContributorsPage', 'ReportsPage'],
+      ...['AnalysesPage', 'AttitudesPage', 'InboxPage', 'SubmissionPage', 'AccessSection'],
+    ];
+    const named = (names: string[]) => names.map((name) => `./editorial/${name}.tsx`);
+    expect(forContributors).toEqual(expect.arrayContaining(named(contributorsOwn)));
+    expect(forEditors).toEqual(expect.arrayContaining(named(editorsOwn)));
+    expect(forContributors.filter((path) => named(editorsOwn).includes(path))).toEqual([]);
+    expect(forEditors.filter((path) => named(contributorsOwn).includes(path))).toEqual([]);
+    expect(
+      entrance.filter((path) => named([...editorsOwn, ...contributorsOwn]).includes(path)),
+    ).toEqual([]);
+  });
+
   it('nothing in the site imports the AI library, which belongs to a function (drafts NFR3, NFR6)', () => {
     const users = Object.entries(sources)
       .filter(([path]) => path !== './architecture.test.ts')

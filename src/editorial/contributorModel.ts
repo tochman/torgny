@@ -79,7 +79,8 @@ export const EMPTY_TEXT: TextContent = {
   suggestedSection: '',
 };
 
-export const TEXT_STATES = ['draft', 'waiting', 'returned', 'declined', 'accepted'] as const;
+/** The states that a text can have so far. An editor's decisions add the others. */
+export const TEXT_STATES = ['draft', 'waiting'] as const;
 export type TextState = (typeof TEXT_STATES)[number];
 
 export interface OwnTextSummary {

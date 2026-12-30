@@ -241,10 +241,19 @@ export interface BodyFieldProps {
   errors: string[];
   /** The saved article, which search words for images are suggested from (commons FR4.1). */
   articleId?: string;
+  /** A contributor's own text: no pictures and no preview yet (US-0201). */
+  own?: boolean;
 }
 
 /** The article's text with its formatting buttons (FR4.1). */
-export function BodyField({ value, onChange, language, errors, articleId }: BodyFieldProps) {
+export function BodyField({
+  value,
+  onChange,
+  language,
+  errors,
+  articleId,
+  own = false,
+}: BodyFieldProps) {
   const { text } = useTexts();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -289,11 +298,16 @@ export function BodyField({ value, onChange, language, errors, articleId }: Body
 
   return (
     <div className="flex flex-col gap-2.5">
-      <Field label={text('edit.body')} name="body" hint={text('edit.bodyHint')} errors={errors}>
+      <Field
+        label={text('edit.body')}
+        name="body"
+        hint={text(own ? 'write.bodyHint' : 'edit.bodyHint')}
+        errors={errors}
+      >
         {(control) => (
           <>
             <div role="group" aria-label={text('format.group')} className="flex flex-wrap gap-1.5">
-              {TOOLS.map((tool) => (
+              {TOOLS.filter(({ name }) => !own || name !== 'image').map((tool) => (
                 <Button
                   key={tool.name}
                   onClick={() => apply(tool)}
