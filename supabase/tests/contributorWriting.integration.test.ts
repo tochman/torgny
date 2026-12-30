@@ -541,9 +541,7 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
 
   // Last, since it uses up what is left of the day's invitations.
   it('sends 20 e-mails and no more when 21 are asked for at once (NFR9.1, NFR9.3)', async () => {
-    const editorId = sql(
-      `select user_id from editorial.editors where name = 'Test Editor' limit 1`,
-    );
+    const editorId = sql(`select id from auth.users where email = '${editor.email}'`);
     const used = Number(sql('select count(*) from editorial.code_mails'));
     expect(used).toBeLessThan(20);
     const answers = await Promise.all(
@@ -556,8 +554,10 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       ),
     );
     const outcomes = answers.map(({ outcome }) => outcome);
-    expect(outcomes.filter((outcome) => outcome === 'send')).toHaveLength(20 - used);
-    expect(outcomes.filter((outcome) => outcome === 'limit')).toHaveLength(1 + used);
+    expect(outcomes.sort()).toEqual([
+      ...Array<string>(1 + used).fill('limit'),
+      ...Array<string>(20 - used).fill('send'),
+    ]);
     expect(sql('select count(*) from editorial.code_mails')).toBe('20');
   });
 });
