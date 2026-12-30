@@ -424,6 +424,33 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     }
   });
 
+  it('refuses a save that began before the access was removed (BR4.7)', async () => {
+    const { id, client } = await contributor('Den som tas bort');
+    const holder = spawn('psql', [
+      local.database,
+      '-c',
+      `begin; select editorial.set_contributor_removed('${id}'); select pg_sleep(4); commit;`,
+    ]);
+    const count = (query: string) => Number(sql(`select count(*) from ${query}`));
+    try {
+      await vi.waitFor(
+        () => expect(count(`pg_stat_activity where wait_event = 'PgSleep'`)).toBe(1),
+        { timeout: 10_000 },
+      );
+      const textId = randomUUID();
+      const args = { p_contributor: id, p_id: textId, p_revision: null, p_content: wholeText };
+      const saving = client.rpc('contributor_save', args).then((answer) => answer);
+      // It passed the first check, and waits for the removal. Otherwise this would prove nothing.
+      await vi.waitFor(() => expect(count('pg_locks where not granted')).toBeGreaterThan(0), {
+        timeout: 3_000,
+      });
+      expect((await saving).error?.code).toBe('42501');
+      expect(textState(textId)).toBe('');
+    } finally {
+      holder.kill();
+    }
+  });
+
   /** Makes every write of one kind fail while `work` is done, as the last step of something larger. */
   async function whileFailing<T>(
     when: 'insert' | 'update',
