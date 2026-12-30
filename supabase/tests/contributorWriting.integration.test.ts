@@ -92,6 +92,40 @@ describe('an account for a contributor, with a real Supabase', () => {
     const after = await admin.auth.admin.getUserById(made.data.user?.id ?? '');
     expect(after.data.user?.app_metadata).toMatchObject(mark);
   });
+
+  it('cannot renew an earlier sign-in when the database has ended it (entry BR3.5)', async () => {
+    const account = person();
+    const made = await admin.auth.admin.createUser({ ...account, email_confirm: true });
+    const id = made.data.user?.id ?? '';
+    const sql = (query: string) =>
+      execFileSync('psql', [localSupabase().database, '-v', 'ON_ERROR_STOP=1', '-Atqc', query], {
+        encoding: 'utf8',
+      }).trim();
+    const signedIn = async (password: string) => {
+      const { data } = await visitor.auth.signInWithPassword({ ...account, password });
+      return { refresh_token: data.session?.refresh_token ?? '' };
+    };
+    const renewed = async (session: { refresh_token: string }) =>
+      (await visitor.auth.refreshSession(session)).error?.code ?? 'renewed';
+
+    // What Supabase does by itself when the server sets a new password. Torgny does not rely on it.
+    const earlier = await signedIn(account.password);
+    const password = randomUUID();
+    expect((await admin.auth.admin.updateUserById(id, { password })).error).toBeNull();
+    console.info(`Renewing a sign-in after the server set a password: ${await renewed(earlier)}`);
+
+    // The role that owns the tool's functions may remove sign-ins, and that is what ends them.
+    const later = await signedIn(password);
+    const other = await signedIn(password);
+    expect(await renewed(other)).toBe('renewed');
+    expect(
+      sql(`select pg_get_userbyid(proowner) = current_user from pg_proc
+           where oid = 'public.access_finish'::regproc`),
+    ).toBe('t');
+    sql(`delete from auth.sessions where user_id = '${id}'`);
+    expect(await renewed(later)).not.toBe('renewed');
+    expect((await visitor.auth.signInWithPassword({ ...account, password })).error).toBeNull();
+  });
 });
 
 type Answer<T> = { ok: true; data: T } | { ok: false; error: string };
