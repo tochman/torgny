@@ -144,6 +144,13 @@ jobs:
             echo "::error file=src/app/contact.ts::The contact address is still the placeholder. Nothing was deployed."
             exit 1
           fi
+      # The terms for contributors are an agreement (US-0201 FR3). Nobody may be asked to accept a proposal.
+      - name: Check that the terms for contributors are approved
+        run: |
+          if ! grep -qx 'export const TERMS_APPROVED = true;' src/domain/contributorTerms.ts; then
+            echo "::error file=src/domain/contributorTerms.ts::The terms for contributors are not approved by the product owner. Nothing was deployed."
+            exit 1
+          fi
       # Only an administrator creates accounts (editor tool FR1.5). With open sign-up, a stranger
       # could register an editor's address before the editor gets an account.
       - name: Check that public sign-up is closed
@@ -328,6 +335,9 @@ jobs:
           # The privacy policy (US-1002). An unknown address also answers 200, so only the title shows it.
           page /integritetspolicy
           [ "$(tag og:title)" = "Integritetspolicy" ] || fail "The privacy policy has the wrong preview title: $(tag og:title)"
+          # The terms for contributors (US-0201 entry NFR7.29).
+          page /skribentvillkor
+          [ "$(tag og:title)" = "Villkor för skribenter" ] || fail "The terms have the wrong preview title: $(tag og:title)"
 
           if [ -n "$slug" ]; then
             # Three times: an article that is slow once is sent with the general preview.
@@ -424,17 +434,22 @@ jobs:
             echo "::error::the access function did not say that an unknown link is invalid (HTTP $code)"
             exit 1
           fi
-          code=$(curl --silent --output refused.json --write-out '%{http_code}' --max-time 15 \
-            --retry 5 --retry-delay 5 \
-            -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/contributor_texts" \
-            -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
-            -H "apikey: $VITE_SUPABASE_ANON_KEY" \
-            -H 'Content-Type: application/json' --data '{}')
-          echo "contributor_texts without sign-in: HTTP $code"
-          if [ "$code" != "401" ] && [ "$code" != "403" ]; then
-            echo "::error::contributor_texts was not refused without sign-in (HTTP $code)"
-            exit 1
-          fi
+          refused() {
+            code=$(curl --silent --output refused.json --write-out '%{http_code}' --max-time 15 \
+              --retry 5 --retry-delay 5 \
+              -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/$1" \
+              -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+              -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+              -H 'Content-Type: application/json' --data "$2")
+            echo "$1 without sign-in: HTTP $code"
+            if [ "$code" != "401" ] && [ "$code" != "403" ]; then
+              echo "::error::$1 was not refused without sign-in (HTTP $code)"
+              exit 1
+            fi
+          }
+          refused contributor_texts '{}'
+          refused tool_me '{}'
+          refused contributor_accept_terms '{"p_contributor":"00000000-0000-4000-8000-000000000000","p_version":"2000-01-01"}'
 
           # The headers in netlify.toml. A warning only: the page itself also asks not to be indexed.
           headers=$(curl --silent --head --max-time 15 "$SITE_URL/redaktion") || headers=""

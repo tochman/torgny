@@ -87,6 +87,8 @@ jobs:
           check_preview /skribenter 'Skriv för Torgny' || { ok=false; detail="$detail the invitation page failed;"; }
           # The privacy policy (US-1002).
           check_preview /integritetspolicy 'Integritetspolicy' || { ok=false; detail="$detail the privacy policy failed;"; }
+          # The terms for contributors (US-0201).
+          check_preview /skribentvillkor 'Villkor för skribenter' || { ok=false; detail="$detail the terms failed;"; }
 
           # The app must render, not just serve its shell: a build without the backend
           # address returns 200 with an empty page (incident 2026-12-14). Headless Chrome
