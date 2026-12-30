@@ -27,7 +27,8 @@ const sv = {
   'signIn.wrong': 'E-postadressen eller lösenordet stämmer inte.',
   'signIn.too_many': 'För många försök. Vänta en stund och försök igen.',
   'signIn.network': 'Det gick inte att nå inloggningen. Kontrollera anslutningen och försök igen.',
-  'signIn.help': 'Har du glömt lösenordet? Be den som sköter redaktionens konton om hjälp.',
+  'signIn.forgotten': 'Glömt lösenordet?',
+  'signIn.forgottenNewTab': 'Glömt lösenordet? (öppnas i en ny flik)',
   'signIn.expiredTitle': 'Du har loggats ut',
   'signIn.expiredText':
     'Inloggningen gällde inte längre. Texten du arbetar med finns kvar. Logga in igen och spara den.',
@@ -837,6 +838,32 @@ const sv = {
   'password.perhapsSaved': 'Lösenordet kan redan vara sparat. Försök logga in.',
   'password.saved': 'Lösenordet är sparat. Logga in.',
   'password.toSignIn': 'Till inloggningen',
+  'password.unsavedElsewhere':
+    'Text som inte är sparad i en annan flik försvinner. Spara den först.',
+  'password.newTitle': 'Välj ett nytt lösenord',
+  'password.newIntro':
+    'Lösenordet gäller också i Fulcrum om du använder samma adress där. Du loggas ut på alla andra enheter inom en timme.',
+  'password.ask': 'Skriv din e-postadress så skickar vi en länk. Den fungerar i en timme.',
+  'password.askSubmit': 'Skicka länken',
+  'password.asking': 'Skickar…',
+  'password.asked': 'Om adressen har tillgång till Torgny kommer ett mejl inom några minuter.',
+  'password.noMail':
+    'Kom inget mejl? Titta i skräpposten. Är du inbjuden men har inte valt lösenord, eller fungerar det ändå inte, skriv till',
+  'password.askAgain': 'Skicka en ny länk',
+
+  'terms.firstTitle': 'Innan du skriver',
+  'terms.firstText':
+    'Det här gäller när du skriver för Torgny. Du godkänner det en gång, och igen om vi gör en viktig ändring.',
+  'terms.changedTitle': 'Villkoren har ändrats',
+  'terms.changedText': 'Läs och godkänn dem för att fortsätta.',
+  'terms.textKept': 'Det du har skrivit finns kvar.',
+  'terms.accept': 'Jag godkänner villkoren',
+  'terms.newer': 'Villkoren har ändrats igen. Ladda sidan igen.',
+  'terms.copyFirst':
+    'Har du skrivit något som inte är sparat? Gå tillbaka till sidan och kopiera det först.',
+  'terms.back': 'Tillbaka till sidan',
+  'terms.reload': 'Ladda sidan igen',
+  'terms.stillWrong': 'Hjälper det inte, skriv till',
 
   'write.menu': 'Skribentens meny',
   'write.title': 'Mina texter',
@@ -867,6 +894,8 @@ const sv = {
   'write.noAnswer': 'Vi fick inget svar. Det du skrev finns kvar här.',
   'write.saveFailed': 'Texten sparades inte. Det du skrev finns kvar här.',
   'write.submitFailed': 'Texten skickades inte in. Det du skrev finns kvar här.',
+  'write.saveAgain': 'Texten är inte sparad än. Spara igen.',
+  'write.submitAgain': 'Texten är inte inskickad än. Skicka in den igen.',
   'write.conflictTitle': 'Texten har ändrats någon annanstans',
   'write.conflictText':
     'Det finns en nyare version, sparad {time}. Det som står här är inte sparat.',
@@ -955,7 +984,8 @@ const en: Record<TextKey, string> = {
   'signIn.wrong': 'The e-mail address or the password is not right.',
   'signIn.too_many': 'Too many attempts. Wait a while and try again.',
   'signIn.network': 'The sign-in service could not be reached. Check the connection and try again.',
-  'signIn.help': 'Forgotten the password? Ask the person who manages the editorial accounts.',
+  'signIn.forgotten': 'Forgotten the password?',
+  'signIn.forgottenNewTab': 'Forgotten the password? (opens in a new tab)',
   'signIn.expiredTitle': 'You have been signed out',
   'signIn.expiredText':
     'Your sign-in was no longer valid. The text you are working on is still here. Sign in again and save it.',
@@ -1770,6 +1800,32 @@ const en: Record<TextKey, string> = {
   'password.perhapsSaved': 'The password may already be saved. Try to sign in.',
   'password.saved': 'The password is saved. Sign in.',
   'password.toSignIn': 'To the sign-in page',
+  'password.unsavedElsewhere': 'Text that is not saved in another tab will be lost. Save it first.',
+  'password.newTitle': 'Choose a new password',
+  'password.newIntro':
+    'The password also applies in Fulcrum if you use the same address there. You will be signed out on all other devices within an hour.',
+  'password.ask': 'Write your e-mail address and we will send a link. It works for one hour.',
+  'password.askSubmit': 'Send the link',
+  'password.asking': 'Sending…',
+  'password.asked':
+    'If the address has access to Torgny, an e-mail will come within a few minutes.',
+  'password.noMail':
+    'No e-mail? Look in your spam folder. If you are invited but have not chosen a password, or if it still does not work, write to',
+  'password.askAgain': 'Send a new link',
+
+  'terms.firstTitle': 'Before you write',
+  'terms.firstText':
+    'This applies when you write for Torgny. You accept it once, and again if we make an important change.',
+  'terms.changedTitle': 'The terms have changed',
+  'terms.changedText': 'Read and accept them to continue.',
+  'terms.textKept': 'What you have written is still here.',
+  'terms.accept': 'I accept the terms',
+  'terms.newer': 'The terms have changed again. Reload the page.',
+  'terms.copyFirst':
+    'Have you written something that is not saved? Go back to the page and copy it first.',
+  'terms.back': 'Back to the page',
+  'terms.reload': 'Reload the page',
+  'terms.stillWrong': 'If that does not help, write to',
 
   'write.menu': 'Contributor’s menu',
   'write.title': 'My texts',
@@ -1800,6 +1856,8 @@ const en: Record<TextKey, string> = {
   'write.noAnswer': 'No answer came. What you wrote is still here.',
   'write.saveFailed': 'The text was not saved. What you wrote is still here.',
   'write.submitFailed': 'The text was not submitted. What you wrote is still here.',
+  'write.saveAgain': 'The text is not saved yet. Save again.',
+  'write.submitAgain': 'The text is not submitted yet. Submit it again.',
   'write.conflictTitle': 'The text has been changed somewhere else',
   'write.conflictText':
     'There is a newer version, saved {time}. What is written here is not saved.',

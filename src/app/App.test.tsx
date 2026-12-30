@@ -178,10 +178,12 @@ describe('App routes and site shell (FR4)', () => {
     ['/laslista', 'reading-list-page'],
     ['/om-torgny', 'about-page'],
     ['/integritetspolicy', 'privacy-page'],
+    ['/skribentvillkor', 'terms-page'],
     ['/nagot/annat', 'not-found'],
-  ])('routes %s', (path, testId) => {
+  ])('routes %s', async (path, testId) => {
     renderAt(path);
-    expect(screen.getByTestId(testId)).toBeInTheDocument();
+    // Some pages are loaded when they are opened.
+    expect(await screen.findByTestId(testId)).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 

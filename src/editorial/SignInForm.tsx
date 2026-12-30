@@ -1,10 +1,18 @@
 import { type FormEvent, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { type SignInError, signIn } from '../resources/editorialResource';
+import { PASSWORD_PATH } from './paths';
 import { useTexts } from './texts';
 import { Button, Field, Message, inputClass } from './ui';
 
+export interface SignInFormProps {
+  onSignedIn: () => Promise<void>;
+  /** It covers a page with something that may not be saved, which must stay open. */
+  covering?: boolean;
+}
+
 /** E-mail and password (FR1.2). Every wrong sign-in gives the same message (FR1.3). */
-export function SignInForm({ onSignedIn }: { onSignedIn: () => Promise<void> }) {
+export function SignInForm({ onSignedIn, covering = false }: SignInFormProps) {
   const { text } = useTexts();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -74,7 +82,15 @@ export function SignInForm({ onSignedIn }: { onSignedIn: () => Promise<void> }) 
       >
         {working ? text('signIn.working') : text('signIn.submit')}
       </Button>
-      <p className="m-0 text-meta font-medium text-text-muted">{text('signIn.help')}</p>
+      {/* With an empty code, so that a link that was opened in this tab before is forgotten. */}
+      <Link
+        to={`${PASSWORD_PATH}#kod=`}
+        target={covering ? '_blank' : undefined}
+        className="self-start text-base font-bold"
+        data-testid="forgotten-password"
+      >
+        {text(covering ? 'signIn.forgottenNewTab' : 'signIn.forgotten')}
+      </Link>
     </form>
   );
 }

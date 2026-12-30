@@ -1,5 +1,5 @@
 // Who is signed in (FR1). The tool's pages are only on the page while an editor or a contributor is signed
-// in, and only for as long as it is the same person (US-0201).
+// in, and only for as long as it is the same person (US-0201). A contributor accepts the terms first.
 import { Fragment, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useT } from '../i18n/language';
 import {
@@ -14,6 +14,7 @@ import type { Person } from './contributorModel';
 import { Dialog } from './Dialog';
 import { SessionContext, type Session } from './sessionContext';
 import { SignInForm } from './SignInForm';
+import { TermsToAccept } from './TermsToAccept';
 import { useTexts } from './texts';
 import { Button, Loading, PageTitle } from './ui';
 import { mayLeave } from './unsaved';
@@ -21,6 +22,8 @@ import { mayLeave } from './unsaved';
 /**
  * signed_in and expired keep the pages, the latter behind a sign-in form that covers them, so that
  * an unsaved text is not lost (FR1.7). In every other state they are gone (FR1.1, FR1.2, FR1.4).
+ * Somebody who has terms to accept sees only those. They cover the pages if the pages are open already, so
+ * that new terms never cost anybody a text (entry BR1.6, BR1.7).
  */
 type State =
   | { kind: 'checking' | 'signed_out' | 'unavailable' }
@@ -32,7 +35,15 @@ type State =
       person: Exclude<Person, { role: 'none' }>;
       /** The account that the pages were opened for. */
       account: string | null;
+      /** Whether the pages have been shown, so that something may be written on them. */
+      opened: boolean;
     };
+
+/** The session is over, but nobody asked for it: keep what is on the page. */
+const ended = (now: State): State => {
+  if (now.kind !== 'signed_in') return now;
+  return now.opened ? { ...now, kind: 'expired' } : { kind: 'signed_out' };
+};
 
 export interface SessionProviderProps {
   /** The frame around what is shown while nobody is signed in. */
@@ -46,10 +57,7 @@ export function SessionProvider({ frame, children }: SessionProviderProps) {
   const { text } = useTexts();
   const [state, setState] = useState<State>({ kind: 'checking' });
 
-  /** The session is over, but nobody asked for it: keep what is on the page. */
-  const expire = useCallback(() => {
-    setState((now) => (now.kind === 'signed_in' ? { ...now, kind: 'expired' } : now));
-  }, []);
+  const expire = useCallback(() => setState(ended), []);
 
   /** Asks the database who is signed in. Never trusts the session on the device alone (FR1.4). */
   const check = useCallback(async () => {
@@ -62,18 +70,20 @@ export function SessionProvider({ frame, children }: SessionProviderProps) {
     } while ((await getAccount()) !== account);
 
     if (answer.ok) {
-      setState(
-        answer.data.role === 'none'
-          ? { kind: 'no_access', account }
-          : { kind: 'signed_in', person: answer.data, account },
-      );
+      const person = answer.data;
+      setState((now) => {
+        if (person.role === 'none') return { kind: 'no_access', account };
+        const isOpen = 'person' in now && now.account === account && now.opened;
+        const opened = isOpen || person.role === 'editor' || person.terms === null;
+        return { kind: 'signed_in', person, account, opened };
+      });
     } else if (answer.error === 'no_access') {
       setState({ kind: 'no_access', account });
     } else if (answer.error === 'session_ended') {
-      setState((now) => (now.kind === 'expired' ? now : { kind: 'signed_out' }));
+      setState((now) => ('person' in now ? ended(now) : { kind: 'signed_out' }));
     } else {
-      // Behind the covering form the text stays; the form is still there for another try.
-      setState((now) => (now.kind === 'expired' ? now : { kind: 'unavailable' }));
+      // What is on the page stays, and so does whatever covers it, for another try.
+      setState((now) => ('person' in now ? now : { kind: 'unavailable' }));
     }
   }, []);
 
@@ -124,9 +134,7 @@ export function SessionProvider({ frame, children }: SessionProviderProps) {
       if (result.ok) return result;
       // An answer may come after the person has signed out, or for somebody who was signed in before.
       if (result.error === 'session_ended') {
-        setState((now) =>
-          now.kind === 'signed_in' && now.account === account ? { ...now, kind: 'expired' } : now,
-        );
+        setState((now) => ('person' in now && now.account === account ? ended(now) : now));
       }
       if (result.error === 'no_access') {
         setState((now) =>
@@ -147,12 +155,29 @@ export function SessionProvider({ frame, children }: SessionProviderProps) {
             name: person.name,
             contributorId: person.role === 'contributor' ? person.contributorId : undefined,
             signOut,
+            recheck: check,
             run,
           }
         : null,
-    [person, signOut, run],
+    [person, signOut, check, run],
   );
 
+  const mustAccept = person?.role === 'contributor' && person.terms ? person : null;
+  /** Back to the page, to copy what is on it. Saving is still refused until the terms are accepted. */
+  const uncover = () =>
+    setState((now) =>
+      'person' in now && now.person.role === 'contributor'
+        ? { ...now, person: { ...now.person, terms: null } }
+        : now,
+    );
+
+  if (session && !present?.opened) {
+    return (
+      <SessionContext value={session}>
+        {frame(mustAccept && <TermsToAccept key={account} person={mustAccept} />)}
+      </SessionContext>
+    );
+  }
   if (session) {
     return (
       <SessionContext value={session}>
@@ -161,8 +186,11 @@ export function SessionProvider({ frame, children }: SessionProviderProps) {
         {state.kind === 'expired' && (
           <Dialog title={text('signIn.expiredTitle')} covering testId="session-expired">
             <p className="m-0 text-md font-medium">{text('signIn.expiredText')}</p>
-            <SignInForm onSignedIn={check} />
+            <SignInForm onSignedIn={check} covering />
           </Dialog>
+        )}
+        {state.kind === 'signed_in' && mustAccept && (
+          <TermsToAccept key={account} person={mustAccept} onBack={uncover} />
         )}
       </SessionContext>
     );

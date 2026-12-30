@@ -8,7 +8,7 @@ const LINKS: Record<string, { href: string; testId: string }> = {
 };
 const LINKED = new RegExp(`(${Object.keys(LINKS).join('|').replaceAll('.', '\\.')})`);
 
-function LinkedText({ text }: { text: string }) {
+export function LinkedText({ text }: { text: string }) {
   return text.split(LINKED).map((part, index) => {
     const link = LINKS[part];
     if (!link) return part;

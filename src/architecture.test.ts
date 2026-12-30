@@ -107,6 +107,16 @@ describe('architecture: the editor tool is loaded on demand', () => {
     ).toEqual([]);
   });
 
+  it('no public page carries the terms for contributors but their own, which has no code of the tool (entry NFR8.4, NFR8.5)', () => {
+    const terms = './domain/contributorTerms.ts';
+    const front = [...loadedWith('./app/App.tsx')];
+    expect(front).toContain('./pages/HomePage.tsx');
+    expect(front).not.toContain(terms);
+    const page = [...loadedWith('./pages/ContributorTermsPage.tsx')];
+    expect(page).toContain(terms);
+    expect(page.filter(isTool)).toEqual([]);
+  });
+
   it('nothing in the site imports the AI library, which belongs to a function (drafts NFR3, NFR6)', () => {
     const users = Object.entries(sources)
       .filter(([path]) => path !== './architecture.test.ts')

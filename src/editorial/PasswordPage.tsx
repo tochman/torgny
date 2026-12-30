@@ -4,6 +4,7 @@ import { passwordProblem } from '../../supabase/functions/_shared/passwordRules.
 import { CONTACT_EMAIL } from '../app/contact';
 import { useT } from '../i18n/language';
 import { choosePassword, openLink } from '../resources/accessResource';
+import { AskForPassword } from './AskForPassword';
 import { hasSession, signIn, signOut, whoAmI } from '../resources/editorialResource';
 import { Frame } from './Frame';
 import { LIST_PATH } from './paths';
@@ -11,18 +12,25 @@ import { type TextKey, useTexts } from './texts';
 import { Button, Field, Loading, Message, PageTitle, inputClass } from './ui';
 
 type State =
-  | { kind: 'loading' | 'failed' | 'form' | 'invalid' }
+  | { kind: 'loading' | 'failed' | 'invalid' }
+  /** Asks for a link. "again": from the page about a link that does not work. */
+  | { kind: 'ask'; again?: boolean }
+  /** The link works, and is for somebody who is invited or has forgotten the password. */
+  | { kind: 'form'; purpose: 'invitation' | 'password' }
   /** Somebody is signed in here. The name is missing when it could not be found out. */
   | { kind: 'signed_in'; name?: string }
   /** Nothing more to do here: the person signs in. */
   | { kind: 'sign_in'; message: TextKey };
 
-/** Where the link in an invitation leads: the person chooses a password and is let in (US1.2). */
+/**
+ * Where the link in an e-mail leads: the person chooses a password and is let in, after an invitation (US1.2)
+ * or when the password was forgotten (US1.5). Without a link the page asks for an address to send one to.
+ */
 export default function PasswordPage({ code }: { code: string }) {
   const t = useT();
   const { text } = useTexts();
   const navigate = useNavigate();
-  const [state, setState] = useState<State>({ kind: code ? 'loading' : 'invalid' });
+  const [state, setState] = useState<State>({ kind: code ? 'loading' : 'ask' });
   const [password, setPassword] = useState('');
   const [visible, setVisible] = useState(false);
   const [working, setWorking] = useState(false);
@@ -33,7 +41,9 @@ export default function PasswordPage({ code }: { code: string }) {
 
   const open = useCallback(async () => {
     const link = await openLink(code);
-    setState({ kind: link.ok ? (link.data === 'invitation' ? 'form' : 'invalid') : 'failed' });
+    if (!link.ok) setState({ kind: 'failed' });
+    else if (link.data === 'invalid') setState({ kind: 'invalid' });
+    else setState({ kind: 'form', purpose: link.data });
   }, [code]);
 
   /** Choosing a password signs somebody else out here, so that is asked about first (NFR1.15). */
@@ -141,6 +151,7 @@ export default function PasswordPage({ code }: { code: string }) {
               ? text('password.signedIn', { name: state.name })
               : text('password.signedInUnknown')}
           </p>
+          <p className="m-0 text-md font-bold">{text('password.unsavedElsewhere')}</p>
           <Button
             look="primary"
             onClick={() => retry(() => signOut().then(open))}
@@ -156,6 +167,13 @@ export default function PasswordPage({ code }: { code: string }) {
         'password.invalidTitle',
         <div className="flex flex-col gap-4.5" data-testid="password-invalid">
           <p className="m-0 text-md font-medium">{text('password.invalidText')}</p>
+          <Button
+            onClick={() => setState({ kind: 'ask', again: true })}
+            testId="password-ask-again"
+            className="self-start"
+          >
+            {text('password.askAgain')}
+          </Button>
           <p className="m-0 text-md font-medium">
             {text('password.askForNew')}{' '}
             <a href={`mailto:${CONTACT_EMAIL}`} className="break-words" data-testid="password-mail">
@@ -175,16 +193,21 @@ export default function PasswordPage({ code }: { code: string }) {
           {toSignIn}
         </>,
       );
-    case 'form':
+    case 'ask':
+      return page('password.newTitle', <AskForPassword focus={state.again} />);
+    case 'form': {
+      const isNew = state.purpose === 'password';
       return page(
-        'password.title',
+        isNew ? 'password.newTitle' : 'password.title',
         <form
           onSubmit={(event) => void submit(event)}
           noValidate
           className="flex flex-col gap-4.5"
           data-testid="password-form"
         >
-          <p className="m-0 text-md font-medium">{text('password.intro')}</p>
+          <p className="m-0 text-md font-medium">
+            {text(isNew ? 'password.newIntro' : 'password.intro')}
+          </p>
           {message && (
             <Message kind="error" testId="password-message">
               {text(message)}
@@ -218,8 +241,11 @@ export default function PasswordPage({ code }: { code: string }) {
               {text(visible ? 'password.hide' : 'password.show')}
             </Button>
           </div>
-          <p className="m-0 text-meta font-medium text-text-muted">{text('password.fulcrum')}</p>
+          {!isNew && (
+            <p className="m-0 text-meta font-medium text-text-muted">{text('password.fulcrum')}</p>
+          )}
         </form>,
       );
+    }
   }
 }

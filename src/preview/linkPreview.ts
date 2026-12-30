@@ -112,6 +112,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
   '/sok': { title: sv['search.title'], description: sv['search.description'] },
   '/om-torgny': { title: sv['about.title'], description: sv['about.description'] },
   '/integritetspolicy': { title: sv['privacy.title'], description: sv['privacy.description'] },
+  '/skribentvillkor': { title: sv['terms.title'], description: sv['terms.description'] },
 };
 
 const withSiteName = (title: string) => `${title} – ${SITE_NAME}`;

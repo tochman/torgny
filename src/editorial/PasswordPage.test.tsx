@@ -5,7 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { answered, failed } from '../test/editorialRender';
 import { renderWithProviders } from '../test/render';
 
-const access = vi.hoisted(() => ({ openLink: vi.fn(), choosePassword: vi.fn() }));
+const access = vi.hoisted(() => ({
+  openLink: vi.fn(),
+  choosePassword: vi.fn(),
+  askForPassword: vi.fn(),
+}));
 vi.mock('../resources/accessResource', () => access);
 const session = vi.hoisted(() => ({
   hasSession: vi.fn(),
@@ -86,21 +90,20 @@ describe('choosing a password (US1.2)', () => {
     expect(await screen.findByText('Inne')).toBeInTheDocument();
   });
 
-  it.each([['a-code'], ['']])(
-    'has one page for a link that does not work, whatever the reason (NFR1.9): "%s"',
-    async (code) => {
-      access.openLink.mockImplementation(() => answered('invalid'));
-      open(code);
-      expect(
-        await screen.findByRole('heading', { name: 'Länken fungerar inte längre' }),
-      ).toBeInTheDocument();
-      expect(screen.getByTestId('password-mail')).toHaveAttribute(
-        'href',
-        expect.stringMatching(/^mailto:/),
-      );
-      expect(screen.getByTestId('to-sign-in')).toHaveAttribute('href', '/redaktion');
-    },
-  );
+  it('has one page for a link that does not work, whatever the reason, and offers a new one (NFR1.9)', async () => {
+    access.openLink.mockImplementation(() => answered('invalid'));
+    open();
+    expect(
+      await screen.findByRole('heading', { name: 'Länken fungerar inte längre' }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('password-mail')).toHaveAttribute(
+      'href',
+      expect.stringMatching(/^mailto:/),
+    );
+    expect(screen.getByTestId('to-sign-in')).toHaveAttribute('href', '/redaktion');
+    await userEvent.click(screen.getByRole('button', { name: 'Skicka en ny länk' }));
+    expect(screen.getByLabelText('E-post')).toHaveFocus();
+  });
 
   it('asks before it signs somebody else out (NFR1.15)', async () => {
     session.hasSession.mockResolvedValue(true);
@@ -109,6 +112,10 @@ describe('choosing a password (US1.2)', () => {
     expect(await screen.findByTestId('password-signed-in')).toHaveTextContent(
       'Du är inloggad som Anna. Fortsätt och logga ut Anna här?',
     );
+    // Before anybody is signed out (entry BR4.1).
+    expect(
+      screen.getByText('Text som inte är sparad i en annan flik försvinner. Spara den först.'),
+    ).toBeInTheDocument();
     expect(session.signOut).not.toHaveBeenCalled();
     expect(access.openLink).not.toHaveBeenCalled();
     await userEvent.click(screen.getByTestId('password-continue'));
@@ -184,5 +191,68 @@ describe('choosing a password (US1.2)', () => {
     open();
     await userEvent.click(await screen.findByTestId('password-retry'));
     await waitFor(() => expect(screen.getByTestId('password-form')).toBeInTheDocument());
+  });
+});
+
+describe('a forgotten password (US1.5)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    session.hasSession.mockResolvedValue(false);
+    session.signIn.mockImplementation(() => answered(null));
+    access.askForPassword.mockImplementation(() => answered('received'));
+  });
+  const ask = async (email = 'nils@example.org') => {
+    await userEvent.type(screen.getByLabelText('E-post'), email);
+    await userEvent.click(screen.getByTestId('password-ask'));
+  };
+
+  it('asks for an address without a link, and says the same to everybody (entry BR3.1, BR3.7)', async () => {
+    open('');
+    expect(screen.getByRole('heading', { name: 'Välj ett nytt lösenord' })).toBeInTheDocument();
+    expect(access.openLink).not.toHaveBeenCalled();
+    await ask();
+    expect(access.askForPassword).toHaveBeenCalledWith('nils@example.org', 'sv');
+    const answer = await screen.findByTestId('password-asked');
+    expect(answer).toHaveTextContent('Om adressen har tillgång till Torgny kommer ett mejl');
+    expect(answer).toHaveTextContent('Titta i skräpposten.');
+    expect(answer).toHaveTextContent('skriv till torgny-magasin@auctum.se.');
+    // Read out, now that the form is gone.
+    expect(answer).toHaveFocus();
+  });
+
+  it('says at the field when it is not an address, and asks nobody', async () => {
+    open('');
+    await ask('nils');
+    expect(screen.getByLabelText('E-post')).toHaveAccessibleDescription(/Skriv en e-postadress/);
+    expect(screen.getByLabelText('E-post')).toHaveFocus();
+    expect(access.askForPassword).not.toHaveBeenCalled();
+  });
+
+  it('keeps the address when no answer came, for another try', async () => {
+    access.askForPassword.mockImplementationOnce(() => failed('network'));
+    open('');
+    await ask();
+    expect(await screen.findByTestId('password-ask-failed')).toHaveTextContent(
+      'Det gick inte just nu',
+    );
+    expect(screen.getByLabelText('E-post')).toHaveValue('nils@example.org');
+    await userEvent.click(screen.getByTestId('password-ask'));
+    expect(await screen.findByTestId('password-asked')).toBeInTheDocument();
+  });
+
+  it('has other words than for an invitation, and lets the person in (entry BR3.5, BR3.7)', async () => {
+    access.openLink.mockImplementation(() => answered('password'));
+    access.choosePassword.mockImplementation(() =>
+      answered({ outcome: 'done', email: 'anna@example.org' }),
+    );
+    open();
+    const form = await screen.findByTestId('password-form');
+    expect(screen.getByRole('heading', { name: 'Välj ett nytt lösenord' })).toBeInTheDocument();
+    expect(form).toHaveTextContent('Lösenordet gäller också i Fulcrum');
+    expect(form).toHaveTextContent('Du loggas ut på alla andra enheter inom en timme.');
+    expect(form).not.toHaveTextContent('inbjuden');
+    await choose();
+    expect(await screen.findByText('Inne')).toBeInTheDocument();
+    expect(session.signIn).toHaveBeenCalledWith('anna@example.org', GOOD);
   });
 });

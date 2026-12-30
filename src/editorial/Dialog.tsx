@@ -10,7 +10,10 @@ function trapTab(event: KeyboardEvent<HTMLDialogElement>) {
   const items = [...event.currentTarget.querySelectorAll<HTMLElement>(FOCUSABLE)];
   const first = items[0];
   const last = items.at(-1);
-  if (event.shiftKey && document.activeElement === first) {
+  // Also from the title, where a dialog to read starts.
+  const isAtStart =
+    document.activeElement === first || !items.some((item) => item.matches(':focus'));
+  if (event.shiftKey && isAtStart) {
     event.preventDefault();
     last?.focus();
   } else if (!event.shiftKey && document.activeElement === last) {
@@ -25,15 +28,24 @@ export interface DialogProps {
   onClose?: () => void;
   /** Covers the whole page, so that nothing behind it can be read (FR1.1, FR1.7). */
   covering?: boolean;
+  /** For something to read: focus starts at the title, and not at the first link or button (NFR5). */
+  startAtTitle?: boolean;
   testId: string;
   children: ReactNode;
 }
 
 /**
  * A modal dialog that is open for as long as it is shown. The page behind cannot be used; focus
- * goes to the first field and back again when the dialog is gone (NFR3).
+ * goes to the first field, or to the title, and back again when the dialog is gone (NFR3).
  */
-export function Dialog({ title, onClose, covering = false, testId, children }: DialogProps) {
+export function Dialog({
+  title,
+  onClose,
+  covering = false,
+  startAtTitle = false,
+  testId,
+  children,
+}: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
 
@@ -44,13 +56,13 @@ export function Dialog({ title, onClose, covering = false, testId, children }: D
     const before = document.activeElement;
     if (typeof dialog.showModal === 'function') dialog.showModal();
     else dialog.setAttribute('open', '');
-    dialog.querySelector<HTMLElement>(FOCUSABLE)?.focus();
+    dialog.querySelector<HTMLElement>(startAtTitle ? 'h2' : FOCUSABLE)?.focus();
     return () => {
       if (typeof dialog.close === 'function') dialog.close();
       else dialog.removeAttribute('open');
       if (before instanceof HTMLElement) before.focus();
     };
-  }, []);
+  }, [startAtTitle]);
 
   return (
     <dialog
@@ -78,7 +90,11 @@ export function Dialog({ title, onClose, covering = false, testId, children }: D
       data-testid={testId}
     >
       <div className={`flex flex-col gap-4.5 ${covering ? 'mx-auto max-w-120 py-10' : ''}`}>
-        <h2 id={titleId} className="m-0 text-3xl font-black">
+        <h2
+          id={titleId}
+          tabIndex={startAtTitle ? -1 : undefined}
+          className="m-0 text-3xl font-black focus:outline-none"
+        >
           {title}
         </h2>
         {children}

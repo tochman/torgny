@@ -1,7 +1,7 @@
 // The menu and the pages for contributors. Loaded only when a contributor has signed in: an editor never
 // gets them (US-0201, writing NFR8.3).
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
-import { CONTACT_PATH, PRIVACY_PATH } from '../app/navigation';
+import { CONTACT_PATH, CONTRIBUTOR_TERMS_PATH, PRIVACY_PATH } from '../app/navigation';
 import { useT } from '../i18n/language';
 import { Frame, UnknownPage } from './Frame';
 import { menuLinkClass, newButtonClass } from './menuLink';
@@ -45,6 +45,9 @@ export default function ContributorPages() {
   );
   const foot = (
     <footer className="mx-auto flex w-full max-w-page flex-wrap gap-x-5 gap-y-2 px-4 py-7 text-base font-bold md:px-6">
+      <Link to={CONTRIBUTOR_TERMS_PATH} data-testid="foot-terms">
+        {t('terms.title')}
+      </Link>
       <Link to={PRIVACY_PATH} data-testid="foot-privacy">
         {t('privacy.title')}
       </Link>

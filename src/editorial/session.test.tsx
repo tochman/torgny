@@ -6,7 +6,9 @@ import {
   makeAnalysisSummary,
   makeEditorialArticle,
   makeListItem,
+  makeOwnText,
 } from '../test/editorialFactories';
+import { CONTRIBUTOR_TERMS_VERSION } from '../domain/contributorTerms';
 import { answered, failed } from '../test/editorialRender';
 import { renderWithProviders } from '../test/render';
 
@@ -18,6 +20,7 @@ const resource = vi.hoisted(() => ({
   getAccount: vi.fn(),
   onAccount: vi.fn(),
   whoAmI: vi.fn(),
+  acceptTerms: vi.fn(),
   listEditorialArticles: vi.fn(),
   getEditorialArticle: vi.fn(),
   saveArticle: vi.fn(),
@@ -323,10 +326,19 @@ describe('signing in to the editor tool (FR1)', () => {
   });
 
   describe('for a contributor too (US-0201)', () => {
-    const nils = { role: 'contributor', name: 'Nils', contributorId: 'c-9' };
-    const becomeNils = () => {
+    const nils = {
+      role: 'contributor',
+      name: 'Nils',
+      contributorId: 'c-9',
+      language: 'sv',
+      terms: null,
+    };
+    const becomeNils = (
+      terms: { version: string; first: boolean } | null = null,
+      language = 'sv',
+    ) => {
       resource.getAccount.mockResolvedValue('u-nils');
-      resource.whoAmI.mockImplementation(() => answered(nils));
+      resource.whoAmI.mockImplementation(() => answered({ ...nils, terms, language }));
     };
 
     it('shows their own menu and pages, and none of the editors’ (writing BR3.2)', async () => {
@@ -404,6 +416,150 @@ describe('signing in to the editor tool (FR1)', () => {
       openTool();
       expect(await screen.findByTestId('signed-in-as')).toHaveTextContent('Inloggad som Nils');
       expect(resource.listEditorialArticles).not.toHaveBeenCalled();
+    });
+
+    describe('who has terms to accept (US1.6)', () => {
+      const firstTime = { version: CONTRIBUTOR_TERMS_VERSION, first: true };
+      const changed = { version: CONTRIBUTOR_TERMS_VERSION, first: false };
+
+      /** Writes something and saves it, when new terms have just come. */
+      async function saveUnderNewTerms() {
+        resource.hasSession.mockResolvedValue(true);
+        becomeNils();
+        own.getOwnText.mockImplementation(() => answered(makeOwnText()));
+        own.saveOwnText.mockImplementationOnce(() => {
+          becomeNils(changed);
+          return answered({ outcome: 'terms_required' });
+        });
+        openTool('/redaktion/texter/t-1');
+        const headline = await screen.findByTestId('edit-headline');
+        await userEvent.type(headline, ' hemligt');
+        await userEvent.click(screen.getByTestId('save'));
+        const dialog = await screen.findByRole('dialog', { name: 'Villkoren har ändrats' });
+        return { headline, dialog };
+      }
+
+      it('shows only the terms at sign-in, in the language of the invitation (entry BR1.6)', async () => {
+        resource.hasSession.mockResolvedValue(true);
+        becomeNils(firstTime, 'en');
+        openTool();
+        expect(
+          await screen.findByRole('heading', { level: 1, name: 'Before you write' }),
+        ).toBeInTheDocument();
+        expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+        expect(own.listOwnTexts).not.toHaveBeenCalled();
+        // One question about who it is, which also tells about the terms (entry NFR7.19).
+        expect(resource.whoAmI).toHaveBeenCalledOnce();
+
+        resource.acceptTerms.mockImplementation(() => {
+          becomeNils(null, 'en');
+          return answered('accepted');
+        });
+        await userEvent.click(screen.getByTestId('terms-accept'));
+        expect(
+          await screen.findByRole('heading', { level: 1, name: 'My texts' }),
+        ).toBeInTheDocument();
+        expect(resource.acceptTerms).toHaveBeenCalledWith('c-9', CONTRIBUTOR_TERMS_VERSION);
+      });
+
+      it('changes nothing when the person signs out instead (entry BR1.8)', async () => {
+        resource.hasSession.mockResolvedValue(true);
+        becomeNils(firstTime);
+        openTool();
+        await userEvent.click(await screen.findByTestId('terms-sign-out'));
+        expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
+        expect(resource.signOut).toHaveBeenCalledOnce();
+        expect(resource.acceptTerms).not.toHaveBeenCalled();
+      });
+
+      it('goes back to the sign-in form when the session ends before anything is open', async () => {
+        resource.hasSession.mockResolvedValue(true);
+        becomeNils(firstTime);
+        openTool();
+        await screen.findByTestId('terms-at-sign-in');
+        act(() => endSession());
+        expect(screen.getByRole('heading', { level: 1, name: 'Logga in' })).toBeInTheDocument();
+      });
+
+      it('covers a text with new terms, and the text is still there afterwards (entry BR1.7)', async () => {
+        const { headline, dialog } = await saveUnderNewTerms();
+        expect(dialog).toHaveTextContent('Det du har skrivit finns kvar.');
+        await userEvent.keyboard('{Escape}');
+        expect(dialog).toBeInTheDocument();
+        resource.acceptTerms.mockImplementation(() => {
+          becomeNils();
+          return answered('accepted');
+        });
+        await userEvent.click(within(dialog).getByTestId('terms-accept'));
+        await waitFor(() => expect(dialog).not.toBeInTheDocument());
+        expect(screen.getByTestId('edit-headline')).toBe(headline);
+        expect(headline).toHaveValue('Därför behövs byn hemligt');
+        expect(screen.getByTestId('save-failed')).toHaveTextContent(
+          'Texten är inte sparad än. Spara igen.',
+        );
+      });
+
+      it('warns before signing out from an unsaved text under the terms (entry W2)', async () => {
+        const { dialog } = await saveUnderNewTerms();
+        const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+        await userEvent.click(within(dialog).getByTestId('terms-sign-out'));
+        expect(dialog).toBeInTheDocument();
+        confirm.mockReturnValue(true);
+        await userEvent.click(within(dialog).getByTestId('terms-sign-out'));
+        expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
+        confirm.mockRestore();
+      });
+
+      it('empties the page when somebody else signs in in another tab (entry NR R-01)', async () => {
+        await saveUnderNewTerms();
+        resource.getAccount.mockResolvedValue('u-anna');
+        resource.whoAmI.mockImplementation(() => answered({ role: 'editor', name: 'Anna' }));
+        act(() => signedInElsewhere('u-anna'));
+        expect(screen.queryByTestId('terms-dialog')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('edit-headline')).not.toBeInTheDocument();
+        expect(await screen.findByTestId('signed-in-as')).toHaveTextContent('Inloggad som Anna');
+      });
+
+      it('covers the text also when the terms came before the person signed in again', async () => {
+        resource.hasSession.mockResolvedValue(true);
+        becomeNils();
+        resource.signIn.mockImplementation(() => {
+          becomeNils(changed);
+          return answered(null);
+        });
+        own.getOwnText.mockImplementation(() => answered(makeOwnText()));
+        openTool('/redaktion/texter/t-1');
+        const headline = await screen.findByTestId('edit-headline');
+        await userEvent.type(headline, '!');
+        act(() => endSession());
+        expect(screen.getByTestId('forgotten-password')).toHaveAttribute('target', '_blank');
+        await fillIn();
+        expect(await screen.findByTestId('terms-dialog')).toBeInTheDocument();
+        expect(screen.queryByTestId('session-expired')).not.toBeInTheDocument();
+        expect(headline).toHaveValue('Därför behövs byn!');
+      });
+
+      it('keeps the text when it cannot be asked who it is', async () => {
+        resource.hasSession.mockResolvedValue(true);
+        becomeNils();
+        own.getOwnText.mockImplementation(() => answered(makeOwnText()));
+        own.saveOwnText.mockImplementation(() => answered({ outcome: 'terms_required' }));
+        openTool('/redaktion/texter/t-1');
+        const headline = await screen.findByTestId('edit-headline');
+        await userEvent.type(headline, '!');
+        resource.whoAmI.mockImplementation(() => failed('network'));
+        await userEvent.click(screen.getByTestId('save'));
+        expect(await screen.findByTestId('save-failed')).toHaveTextContent('Spara igen.');
+        expect(headline).toHaveValue('Därför behövs byn!');
+      });
+    });
+
+    it('leads from sign-in to a forgotten password, in the same tab (US1.5)', async () => {
+      openTool();
+      const link = await screen.findByRole('link', { name: 'Glömt lösenordet?' });
+      expect(link).not.toHaveAttribute('target');
+      await userEvent.click(link);
+      expect(await screen.findByTestId('password-ask-form')).toBeInTheDocument();
     });
 
     it('shows an editor how many texts wait, and looks again on the next page (US4.1)', async () => {

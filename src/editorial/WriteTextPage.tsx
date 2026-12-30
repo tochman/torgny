@@ -46,7 +46,7 @@ export interface WriteTextPageProps {
 export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   const t = useT();
   const { text, moment } = useTexts();
-  const { run, contributorId = '' } = useSession();
+  const { run, recheck, contributorId = '' } = useSession();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(!isNew);
@@ -68,6 +68,9 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   const isDraft = stored === null || stored.state === 'draft';
   const hasUnsaved = isDraft && !sameText(content, stored?.content ?? EMPTY_TEXT);
   useUnsavedWarning(hasUnsaved || leftOver !== null);
+
+  /** What the last save sent, and the revision it was from, when no answer came. */
+  const unanswered = useRef<{ sent: TextContent; from: number | null } | null>(null);
 
   const clearMessages = () => {
     setFailure(null);
@@ -132,18 +135,43 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     show(own);
   };
 
+  /** There are new terms, which now cover the page. What to do is here when they are accepted (entry W2). */
+  const waitForTerms = async (next: TextKey) => {
+    setFailure(next);
+    await recheck();
+  };
+
   /** Saves over the revision given. Null when nothing was saved, and the page then says why. */
   const store = async (revision: number | null): Promise<OwnText | null> => {
     const sent = content;
-    const result = await run(saveOwnText({ contributorId, id, revision, content: sent }));
+    let from = revision;
+    const earlier = unanswered.current;
+    if (earlier) {
+      // That save may have been done all the same, and is then not somebody else's change (entry BR4.2).
+      const now = await run(getOwnText(id));
+      if (!now.ok) {
+        setFailure(now.error === 'network' ? 'write.noAnswer' : 'write.saveFailed');
+        return null;
+      }
+      if (
+        now.data &&
+        (now.data.revision === earlier.from || sameText(now.data.content, earlier.sent))
+      ) {
+        from = now.data.revision;
+      }
+    }
+    const result = await run(saveOwnText({ contributorId, id, revision: from, content: sent }));
+    unanswered.current = null;
     if (!result.ok) {
       if (result.error !== 'network') {
         setFailure('write.saveFailed');
         return null;
       }
+      unanswered.current = { sent, from };
       // It may have been saved all the same: look before anybody tries again (BR4.8).
       const now = await run(getOwnText(id));
       if (now.ok && now.data && sameText(now.data.content, sent)) {
+        unanswered.current = null;
         accept(now.data, sent);
         return now.data;
       }
@@ -164,6 +192,8 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
         showChangedState(result.data.text, sent);
         return null;
       case 'terms_required':
+        await waitForTerms('write.saveAgain');
+        return null;
       case 'not_found':
         setFailure('write.saveFailed');
         return null;
@@ -220,6 +250,7 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
       case 'state_changed':
         return showChangedState(result.data.text, own.content);
       case 'terms_required':
+        return waitForTerms('write.submitAgain');
       case 'not_found':
         return setFailure('write.submitFailed');
     }

@@ -8,6 +8,8 @@ export interface Session {
   /** Only for a contributor. Everything they save says whose it is (writing NFR1.14). */
   contributorId?: string;
   signOut: () => void;
+  /** Asks again who this is: something was refused because there are new terms to accept (entry W2). */
+  recheck: () => Promise<void>;
   /**
    * Waits for an answer from the resource, and shows the sign-in form or the page for accounts
    * without access when the answer says so. Every request in the tool goes through here.

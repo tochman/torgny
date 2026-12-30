@@ -227,6 +227,13 @@ describe('the other pages (FR3)', () => {
       sv['privacy.description'],
       '/integritetspolicy',
     ],
+    [
+      '/skribentvillkor',
+      'Villkor för skribenter',
+      'Villkor för skribenter – Torgny',
+      sv['terms.description'],
+      '/skribentvillkor',
+    ],
   ])(
     '%s has its own texts and asks for nothing (FR3.1)',
     async (path, title, pageTitle, description, canonical) => {

@@ -193,6 +193,86 @@ describe('writing a text (US2.1, US3.1)', () => {
     expect(screen.queryByTestId('save-failed')).not.toBeInTheDocument();
   });
 
+  describe('saving again after a save that got no answer at all (entry BR4.2)', () => {
+    /** Saves "Därför behövs byn!", with no answer and no way to look. Then writes a little more. */
+    async function loseTheAnswer(revision: number | null) {
+      const headlineBefore = revision === null ? '' : 'Därför behövs byn';
+      if (revision === null) openNew();
+      else await openStored();
+      resource.saveOwnText.mockImplementationOnce(() => failed('network'));
+      resource.getOwnText.mockImplementationOnce(() => failed('network'));
+      await userEvent.type(headline(), '!');
+      await save();
+      expect(await screen.findByTestId('save-failed')).toHaveTextContent('Vi fick inget svar.');
+      await userEvent.type(headline(), ' Mer');
+      return `${headlineBefore}!`;
+    }
+    const lastSaved = () => resource.saveOwnText.mock.lastCall?.[0];
+
+    it('goes on from its own save when that was done', async () => {
+      const sent = await loseTheAnswer(1);
+      const content = { ...stored.content, headline: sent };
+      resource.getOwnText.mockImplementation(() => answered(makeOwnText({ revision: 2, content })));
+      await save();
+      await waitFor(() => expect(state()).toHaveTextContent('Sparad'));
+      expect(lastSaved()).toMatchObject({ revision: 2, content: { headline: `${sent} Mer` } });
+    });
+
+    it.each([
+      ['a text that was there', 1],
+      ['a new text', null],
+    ])('starts from the same place when it was not done: %s', async (_what, revision) => {
+      await loseTheAnswer(revision);
+      resource.getOwnText.mockImplementation(() => answered(revision === null ? null : stored));
+      await save();
+      await waitFor(() => expect(state()).toHaveTextContent('Sparad'));
+      expect(lastSaved()).toMatchObject({ revision });
+    });
+
+    it('does not take somebody else’s change for its own', async () => {
+      await loseTheAnswer(1);
+      const content = { ...stored.content, headline: 'Från telefonen' };
+      resource.getOwnText.mockImplementation(() => answered(makeOwnText({ revision: 2, content })));
+      resource.saveOwnText.mockImplementationOnce(() =>
+        answered({ outcome: 'conflict', changedAt: '2026-12-30T10:00:00+00:00' }),
+      );
+      await save();
+      expect(await screen.findByTestId('conflict')).toBeInTheDocument();
+      expect(lastSaved()).toMatchObject({ revision: 1 });
+      expect(headline()).toHaveValue('Därför behövs byn! Mer');
+    });
+
+    it('saves nothing before it has been able to look', async () => {
+      await loseTheAnswer(1);
+      resource.getOwnText.mockImplementationOnce(() => failed('network'));
+      await save();
+      expect(await screen.findByTestId('save-failed')).toHaveTextContent('Vi fick inget svar.');
+      expect(resource.saveOwnText).toHaveBeenCalledOnce();
+    });
+  });
+
+  it('keeps the text and asks for the terms, when saving and when submitting (entry BR1.7)', async () => {
+    const recheck = vi.fn().mockResolvedValue(undefined);
+    renderAsContributor(<WriteTextPage id="t-1" isNew={false} />, undefined, recheck);
+    await screen.findByLabelText('Rubrik');
+    resource.submitOwnText.mockImplementationOnce(() => answered({ outcome: 'terms_required' }));
+    await submit();
+    expect(await screen.findByTestId('save-failed')).toHaveTextContent(
+      'Texten är inte inskickad än. Skicka in den igen.',
+    );
+    expect(recheck).toHaveBeenCalledOnce();
+
+    resource.saveOwnText.mockImplementationOnce(() => answered({ outcome: 'terms_required' }));
+    await userEvent.type(headline(), '!');
+    await save();
+    expect(await screen.findByTestId('save-failed')).toHaveTextContent(
+      'Texten är inte sparad än. Spara igen.',
+    );
+    expect(recheck).toHaveBeenCalledTimes(2);
+    expect(headline()).toHaveValue('Därför behövs byn!');
+    expect(state()).toHaveTextContent('Ej sparade ändringar');
+  });
+
   it('looks after a lost answer to a submission too', async () => {
     resource.submitOwnText.mockImplementation(() => failed('network'));
     await openStored();

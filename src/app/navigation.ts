@@ -32,5 +32,7 @@ export const CONTACT_PATH = `${ABOUT_PATH}#kontakt`;
 /** The page exists only when the editorial line has been approved (drafts FR1.1). */
 export const EDITORIAL_LINE_PATH = '/redaktionell-linje';
 export const PRIVACY_PATH = '/integritetspolicy';
+/** The terms for contributors (US-0201). The e-mails to contributors have the same address. */
+export const CONTRIBUTOR_TERMS_PATH = '/skribentvillkor';
 
 export const WORDMARK_URL = '/torgny-wordmark.svg';
