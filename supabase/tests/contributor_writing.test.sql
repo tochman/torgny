@@ -246,7 +246,7 @@ delete from editorial.code_mails;
 insert into editorial.code_mails select now() from generate_series(1, 19);
 select results_eq(
   $$ select pg_temp.resend('invited', 'e'), pg_temp.sent('e')::text, pg_temp.resend('invited', 'f'), pg_temp.invite('other', 'f') $$,
-  $$ values ('send', ''::text, 'limit', 'limit') $$, 'BR1.8: the twentieth e-mail in 24 hours is sent, and the twenty-first is not'
+  $$ values ('send', null::text, 'limit', 'limit') $$, 'BR1.8: the twentieth e-mail in 24 hours is sent, and the twenty-first is not'
 );
 select is(pg_temp.opened('e'), 'invitation', 'BR1.7: the earlier link still works when the limit is reached');
 select is((select count(*)::integer from editorial.contributors where id = pg_temp.writer('other')), 1,
