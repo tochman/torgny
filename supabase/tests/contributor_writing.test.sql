@@ -9,7 +9,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(74);
+select plan(76);
 
 -- People and helpers -----------------------------------------------------------------------------------
 
@@ -696,6 +696,17 @@ select is_empty(
 );
 select is(
   (select count(*)::integer from public.articles where id = pg_temp.id(20) or headline like 'Hemlig%'), 0, 'NFR2.1: readers have nothing of it'
+);
+-- Somebody who is invited and has not accepted the terms. Only the functions for invitations know the person.
+select is_empty(
+  $$ select c.name, left(a.answer, 300) from calls c cross join lateral pg_temp.about(c.name, c.who, c.arguments, c.ordinary) as a
+     where c.name !~ '^(access_|editorial_access$)'
+       and (a.answer ~* 'inbjuden skribent|writing-left' or strpos(a.answer, pg_temp.writer('left')::text) > 0) $$,
+  'entry NFR2.2: nothing else tells about somebody who has not accepted the terms'
+);
+select is(
+  (select count(*)::integer from public.contributors where id = pg_temp.writer('left') or name = 'Inbjuden Skribent'), 0,
+  'entry NFR2.2: and the person is not among those that readers can see'
 );
 
 -- The protection in the database, with direct writes ---------------------------------------------------------------------------

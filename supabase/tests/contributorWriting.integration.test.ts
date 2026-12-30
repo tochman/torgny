@@ -501,6 +501,23 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     await signOut();
   });
 
+  it('sends 3 e-mails when 10 are asked for at once, and only the last link works (entry NFR9.7)', async () => {
+    const { account } = await contributor('Den som får många');
+    const before = mails.length;
+    const answers = await Promise.all(
+      Array.from({ length: 10 }, () => askForPassword(account.email, 'sv')),
+    );
+    expect(answers.map(data)).toEqual(Array<string>(10).fill('received'));
+    await Promise.all(afterwards.splice(0));
+    const codes = mails
+      .slice(before)
+      .map(({ text }) => /#kod=([\w-]{43})\s/.exec(text)?.[1] ?? 'no code');
+    expect(codes).toHaveLength(3);
+    const states = [];
+    for (const code of codes) states.push(data(await openLink(code)));
+    expect(states.sort()).toEqual(['invalid', 'invalid', 'password']);
+  });
+
   it('sets one password when two links for an editor are used at once (entry NFR1.19)', async () => {
     const { email } = await anotherEditor();
     const codes: string[] = [];
@@ -553,7 +570,14 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       expect(data(await submitOwnText(id, textId, 1))).toEqual({ outcome: 'terms_required' });
       expect(data(await whoAmI())).toMatchObject({ terms: { version, first: false } });
       expect(data(await acceptTerms(id, earlier))).toBe('newer_version');
-      expect(data(await acceptTerms(id, version))).toBe('accepted');
+      // Pressed twice at the same moment (entry NFR7.20).
+      const both = await Promise.all([acceptTerms(id, version), acceptTerms(id, version)]);
+      expect(both.map(data)).toEqual(['accepted', 'accepted']);
+      expect(
+        sql(
+          `select count(*) from editorial.terms_acceptances where contributor_id = '${id}' and version = '${version}'`,
+        ),
+      ).toBe('1');
       expect(data(await save(1, 'Efter'))).toMatchObject({
         outcome: 'saved',
         text: { revision: 2, content: { headline: 'Efter' } },
