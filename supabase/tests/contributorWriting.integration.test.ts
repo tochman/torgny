@@ -214,7 +214,8 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
   async function acceptNewest() {
     const me = data(await whoAmI());
     if (me.role !== 'contributor' || !me.terms) throw new Error('There is nothing to accept.');
-    expect(data(await acceptTerms(me.contributorId, me.terms.version))).toBe('accepted');
+    const accepting = acceptTerms(me.contributorId, me.terms.version);
+    expect(data(await timed('accept the terms', 1_000, accepting))).toBe('accepted');
   }
   async function resend(contributor: string) {
     data(await signIn(editor.email, editor.password));

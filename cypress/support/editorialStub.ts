@@ -3,6 +3,7 @@
 // A stand-in for what the editor tool uses in Supabase: sign-in, the editorial_* functions and
 // image upload. It remembers what is saved within one test, so the tool behaves as it does with
 // the database. It does not check who may do what or what can be published: the database tests do.
+import { CONTRIBUTOR_TERMS_VERSION } from '../../src/domain/contributorTerms.ts';
 import { TEST_ATTITUDES } from '../../supabase/functions/_shared/draftTestData.ts';
 import { PARTIES } from '../../supabase/functions/_shared/partyAttitudes.ts';
 import { SITE } from '../fixtures/site.ts';
@@ -47,6 +48,8 @@ export interface EditorialStub {
   texts: Row[];
   /** The people who can write for Torgny, or are invited to. */
   access: Row[];
+  /** The terms that the contributor has to accept before writing (US1.6). Null when that is done. */
+  terms: { version: string; first: boolean } | null;
 }
 
 const VERSION = '0123456789abcdef';
@@ -206,6 +209,7 @@ Cypress.Commands.add('stubEditorial', () => {
     calls: [],
     texts: [],
     access: [],
+    terms: null,
     uploads: [],
     endSession: () => {
       signedOut = true;
@@ -539,7 +543,13 @@ Cypress.Commands.add('stubEditorial', () => {
     editorial_access: () => stub.access,
     contributor_texts: () => stub.texts,
     contributor_text: (args) => stub.texts.find(({ id }) => id === args.p_id) ?? null,
+    contributor_accept_terms: (args) => {
+      if (args.p_version !== CONTRIBUTOR_TERMS_VERSION) return { outcome: 'newer_version' };
+      stub.terms = null;
+      return { outcome: 'accepted' };
+    },
     contributor_save: (args) => {
+      if (stub.terms) return { outcome: 'terms_required' };
       const now = stub.texts.find(({ id }) => id === args.p_id);
       if (now && now.revision !== args.p_revision) {
         return { outcome: 'conflict', changed_at: now.saved_at };
@@ -808,7 +818,18 @@ Cypress.Commands.add('stubEditorial', () => {
       );
       req.reply(
         isContributor
-          ? { role: 'contributor', name: CONTRIBUTOR.name, contributor_id: CONTRIBUTOR.id }
+          ? {
+              role: 'contributor',
+              name: CONTRIBUTOR.name,
+              contributor_id: CONTRIBUTOR.id,
+              language: 'sv',
+              terms: {
+                version: CONTRIBUTOR_TERMS_VERSION,
+                first: false,
+                must_accept: stub.terms !== null,
+                ...stub.terms,
+              },
+            }
           : { role: 'editor', name: EDITOR.name },
       );
       return;
@@ -827,8 +848,10 @@ Cypress.Commands.add('stubEditorial', () => {
       });
   }).as('editorial');
 
-  // Invitations, and choosing a password (US-0201). No e-mail is sent.
+  // Invitations, and choosing a password (US-0201). No e-mail is sent: after "forgot" the same code is that
+  // of a link for a new password.
   let linkWorks = true;
+  let linkIsFor = 'invitation';
   cy.intercept('POST', '**/functions/v1/access', (req) => {
     const args = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as Row;
     stub.calls.push({ name: `access ${String(args.action)}`, args });
@@ -838,10 +861,14 @@ Cypress.Commands.add('stubEditorial', () => {
       stub.access.unshift({ contributor_id: id, ...person });
     }
     let answer: Row = { outcome: 'sent' };
+    if (args.action === 'forgot') {
+      linkIsFor = 'password';
+      answer = { outcome: 'received' };
+    }
     if (args.action === 'open' || args.action === 'use') {
       const works = linkWorks && args.code === LINK_CODE;
       if (!works) answer = { outcome: 'invalid' };
-      else if (args.action === 'open') answer = { outcome: 'invitation' };
+      else if (args.action === 'open') answer = { outcome: linkIsFor };
       else answer = { outcome: 'done', email: CONTRIBUTOR.email };
       if (args.action === 'use') linkWorks = false;
     }
