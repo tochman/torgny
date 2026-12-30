@@ -483,6 +483,11 @@
     // caller is an editor, before it does anything else (functions/_shared/commonsHandler.ts).
     "commons-images": {
       "verify_jwt": false
+    },
+    // The contact form calls this one, and so does the database every hour, without a key. Anybody may
+    // call it: it checks and limits what it saves (functions/_shared/contactHandler.ts).
+    "contact": {
+      "verify_jwt": false
     }
   },
 

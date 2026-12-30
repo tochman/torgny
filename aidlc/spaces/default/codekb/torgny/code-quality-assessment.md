@@ -4,7 +4,7 @@ This assessment comes from reading the code. No test, build or linter was run.
 
 ## Summary
 
-The code is small, consistent and well tested for its size. The editor tool, the receipt of analyses and their review have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. For personal data, the code collects little and stores nothing about readers, and a published policy names the controller, but there is no rule for how long anything in the database is kept. For contact, everything rests on one address and on texts in code, and the company is named only inside the privacy policy.
+The code is small, consistent and well tested for its size. The editor tool, the receipt of analyses and their review have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. For personal data, the code collects little and stores nothing about readers, and a published policy names the controller, but there is no rule for how long anything in the database is kept. For contact, everything rests on one address and on texts in code, and nothing in the backend is made for a public call that stores or sends.
 
 ## Tests
 
@@ -53,8 +53,10 @@ Some tests describe the product as it is and fail when it changes on purpose:
 - `App.test.tsx:77`: nothing on the homepage, header, menu and footer included, mentions "konto", "prenumerera" or "kommer snart". `:266`: six public pages do not link to the editor tool.
 - Contact (US-0110, US-0607):
   - `App.test.tsx:241-263`: "Kontakt" in the footer goes to the section on the About page, with focus and scrolling, also from a shared link to `/om-torgny#kontakt`
-  - `AboutPage.test.tsx:85-94`: the exact contact texts, id `kontakt` and link in both languages, and that the page never says "nyhetsbrev", "prenumer", "konto", "kommer snart", "anonym" or "källskydd" (in English "source protection" and more). A sentence on that page that denies source protection would fail it too.
-  - `about.cy.ts:25-43, 69`: the same in a browser, on a phone's width
+  - `AboutPage.test.tsx:161-170`: the contact section has exactly two paragraphs, the company and the address, and the address is a `mailto:` link
+  - `AboutPage.test.tsx:172-187`: it has exactly seven list items, with their texts, subjects and links
+  - `AboutPage.test.tsx:189-196`: the approved sentence about source protection is on the page once, and outside it the page says nothing of "nyhetsbrev", "prenumer", "konto", "anonym" or "källskydd" (in English "account", "source protection" and more), nor of telephone or VAT. A sentence such as "no account is needed" would fail it.
+  - `about.cy.ts:25-77`: the footer leads to the section, the address and the tip are `mailto:` links, there are seven items, and the page has no alert when the backend is down. `:96-126` checks axe and widths.
   - `ReportError.test.tsx:18-39`, `article.cy.ts:194`: the link on an article
   - `ContributorsPage.test.tsx:58-88`, `contributor.cy.ts:24-27`: the invitation's address, subject and only links
 - The privacy policy: `PrivacyPage.test.tsx`, `privacy.cy.ts`, the title in `linkPreview.test.ts:221-227`, `ci.yml:324-326` and `monitor.yml:89`. The company's name, number, address and e-mail are written out in the first.
@@ -96,7 +98,7 @@ The READMEs, API table and design guidelines are good, and comments explain why 
 - `supabase/README.md:270` lists the homepage slots without `editorial`.
 - `README.md` described an older seed with two published articles (from an earlier scan; the file has changed since). There are eight, and one draft.
 - `supabase/README.md` does not mention that the database is shared with Fulcrum. Only a comment in `ci.yml` does.
-- `EPIC-10:240`, `OPEN-QUESTIONS.md:58` and `docs/legal/ansvarig-utgivare.md:115` still ask which legal entity operates Torgny. The published privacy policy answers it.
+- `docs/legal/ansvarig-utgivare.md:115` asked on 2026-12-29 which legal entity operates Torgny. The published privacy policy answers it.
 - The comment in `src/app/contact.ts:2` says that the address is shown on the About page. It is also on articles, the invitation and the privacy policy.
 
 ## Technical debt
@@ -119,16 +121,32 @@ From the scan for US-1002 on 2026-12-29. The facts behind it are in `architectur
 
 ### Contact and provider details
 
-From the scan for US-1007 on 2026-12-29. Where each part stands is in `code-structure.md` under "Where contact and the company are named".
+From the scan for US-1007 on 2026-12-29, corrected on 2026-12-30 after it was built. Where each part stands is in `code-structure.md` under "Where contact and the company are named".
 
 | Issue | Where | Effect |
 |---|---|---|
-| The company's details are part of a sentence, once in each language | `privacyPolicy.ts:33, 95` | A second page would repeat them, and the two can come apart |
 | `TextPage` knows two links by heart | `TextPage.tsx:5-9` | A page with several addresses, subjects or links between pages needs a change there or a layout of its own |
 | The deploy checks only one file for a placeholder address | `ci.yml:141-146` | An address kept anywhere else is not checked |
 | Contact cannot be reached from the menu | `SiteMenu.tsx:16-21` | Readers must go to the footer or the About page |
-| All mail comes to one address, and only two links fill in a subject | `contact.ts:5`, `ContributorsPage.tsx:42`, `ReportError.tsx:22` | Privacy requests, with a promised answer within a month, cannot be told from other mail |
-| The privacy policy describes how contact works today | `privacyPolicy.ts:57-60, 80` | A new address, mailbox, reader or form needs a new version of the policy |
+| All mail comes to one address, told apart only by a subject that the sender can change | `contact.ts:5`, `AboutPage.tsx:105-111` | Privacy requests, with a promised answer within a month, can be missed |
+| The privacy policy describes how contact works today | `privacyPolicy.ts:54-61, 76, 80` and the same in English | A new address, mailbox, reader or form needs a new version of the policy. Which statements a form touches is in `business-overview.md` under "Contact form (US-1013)". |
+
+### Before a public form can store and send
+
+From the scan for US-1013 on 2026-12-30. What exists to build on is in `architecture.md` under "A Message From a Visitor".
+
+| Issue | Where | Effect |
+|---|---|---|
+| No limit on how often anybody calls a function | All four functions | A public function that writes and sends could fill the mailbox and use up the mail service's quota |
+| No precedent for the caller's address | No function reads it | A limit for each caller has to be made from nothing, and the policy must say so if the address is used |
+| The public client waits without a limit | `supabaseClient.ts:39-43` | A visitor could wait for as long as the browser does. `functions-js` 2.120.0 accepts `timeout` for a single call. |
+| A refusal looks like a lost connection | `articleResource.ts:84-88` | The visitor could not be told what to change, or that the limit is reached |
+| Nothing deletes by age | One job, `feed-read` | The promise of 12 months needs the first deleting job, and a sign when it stops |
+| Nobody is told about a single failure | `monitor.yml` runs twice a day and looks only from outside | A message that is saved but not sent can stay unseen |
+| `verify_jwt`, deploy line and secret are set in three places | `config.jsonc:470-487`, `ci.yml:195-206`, the Supabase dashboard | One that is forgotten shows only in production. The deploy does not check that a secret exists. |
+| The body reader is written three times | `readText` in `draftHandler.ts:107-122` and `commonsHandler.ts:75`, `readBytes` in `feedHandler.ts` | Another function would copy it again |
+| A live check of a form can send a real message | `ci.yml:253-397`, `monitor.yml` | The checks must stay with calls that are refused |
+| A release goes in the order database, functions, site | `supabase/README.md:287` | The form and the policy are both in the site and go live together, after the function. The date in the policy must be the day of the release. |
 
 ### Language versions
 

@@ -186,6 +186,26 @@ jobs:
           done
           $refused || { ok=false; detail="$detail function write-draft did not refuse a call without a sign-in;"; }
 
+          # Messages from the contact form are read only in the mailbox, so somebody must be told when one
+          # has not got there (US-1013 FR3.5). The answer is only yes or no. What to do is in
+          # supabase/README.md, "Messages from the contact form".
+          waiting=""
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output contact.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/contact" \
+              -H 'Content-Type: application/json' --data '{"action":"status"}') || code="000"
+            if [ "$code" = "200" ] && [ "$(jq -r '.waiting? | type' contact.json)" = "boolean" ]; then
+              waiting=$(jq -r '.waiting' contact.json)
+              echo "function contact: message waiting: $waiting (attempt $attempt)"; break
+            fi
+            echo "function contact: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          case "$waiting" in
+            false) ;;
+            true) ok=false; detail="$detail a contact message has waited more than two hours;" ;;
+            *) ok=false; detail="$detail function contact did not answer;" ;;
+          esac
+
           echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
           echo "latency_ms=$latency_ms" >> "$GITHUB_OUTPUT"
           echo "detail=${detail:-all checks passed}" >> "$GITHUB_OUTPUT"

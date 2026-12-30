@@ -43,7 +43,7 @@ flowchart TD
 
 Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle`, `articleDescription` and `articleAlternates` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder, and the tool the list of parties and the scale. On the backend side, the four functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other outside that folder.
 
-Some links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `ReportError` and `TextPage` in `src/components/`, and `src/domain/privacyPolicy.ts`, take the contact address from `src/app/contact.ts`, which imports nothing. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`. In the tests, `cypress/e2e/editor.cy.ts` uses `diffText` from `src/editorial/versions.ts`.
+Some links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `ReportError` and `TextPage` in `src/components/`, and `src/domain/privacyPolicy.ts`, take the contact address from `src/app/contact.ts`, which imports nothing; the policy and `AboutPage` also take the company's details from there. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`. In the tests, `cypress/e2e/editor.cy.ts` uses `diffText` from `src/editorial/versions.ts`.
 
 Rules:
 
@@ -133,6 +133,8 @@ Written for the privacy policy (US-1002), from the repository at 2026-12-29, and
 | Wikimedia Commons | The editor's search words, from Torgny's function and not from the editor's browser | Not stated |
 | GitHub | Source code, CI and alerts. No reader data. | Not stated |
 | one.com, the mail provider for `torgny-magasin@auctum.se` | All e-mail to Torgny, also from people who want to write or report an error | The policy names the provider, but no location. E-mail is deleted at most 12 months after the last contact, unless a text came of it. |
+
+Resend, chosen for the contact form (US-1013, 2026-12-30), is not in use. It would get a visitor's name, e-mail address and message. The repository does not say where it handles data or for how long it keeps it.
 
 The agreements themselves and backups are not described anywhere in the repository.
 

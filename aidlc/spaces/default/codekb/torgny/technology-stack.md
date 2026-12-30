@@ -27,7 +27,7 @@ Versions are those locked in `package-lock.json` unless noted. They come from th
 
 No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library.
 
-There is also no library or service for analytics, tracking, advertising, cookie consent or sending e-mail (checked 2026-12-29 in `package.json`, `index.html`, `netlify.toml` and `src/`).
+There is also no library or service for analytics, tracking, advertising, cookie consent, captcha or sending e-mail (checked 2026-12-30, also in `supabase/`). US-1013 has chosen Resend for sending; nothing of it is in the code. The only call that carries a time limit from the browser is the tool's.
 
 ## Backend
 
@@ -94,7 +94,7 @@ Values are never in the repository.
 | `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` | Deploy |
 | `ARTICLES_STUB_PORT` | Local stub server |
 
-In the deploy, each secret is given to the single steps that need it, never to the whole job.
+In the deploy, each secret is given to the single steps that need it, never to the whole job. A function's own secret takes effect without a release (`supabase/README.md:125`), and no step checks that it is there.
 
 ### Settings for the local stack
 

@@ -1,6 +1,6 @@
 # Test results: who runs Torgny, and how to get in touch (US-1007)
 
-Run 2026-12-29 on this computer (macOS). CI has not run on this work: nothing is committed yet.
+Run 2026-12-29 on this computer (macOS) and in CI on pull request #42 (run 52627906331, commit d07cfd8). Every check in CI passed.
 
 ## Build
 
@@ -10,7 +10,17 @@ Run 2026-12-29 on this computer (macOS). CI has not run on this work: nothing is
 | `npm run typecheck` | 0 | no errors |
 | `npm run build` with the placeholders | 0 | built |
 
-## Tests
+## CI run 52627906331
+
+| Check | Result |
+|---|---|
+| Lint, types, unit tests and build | passed |
+| Cypress on Linux | 177 of 177 passed |
+| pgTAP | 586 tests in 17 files passed |
+| Lighthouse | passed |
+| Deployment | skipped: only a push to `main` deploys |
+
+## Tests on this computer
 
 | Check | Ran in | Result |
 |---|---|---|
@@ -19,7 +29,7 @@ Run 2026-12-29 on this computer (macOS). CI has not run on this work: nothing is
 | Cypress, all twelve files in three parts | Electron, a real browser engine | 174 of 177 passed |
 | `about.cy.ts`, this work | Electron | 14 of 14 passed |
 | `analyses.cy.ts` again, by itself | Electron | 14 of 14 passed, exit code 0 |
-| Database tests (pgTAP) | not run here: no Docker | this work does not change the database |
+| Database tests (pgTAP) | not run here: no Docker | passed in CI |
 
 Coverage: lines 96.37 %, statements 95.07 %, branches 91.48 %, functions 95.34 %. The floor is 80 % of lines.
 
@@ -39,7 +49,7 @@ The unit tests in the instructions for this work are part of the full suite.
 
 | Target ID | Source | Expected | Actual | Evidence | Owning Stage | Verdict |
 |---|---|---|---|---|---|---|
-| TC-suite-green | Testing Contract, `scope_floor` | existing tests stay green | Vitest passes. In Cypress, two known tests fail on macOS. pgTAP has not been run | the runs below; CI has not run on this work | build-and-test | Unverified |
+| TC-suite-green | Testing Contract, `scope_floor` | existing tests stay green | Vitest, Cypress and pgTAP all pass | CI run 52627906331 | build-and-test | Met |
 | TC-strategy | Testing Contract, `strategy_volume` | a passing test for each requirement | all tests for this work pass | `AboutPage.test.tsx` in jsdom, `about.cy.ts` in Electron | build-and-test | Met |
 | TC-coverage-80 | `vitest.config.ts` | at least 80 % of lines | 96.37 % | `npm run test:coverage`, exit code 0 | build-and-test | Met |
 | NFR1 | requirements.md | the company's details in one place, the policy's text unchanged | met | `PrivacyPage.test.tsx`, unchanged, passes | build-and-test | Met |
