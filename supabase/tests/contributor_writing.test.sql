@@ -43,13 +43,15 @@ create function pg_temp.account(p_who text) returns uuid language sql as $$
     jsonb_build_object('torgny_contributor', pg_temp.writer(p_who)))
   returning id;
 $$;
--- A contributor with access.
+-- A contributor with access, who has accepted the terms.
 create function pg_temp.contributor(p_who text, p_name text) returns void language sql as $$
   insert into editorial.contributors (
     id, name, email, message_language, account_id, account_made_for_torgny, invited_by, accepted_at
   )
   values (pg_temp.writer(p_who), p_name, 'writing-' || p_who || '@example.org', 'sv', pg_temp.account(p_who), true,
     pg_temp.person('anna'), now());
+  insert into editorial.terms_acceptances (contributor_id, version)
+  select pg_temp.writer(p_who), max(version) from editorial.terms_versions;
 $$;
 -- What a call answers for one person, or how it is refused. Whatever it did is taken back.
 create function pg_temp.attempt(p_who text, p_call text) returns text language plpgsql as $$
@@ -118,7 +120,7 @@ select results_eq(
      from pg_proc p cross join unnest(array['anon', 'authenticated', 'service_role']) as r (name)
      where p.pronamespace = 'public'::regnamespace and p.proname like 'access\_%' and has_function_privilege(r.name, p.oid, 'execute')
      group by 1 order by 1 $$,
-  $$ values ('access_finish', 'service_role'), ('access_invite', 'service_role'), ('access_open', 'service_role'),
+  $$ values ('access_finish', 'service_role'), ('access_forgot', 'service_role'), ('access_invite', 'service_role'), ('access_open', 'service_role'),
        ('access_release', 'service_role'), ('access_resend', 'service_role'), ('access_reserve', 'service_role'),
        ('access_sent', 'service_role') $$,
   'NFR1.4: only the server may run the functions for access'
@@ -159,7 +161,7 @@ select results_eq(
   'NFR1.2, BR6.1, BR6.4: only editors see what waits and who has access'
 );
 select results_eq(
-  $$ select who, pg_temp.attempt(who, 'select public.tool_me() - ''contributor_id''')
+  $$ select who, pg_temp.attempt(who, 'select public.tool_me() - ''contributor_id'' - ''terms''')
      from unnest(array['visitor', 'nobody', 'gone', 'blocked', 'anna', 'both', 'karin']) as who $$,
   $$ values ('visitor', '42501'), ('nobody', 'answered {"role": "none"}'), ('gone', 'answered {"role": "none"}'),
        ('blocked', 'answered {"role": "none"}'), ('anna', 'answered {"name": "Anna Redaktör", "role": "editor"}'),
@@ -205,7 +207,7 @@ select is(pg_temp.invite('invited', 'a', p_editor => 'karin'), 'refused', 'BR1.1
 select is(
   pg_temp.does('service', format('select public.access_invite(%L, %L, %L, %L, %L, %L)', pg_temp.person('anna'), pg_temp.writer('invited'),
     ' Ny Skribent ', ' Writing-INVITED@example.org ', 'en', pg_temp.fingerprint('a'))),
-  '{"outcome": "send", "name": "Ny Skribent", "email": "writing-invited@example.org", "language": "en"}'::jsonb,
+  '{"outcome": "send", "mail": "link", "name": "Ny Skribent", "email": "writing-invited@example.org", "language": "en"}'::jsonb,
   'BR1.2, BR1.5: an invited person is saved before the e-mail is sent, with a tidy name and address'
 );
 select is(pg_temp.listed('invited'), 'Ny Skribent writing-invited@example.org en invited false', 'BR1.6, BR6.4: the list says that it is not sent');
@@ -259,7 +261,7 @@ select is((select count(*)::integer from editorial.code_mails), 1, 'BR1.8: and t
 
 select is(
   pg_temp.reserve('e', 'anna'),
-  jsonb_build_object('outcome', 'reserved', 'contributor_id', pg_temp.writer('invited'), 'email', 'writing-invited@example.org',
+  jsonb_build_object('outcome', 'reserved', 'purpose', 'invitation', 'contributor_id', pg_temp.writer('invited'), 'email', 'writing-invited@example.org',
     'account', 'none', 'account_id', null),
   'BR2.4: a link is taken by one call'
 );
@@ -277,7 +279,7 @@ select is(pg_temp.reserve('e', 'anna') ->> 'outcome', 'reserved', 'BR2.4: as it 
 insert into auth.users (id, email, email_confirmed_at, created_at)
 values (pg_temp.person('invited'), 'writing-invited@example.org', now(), now());
 select is(
-  pg_temp.reserve('e', 'anna') - 'contributor_id' - 'email', '{"outcome": "reserved", "account": "other", "account_id": null}'::jsonb,
+  pg_temp.reserve('e', 'anna') - 'purpose' - 'contributor_id' - 'email', '{"outcome": "reserved", "account": "other", "account_id": null}'::jsonb,
   'BR2.5: an account that Torgny did not make is not given out'
 );
 select is(
@@ -287,7 +289,7 @@ select is(
 update auth.users set raw_app_meta_data = jsonb_build_object('torgny_contributor', pg_temp.writer('invited'))
 where id = pg_temp.person('invited');
 select is(
-  pg_temp.reserve('e', 'anna') - 'contributor_id' - 'email',
+  pg_temp.reserve('e', 'anna') - 'purpose' - 'contributor_id' - 'email',
   jsonb_build_object('outcome', 'reserved', 'account', 'ours', 'account_id', pg_temp.person('invited')),
   'BR2.7: an account that an interrupted try made is found again by its mark'
 );
@@ -307,11 +309,12 @@ select is(
   'NFR1.12: the old link gives no access, and the account is left for the new one'
 );
 select pg_temp.reserve('g', 'nils');
-select is(pg_temp.finish('g', 'nils', 'invited'), '{"outcome": "done"}'::jsonb, 'BR2.8: which gives access');
+select is(pg_temp.finish('g', 'nils', 'invited'), '{"outcome": "done"}'::jsonb, 'BR2.8: which lets the person in');
 select results_eq(
   $$ select account_id, account_made_for_torgny, accepted_at, editorial.contributor_state(c) from editorial.contributors c
      where id = pg_temp.writer('invited') $$,
-  $$ values (pg_temp.person('invited'), true, now(), 'active') $$, 'BR2.8: with the account and the time'
+  $$ values (pg_temp.person('invited'), true, null::timestamptz, 'invited') $$,
+  'BR2.8, entry BR1.5: with the account, but not active until the terms are accepted'
 );
 select results_eq(
   $$ select pg_temp.opened('g'), pg_temp.reserve('g', 'anna') ->> 'reason', pg_temp.finish('g', 'nils', 'invited') ->> 'may_delete' $$,
@@ -528,6 +531,8 @@ values (pg_temp.fingerprint('left'), 'invitation', pg_temp.writer('left'), now()
 select pg_temp.account('left');
 select pg_temp.reserve('left', 'anna');
 
+-- The writers cannot read the versions themselves.
+create temp table newest_terms as select max(version) as version from editorial.terms_versions;
 create temp table calls (
   name text, who text, arguments text, ordinary uuid,
   -- What the answer about an ordinary article has to contain, and whether contributors' texts are meant to be shown.
@@ -587,6 +592,8 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('access_open', 'service', 'pg_temp.fingerprint(''left'')', null, '"invitation"'),
   ('access_reserve', 'service', 'pg_temp.fingerprint(''left''), pg_temp.person(''anna'')', null, '"reserved"'),
   ('access_finish', 'service', 'pg_temp.fingerprint(''left''), pg_temp.person(''anna''), pg_temp.person(''left'')', null, '"done"'),
+  ('access_forgot', 'service', '''writing-nils@example.org'', ''sv'', pg_temp.fingerprint(''z'')', null, '"send"'),
+  ('contributor_accept_terms', 'nils', 'pg_temp.writer(''nils''), (select version from newest_terms)', null, '"accepted"'),
   ('access_release', 'service', 'pg_temp.fingerprint(''left''), pg_temp.person(''anna'')', null, '^answered'),
   ('commons_caller', 'service', 'pg_temp.person(''anna''), $A', pg_temp.id(11), 'Vanligt 11'),
   ('image_help_start', 'service', 'pg_temp.person(''anna''), ''words'', ''m'', 0.01', null, '"started"'),
@@ -657,7 +664,7 @@ exception when others then
   answer := case when sqlstate = 'ZZ001' then sqlerrm else concat_ws(' ', 'error', sqlstate, sqlerrm, v_detail) end;
 end;
 $$;
-grant select on made to anon, authenticated, service_role;
+grant select on made, newest_terms to anon, authenticated, service_role;
 
 select is_empty(
   $$ select p.proname from pg_proc p
@@ -738,6 +745,7 @@ select results_eq(
 );
 
 select pg_temp.save('nils', 60, null), pg_temp.submit('nils', 60, 1);
+select pg_temp.does('service', format('select public.access_forgot(%L, ''sv'', %L)', 'writing-karin@example.org', pg_temp.fingerprint('q')));
 -- Taking away the test person after the release: the statements in supabase/README.md, "Invitations and sign-in".
 create temporary table test_person on commit drop as
   select id from editorial.contributors where email = 'writing-karin@example.org';
@@ -748,6 +756,7 @@ delete from editorial.review_records
 where text_id in (select id from editorial.contributor_texts where contributor_id in (select id from test_person));
 delete from editorial.contributor_texts where contributor_id in (select id from test_person);
 delete from editorial.access_links where contributor_id in (select id from test_person);
+delete from editorial.terms_acceptances where contributor_id in (select id from test_person);
 delete from editorial.contributors where id in (select id from test_person);
 select is(
   (select count(*)::integer from editorial.contributors where email = 'writing-karin@example.org')
