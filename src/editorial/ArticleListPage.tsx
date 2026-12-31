@@ -75,6 +75,11 @@ function ArticleRow({ item }: { item: ArticleListItem }) {
               {text('attention.scheduled', { time: moment(item.publishedAt ?? '') })}
             </AttentionLabel>
           )}
+          {item.contributorState && !item.archived && (
+            <AttentionLabel testId="article-row-held">
+              {text(`held.${item.contributorState}`)}
+            </AttentionLabel>
+          )}
           {isUnreviewedAi(item) ? (
             <AttentionLabel testId="article-row-ai">{text('attention.ai')}</AttentionLabel>
           ) : (

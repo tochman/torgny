@@ -113,6 +113,11 @@ export function InboxPage({ waiting }: { waiting: Loaded<Waiting> }) {
           </p>
         )
       }
+      intro={
+        <p className="m-0 max-w-200 text-base font-medium" data-testid="inbox-mail-limit">
+          {text('inbox.mailLimit')}
+        </p>
+      }
     >
       {decided && (
         <div ref={message} tabIndex={-1} className="focus:outline-none">

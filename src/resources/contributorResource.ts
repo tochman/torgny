@@ -12,6 +12,7 @@ import {
   type TextContent,
   toContentRow,
   toDeleteTextOutcome,
+  toOpened,
   toOwnText,
   toOwnTexts,
   toPictureRoom,
@@ -36,6 +37,12 @@ export function getOwnText(id: string): Answer<OwnText | null> {
     (value) => (value === null ? null : toOwnText(value)),
     PAGE_WAIT_MS,
   );
+}
+
+/** Says that the person has opened a text, so that the message that it was taken down goes (after BR3.6). */
+export function markOpened(contributorId: string, id: string): Answer<'done' | 'not_found'> {
+  const args = { p_contributor: contributorId, p_id: id };
+  return call('contributor_opened', args, toOpened, PAGE_WAIT_MS);
 }
 
 export interface SaveTextRequest {

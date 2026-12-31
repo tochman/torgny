@@ -11,8 +11,9 @@ import { TextState, TextTime } from './WritingParts';
 /** A contributor's own texts, the last changed first (US2.1). */
 export function MyTextsPage() {
   const t = useT();
-  const { text } = useTexts();
+  const { text, moment } = useTexts();
   const { data: texts, error, reload } = useLoaded(listOwnTexts);
+  const takenDown = texts?.filter(({ takeDownUnseen }) => takeDownUnseen) ?? [];
   // Set by the page for writing after a deletion.
   const deleted = (useLocation().state as PlaceState | null)?.deleted;
   const deletedMessage = useRef<HTMLDivElement>(null);
@@ -41,6 +42,35 @@ export function MyTextsPage() {
             {text('write.first')}
           </Link>
         </div>
+      )}
+      {/* Until the text is opened (after BR3.6). */}
+      {takenDown.length > 0 && (
+        <section
+          aria-labelledby="taken-down-title"
+          className="flex flex-col gap-2 border-2 border-ink bg-paper p-4.5"
+          data-testid="taken-down"
+        >
+          <h2 id="taken-down-title" className="m-0 text-2xl font-black">
+            {text('write.draftsAgain')}
+          </h2>
+          {takenDown.map(({ id, headline, language, record }) => (
+            <p key={id} className="m-0 text-base font-medium wrap-anywhere">
+              &quot;
+              <Link
+                to={textPath(id)}
+                lang={(headline && language) || undefined}
+                className="font-bold"
+                data-testid="taken-down-link"
+              >
+                {headline || text('write.noHeadline')}
+              </Link>
+              &quot;{' '}
+              {record?.kind === 'time_cancelled'
+                ? text('write.notPublicAt', { time: moment(record.publishAt ?? '') })
+                : text('write.notPublicNow')}
+            </p>
+          ))}
+        </section>
       )}
       {texts && texts.length > 0 && (
         <ul className="m-0 list-none border border-border bg-paper px-4 py-0">

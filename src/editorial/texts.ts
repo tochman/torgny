@@ -1030,7 +1030,6 @@ const sv = {
   'problem.contributor_id.profile_missing': 'Skribenten har ingen profil. Skriv den först.',
   'problem.contributor_id.hidden':
     'Skribentens profil syns inte för läsarna än, så den kan bara stå på skribentens egna texter.',
-  'publish.notYet': 'Det här går inte att göra med en skribents text än.',
   'inbox.returned': 'Texten är returnerad till {name}.',
   'inbox.declined': 'Texten är avböjd.',
   'inbox.again': 'Inskickad igen',
@@ -1089,6 +1088,58 @@ const sv = {
   'write.deleteConflict': 'Texten har ändrats någon annanstans och är inte raderad.',
   'write.deleteSubmitted': 'Texten är redan inskickad och kan inte raderas.',
   'write.deleteNoAnswer': 'Vi fick inget svar, så vi vet inte om texten är raderad. Försök igen.',
+
+  // After the decision (US-0201)
+  'record.taken_down': '{name} avpublicerade texten {time}.',
+  'record.time_cancelled': '{name} tog bort tiden {time}.',
+  'held.unchanged': 'Hos skribenten, inte ändrad',
+  'held.working': 'Skribenten arbetar med texten',
+  'held.waiting': 'Väntar på beslut',
+  'held.returned': 'Returnerad',
+  'held.declined': 'Avböjd',
+  'held.title': '{name} arbetar med texten.',
+  'held.later': 'Du kan läsa och publicera den igen när den har skickats in.',
+  'held.here': 'Redaktionen har texten igen.',
+  'held.first':
+    '{name} har sparat en ändring i texten. Den kan publiceras först när den har skickats in igen.',
+  'held.noteTakenDown': 'Texten är avpublicerad och ligger som utkast hos {name}.',
+  'held.noteCancelled': 'Tiden är borttagen, och texten ligger som utkast hos {name}.',
+  'held.noteUntil': 'Du kan ändra och publicera den tills {name} har sparat en ändring.',
+  'held.noteSees': '{name} ser det du sparar.',
+  'publish.again': 'Publicera igen',
+  'takeDown.title': 'Avpublicera texten?',
+  'takeDown.text': 'Texten blir skribentens utkast igen, och {name} får ett mejl.',
+  'takeDown.changes': 'Ändringar som inte är publicerade tas bort.',
+  'takeDown.working': 'Avpublicerar…',
+  'takeDown.done': 'Texten är avpublicerad.',
+  'takeDown.hadPassed':
+    'Tiden hade redan passerat, så texten har varit publicerad. Den är avpublicerad nu.',
+  'cancelTime.title': 'Ta bort tiden?',
+  'cancelTime.text':
+    'Texten publiceras inte {time}. Den blir skribentens utkast igen, och {name} får ett mejl.',
+  'cancelTime.textNoAccess': 'Texten publiceras inte {time}.',
+  'cancelTime.confirm': 'Ta bort tiden',
+  'cancelTime.working': 'Tar bort tiden…',
+  'cancelTime.done': 'Tiden är borttagen.',
+  'archive.working': 'Arkiverar…',
+  'delete.forContributor':
+    'Texten försvinner också för {name}, med ändringar som inte har skickats in.',
+  'decide.declineOncePublic':
+    'Det går inte att ångra. {name} ser texten som den är nu och din kommentar. Texten sparas, eftersom den har varit publicerad.',
+  'write.draftsAgain': 'Texter som är dina utkast igen',
+  'write.notPublicNow': 'är inte längre publicerad. Den är ditt utkast igen.',
+  'write.notPublicAt': 'publiceras inte {time}. Den är ditt utkast igen.',
+  'write.last.taken_down': 'Avpublicerad {time}',
+  'write.last.time_cancelled': 'Tiden borttagen {time}',
+  'write.takenDown': 'Texten avpublicerades {time}. Du kan ändra den och skicka in den igen.',
+  'write.timeCancelled':
+    'Tiden för texten togs bort {time}. Du kan ändra den och skicka in den igen.',
+  'write.publicAgain': 'Texten är publicerad igen och kan inte ändras här.',
+  // The number is the one in public.mail_next, where it is said what else to change with it.
+  'write.mailLimit':
+    'Redaktionen får ett mejl när du skickar in en text, men högst tre per dygn om just dina texter. Skickar du in fler gånger kommer texten ändå fram och syns i redaktionens verktyg.',
+  'inbox.mailLimit':
+    'Torgnys brevlåda får ett mejl när en text skickas in, men högst tre per dygn om samma skribents texter. Alla texter som väntar finns här.',
 } as const;
 
 export type TextKey = keyof typeof sv;
@@ -2124,7 +2175,6 @@ const en: Record<TextKey, string> = {
   'problem.contributor_id.profile_missing': 'The contributor has no profile. Write it first.',
   'problem.contributor_id.hidden':
     "Readers cannot see the contributor's profile yet, so it can only be on the contributor's own texts.",
-  'publish.notYet': "This cannot be done with a contributor's text yet.",
   'inbox.returned': 'The text is returned to {name}.',
   'inbox.declined': 'The text is declined.',
   'inbox.again': 'Submitted again',
@@ -2184,6 +2234,56 @@ const en: Record<TextKey, string> = {
   'write.deleteSubmitted': 'The text is already submitted and cannot be deleted.',
   'write.deleteNoAnswer':
     'No answer came, so we do not know whether the text is deleted. Try again.',
+
+  'record.taken_down': '{name} unpublished the text {time}.',
+  'record.time_cancelled': '{name} removed the time {time}.',
+  'held.unchanged': 'With the contributor, not changed',
+  'held.working': 'The contributor is working on the text',
+  'held.waiting': 'Waiting for a decision',
+  'held.returned': 'Returned',
+  'held.declined': 'Declined',
+  'held.title': '{name} is working on the text.',
+  'held.later': 'You can read and publish it again when it has been submitted.',
+  'held.here': 'The editors have the text again.',
+  'held.first':
+    '{name} has saved a change in the text. It cannot be published until it has been submitted again.',
+  'held.noteTakenDown': 'The text is unpublished and is a draft with {name}.',
+  'held.noteCancelled': 'The time is removed, and the text is a draft with {name}.',
+  'held.noteUntil': 'You can change and publish it until {name} has saved a change.',
+  'held.noteSees': '{name} sees what you save.',
+  'publish.again': 'Publish again',
+  'takeDown.title': 'Unpublish the text?',
+  'takeDown.text': "The text becomes the contributor's draft again, and {name} gets an e-mail.",
+  'takeDown.changes': 'Changes that are not published are removed.',
+  'takeDown.working': 'Unpublishing…',
+  'takeDown.done': 'The text is unpublished.',
+  'takeDown.hadPassed':
+    'The time had already passed, so the text has been published. It is unpublished now.',
+  'cancelTime.title': 'Remove the time?',
+  'cancelTime.text':
+    "The text will not be published {time}. It becomes the contributor's draft again, and {name} gets an e-mail.",
+  'cancelTime.textNoAccess': 'The text will not be published {time}.',
+  'cancelTime.confirm': 'Remove the time',
+  'cancelTime.working': 'Removing the time…',
+  'cancelTime.done': 'The time is removed.',
+  'archive.working': 'Archiving…',
+  'delete.forContributor':
+    'The text also disappears for {name}, with changes that have not been submitted.',
+  'decide.declineOncePublic':
+    'This cannot be undone. {name} sees the text as it is now and your comment. The text is kept, since it has been published.',
+  'write.draftsAgain': 'Texts that are your drafts again',
+  'write.notPublicNow': 'is no longer published. It is your draft again.',
+  'write.notPublicAt': 'will not be published {time}. It is your draft again.',
+  'write.last.taken_down': 'Unpublished {time}',
+  'write.last.time_cancelled': 'Time removed {time}',
+  'write.takenDown': 'The text was unpublished {time}. You can change it and submit it again.',
+  'write.timeCancelled':
+    'The time for the text was removed {time}. You can change it and submit it again.',
+  'write.publicAgain': 'The text is published again and cannot be changed here.',
+  'write.mailLimit':
+    "The editors get an e-mail when you submit a text, but at most three in 24 hours about your texts in particular. If you submit more often, your text still arrives and is shown in the editors' tool.",
+  'inbox.mailLimit':
+    "Torgny's mailbox gets an e-mail when a text is submitted, but at most three in 24 hours about the same contributor's texts. All texts that are waiting are here.",
 };
 
 const TEXTS = { sv, en };

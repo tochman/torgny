@@ -54,7 +54,7 @@ export function RecordsDialog({
   const { text } = useTexts();
   const request = useCallback(async () => {
     const answer = await getRecords(id);
-    return answer.ok ? ok(answer.data ?? []) : answer;
+    return answer.ok ? ok(answer.data?.records ?? []) : answer;
   }, [id]);
   const { data: records, error, reload } = useLoaded(request);
   return (

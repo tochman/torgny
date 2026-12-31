@@ -228,19 +228,33 @@ describe('invitations, links and what waits', () => {
   };
 
   it('gets what was decided about a text, and says when there is none', async () => {
-    rpc.mockResolvedValueOnce(answer({ outcome: 'done', headline: 'x', records: [record] }));
+    rpc.mockResolvedValueOnce(
+      answer({
+        outcome: 'done',
+        headline: 'Därför behövs byn',
+        contributor_name: 'Nils Prov',
+        state: 'returned',
+        contributor_state: 'returned',
+        records: [record],
+      }),
+    );
     expect(await resource.getRecords('t-1')).toEqual({
       ok: true,
-      data: [
-        {
-          id: 7,
-          kind: 'returned',
-          at: '2026-12-30T10:00:00Z',
-          by: 'Anna',
-          own: false,
-          comment: 'Skriv om början.',
-        },
-      ],
+      data: {
+        headline: 'Därför behövs byn',
+        contributorName: 'Nils Prov',
+        contributorState: 'returned',
+        records: [
+          {
+            id: 7,
+            kind: 'returned',
+            at: '2026-12-30T10:00:00Z',
+            by: 'Anna',
+            own: false,
+            comment: 'Skriv om början.',
+          },
+        ],
+      },
     });
     rpc.mockResolvedValueOnce(answer({ outcome: 'not_found' }));
     expect(await resource.getRecords('t-1')).toEqual({ ok: true, data: null });

@@ -174,11 +174,109 @@ describe('editorialResource', () => {
     expect(await resource.publishArticle('a-1', 1, 'publish')).toMatchObject({
       data: { outcome: 'conflict', record: { id: 3 } },
     });
-    rpc.mockResolvedValue(answer({ outcome: 'not_yet' }));
-    expect(await resource.unpublishArticle('a-1', 1)).toMatchObject({
-      data: { outcome: 'not_yet' },
+  });
+
+  describe("a contributor's text that is taken down (US-0201, US5.4)", () => {
+    const record = {
+      id: 9,
+      kind: 'taken_down',
+      at: '2026-12-31T10:00:00Z',
+      by: 'Anna',
+      own: true,
+      comment: null,
+      publish_at: '2026-12-30T10:00:00Z',
+    };
+    const submission = {
+      contributor_id: 'w-1',
+      contributor_name: 'Karin Holm',
+      state: 'draft',
+      contributor_state: 'unchanged',
+      has_access: true,
+      once_public: true,
+      submitted_at: '2026-12-30T09:00:00Z',
+      suggested_format: null,
+      suggested_section: null,
+      profile_missing: false,
+      changed: false,
+      records: [record],
+    };
+
+    it('says whether it had been public, and who has it now (after BR3.3, BR4.7)', async () => {
+      const article = makeEditorialRow({ submission });
+      rpc.mockResolvedValueOnce(answer({ outcome: 'done', was_public: true, article }));
+      expect(await resource.unpublishArticle('a-1', 1)).toMatchObject({
+        data: {
+          outcome: 'done',
+          wasPublic: true,
+          article: {
+            submission: {
+              state: 'draft',
+              contributorState: 'unchanged',
+              hasAccess: true,
+              oncePublic: true,
+              records: [{ kind: 'taken_down', publishAt: '2026-12-30T10:00:00Z' }],
+            },
+          },
+        },
+      });
+      rpc.mockResolvedValueOnce(answer({ outcome: 'done', was_public: false, article }));
+      expect(await resource.unpublishArticle('a-1', 1)).toMatchObject({
+        data: { wasPublic: false },
+      });
     });
-    expect(await resource.archiveArticle('a-1', 1)).toMatchObject({ data: { outcome: 'not_yet' } });
+
+    const request = { id: 'a-1', revision: 1, content: EMPTY_CONTENT, slugProposed: false };
+    it.each([
+      ['save', () => resource.saveArticle(request)],
+      ['publish', () => resource.publishArticle('a-1', 1, 'publish')],
+      ['unpublish', () => resource.unpublishArticle('a-1', 1)],
+      ['archive', () => resource.archiveArticle('a-1', 1)],
+      ['restore', () => resource.restoreArticle('a-1', 1)],
+      ['delete', () => resource.deleteArticle('a-1', 1)],
+    ])('says that the contributor works with it: %s', async (_, send) => {
+      rpc.mockResolvedValue(
+        answer({ outcome: 'state_changed', record, contributor_state: 'working' }),
+      );
+      expect(await send()).toMatchObject({
+        ok: true,
+        data: {
+          outcome: 'state_changed',
+          contributorState: 'working',
+          record: { kind: 'taken_down' },
+        },
+      });
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('gives the list who has each text, and nothing for the others', async () => {
+      const row = {
+        id: 'a-1',
+        slug: 'x',
+        headline: 'x',
+        language: 'sv',
+        format: 'column',
+        contributor_name: 'Karin Holm',
+        state: 'draft',
+        has_changes: false,
+        published_at: null,
+        changed_at: '2026-12-31T10:00:00Z',
+      };
+      rpc.mockResolvedValueOnce(
+        answer([
+          { ...row, contributor_state: 'working' },
+          { ...row, contributor_state: null },
+          row,
+        ]),
+      );
+      const list = await resource.listEditorialArticles();
+      expect(list.ok && list.data.map(({ contributorState }) => contributorState)).toEqual([
+        'working',
+        undefined,
+        undefined,
+      ]);
+      rpc.mockResolvedValueOnce(answer([{ ...row, contributor_state: 'something' }]));
+      expect(await resource.listEditorialArticles()).toEqual({ ok: false, error: 'invalid_data' });
+    });
   });
 
   describe('archive, restore and permanent delete (US-0612)', () => {

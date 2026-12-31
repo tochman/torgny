@@ -2,12 +2,14 @@
 // database's answers. Snake case in the database, camel case here.
 import { LANGUAGES, type Language, SECTIONS, type Section, isLanguage } from '../domain/article';
 import {
+  type ContributorState,
   InvalidAnswerError,
   type Problem,
   type ReviewRecord,
   type Row,
   asRow,
   check,
+  contributorStateIn,
   isBoolean,
   isNumber,
   isRecordKind,
@@ -145,7 +147,7 @@ export type TextState = (typeof TEXT_STATES)[number];
 export const isWritable = (state: TextState): boolean => state === 'draft' || state === 'returned';
 
 /** What happened last to a text. It never says which editor it was (decisions BR3.2). */
-export type LastRecord = Pick<ReviewRecord, 'kind' | 'at' | 'comment'>;
+export type LastRecord = Pick<ReviewRecord, 'kind' | 'at' | 'comment' | 'publishAt'>;
 
 function toLastRecord(value: unknown): LastRecord | undefined {
   if (value === null || value === undefined) return undefined;
@@ -154,6 +156,7 @@ function toLastRecord(value: unknown): LastRecord | undefined {
     kind: check(row, 'kind', isRecordKind),
     at: check(row, 'at', isString),
     comment: optional(row, 'comment'),
+    publishAt: row.publish_at == null ? undefined : check(row, 'publish_at', isString),
   };
 }
 
@@ -169,6 +172,10 @@ interface Standing {
   oncePublic: boolean;
   /** Missing for a text that has never been submitted. */
   record?: LastRecord;
+  /** When an editor took it down or took its time away, until it is submitted. The record says which (after BR3.6). */
+  takenDownAt?: string;
+  /** The person has not seen that it was taken down. */
+  takeDownUnseen: boolean;
 }
 
 const toStanding = (row: Row): Standing => ({
@@ -177,6 +184,9 @@ const toStanding = (row: Row): Standing => ({
   deleteOn: optional(row, 'delete_on'),
   oncePublic: check(row, 'once_public', isBoolean),
   record: toLastRecord(row.record),
+  // Not there until the database has been updated.
+  takenDownAt: row.taken_down_at == null ? undefined : check(row, 'taken_down_at', isString),
+  takeDownUnseen: row.take_down_unseen === true,
 });
 
 export interface OwnTextSummary extends Standing {
@@ -421,13 +431,31 @@ export function toPastSubmissions(value: unknown): PastSubmissions {
   };
 }
 
+/** What editors know about a text that they cannot open, and never what is in it (after BR4.8). */
+export interface TextRecords {
+  /** The last one that editors had. */
+  headline: string;
+  contributorName: string;
+  contributorState?: ContributorState;
+  records: ReviewRecord[];
+}
+
 /** Null when no such text has been submitted. */
-export function toTextRecords(value: unknown): ReviewRecord[] | null {
+export function toTextRecords(value: unknown): TextRecords | null {
   const row = asRow(value, 'answer');
   if (row.outcome === 'not_found') return null;
   if (row.outcome !== 'done') throw new InvalidAnswerError('outcome');
-  return toRecords(row.records);
+  return {
+    headline: check(row, 'headline', isString),
+    contributorName: check(row, 'contributor_name', isString),
+    contributorState: contributorStateIn(row),
+    records: toRecords(row.records),
+  };
 }
+
+/** The answer that a text has been opened. Nothing on the page depends on it. */
+export const toOpened = (value: unknown): 'done' | 'not_found' =>
+  check(asRow(value, 'answer'), 'outcome', isOneOf(['done', 'not_found'] as const));
 
 export const ACCESS_STATES = ['invited', 'active', 'removed'] as const;
 /** Somebody who can write for Torgny, or could, or is invited to (writing BR6.4). */

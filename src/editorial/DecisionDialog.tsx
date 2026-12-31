@@ -30,7 +30,7 @@ export interface DecisionDialogProps {
 export function DecisionDialog({
   kind,
   article,
-  submission: { contributorName: name, changed },
+  submission: { contributorName: name, changed, oncePublic },
   comment,
   onComment,
   onClose,
@@ -43,6 +43,8 @@ export function DecisionDialog({
   const [problems, setProblems] = useState<Problem[]>([]);
   const [failed, setFailed] = useState(false);
   const errorsOf = useFieldErrors(problems);
+
+  const declines = oncePublic ? 'decide.declineOncePublic' : 'decide.declineText';
 
   const refuse = (reason: string) => {
     setProblems([{ field: 'comment', reason }]);
@@ -87,9 +89,7 @@ export function DecisionDialog({
         noValidate
         className="flex flex-col gap-4.5 text-base font-medium"
       >
-        <p className="m-0">
-          {text(kind === 'return' ? 'decide.returnText' : 'decide.declineText', { name })}
-        </p>
+        <p className="m-0">{text(kind === 'return' ? 'decide.returnText' : declines, { name })}</p>
         {changed && (
           <p className="m-0" data-testid="decision-changes">
             {text('decide.changes')}

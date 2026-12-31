@@ -198,13 +198,16 @@ export function DecisionButtons({
   );
 }
 
-/** Somebody else has decided about the text, or the contributor took it back (decisions BR1.3). */
+/** Somebody else has decided about the text, or the contributor took it back or went on with it (decisions BR1.3). */
 export function SomebodyWasFirst({
   record,
+  contributorName = '',
   unsaved,
   onLoad,
 }: {
-  record: ReviewRecord;
+  /** Null when the contributor has saved a change in a text that was taken down, which is no decision (after BR4.3). */
+  record: ReviewRecord | null;
+  contributorName?: string;
   /** What was written and not saved, if there is anything. */
   unsaved: ArticleContent | null;
   /** Only when editors still have the text. */
@@ -223,7 +226,9 @@ export function SomebodyWasFirst({
   return (
     <Message kind="error" testId="somebody-first">
       <p className="m-0 mb-1.5 text-lg font-black">{text('submission.firstTitle')}</p>
-      <p className="m-0 mb-3">{textOf(record)}</p>
+      <p className="m-0 mb-3">
+        {record ? textOf(record) : text('held.first', { name: contributorName })}
+      </p>
       {unsaved ? (
         <CopyText content={unsaved} label="submission.copy">
           {load}

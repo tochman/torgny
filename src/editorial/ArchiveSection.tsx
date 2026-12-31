@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { archiveArticle, getEditorialArticle } from '../resources/editorialResource';
 import { ConfirmDialog, ReasonField } from './Dialog';
-import type { Conflict, EditorialArticle } from './model';
+import type { Conflict, EditorialArticle, StateChanged } from './model';
 import { useSession } from './sessionContext';
 import { type TextKey, useTexts } from './texts';
 import { Button, Message } from './ui';
@@ -15,7 +15,7 @@ export interface ArchiveSectionProps {
   save: () => Promise<EditorialArticle | null>;
   /** The article as it is after the archive, which replaces what is on the page. */
   onChanged: (article: EditorialArticle) => void;
-  onConflict: (conflict: Conflict) => void;
+  onConflict: (conflict: Conflict | StateChanged) => void;
   onWorking: (working: boolean) => void;
 }
 
@@ -44,20 +44,30 @@ export function ArchiveSection({
     const current = hasUnsaved ? await save() : article;
     if (!current) return;
     const result = await run(archiveArticle(current.id, current.revision, reason.trim()));
-    if (!result.ok) return setMessage({ kind: 'error', key: 'archive.failed' });
+    if (!result.ok) {
+      if (result.error !== 'network') return setMessage({ kind: 'error', key: 'archive.failed' });
+      // The answer was lost, perhaps not the change: look before anybody tries again (after NFR7.78).
+      const now = await run(getEditorialArticle(current.id));
+      if (!now.ok) return setMessage({ kind: 'error', key: 'publish.unknown' });
+      if (now.data?.archived) return onChanged(now.data);
+      if (!now.data && article.submission) {
+        // Editors do not have the text any more, so its contributor has gone on with it.
+        return onConflict({ outcome: 'state_changed', contributorState: 'working' });
+      }
+      return setMessage({ kind: 'error', key: 'archive.failed' });
+    }
     const answer = result.data;
     switch (answer.outcome) {
       case 'done':
         return onChanged(answer.article);
       case 'conflict':
+      case 'state_changed':
         return onConflict(answer);
       case 'already_archived': {
         const now = await run(getEditorialArticle(current.id));
         if (now.ok && now.data) onChanged(now.data);
         return setMessage({ kind: 'info', key: 'archive.already' });
       }
-      case 'not_yet':
-        return setMessage({ kind: 'error', key: 'publish.notYet' });
       default:
         return setMessage({ kind: 'error', key: 'archive.failed' });
     }
@@ -73,12 +83,23 @@ export function ArchiveSection({
     onWorking(false);
   };
 
-  const warning: TextKey =
-    article.state === 'published'
-      ? 'archive.textLive'
-      : article.state === 'scheduled'
-        ? 'archive.textScheduled'
-        : 'archive.text';
+  const { state, submission } = article;
+  const warnings = [
+    text(
+      state === 'published'
+        ? 'archive.textLive'
+        : state === 'scheduled'
+          ? 'archive.textScheduled'
+          : 'archive.text',
+    ),
+  ];
+  // A contributor's text is also taken down, or loses its time, in the same step (after BR3.5).
+  if (submission && state !== 'draft') {
+    if (submission.hasAccess) {
+      warnings.push(text('takeDown.text', { name: submission.contributorName }));
+    }
+    if (article.hasChanges || hasUnsaved) warnings.push(text('takeDown.changes'));
+  }
 
   return (
     <section
@@ -103,7 +124,7 @@ export function ArchiveSection({
       <p className="m-0 text-meta font-medium text-text-muted">{text('section.removeHint')}</p>
       {working && (
         <Message kind="info" testId="archive-working">
-          {text('publish.working')}
+          {text(submission ? 'archive.working' : 'publish.working')}
         </Message>
       )}
       {message && (
@@ -114,7 +135,7 @@ export function ArchiveSection({
       {asking && (
         <ConfirmDialog
           title={text('archive.title')}
-          text={text(warning)}
+          text={warnings.join(' ')}
           confirmLabel={text('archive.button')}
           onCancel={() => setAsking(false)}
           onConfirm={() => void act()}

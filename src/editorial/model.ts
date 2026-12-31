@@ -98,8 +98,17 @@ const RECORD_KINDS = [
   'declined',
   'accepted',
   'time_changed',
+  'taken_down',
+  'time_cancelled',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
+
+/**
+ * Who has a contributor's text (after BR4.7). unchanged: it was taken down, and the contributor has not saved a change, so
+ * editors still have it too. working: only the contributor has it.
+ */
+const CONTRIBUTOR_STATES = ['unchanged', 'working', 'waiting', 'returned', 'declined'] as const;
+export type ContributorState = (typeof CONTRIBUTOR_STATES)[number];
 
 export interface ReviewRecord {
   id: number;
@@ -110,7 +119,7 @@ export interface ReviewRecord {
   /** Whether it is the signed-in editor's own decision. */
   own: boolean;
   comment?: string;
-  /** The time that the text becomes or became public. */
+  /** The time that the text becomes or became public. When it was taken down: the time that no longer applies. */
   publishAt?: string;
 }
 
@@ -118,7 +127,14 @@ export interface ReviewRecord {
 export interface Submission {
   contributorId: string;
   contributorName: string;
-  state: 'waiting' | 'accepted';
+  /** draft: it was taken down. */
+  state: 'waiting' | 'accepted' | 'draft';
+  /** Missing for an accepted text, and for one that was taken down when the person has no access (after BR3.7). */
+  contributorState?: ContributorState;
+  /** Whether the person can still write, and so gets the text back and an e-mail. */
+  hasAccess: boolean;
+  /** Readers have been able to open it at some time. */
+  oncePublic: boolean;
   submittedAt: string;
   suggestedFormat: Format | '';
   suggestedSection: Section | '';
@@ -183,6 +199,8 @@ export interface ArticleListItem {
   writtenWithAi: boolean;
   /** Archived articles are only shown under "Arkiverade" (archive FR2.1). */
   archived: boolean;
+  /** Only for a contributor's text that is not accepted now. */
+  contributorState?: ContributorState;
 }
 
 /** The fields of a contributor that an editor writes (FR8.1). */
@@ -228,6 +246,7 @@ export interface Conflict {
 export interface StateChanged {
   outcome: 'state_changed';
   record?: ReviewRecord;
+  contributorState?: ContributorState;
 }
 
 export type SaveOutcome =
@@ -240,12 +259,12 @@ export type SaveOutcome =
 export type PublishAction = 'publish' | 'schedule' | 'reschedule' | 'update';
 
 export type PublishOutcome =
-  | { outcome: 'done'; article: EditorialArticle }
+  /** wasPublic: only for taking down. A time can pass while the question is open (after BR3.3). */
+  | { outcome: 'done'; article: EditorialArticle; wasPublic: boolean }
   | { outcome: 'problems'; problems: Problem[] }
   | Conflict
   | StateChanged
-  /** not_yet: a contributor's text cannot be taken down so far (decisions BR2.10). */
-  | { outcome: 'time_passed' | 'time_invalid' | 'not_found' | 'not_yet' };
+  | { outcome: 'time_passed' | 'time_invalid' | 'not_found' };
 
 /** What came of returning or declining a text. */
 export type DecisionOutcome =
@@ -397,15 +416,27 @@ export function toRecords(value: unknown): ReviewRecord[] {
 const recordIn = (row: Row): ReviewRecord | undefined =>
   row.record == null ? undefined : toRecord(row.record);
 
+const isContributorState = (value: unknown): value is ContributorState =>
+  (CONTRIBUTOR_STATES as readonly unknown[]).includes(value);
+
+/** Empty for Torgny's own articles, and not there until the database has been updated. */
+export const contributorStateIn = (row: Row): ContributorState | undefined =>
+  row.contributor_state == null ? undefined : check(row, 'contributor_state', isContributorState);
+
 function toSubmission(value: unknown): Submission | undefined {
   // Not there until the database has been updated.
   if (value === null || value === undefined) return undefined;
   const row = asRow(value, 'submission');
-  if (row.state !== 'waiting' && row.state !== 'accepted') throw new InvalidAnswerError('state');
+  if (row.state !== 'waiting' && row.state !== 'accepted' && row.state !== 'draft') {
+    throw new InvalidAnswerError('state');
+  }
   return {
     contributorId: check(row, 'contributor_id', isString),
     contributorName: check(row, 'contributor_name', isString),
     state: row.state,
+    contributorState: contributorStateIn(row),
+    hasAccess: row.has_access === true,
+    oncePublic: row.once_public === true,
     submittedAt: check(row, 'submitted_at', isString),
     suggestedFormat: choice(row, 'suggested_format', isFormat),
     suggestedSection: choice(row, 'suggested_section', isSection),
@@ -676,6 +707,7 @@ export function toArticleList(value: unknown): ArticleListItem[] {
       flagged: row.flagged === true,
       writtenWithAi: row.written_with_ai === true,
       archived: row.archived === true,
+      contributorState: contributorStateIn(row),
     };
   });
 }
@@ -770,7 +802,13 @@ export function toReviewOutcome(value: unknown): ReviewOutcome {
 }
 
 const toStateChanged = (row: Row): StateChanged | undefined =>
-  row.outcome === 'state_changed' ? { outcome: 'state_changed', record: recordIn(row) } : undefined;
+  row.outcome === 'state_changed'
+    ? {
+        outcome: 'state_changed',
+        record: recordIn(row),
+        contributorState: contributorStateIn(row),
+      }
+    : undefined;
 
 export function toSaveOutcome(value: unknown): SaveOutcome {
   return readOutcome(
@@ -788,9 +826,13 @@ export function toPublishOutcome(value: unknown): PublishOutcome {
     value,
     (row): PublishOutcome | undefined =>
       row.outcome === 'done'
-        ? { outcome: 'done', article: toEditorialArticle(row.article) }
+        ? {
+            outcome: 'done',
+            article: toEditorialArticle(row.article),
+            wasPublic: row.was_public === true,
+          }
         : toStateChanged(row),
-    ['time_passed', 'time_invalid', 'not_found', 'not_yet'] as const,
+    ['time_passed', 'time_invalid', 'not_found'] as const,
   );
 }
 
@@ -808,13 +850,15 @@ export function toDecisionOutcome(value: unknown): DecisionOutcome {
 export type ArchiveOutcome =
   | { outcome: 'done'; article: EditorialArticle }
   | Conflict
-  | { outcome: 'not_found' | 'already_archived' | 'not_archived' | 'not_yet' };
+  | StateChanged
+  | { outcome: 'not_found' | 'already_archived' | 'not_archived' };
 
 /** What editorial_delete answers: `images` are the files that the tool is to remove (archive FR4.6). */
 export type DeleteAnswer =
   | { outcome: 'done'; images: string[] }
   | Conflict
-  | { outcome: 'not_found' | 'not_archived' | 'not_allowed' | 'not_yet' };
+  | StateChanged
+  | { outcome: 'not_found' | 'not_archived' | 'not_allowed' };
 
 /** The outcome of a permanent delete. `imagesLeft`: some files could not be removed (archive NFR2). */
 export type DeleteOutcome =
@@ -826,8 +870,8 @@ export function toArchiveOutcome(value: unknown): ArchiveOutcome {
     (row) =>
       row.outcome === 'done'
         ? { outcome: 'done' as const, article: toEditorialArticle(row.article) }
-        : undefined,
-    ['not_found', 'already_archived', 'not_archived', 'not_yet'] as const,
+        : toStateChanged(row),
+    ['not_found', 'already_archived', 'not_archived'] as const,
   );
   if (result.outcome === 'problems') throw new InvalidAnswerError('outcome');
   return result;
@@ -839,8 +883,8 @@ export function toDeleteAnswer(value: unknown): DeleteAnswer {
     (row) =>
       row.outcome === 'done'
         ? { outcome: 'done' as const, images: check(row, 'images', isStrings) }
-        : undefined,
-    ['not_found', 'not_archived', 'not_allowed', 'not_yet'] as const,
+        : toStateChanged(row),
+    ['not_found', 'not_archived', 'not_allowed'] as const,
   );
   if (result.outcome === 'problems') throw new InvalidAnswerError('outcome');
   return result;

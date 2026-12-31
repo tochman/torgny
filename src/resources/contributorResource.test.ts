@@ -50,6 +50,7 @@ describe("a contributor's own texts", () => {
           headline: '',
           language: '',
           oncePublic: false,
+          takeDownUnseen: false,
         },
       ],
     });
@@ -184,6 +185,33 @@ describe("a contributor's own texts", () => {
     });
     rpc.mockResolvedValueOnce(answer([row]));
     expect(await resource.listOwnTexts()).toMatchObject({ data: [standing] });
+  });
+
+  it('reads when a text was taken down, and says that it has been opened (after BR3.6)', async () => {
+    const at = '2026-12-31T10:00:00Z';
+    const row = makeTextRow({
+      record: { kind: 'time_cancelled', at, comment: null, publish_at: '2027-01-02T08:00:00Z' },
+      taken_down_at: at,
+      take_down_unseen: true,
+    });
+    const standing = {
+      takenDownAt: at,
+      takeDownUnseen: true,
+      record: { kind: 'time_cancelled', publishAt: '2027-01-02T08:00:00Z' },
+    };
+    rpc.mockResolvedValueOnce(answer([row]));
+    expect(await resource.listOwnTexts()).toMatchObject({ data: [standing] });
+    rpc.mockResolvedValueOnce(answer(row));
+    expect(await resource.getOwnText('t-1')).toMatchObject({ data: standing });
+
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done' }));
+    expect(await resource.markOpened('c-1', 't-1')).toEqual({ ok: true, data: 'done' });
+    expect(rpc).toHaveBeenLastCalledWith('contributor_opened', {
+      p_contributor: 'c-1',
+      p_id: 't-1',
+    });
+    rpc.mockResolvedValueOnce(refusal(403, '42501'));
+    expect(await resource.markOpened('c-1', 't-1')).toEqual({ ok: false, error: 'no_access' });
   });
 
   it.each([

@@ -1,0 +1,74 @@
+import { useCallback } from 'react';
+import { ok } from '../domain/article';
+import { getRecords } from '../resources/accessResource';
+import { Records } from './Records';
+import { useTexts } from './texts';
+import { Button, LoadError, Loading, Message, PageTitle } from './ui';
+import { useLoaded } from './useLoaded';
+
+/**
+ * A text that has been accepted, and that its contributor has now: who has it and what was decided before, and never
+ * the text itself (after BR4.8). Also says when there is no such article.
+ */
+export function HeldTextPage({
+  id,
+  onLoad,
+}: {
+  id: string;
+  /** The editors have the text after all. */
+  onLoad: () => void;
+}) {
+  const { text } = useTexts();
+  const request = useCallback(async () => {
+    const answer = await getRecords(id);
+    return answer.ok ? ok({ held: answer.data }) : answer;
+  }, [id]);
+  const { data, error, reload } = useLoaded(request);
+  if (error) return <LoadError title="edit.failed" error={error} onRetry={reload} />;
+  if (!data) return <Loading />;
+  if (!data.held) {
+    return (
+      <Message kind="error" testId="article-not-found">
+        {text('edit.notFound')}
+      </Message>
+    );
+  }
+
+  const { headline, contributorName: name, contributorState, records } = data.held;
+  if (
+    contributorState !== 'working' &&
+    contributorState !== 'returned' &&
+    contributorState !== 'declined'
+  ) {
+    return (
+      <Message kind="info" testId="held-here">
+        <p className="m-0 mb-3">{text('held.here')}</p>
+        <Button onClick={onLoad} testId="held-load">
+          {text('conflict.load')}
+        </Button>
+      </Message>
+    );
+  }
+  const titles = {
+    working: 'held.title',
+    returned: 'inbox.returned',
+    declined: 'inbox.declined',
+  } as const;
+  return (
+    <div className="flex max-w-200 flex-col gap-6" data-testid="held-text">
+      <PageTitle>{text(titles[contributorState], { name })}</PageTitle>
+      <p className="m-0 text-xl font-black wrap-anywhere" data-testid="held-headline">
+        {headline}
+      </p>
+      {contributorState !== 'declined' && (
+        <p className="m-0 text-base font-medium">{text('held.later')}</p>
+      )}
+      <section aria-labelledby="records-title" className="flex flex-col gap-2.5">
+        <h2 id="records-title" className="m-0 text-2xl font-black">
+          {text('records.title')}
+        </h2>
+        <Records records={records} />
+      </section>
+    </div>
+  );
+}

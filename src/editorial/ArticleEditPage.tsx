@@ -25,6 +25,7 @@ import type { CorrectionsOverview } from './correctionsModel';
 import { CorrectionsSection } from './CorrectionsSection';
 import { ConfirmDialog, ReasonField } from './Dialog';
 import { DraftPanel } from './DraftPanel';
+import { HeldTextPage } from './HeldTextPage';
 import {
   type ArticleContent,
   type ArticleDates,
@@ -65,6 +66,9 @@ import { useRecordText } from './useRecordText';
 import { useSaveKeys } from './useSaveKeys';
 import { VersionsDialog } from './VersionsDialog';
 import { ConflictNotice } from './WritingParts';
+
+/** After these decisions editors still have the text, so there is a newer version to load. */
+const WITH_EDITORS = ['accepted', 'time_changed', 'taken_down', 'time_cancelled'] as const;
 
 const slugFor = (headline: string) => proposeSlug(headline, 'artikel');
 
@@ -122,7 +126,8 @@ function ArchivedPanel({
 }: {
   article: EditorialArticle;
   onRestored: (article: EditorialArticle) => void;
-  onConflict: (conflict: Conflict) => void;
+  /** Also when its contributor has gone on with it, and it has left the archive (after BR4.4). */
+  onConflict: (conflict: Conflict | StateChanged) => void;
   onDeleted: (imagesLeft: boolean) => void;
 }) {
   const { text } = useTexts();
@@ -145,11 +150,10 @@ function ArchivedPanel({
       case 'done':
         return onRestored(result.data.article);
       case 'conflict':
+      case 'state_changed':
         return onConflict(result.data);
       case 'not_archived':
         return setMessage('restore.notArchived');
-      case 'not_yet':
-        return setMessage('publish.notYet');
       default:
         return setMessage('removal.failed');
     }
@@ -162,13 +166,12 @@ function ArchivedPanel({
       case 'done':
         return onDeleted(result.data.imagesLeft);
       case 'conflict':
+      case 'state_changed':
         return onConflict(result.data);
       case 'not_allowed':
         return setMessage('delete.notAllowed');
       case 'not_archived':
         return setMessage('delete.notArchived');
-      case 'not_yet':
-        return setMessage('publish.notYet');
       case 'not_found':
         return setMessage('removal.failed');
     }
@@ -181,6 +184,14 @@ function ArchivedPanel({
     await (what === 'delete' ? remove() : restore());
     setWorking(false);
   };
+
+  const { submission } = article;
+  const deleteText = [
+    text('delete.text', { headline: article.content.headline }),
+    submission?.hasAccess && text('delete.forContributor', { name: submission.contributorName }),
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <section
@@ -219,11 +230,7 @@ function ArchivedPanel({
       {ask && (
         <ConfirmDialog
           title={text(ask === 'delete' ? 'delete.title' : 'restore.title')}
-          text={
-            ask === 'delete'
-              ? text('delete.text', { headline: article.content.headline })
-              : text('restore.text')
-          }
+          text={ask === 'delete' ? deleteText : text('restore.text')}
           confirmLabel={text(ask === 'delete' ? 'delete.button' : 'restore.button')}
           onCancel={() => setAsk(null)}
           onConfirm={() => void act()}
@@ -273,7 +280,7 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
   /** An earlier version was put in the form, and has not been saved since (US-0609 FR3.1). */
   const [restored, setRestored] = useState<Restored | null>(null);
   /** What somebody else did with a contributor's text while it was open here (decisions BR1.3). */
-  const [first, setFirst] = useState<ReviewRecord | null>(null);
+  const [first, setFirst] = useState<ReviewRecord | 'saved' | null>(null);
   /** The editor's own decision, whose answer was lost. */
   const [ownDecision, setOwnDecision] = useState<ReviewRecord | null>(null);
   const [showingRecords, setShowingRecords] = useState(false);
@@ -449,7 +456,9 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
     if (record.kind === 'declined') return leaveDecided('decline');
     const now = await run(getEditorialArticle(id));
     if (!now.ok || !now.data) return setFailure('edit.failed');
-    accept(now.data, stored?.content ?? now.data.content);
+    // Changes that were not published go when a text is taken down, and the question said so (after BR3.4).
+    if (record.kind === 'taken_down' || record.kind === 'time_cancelled') show(now.data);
+    else accept(now.data, stored?.content ?? now.data.content);
     setOwnDecision(record);
   };
 
@@ -473,6 +482,15 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
   };
 
   const refused = (answer: Conflict | StateChanged) => {
+    if (
+      answer.outcome === 'state_changed' &&
+      answer.contributorState === 'working' &&
+      answer.record?.kind !== 'taken_back'
+    ) {
+      // It was taken down, and its contributor has saved a change since: only they have it now (after BR4.3).
+      setConflict(null);
+      return setFirst('saved');
+    }
     if (answer.record && sayWhatHappened(answer.record)) return;
     if (answer.outcome === 'conflict') setConflict({ ...answer, record: undefined });
     else setFailure('edit.saveFailed');
@@ -574,6 +592,17 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
     if (!busy && hasUnsaved) void save();
   });
 
+  // After a text has been taken down the button that did it is gone: go on from who has the text (after NFR5.9).
+  const noteRef = useRef<HTMLDivElement>(null);
+  const submissionState = submission?.state;
+  const earlierState = useRef(submissionState);
+  useEffect(() => {
+    if (earlierState.current === 'accepted' && submissionState === 'draft') {
+      noteRef.current?.focus();
+    }
+    earlierState.current = submissionState;
+  }, [submissionState]);
+
   const previewButton = useRef<HTMLButtonElement>(null);
   const problemsRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -606,9 +635,8 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
         )}
         {showingRecords && <RecordsDialog id={id} onClose={() => setShowingRecords(false)} />}
         {loadError === 'not_found' && !fromInbox && (
-          <Message kind="error" testId="article-not-found">
-            {text('edit.notFound')}
-          </Message>
+          // A contributor may have it.
+          <HeldTextPage id={id} onLoad={load} />
         )}
         {loadError !== 'not_found' && (
           <LoadError title="edit.failed" error={loadError} onRetry={load} />
@@ -736,6 +764,31 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
   // A problem may point into a closed section: it opens, so that the problem leads to its field.
   const hasProblems = problems.length > 0;
 
+  /** Who has a text that was taken down, and until when editors can still change it (after BR4.7). */
+  const heldNote = submission?.contributorState === 'unchanged' && (
+    <div
+      ref={noteRef}
+      tabIndex={-1}
+      className="flex flex-col gap-1.5 border-2 border-ink bg-paper p-4.5 text-base font-medium break-words focus:outline-none"
+      data-testid="held-note"
+    >
+      <p className="m-0 font-bold">
+        {text(
+          submission.records.at(-1)?.kind === 'time_cancelled'
+            ? 'held.noteCancelled'
+            : 'held.noteTakenDown',
+          { name: submission.contributorName },
+        )}
+      </p>
+      {!archived && (
+        <p className="m-0">
+          {text('held.noteUntil', { name: submission.contributorName })}{' '}
+          {text('held.noteSees', { name: submission.contributorName })}
+        </p>
+      )}
+    </div>
+  );
+
   return (
     <>
       {previewing && (
@@ -780,9 +833,14 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
           {conflict && <ConflictNotice conflict={conflict} content={content} onLoad={load} />}
           {first && (
             <SomebodyWasFirst
-              record={first}
+              record={first === 'saved' ? null : first}
+              contributorName={submission?.contributorName}
               unsaved={hasUnsaved ? content : null}
-              onLoad={first.kind === 'accepted' || first.kind === 'time_changed' ? load : undefined}
+              onLoad={
+                first !== 'saved' && WITH_EDITORS.some((kind) => kind === first.kind)
+                  ? load
+                  : undefined
+              }
             />
           )}
           {ownDecision && (
@@ -798,6 +856,7 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
           )}
         </div>
 
+        {heldNote}
         {submission && (
           <SubmissionPanel
             submission={submission}
@@ -1010,21 +1069,22 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
               <ArchivedPanel
                 article={stored}
                 onRestored={show}
-                onConflict={setConflict}
+                onConflict={refused}
                 onDeleted={(imagesLeft) => {
                   const state: PlaceState = { deleted: imagesLeft ? 'images_left' : 'done' };
                   void navigate(LIST_PATH, { state });
                 }}
               />
             )}
-            {stored && !archived && !submission && (
+            {/* A text that waits is returned or declined instead (after BR3.5). */}
+            {stored && !archived && !isWaiting && (
               <ArchiveSection
                 article={stored}
                 hasUnsaved={hasUnsaved}
                 busy={busy}
                 save={save}
                 onChanged={show}
-                onConflict={setConflict}
+                onConflict={refused}
                 onWorking={setPublishing}
               />
             )}

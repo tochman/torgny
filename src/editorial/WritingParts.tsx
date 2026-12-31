@@ -261,15 +261,22 @@ export function TextToRead({ content }: { content: ToRead }) {
   );
 }
 
-type TextTimes = Pick<OwnText, 'state' | 'savedAt' | 'publishAt' | 'record' | 'deleteOn'>;
+type TextTimes = Pick<
+  OwnText,
+  'state' | 'savedAt' | 'publishAt' | 'record' | 'deleteOn' | 'takenDownAt'
+>;
 
 /** When a contributor's text came to stand where it does, and the day that a declined one is deleted. */
 export function TextTime({ of }: { of: TextTimes }) {
   const { text, moment } = useTexts();
   const { formatDate } = useLanguage();
-  const { state, savedAt, publishAt, record, deleteOn } = of;
+  const { state, savedAt, publishAt, record, deleteOn, takenDownAt } = of;
   switch (state) {
     case 'draft':
+      if (takenDownAt) {
+        const kind = record?.kind === 'time_cancelled' ? record.kind : 'taken_down';
+        return text(`write.last.${kind}`, { time: moment(takenDownAt) });
+      }
       return text('write.savedAt', { time: moment(savedAt) });
     case 'waiting':
       return text('write.submittedAt', { time: moment(savedAt) });

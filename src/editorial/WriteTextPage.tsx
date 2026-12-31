@@ -6,6 +6,7 @@ import { useT } from '../i18n/language';
 import {
   addPicture,
   getOwnText,
+  markOpened,
   saveOwnText,
   submitOwnText,
   takeBackText,
@@ -131,6 +132,13 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     if (!startedNew.current) void fetchText();
   }, [fetchText]);
 
+  // The page says itself that the text was taken down, so Mina texter need not any more (after BR3.6). When this
+  // fails nothing is lost: the message is shown there once more.
+  const isUnseen = stored?.takeDownUnseen === true;
+  useEffect(() => {
+    if (isUnseen) void run(markOpened(contributorId, id));
+  }, [isUnseen, contributorId, id, run]);
+
   const load = () => {
     setLoading(true);
     setLoadError(null);
@@ -162,6 +170,8 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   /** The text is not a draft any more. What was written here can still be copied. */
   const showChangedState = (own: OwnText, written: TextContent) => {
     if (!sameText(own.content, written)) setLeftOver(written);
+    // It was taken down, and an editor has published it again meanwhile (after BR4.1).
+    if (stored?.takenDownAt && own.state === 'published') setNotice('write.publicAgain');
     show(own);
   };
 
@@ -458,7 +468,9 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
         {noticeMessage}
         {leftOver && (
           <Message kind="error" testId="state-changed">
-            <p className="m-0 mb-3">{text('write.stateChanged')}</p>
+            {notice !== 'write.publicAgain' && (
+              <p className="m-0 mb-3">{text('write.stateChanged')}</p>
+            )}
             <LeftOver content={leftOver} />
           </Message>
         )}
@@ -518,6 +530,14 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
         stored && <TextState state={stored.state} />,
       )}
       {noticeMessage}
+      {stored?.takenDownAt && (
+        <p className="m-0 max-w-200 text-base font-bold" data-testid="was-taken-down">
+          {text(
+            stored.record?.kind === 'time_cancelled' ? 'write.timeCancelled' : 'write.takenDown',
+            { time: moment(stored.takenDownAt) },
+          )}
+        </p>
+      )}
       {fromEditors}
 
       <div
@@ -725,6 +745,9 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
           </div>
           <p className="m-0 text-meta font-medium text-text-muted">{text('write.submitSaves')}</p>
           <p className="m-0 text-base font-medium">{text('write.editorReads')}</p>
+          <p className="m-0 text-base font-medium" data-testid="mail-limit">
+            {text('write.mailLimit')}
+          </p>
           {stored?.oncePublic && <MailToTorgny about="write.oncePublic" testId="once-public" />}
         </section>
       </div>

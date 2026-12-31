@@ -6,7 +6,10 @@ export function useRecordText(): (record: ReviewRecord) => string {
   const { text, moment } = useTexts();
   return ({ kind, at, by, publishAt }) => {
     // Publishing at once is recorded like setting a time, but the time has then come.
-    const isPublic = publishAt !== undefined && Date.parse(publishAt) <= Date.parse(at);
+    const isPublic =
+      (kind === 'accepted' || kind === 'time_changed') &&
+      publishAt !== undefined &&
+      Date.parse(publishAt) <= Date.parse(at);
     return text(`record.${isPublic ? 'published' : kind}`, {
       name: by ?? text('conflict.somebody'),
       time: moment(at),

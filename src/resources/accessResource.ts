@@ -7,6 +7,7 @@ import {
   type PasswordOutcome,
   type PastSubmission,
   type PastSubmissions,
+  type TextRecords,
   type Waiting,
   toAccessList,
   toInviteOutcome,
@@ -21,7 +22,6 @@ import {
   type ConnectOutcome,
   type ContributorOutcome,
   type DecisionOutcome,
-  type ReviewRecord,
   toConnectOutcome,
   toContributorOutcome,
   toContributorRow,
@@ -99,7 +99,7 @@ export function listPastSubmissions(last?: PastSubmission): Answer<PastSubmissio
 }
 
 /** What has been decided about a text, also when it cannot be opened. Null when nobody has submitted it. */
-export function getRecords(id: string): Answer<ReviewRecord[] | null> {
+export function getRecords(id: string): Answer<TextRecords | null> {
   return call('editorial_records', { p_id: id }, toTextRecords, PAGE_WAIT_MS);
 }
 
