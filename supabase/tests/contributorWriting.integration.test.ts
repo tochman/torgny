@@ -9,26 +9,38 @@ import { randomUUID } from 'node:crypto';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { EMPTY_TEXT, type TextContent } from '../../src/editorial/contributorModel';
+import { EMPTY_PROFILE } from '../../src/editorial/profile';
 import {
   askForPassword,
   choosePassword,
-  getSubmission,
+  decideOnText,
+  getRecords,
   inviteContributor,
   listAccess,
+  listPastSubmissions,
   listWaiting,
   openLink,
   resendInvitation,
+  saveProfile,
 } from '../../src/resources/accessResource';
+import {
+  getArticleBySlug,
+  getContributor,
+  searchContributors,
+} from '../../src/resources/articleResource';
 import {
   getOwnText,
   listOwnTexts,
   saveOwnText,
   submitOwnText,
+  takeBackText,
 } from '../../src/resources/contributorResource';
 import {
   acceptTerms,
   getEditorialArticle,
   listEditorialArticles,
+  publishArticle,
+  saveArticle,
   signIn,
   signOut,
   whoAmI,
@@ -320,14 +332,11 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     expect(waiting.texts).toContainEqual(
       expect.objectContaining({ id: text.id, contributorName: 'Åsa Prov' }),
     );
-    expect(data(await getSubmission(text.id))).toMatchObject({
-      contributorName: 'Åsa Prov',
-      headline: `Rubrik ${run}`,
-      body: 'Ett **viktigt** ord.',
-      suggestedSection: 'eu',
+    expect(data(await getEditorialArticle(text.id))).toMatchObject({
+      content: { headline: `Rubrik ${run}`, body: 'Ett **viktigt** ord.', sections: ['eu'] },
+      submission: { contributorName: 'Åsa Prov', state: 'waiting', profileMissing: true },
     });
-    // Closed to what editors do with articles (BR6.3), and no function for them reads the text (BR4.2).
-    expect(data(await getEditorialArticle(text.id))).toBeNull();
+    // Not among the editors' articles before it is accepted, and never through the contributor's functions.
     expect(data(await listEditorialArticles()).map(({ id }) => id)).not.toContain(text.id);
     expect(await getOwnText(text.id)).toEqual({ ok: false, error: 'no_access' });
     await signOut();
@@ -734,6 +743,358 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     expect(data(await openLink(code))).toBe('invitation');
     // The same link finishes what was interrupted (BR2.7).
     expect(data(await choosePassword(code, password))).toEqual({ outcome: 'done', email });
+  });
+
+  /** Does something in the tool as one person, who is signed in only meanwhile. */
+  async function as<T>(
+    account: { email: string; password: string },
+    work: () => Promise<T>,
+  ): Promise<T> {
+    data(await signIn(account.email, account.password));
+    try {
+      return await work();
+    } finally {
+      await signOut();
+    }
+  }
+  const articleOf = async (id: string) => {
+    const article = data(await getEditorialArticle(id));
+    if (!article?.submission) throw new Error('The editors do not have the text.');
+    return { ...article, submission: article.submission };
+  };
+  /** What readers can find out about a profile, in the function for readers and from the database itself. */
+  const isPublic = async (name: string) => {
+    const slug = name.toLowerCase().replaceAll(' ', '-');
+    const visitor = createClient(local.url, local.publicKey, noSession);
+    const { data: rows, error } = await visitor.from('contributors').select('id').eq('slug', slug);
+    expect(error).toBeNull();
+    const answers = [
+      (await getContributor(slug)).ok,
+      data(await searchContributors(name)).length === 1,
+      rows?.length === 1,
+    ];
+    expect(new Set(answers).size).toBe(1);
+    return answers[0];
+  };
+  const tomorrow = () => new Date(Date.now() + 86_400_000).toISOString();
+
+  it('returns, submits again and publishes a text, and shows the profile with it (US4.2, US4.3, US5.1, US5.2)', async () => {
+    const name = `Nora ${run}`;
+    const writer = await contributor(name);
+    const id = randomUUID();
+    const content: TextContent = {
+      ...EMPTY_TEXT,
+      language: 'sv',
+      headline: `Skolan ${run}`,
+      standfirst: 'Kort.',
+      body: 'Ett ord.',
+      suggestedSection: 'eu',
+    };
+    const saveAndSubmit = async (revision: number | null) => {
+      const saved = data(await saveOwnText({ contributorId: writer.id, id, revision, content }));
+      if (saved.outcome !== 'saved') throw new Error(saved.outcome);
+      const sent = data(await submitOwnText(writer.id, id, saved.text.revision));
+      expect(sent).toMatchObject({ outcome: 'submitted', text: { state: 'waiting' } });
+    };
+    await as(writer.account, () => saveAndSubmit(null));
+
+    const address = await as(editor, async () => {
+      const opened = await articleOf(id);
+      const changed = { ...opened.content, headline: `Skolan i dag ${run}` };
+      const request = { id, revision: opened.revision, content: changed, slugProposed: false };
+      const saved = data(await saveArticle(request));
+      if (saved.outcome !== 'saved') throw new Error(saved.outcome);
+      const { revision } = saved.article;
+      const give = () => decideOnText('return', id, revision, 'Skriv om början.');
+      expect(data(await timed('return', 1_000, give()))).toEqual({ outcome: 'done' });
+      // The same call again, as after an answer that never arrived (BR1.4).
+      expect(data(await give())).toEqual({ outcome: 'done' });
+      expect(data(await saveArticle(request))).toMatchObject({
+        outcome: 'state_changed',
+        record: { kind: 'returned', own: true, comment: 'Skriv om början.' },
+      });
+      expect(data(await getEditorialArticle(id))).toBeNull();
+      const past = data(await timed('list of what has left', 1_000, listPastSubmissions()));
+      expect(past.texts[0]).toMatchObject({ id, kind: 'returned', contributorName: name });
+      return opened.content.slug;
+    });
+
+    await as(writer.account, async () => {
+      const own = data(await getOwnText(id));
+      expect(own).toMatchObject({
+        state: 'returned',
+        changedByEditor: true,
+        content: { headline: `Skolan i dag ${run}` },
+        record: { kind: 'returned', comment: 'Skriv om början.' },
+      });
+      expect(JSON.stringify(own)).not.toContain('Test Editor');
+      await saveAndSubmit(own?.revision ?? null);
+    });
+
+    await as(editor, async () => {
+      const again = await articleOf(id);
+      expect(again.content.slug).toBe(address);
+      expect(again.submission.records.map(({ kind }) => kind)).toEqual([
+        'submitted',
+        'returned',
+        'submitted',
+      ]);
+      const profile = {
+        id: randomUUID(),
+        updatedAt: null,
+        slug: name.toLowerCase().replaceAll(' ', '-'),
+        content: { ...EMPTY_PROFILE, name, role: 'Lärare', bio: 'Skriver om skolan.' },
+      };
+      expect(
+        data(await timed('save a profile', 1_000, saveProfile(writer.id, profile))),
+      ).toMatchObject({ outcome: 'saved', contributor: { hidden: true } });
+      expect(await isPublic(name)).toBe(false);
+      // Connecting the profile is no new version, so the editor can go on (NFR7.41).
+      const publishing = publishArticle(id, again.revision, 'publish');
+      expect(data(await timed('publish', 1_000, publishing))).toMatchObject({
+        outcome: 'done',
+        article: { state: 'published', submission: { state: 'accepted' } },
+      });
+    });
+    expect(await isPublic(name)).toBe(true);
+    expect(data(await getArticleBySlug(address))).toMatchObject({ contributor: { name } });
+    await as(writer.account, async () =>
+      expect(data(await listOwnTexts())).toMatchObject([{ id, state: 'published' }]),
+    );
+  });
+
+  it('lets a contributor take back a text, with what an editor has saved in it (US3.2)', async () => {
+    const writer = await contributor('Den som ångrar sig');
+    const [id = ''] = waitingTexts(writer.id, 1);
+    await as(editor, async () => {
+      const { revision, content } = await articleOf(id);
+      const changed = { ...content, standfirst: 'Ändrad ingress.' };
+      const request = { id, revision, content: changed, slugProposed: false };
+      expect(data(await saveArticle(request))).toMatchObject({ outcome: 'saved' });
+    });
+    await as(writer.account, async () => {
+      const takingBack = timed('take back', 1_000, takeBackText(writer.id, id));
+      expect(data(await takingBack)).toMatchObject({
+        outcome: 'taken_back',
+        text: { state: 'draft', changedByEditor: true, content: { standfirst: 'Ändrad ingress.' } },
+      });
+    });
+    await as(editor, async () => {
+      const declining = timed('decline', 1_000, decideOnText('decline', id, 2, 'Nej.'));
+      expect(data(await declining)).toMatchObject({
+        outcome: 'state_changed',
+        record: { kind: 'taken_back', own: false },
+      });
+      const records = data(await getRecords(id));
+      expect(records?.map(({ kind }) => kind)).toEqual(['submitted', 'taken_back']);
+    });
+  });
+
+  /** A profile as an editor would write it. Hidden, unless it is one from before. */
+  function profileOf(name: string, visible = false): string {
+    const id = randomUUID();
+    sql(`insert into public.contributors (id, slug, name, role, bio, language, visible_from)
+         values ('${id}', '${id}', '${name}', 'Lärare', 'Skriver.', 'sv', ${visible ? 'now()' : 'null'})`);
+    return id;
+  }
+  /** Texts that wait, as contributor_submit leaves them. Gives their ids. */
+  function waitingTexts(contributorId: string, count: number): string[] {
+    const ids = Array.from({ length: count }, () => randomUUID());
+    const list = `unnest('{${ids.join(',')}}'::uuid[]) as id`;
+    sql(`insert into editorial.contributor_texts (id, contributor_id, language, headline, standfirst, body, state)
+           select id, '${contributorId}', 'sv', 'Väntar', 'Kort.', 'Ett ord.', 'waiting' from ${list};
+         insert into editorial.articles (id, slug, language, headline, standfirst, body, format, sections, origin,
+             contributor_id, from_contributor)
+           select id, 'vantar-' || id, 'sv', 'Väntar', 'Kort.', 'Ett ord.', 'column', '{eu}', 'contributor',
+             (select profile_id from editorial.contributors where id = '${contributorId}'), '${contributorId}'
+           from ${list};
+         insert into editorial.review_records (text_id, kind, actor, revision, headline)
+           select id, 'submitted', '${contributorId}', 1, 'Väntar' from ${list}`);
+    return ids;
+  }
+  /** Contributors without an account, each with a hidden profile. */
+  function writersWithProfiles(count: number): { id: string; profile: string }[] {
+    return Array.from({ length: count }, (_, index) => {
+      const writer = { id: randomUUID(), profile: profileOf(`Skribent ${index}`) };
+      sql(`insert into editorial.contributors (id, name, email, message_language, invited_by, accepted_at, profile_id)
+           select '${writer.id}', 'Skribent ${index}', '${person().email}', 'sv', user_id, now(), '${writer.profile}'
+           from editorial.editors limit 1`);
+      return writer;
+    });
+  }
+
+  describe('two people at the same moment (ID R-02)', () => {
+    const calls = {
+      return: (client: SupabaseClient, id: string) =>
+        client.rpc('editorial_return', { p_id: id, p_revision: 1, p_comment: 'Skäl' }),
+      decline: (client: SupabaseClient, id: string) =>
+        client.rpc('editorial_decline', { p_id: id, p_revision: 1, p_comment: 'Skäl' }),
+      publish: (client: SupabaseClient, id: string) =>
+        client.rpc('editorial_publish', { p_id: id, p_revision: 1, p_action: 'publish' }),
+      schedule: (client: SupabaseClient, id: string, at = tomorrow()) =>
+        client.rpc('editorial_publish', {
+          p_id: id,
+          p_revision: 1,
+          p_action: 'schedule',
+          p_publish_at: at,
+        }),
+    };
+    const kinds = {
+      return: 'returned',
+      decline: 'declined',
+      publish: 'accepted',
+      schedule: 'accepted',
+      take_back: 'taken_back',
+    };
+    let editors: SupabaseClient[];
+    let writer: Awaited<ReturnType<typeof contributor>>;
+    beforeAll(async () => {
+      editors = [
+        await signedInElsewhere(await anotherEditor()),
+        await signedInElsewhere(await anotherEditor()),
+      ];
+      writer = await contributor('Den som väntar på beslut');
+      const profile = profileOf('Den som väntar på beslut');
+      sql(`update editorial.contributors set profile_id = '${profile}' where id = '${writer.id}'`);
+    });
+    const [one, other] = [() => editors[0]!, () => editors[1]!];
+
+    it.each([
+      ['return', 'publish'],
+      ['return', 'decline'],
+      ['decline', 'publish'],
+      ['publish', 'publish'],
+      ['publish', 'schedule'],
+      ['take_back', 'publish'],
+      ['take_back', 'return'],
+    ] as const)(
+      'lets one of them decide, and tells the other: %s and %s',
+      async (first, second) => {
+        const won: string[] = [];
+        for (const [round, id] of waitingTexts(writer.id, 8).entries()) {
+          const start = {
+            first: async () =>
+              first === 'take_back'
+                ? await writer.client.rpc('contributor_take_back', {
+                    p_contributor: writer.id,
+                    p_id: id,
+                  })
+                : await calls[first](one(), id),
+            second: async () => await calls[second](other(), id),
+          };
+          // Every other time the second call is sent before the first.
+          const [a, b] =
+            round % 2 === 0
+              ? await Promise.all([start.first(), start.second()])
+              : (await Promise.all([start.second(), start.first()])).reverse();
+          expect([a?.error, b?.error]).toEqual([null, null]);
+          const answers = [
+            { kind: kinds[first], answer: a?.data },
+            { kind: kinds[second], answer: b?.data },
+          ];
+          const isDone = ({ answer }: (typeof answers)[number]) =>
+            ['done', 'taken_back'].includes(answer.outcome);
+          expect(answers.filter(isDone)).toHaveLength(1);
+          const winner = answers.find(isDone);
+          const loser = answers.find((answer) => !isDone(answer));
+          expect(['state_changed', 'conflict']).toContain(loser?.answer.outcome);
+          // The contributor gets the text, and an editor the record of what was done (ID R-01).
+          const told = loser?.answer.record ?? loser?.answer.text?.record;
+          if (loser?.answer.record) expect(told).toMatchObject({ kind: winner?.kind });
+          else expect(loser?.answer.text.state).not.toBe('waiting');
+          expect(
+            sql(`select string_agg(kind, ',' order by id) from editorial.review_records
+               where text_id = '${id}'`),
+          ).toBe(`submitted,${winner?.kind}`);
+          won.push(answers.findIndex(isDone) === 0 ? first : second);
+        }
+        times.push(`${first} and ${second} at once, who was first: ${won.join(', ')}`);
+      },
+    );
+
+    it('shows a profile from the earlier of two times that are set at once (NFR7.35)', async () => {
+      const [early, late] = [tomorrow(), new Date(Date.now() + 2 * 86_400_000).toISOString()];
+      for (const { id, profile } of writersWithProfiles(8)) {
+        const [first = '', second = ''] = waitingTexts(id, 2);
+        const answers = await Promise.all([
+          calls.schedule(one(), first, late),
+          calls.schedule(other(), second, early),
+        ]);
+        expect(answers.map(({ data: answer }) => answer?.outcome)).toEqual(['done', 'done']);
+        expect(
+          sql(`select visible_from = '${early}'::timestamptz from public.contributors
+               where id = '${profile}'`),
+        ).toBe('t');
+      }
+    });
+
+    it('publishes under the profile that the person has, also while it is exchanged (NFR7.36)', async () => {
+      let exchanged = 0;
+      for (const { id } of writersWithProfiles(20)) {
+        const [text = ''] = waitingTexts(id, 1);
+        const next = profileOf('En från förr', true);
+        const [connecting, publishing] = await Promise.all([
+          one().rpc('editorial_connect_profile', { p_contributor: id, p_profile: next }),
+          calls.publish(other(), text),
+        ]);
+        expect([connecting.error, publishing.error]).toEqual([null, null]);
+        expect(publishing.data).toMatchObject({ outcome: 'done' });
+        expect(['done', 'has_texts']).toContain(connecting.data.outcome);
+        if (connecting.data.outcome === 'done') exchanged += 1;
+        expect(
+          sql(`select p.contributor_id = c.profile_id and w.contributor_id = c.profile_id
+                 and profile.visible_from <= now() and (c.profile_id = '${next}') = ${connecting.data.outcome === 'done'}
+               from editorial.contributors c
+               join editorial.articles w on w.from_contributor = c.id
+               join public.articles p on p.id = w.id
+               join public.contributors profile on profile.id = c.profile_id
+               where c.id = '${id}'`),
+        ).toBe('t');
+      }
+      times.push(`exchanged before publishing in ${exchanged} of 20`);
+    });
+  });
+
+  it('shows the profile when the time of the first text has come (BR4.3)', async () => {
+    const name = `Tora ${run}`;
+    const slug = name.toLowerCase().replaceAll(' ', '-');
+    const [writer] = writersWithProfiles(1);
+    if (!writer) throw new Error('There is no writer.');
+    sql(
+      `update public.contributors set name = '${name}', slug = '${slug}' where id = '${writer.profile}'`,
+    );
+    const [id = ''] = waitingTexts(writer.id, 1);
+    await as(editor, async () => {
+      const setting = publishArticle(id, 1, 'schedule', tomorrow());
+      expect(data(await timed('set a time', 1_000, setting))).toMatchObject({
+        outcome: 'done',
+        article: { state: 'scheduled' },
+      });
+    });
+    expect(await isPublic(name)).toBe(false);
+    expect((await getArticleBySlug(`vantar-${id}`)).ok).toBe(false);
+    // As if the day had passed.
+    sql(`update public.articles set published_at = now() - interval '1 second' where id = '${id}'`);
+    expect(await isPublic(name)).toBe(true);
+    expect(data(await getArticleBySlug(`vantar-${id}`))).toMatchObject({ contributor: { name } });
+  });
+
+  it('does nothing at all when the last step fails: returning and publishing (US4.2, US4.3)', async () => {
+    const [writer] = writersWithProfiles(1);
+    const [id = ''] = waitingTexts(writer?.id ?? '', 1);
+    await as(editor, async () => {
+      const give = () => decideOnText('return', id, 1, 'Skäl');
+      const publish = () => publishArticle(id, 1, 'publish');
+      for (const step of [give, publish]) {
+        expect((await whileFailing<{ ok: boolean }>('insert', 'review_records', step)).ok).toBe(
+          false,
+        );
+        expect(textState(id)).toBe('waiting');
+        expect(sql(`select count(*) from public.articles where id = '${id}'`)).toBe('0');
+      }
+      expect((await articleOf(id)).revision).toBe(1);
+      expect(data(await publish())).toMatchObject({ outcome: 'done' });
+    });
   });
 
   /** Calls the real function over the network. */
