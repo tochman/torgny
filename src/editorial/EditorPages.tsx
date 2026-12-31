@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { listWaiting } from '../resources/accessResource';
+import { listEditorialContributors } from '../resources/editorialResource';
 import { AccessSection } from './AccessSection';
 import { AnalysesPage } from './AnalysesPage';
 import { AnalysisPage } from './AnalysisPage';
@@ -26,7 +27,6 @@ import {
 } from './paths';
 import { ReportsPage } from './ReportsPage';
 import { useSession } from './sessionContext';
-import { SubmissionPage } from './SubmissionPage';
 import { useTexts } from './texts';
 import { type Loaded, useLoaded } from './useLoaded';
 import { useRouteId } from './useRouteId';
@@ -90,9 +90,9 @@ function EditorMenu({ waiting }: { waiting: Loaded<Waiting> }) {
 }
 
 /** Writes one article. */
-function ArticleRoute() {
+function ArticleRoute({ onDecided }: { onDecided: () => void }) {
   const article = useRouteId();
-  return article && <ArticleEditPage key={article.id} {...article} />;
+  return article && <ArticleEditPage key={article.id} {...article} onDecided={onDecided} />;
 }
 
 function AnalysisRoute() {
@@ -100,9 +100,21 @@ function AnalysisRoute() {
   return <AnalysisPage key={id} id={id} />;
 }
 
-function SubmissionRoute() {
+/** A text that a contributor has submitted: the same page as every article (US4.1). */
+function SubmissionRoute({ onDecided }: { onDecided: () => void }) {
   const { id = '' } = useParams();
-  return <SubmissionPage key={id} id={id} />;
+  return <ArticleEditPage key={id} id={id} isNew={false} fromInbox onDecided={onDecided} />;
+}
+
+/** The profiles, and who has access. Both show the same profiles. */
+function PeopleRoute() {
+  const profiles = useLoaded(listEditorialContributors);
+  return (
+    <div className="flex flex-col gap-10">
+      <ContributorsPage loaded={profiles} />
+      <AccessSection profiles={profiles} />
+    </div>
+  );
 }
 
 export default function EditorPages() {
@@ -123,18 +135,10 @@ export default function EditorPages() {
     <Frame session={session} menu={<EditorMenu waiting={waiting} />}>
       <Routes>
         <Route index element={<ArticleListPage />} />
-        <Route path="artiklar/:id" element={<ArticleRoute />} />
+        <Route path="artiklar/:id" element={<ArticleRoute onDecided={reload} />} />
         <Route path="inkommet" element={<InboxPage waiting={waiting} />} />
-        <Route path="inkommet/:id" element={<SubmissionRoute />} />
-        <Route
-          path="skribenter"
-          element={
-            <div className="flex flex-col gap-10">
-              <ContributorsPage />
-              <AccessSection />
-            </div>
-          }
-        />
+        <Route path="inkommet/:id" element={<SubmissionRoute onDecided={reload} />} />
+        <Route path="skribenter" element={<PeopleRoute />} />
         <Route path="analyser" element={<AnalysesPage />} />
         <Route path="analyser/:id" element={<AnalysisRoute />} />
         <Route path="anmalningar" element={<ReportsPage />} />

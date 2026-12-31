@@ -1,9 +1,9 @@
 // What the pages for articles and those for contributors' texts share (US-0201). It gives no rights by itself.
 import { type ReactNode, useState } from 'react';
 import { AnalysisText } from '../components/AnalysisText';
-import type { TextState as OwnTextState } from './contributorModel';
+import type { OwnText, TextState as OwnTextState } from './contributorModel';
 import type { ArticleContent, Conflict } from './model';
-import { useTexts } from './texts';
+import { type TextKey, useTexts } from './texts';
 import { Button, Field, type FieldProps, Message, inputClass, textareaClass } from './ui';
 
 interface ChoiceFieldProps<T extends string> extends Omit<FieldProps, 'children'> {
@@ -55,13 +55,21 @@ const asOne = ({ headline, standfirst, body }: Written): string =>
   [headline, standfirst, body].filter(Boolean).join('\n\n');
 
 /** Copies what is written, for when it cannot be saved. Says whether it worked. */
-function CopyText({ content, children }: { content: string; children?: ReactNode }) {
+export function CopyText({
+  content,
+  label = 'conflict.copy',
+  children,
+}: {
+  content: Written;
+  label?: TextKey;
+  children?: ReactNode;
+}) {
   const { text } = useTexts();
   const [copied, setCopied] = useState<boolean | null>(null);
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(content);
+      await navigator.clipboard.writeText(asOne(content));
       setCopied(true);
     } catch {
       setCopied(false);
@@ -72,7 +80,7 @@ function CopyText({ content, children }: { content: string; children?: ReactNode
     <>
       <div className="flex flex-wrap gap-2.5">
         <Button onClick={() => void copy()} testId="conflict-copy">
-          {text('conflict.copy')}
+          {text(label)}
         </Button>
         {children}
       </div>
@@ -85,7 +93,10 @@ function CopyText({ content, children }: { content: string; children?: ReactNode
   );
 }
 
-/** Says that there is a newer version than the one on the page, and what can be done about it. */
+/**
+ * Says that there is a newer version than the one on the page, and what can be done about it. With a record, it is
+ * the contributor who has submitted another version (US-0201).
+ */
 export function ConflictNotice({
   conflict,
   content,
@@ -100,20 +111,18 @@ export function ConflictNotice({
 }) {
   const { text, moment } = useTexts();
   const time = moment(conflict.changedAt);
+  const name = conflict.changedBy ?? text('conflict.somebody');
+  let title: TextKey = conflict.record ? 'submission.againTitle' : 'conflict.title';
+  if (onKeep) title = 'write.conflictTitle';
   return (
     <Message kind="error" testId="conflict">
-      <p className="m-0 mb-1.5 text-lg font-black">
-        {text(onKeep ? 'write.conflictTitle' : 'conflict.title')}
-      </p>
+      <p className="m-0 mb-1.5 text-lg font-black">{text(title)}</p>
       <p className="m-0 mb-3">
         {onKeep
           ? text('write.conflictText', { time })
-          : text('conflict.text', {
-              name: conflict.changedBy ?? text('conflict.somebody'),
-              time,
-            })}
+          : text(conflict.record ? 'submission.againText' : 'conflict.text', { name, time })}
       </p>
-      <CopyText content={asOne(content)}>
+      <CopyText content={content}>
         <Button
           onClick={() => window.confirm(text('conflict.confirm')) && onLoad()}
           testId="conflict-load"
@@ -151,7 +160,7 @@ export function LeftOver({ content }: { content: Written }) {
           />
         )}
       </Field>
-      <CopyText content={written} />
+      <CopyText content={content} />
     </div>
   );
 }
@@ -174,6 +183,25 @@ export function TextToRead({ content }: { content: Written & { language: string 
       <AnalysisText body={content.body} headingLevel={3} />
     </div>
   );
+}
+
+type TextTimes = Pick<OwnText, 'state' | 'savedAt' | 'publishAt' | 'record'>;
+
+/** When a contributor's text came to stand where it does. */
+export function TextTime({ of: { state, savedAt, publishAt, record } }: { of: TextTimes }) {
+  const { text, moment } = useTexts();
+  switch (state) {
+    case 'draft':
+      return text('write.savedAt', { time: moment(savedAt) });
+    case 'waiting':
+      return text('write.submittedAt', { time: moment(savedAt) });
+    case 'returned':
+    case 'declined':
+      return text(`write.last.${state}`, { time: moment(record?.at ?? savedAt) });
+    case 'scheduled':
+    case 'published':
+      return text(`write.last.${state}`, { time: moment(publishAt ?? savedAt) });
+  }
 }
 
 /** Where a contributor's text stands. */

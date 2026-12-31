@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   makeAnalysisSummary,
@@ -10,7 +10,9 @@ import {
   makeEditorialContributor,
   makeLinkedAnalysis,
   makeListItem,
+  makeRecord,
   makeReport,
+  makeSubmission,
   makeTranslationLink,
   makeWrittenDraft,
 } from '../test/editorialFactories';
@@ -47,6 +49,12 @@ const resource = vi.hoisted(() => ({
   withdrawCorrection: vi.fn(),
 }));
 vi.mock('../resources/editorialResource', () => resource);
+const access = vi.hoisted(() => ({
+  decideOnText: vi.fn(),
+  getRecords: vi.fn(),
+  saveProfile: vi.fn(),
+}));
+vi.mock('../resources/accessResource', () => access);
 const { ArticleEditPage } = await import('./ArticleEditPage');
 const { lastListSearch } = await import('./paths');
 
@@ -975,5 +983,310 @@ describe('writing an article (FR3)', () => {
       );
       expect(screen.getByTestId('archived-panel')).toBeInTheDocument();
     });
+  });
+});
+
+describe("a contributor's text (US-0201)", () => {
+  const profile = makeEditorialContributor({ id: 'c-9', name: 'Nils Prov', free: false });
+  /** Saved by nobody but the contributor, with a comment from an earlier round. */
+  const text = (submission = {}, overrides: Partial<EditorialArticle> = {}) =>
+    makeEditorialArticle(
+      {
+        createdBy: undefined,
+        savedBy: undefined,
+        submission: makeSubmission(submission),
+        ...overrides,
+      },
+      { contributorId: 'c-9', origin: 'contributor', format: 'column' },
+    );
+  const Place = () => <p data-testid="place">{JSON.stringify(useLocation())}</p>;
+  const onDecided = vi.fn();
+  async function open(article = text()) {
+    resource.getEditorialArticle.mockImplementation(() => answered(article));
+    renderAsEditor(
+      <Routes>
+        <Route path="/redaktion/inkommet" element={<Place />} />
+        <Route
+          path="*"
+          element={<ArticleEditPage id="a-1" isNew={false} fromInbox onDecided={onDecided} />}
+        />
+      </Routes>,
+      { path: '/redaktion/inkommet/a-1' },
+    );
+    await screen.findByTestId('edit-headline');
+  }
+  const press = (testId: string) => userEvent.click(screen.getByTestId(testId));
+  const type = (words: string) => userEvent.type(screen.getByLabelText('Rubrik'), words);
+  async function decide(kind: 'return' | 'decline', comment = 'Skriv om början.') {
+    await press(`submission-${kind}`);
+    if (comment) await userEvent.type(screen.getByTestId('decision-comment'), comment);
+    await press('decision-send');
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    window.localStorage.clear();
+    resource.getArticleDates.mockImplementation(() => answered({}));
+    resource.getTranslation.mockImplementation(() => answered({ originals: [] }));
+    resource.getCorrections.mockImplementation(() => answered({ reports: [], corrections: [] }));
+    resource.listArticleAnalyses.mockImplementation(() => answered([]));
+    resource.listEditorialContributors.mockImplementation(() => answered([profile]));
+    access.decideOnText.mockImplementation(() => answered({ outcome: 'done' }));
+  });
+
+  it('is the ordinary page, with who wrote it, and without what does not apply (ID R-03)', async () => {
+    await open();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Inskickad text');
+    expect(screen.getByTestId('submission-panel')).toHaveTextContent('Från Nils Prov, inskickad');
+    expect(screen.getByTestId('submission-panel')).toHaveTextContent('Föreslår: Krönika');
+    expect(screen.getByTestId('article-record')).toHaveTextContent('Nils Prov');
+    expect(screen.getByTestId('edit-contributor-protected')).toHaveTextContent('Nils Prov');
+    expect(screen.getByTestId('edit-origin-protected')).toHaveTextContent('kan inte ändras');
+    expect(screen.getByTestId('to-inbox')).toHaveAttribute('href', '/redaktion/inkommet');
+    for (const hidden of [
+      'section-sources',
+      'section-translation',
+      'section-corrections',
+      'archive-section',
+      'edit-contributor',
+    ])
+      expect(screen.queryByTestId(hidden)).not.toBeInTheDocument();
+    expect(resource.getTranslation).not.toHaveBeenCalled();
+    expect(resource.getCorrections).not.toHaveBeenCalled();
+    expect(resource.listArticleAnalyses).not.toHaveBeenCalled();
+  });
+
+  it('can be translated and corrected when it is accepted, but not taken down (decisions BR2.10)', async () => {
+    await open(
+      text(
+        { state: 'accepted' },
+        { state: 'published', publishedAt: '2026-12-30T10:00:00Z', slugLocked: true },
+      ),
+    );
+    expect(screen.getByTestId('section-translation')).toBeInTheDocument();
+    expect(screen.getByTestId('section-corrections')).toBeInTheDocument();
+    for (const hidden of [
+      'section-sources',
+      'archive-section',
+      'publish-unpublish',
+      'submission-return',
+    ])
+      expect(screen.queryByTestId(hidden)).not.toBeInTheDocument();
+  });
+
+  it("leaves everything there for Torgny's own articles (ID R-03)", async () => {
+    await open(makeEditorialArticle());
+    for (const shown of [
+      'section-sources',
+      'section-translation',
+      'section-corrections',
+      'archive-section',
+      'edit-contributor',
+      'edit-origin',
+    ])
+      expect(screen.getByTestId(shown)).toBeInTheDocument();
+    expect(screen.queryByTestId('submission-panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('submission-return')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['return', 'Returnera texten till Nils Prov?'],
+    ['decline', 'Avböj texten?'],
+  ] as const)('goes back to Inkommet after a decision: %s', async (kind, title) => {
+    await open();
+    await press(`submission-${kind}`);
+    expect(screen.getByRole('dialog', { name: title })).toBeInTheDocument();
+    await press('decision-cancel');
+    await decide(kind);
+    expect(access.decideOnText).toHaveBeenCalledWith(kind, 'a-1', 1, 'Skriv om början.');
+    expect(await screen.findByTestId('place')).toHaveTextContent(
+      `"decided":{"kind":"${kind}","name":"Nils Prov"}`,
+    );
+    expect(onDecided).toHaveBeenCalled();
+  });
+
+  it('keeps the comment when the dialog is closed, and for each decision (decisions NFR7.39)', async () => {
+    await open();
+    await press('submission-return');
+    await userEvent.type(screen.getByTestId('decision-comment'), 'Nästan klar.');
+    await userEvent.keyboard('{Escape}');
+    expect(screen.getByTestId('submission-return')).toHaveFocus();
+    await press('submission-decline');
+    expect(screen.getByTestId('decision-comment')).toHaveValue('');
+    await press('decision-cancel');
+    await press('submission-return');
+    expect(screen.getByTestId('decision-comment')).toHaveValue('Nästan klar.');
+  });
+
+  it('asks for unsaved changes to be saved or dropped first', async () => {
+    resource.saveArticle.mockImplementation(() =>
+      answered({ outcome: 'saved', article: text({ changed: true }, { revision: 2 }) }),
+    );
+    await open();
+    await type('!');
+    await press('submission-return');
+    expect(screen.getByTestId('decide-unsaved')).toHaveTextContent('Spara eller släng');
+    await press('decide-save');
+    expect(await screen.findByTestId('decision-changes')).toHaveTextContent('följer med');
+    await press('decision-cancel');
+    await type('?');
+    await press('submission-return');
+    await press('decide-drop');
+    expect(screen.getByTestId('decision-dialog')).toBeInTheDocument();
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik');
+    await userEvent.type(screen.getByTestId('decision-comment'), 'x');
+    await press('decision-send');
+    expect(access.decideOnText).toHaveBeenCalledWith('return', 'a-1', 2, 'x');
+  });
+
+  it.each([
+    ['returned', 'Bo', 'Bo returnerade texten', false],
+    ['declined', 'Bo', 'Bo avböjde texten', false],
+    ['taken_back', 'Nils Prov', 'Nils Prov tog tillbaka texten', false],
+    ['accepted', 'Bo', 'Bo publicerade texten', true],
+  ] as const)(
+    'says who was first when a save comes too late: %s',
+    async (kind, by, words, canLoad) => {
+      const at = '2026-12-30T10:00:00Z';
+      const publishAt = kind === 'accepted' ? at : undefined;
+      const record = makeRecord({ id: 2, kind, by, at, publishAt });
+      const outcome = kind === 'accepted' ? 'conflict' : 'state_changed';
+      resource.saveArticle.mockImplementation(() =>
+        answered({ outcome, changedAt: at, changedBy: by, record }),
+      );
+      await open();
+      await type(' till');
+      await press('save');
+      const notice = await screen.findByTestId('somebody-first');
+      expect(notice).toHaveTextContent('Ditt beslut gäller inte');
+      expect(notice).toHaveTextContent(words);
+      expect(within(notice).getByText('Kopiera det som inte sparades')).toBeInTheDocument();
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik till');
+      expect(screen.getByTestId('first-to-inbox')).toHaveAttribute('href', '/redaktion/inkommet');
+      expect(Boolean(screen.queryByTestId('first-load'))).toBe(canLoad);
+      expect(screen.queryByTestId('conflict')).not.toBeInTheDocument();
+    },
+  );
+
+  it("shows today's conflict when only another editor's save came between", async () => {
+    access.decideOnText.mockImplementation(() =>
+      answered({
+        outcome: 'conflict',
+        changedAt: '2026-12-30T10:00:00Z',
+        changedBy: 'Bo',
+        record: makeRecord(),
+      }),
+    );
+    await open();
+    await decide('return');
+    expect(await screen.findByTestId('conflict')).toHaveTextContent(
+      'Någon annan har ändrat artikeln',
+    );
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(true);
+    await press('conflict-load');
+    confirm.mockRestore();
+    await userEvent.click(await screen.findByTestId('submission-return'));
+    expect(screen.getByTestId('decision-comment')).toHaveValue('Skriv om början.');
+  });
+
+  it('says that the text has been submitted again', async () => {
+    const at = '2026-12-30T11:00:00Z';
+    resource.saveArticle.mockImplementation(() =>
+      answered({ outcome: 'conflict', changedAt: at, record: makeRecord({ id: 4, at }) }),
+    );
+    await open();
+    await type('!');
+    await press('save');
+    const notice = await screen.findByTestId('conflict');
+    expect(notice).toHaveTextContent('Texten är inskickad igen');
+    expect(notice).toHaveTextContent('Nils Prov skickade in en ny version');
+    expect(within(notice).getByTestId('conflict-load')).toBeInTheDocument();
+  });
+
+  it("goes on after the editor's own decision, whose answer was lost (ID R-03)", async () => {
+    const record = makeRecord({ id: 2, kind: 'returned', by: 'Anna', own: true, comment: 'x' });
+    access.decideOnText.mockImplementation(() => answered({ outcome: 'state_changed', record }));
+    await open();
+    await decide('return');
+    expect(await screen.findByTestId('place')).toHaveTextContent('"kind":"return"');
+  });
+
+  it("shows the editor's own publication, whose answer was lost, and keeps what was written since", async () => {
+    const at = '2026-12-30T10:00:00Z';
+    const record = makeRecord({
+      id: 2,
+      kind: 'accepted',
+      by: 'Anna',
+      own: true,
+      at,
+      publishAt: at,
+    });
+    await open();
+    resource.saveArticle.mockImplementation(() =>
+      answered({ outcome: 'conflict', changedAt: at, record }),
+    );
+    resource.getEditorialArticle.mockImplementation(() =>
+      answered(
+        text(
+          { state: 'accepted', records: [makeRecord(), record] },
+          { revision: 2, state: 'published', publishedAt: at },
+        ),
+      ),
+    );
+    await type(' till');
+    await press('save');
+    expect(await screen.findByTestId('own-decision')).toHaveTextContent('Anna publicerade texten');
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik till');
+    expect(screen.getByTestId('publish-badge')).toHaveTextContent('Publicerad');
+    expect(screen.queryByTestId('submission-return')).not.toBeInTheDocument();
+  });
+
+  it('leads from the check to the missing profile, and publishes when it is written (decisions BR2.6, NFR7.41)', async () => {
+    const waiting = text({ profileMissing: true });
+    waiting.content.contributorId = '';
+    await open(waiting);
+    await type(' till');
+    await press('publish-now');
+    const problem = await screen.findByTestId('problem-contributor-id');
+    expect(problem).toHaveTextContent('Skribenten har ingen profil.');
+    await userEvent.click(problem);
+    expect(screen.getByTestId('write-profile')).toHaveFocus();
+
+    access.saveProfile.mockImplementation(() =>
+      answered({ outcome: 'saved', contributor: profile }),
+    );
+    await press('write-profile');
+    expect(screen.getByTestId('contributor-name')).toHaveValue('Nils Prov');
+    expect(screen.getByTestId('contributor-public')).toHaveTextContent(
+      'syns för läsarna först när',
+    );
+    await press('contributor-save');
+    await waitFor(() => expect(screen.queryByTestId('profile-missing')).not.toBeInTheDocument());
+    expect(access.saveProfile.mock.calls[0]?.[0]).toBe('w-1');
+    expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik till');
+
+    saves({ submission: makeSubmission() });
+    resource.publishArticle.mockImplementation(() =>
+      answered({
+        outcome: 'done',
+        article: text({ state: 'accepted' }, { state: 'published', revision: 3 }),
+      }),
+    );
+    await press('publish-now');
+    await waitFor(() => expect(resource.publishArticle).toHaveBeenCalled());
+    expect(sent()).toMatchObject({ revision: 1, content: { contributorId: 'c-9' } });
+    await waitFor(() => expect(onDecided).toHaveBeenCalled());
+  });
+
+  it('says that the text is gone, and shows what was decided', async () => {
+    resource.getEditorialArticle.mockImplementation(() => answered(null));
+    access.getRecords.mockImplementation(() =>
+      answered([makeRecord(), makeRecord({ id: 2, kind: 'declined', by: 'Bo', comment: 'Nej.' })]),
+    );
+    renderAsEditor(<ArticleEditPage id="a-1" isNew={false} fromInbox />);
+    expect(await screen.findByTestId('submission-gone')).toHaveTextContent('väntar inte längre');
+    await press('show-records');
+    expect(await screen.findAllByTestId('record')).toHaveLength(2);
+    expect(screen.getByTestId('records-dialog')).toHaveTextContent('Nej.');
   });
 });

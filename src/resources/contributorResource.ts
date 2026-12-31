@@ -5,12 +5,14 @@ import {
   type OwnTextSummary,
   type SaveTextOutcome,
   type SubmitTextOutcome,
+  type TakeBackOutcome,
   type TextContent,
   toContentRow,
   toOwnText,
   toOwnTexts,
   toSaveTextOutcome,
   toSubmitTextOutcome,
+  toTakeBackOutcome,
 } from '../editorial/contributorModel';
 import { type Answer, PAGE_WAIT_MS, call } from './editorialCalls';
 
@@ -55,4 +57,10 @@ export function submitOwnText(
 ): Answer<SubmitTextOutcome> {
   const args = { p_contributor: contributorId, p_id: id, p_revision: revision };
   return call('contributor_submit', args, toSubmitTextOutcome, PAGE_WAIT_MS);
+}
+
+/** Takes back a text that waits. It is a draft again, with what editors have saved in it (decisions BR3.5). */
+export function takeBackText(contributorId: string, id: string): Answer<TakeBackOutcome> {
+  const args = { p_contributor: contributorId, p_id: id };
+  return call('contributor_take_back', args, toTakeBackOutcome, PAGE_WAIT_MS);
 }

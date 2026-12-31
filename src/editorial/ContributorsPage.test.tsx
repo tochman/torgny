@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeEditorialContributor } from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
+import type { EditorialContributor } from './model';
+import { useLoaded } from './useLoaded';
 
 const resource = vi.hoisted(() => ({
   listEditorialContributors: vi.fn(),
@@ -11,6 +13,15 @@ const resource = vi.hoisted(() => ({
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const { ContributorsPage } = await import('./ContributorsPage');
+
+/** As the editors' pages use it: they load the profiles, for the list of who has access too. */
+function Page() {
+  return (
+    <ContributorsPage
+      loaded={useLoaded<EditorialContributor[]>(resource.listEditorialContributors)}
+    />
+  );
+}
 
 const bart = makeEditorialContributor();
 const dialog = () => within(screen.getByRole('dialog'));
@@ -33,7 +44,7 @@ describe('contributors (FR8)', () => {
         makeEditorialContributor({ id: 'c-3', name: 'Torgnys redaktion' }),
       ]),
     );
-    renderAsEditor(<ContributorsPage />, { path: '/redaktion/skribenter?q=lund' });
+    renderAsEditor(<Page />, { path: '/redaktion/skribenter?q=lund' });
     const names = async () =>
       (await screen.findAllByTestId('contributor-row')).map(
         (row) => row.querySelector('strong')?.textContent,
@@ -51,14 +62,14 @@ describe('contributors (FR8)', () => {
   });
 
   it('uses the same page layout as the article list (US-0613 FR4.1)', async () => {
-    renderAsEditor(<ContributorsPage />);
+    renderAsEditor(<Page />);
     expect(screen.getByRole('heading', { level: 1, name: 'Skribenter' })).toBeInTheDocument();
     expect(within(screen.getByTestId('filter-bar')).getByLabelText('Sök namn')).toBeInTheDocument();
     expect(await screen.findAllByTestId('contributor-row')).toHaveLength(1);
   });
 
   it('adds one, after saying that it is public at once (FR8.1, FR8.2)', async () => {
-    renderAsEditor(<ContributorsPage />);
+    renderAsEditor(<Page />);
     await userEvent.click(screen.getByTestId('contributor-add'));
     expect(screen.getByTestId('contributor-public')).toHaveTextContent(
       'syns för läsarna så fort de sparas',
@@ -88,7 +99,7 @@ describe('contributors (FR8)', () => {
   });
 
   it('changes one, whose address stays (FR8.1, FR8.3)', async () => {
-    renderAsEditor(<ContributorsPage />);
+    renderAsEditor(<Page />);
     await userEvent.click(await screen.findByRole('button', { name: 'Ändra Bart Ketling' }));
     await userEvent.type(dialog().getByLabelText('Namn'), ' den andre');
     expect(screen.getByRole('dialog')).toHaveTextContent('/skribenter/bart-ketling');
@@ -115,7 +126,7 @@ describe('contributors (FR8)', () => {
     [() => failed('network'), 'Skribenten sparades inte.'],
   ])('keeps the form open and says what is wrong (%#)', async (outcome, message) => {
     resource.saveContributor.mockImplementation(outcome);
-    renderAsEditor(<ContributorsPage />);
+    renderAsEditor(<Page />);
     await userEvent.click(await screen.findByTestId('contributor-change'));
     await submit();
     expect((await screen.findAllByText(new RegExp(message))).length).toBeGreaterThan(0);
@@ -124,7 +135,7 @@ describe('contributors (FR8)', () => {
 
   it('asks before something written is thrown away', async () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
-    renderAsEditor(<ContributorsPage />);
+    renderAsEditor(<Page />);
     await userEvent.click(await screen.findByTestId('contributor-change'));
     await userEvent.type(dialog().getByLabelText('Roll'), '!');
     await userEvent.keyboard('{Escape}');
@@ -135,9 +146,30 @@ describe('contributors (FR8)', () => {
     confirm.mockRestore();
   });
 
+  it('says that a hidden profile is not seen yet, in the form and after it (US5.2)', async () => {
+    const hidden = makeEditorialContributor({ name: 'Nils Prov', hidden: true, free: false });
+    resource.listEditorialContributors.mockImplementation(() => answered([hidden]));
+    resource.saveContributor.mockImplementation(() =>
+      answered({ outcome: 'saved', contributor: hidden }),
+    );
+    renderAsEditor(<Page />);
+    expect(
+      screen.getByText(/En ny skribents profil syns för läsarna först när/),
+    ).toBeInTheDocument();
+    await userEvent.click(await screen.findByTestId('contributor-change'));
+    expect(screen.getByTestId('contributor-public')).toHaveTextContent(
+      'Profilen syns för läsarna först när skribentens första text publiceras.',
+    );
+    expect(screen.getByTestId('contributor-save')).toHaveTextContent(/^Spara$/);
+    await submit();
+    expect(await screen.findByTestId('contributor-saved')).toHaveTextContent(
+      'Nils Prov är sparad. Profilen syns inte för läsarna än.',
+    );
+  });
+
   it('says when they could not be loaded', async () => {
     resource.listEditorialContributors.mockImplementationOnce(() => failed('network'));
-    renderAsEditor(<ContributorsPage />);
+    renderAsEditor(<Page />);
     await userEvent.click(await screen.findByTestId('load-retry'));
     expect(await screen.findByTestId('contributor-row')).toBeInTheDocument();
   });

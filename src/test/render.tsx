@@ -1,11 +1,11 @@
 import { render } from '@testing-library/react';
 import type { ReactElement, ReactNode } from 'react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { type InitialEntry, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { LanguageProvider } from '../i18n/LanguageProvider';
 
 export interface RenderOptions {
-  /** Initial address. */
-  path?: string;
+  /** Initial address, with what was sent along to it if that matters. */
+  path?: InitialEntry;
   /** Route pattern for the element, e.g. "/articles/:slug". */
   route?: string;
 }
@@ -14,7 +14,10 @@ export interface RenderOptions {
  * Renders inside the language provider and a memory router, as the app does. The
  * providers are a wrapper, so `rerender` keeps them (and the router's address).
  */
-export function renderWithProviders(element: ReactElement, { path = '/', route }: RenderOptions = {}) {
+export function renderWithProviders(
+  element: ReactElement,
+  { path = '/', route }: RenderOptions = {},
+) {
   function Providers({ children }: { children: ReactNode }) {
     return (
       <LanguageProvider>

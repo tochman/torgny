@@ -90,6 +90,46 @@ export interface WrittenDraft {
   attitudes?: { version: number; savedAt: string };
 }
 
+/** What can happen to a contributor's text between the contributor and the editors (US-0201). */
+const RECORD_KINDS = [
+  'submitted',
+  'taken_back',
+  'returned',
+  'declined',
+  'accepted',
+  'time_changed',
+] as const;
+export type RecordKind = (typeof RECORD_KINDS)[number];
+
+export interface ReviewRecord {
+  id: number;
+  kind: RecordKind;
+  at: string;
+  /** The contributor or the editor who did it. */
+  by?: string;
+  /** Whether it is the signed-in editor's own decision. */
+  own: boolean;
+  comment?: string;
+  /** The time that the text becomes or became public. */
+  publishAt?: string;
+}
+
+/** What is known about an article that a contributor has submitted. */
+export interface Submission {
+  contributorId: string;
+  contributorName: string;
+  state: 'waiting' | 'accepted';
+  submittedAt: string;
+  suggestedFormat: Format | '';
+  suggestedSection: Section | '';
+  /** The contributor has no profile, so the text has no byline and cannot be published. */
+  profileMissing: boolean;
+  /** What editors have saved in it would go along if it went back now. */
+  changed: boolean;
+  /** The oldest first. */
+  records: ReviewRecord[];
+}
+
 export interface EditorialArticle {
   id: string;
   /** Goes up with every change, so that nobody overwrites what somebody else did (FR3.8). */
@@ -119,6 +159,8 @@ export interface EditorialArticle {
   archived: boolean;
   /** The signed-in editor is an administrator, who may delete it permanently (archive FR3.3). */
   mayDelete: boolean;
+  /** Missing for Torgny's own articles. */
+  submission?: Submission;
 }
 
 /** One row in the article list (FR2.1). */
@@ -159,6 +201,12 @@ export interface EditorialContributor extends ContributorContent {
   slug: string;
   /** Kept as the database wrote it: a Date would lose the last decimals. */
   updatedAt: string;
+  /** Readers cannot see it until the contributor's first text is public (decisions BR4.1). */
+  hidden: boolean;
+  /** The contributor who has it as their profile. */
+  belongsTo?: string;
+  /** A contributor can get it: nobody has it, and it is not Torgny's own (decisions BR4.4). */
+  free: boolean;
 }
 
 /** Something that stops a save or a publication, and the field it concerns (FR7.1). */
@@ -172,12 +220,21 @@ export interface Conflict {
   outcome: 'conflict';
   changedAt: string;
   changedBy?: string;
+  /** What happened last to a contributor's text. Missing for Torgny's own articles. */
+  record?: ReviewRecord;
+}
+
+/** The article is not as it was when the page was opened. `record`: what happened to a contributor's text. */
+export interface StateChanged {
+  outcome: 'state_changed';
+  record?: ReviewRecord;
 }
 
 export type SaveOutcome =
   | { outcome: 'saved'; article: EditorialArticle }
   | { outcome: 'problems'; problems: Problem[] }
   | Conflict
+  | StateChanged
   | { outcome: 'slug_taken' | 'slug_locked' | 'origin_protected' | 'not_found' };
 
 export type PublishAction = 'publish' | 'schedule' | 'reschedule' | 'update';
@@ -186,13 +243,20 @@ export type PublishOutcome =
   | { outcome: 'done'; article: EditorialArticle }
   | { outcome: 'problems'; problems: Problem[] }
   | Conflict
-  | { outcome: 'time_passed' | 'time_invalid' | 'state_changed' | 'not_found' };
+  | StateChanged
+  /** not_yet: a contributor's text cannot be taken down so far (decisions BR2.10). */
+  | { outcome: 'time_passed' | 'time_invalid' | 'not_found' | 'not_yet' };
+
+/** What came of returning or declining a text. */
+export type DecisionOutcome =
+  Conflict | StateChanged | { outcome: 'done' | 'comment_missing' | 'not_found' };
 
 export type ContributorOutcome =
   | { outcome: 'saved'; contributor: EditorialContributor }
   | { outcome: 'problems'; problems: Problem[] }
   | Conflict
-  | { outcome: 'not_found' };
+  /** has_texts: readers have met the person with another profile (decisions BR4.4). */
+  | { outcome: 'not_found' | 'has_texts' };
 
 /** An answer that does not have the agreed form. The message names the field, never its content (NFR8). */
 export class InvalidAnswerError extends Error {
@@ -308,6 +372,49 @@ function toWrittenDraft(value: unknown): WrittenDraft | undefined {
   };
 }
 
+export const isRecordKind = (value: unknown): value is RecordKind =>
+  (RECORD_KINDS as readonly unknown[]).includes(value);
+
+function toRecord(value: unknown): ReviewRecord {
+  const row = asRow(value, 'record');
+  return {
+    id: check(row, 'id', isNumber),
+    kind: check(row, 'kind', isRecordKind),
+    at: check(row, 'at', isString),
+    by: optional(row, 'by'),
+    own: check(row, 'own', isBoolean),
+    comment: optional(row, 'comment'),
+    publishAt: optional(row, 'publish_at'),
+  };
+}
+
+export function toRecords(value: unknown): ReviewRecord[] {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('records');
+  return value.map(toRecord);
+}
+
+/** Only in answers about a contributor's text. */
+const recordIn = (row: Row): ReviewRecord | undefined =>
+  row.record == null ? undefined : toRecord(row.record);
+
+function toSubmission(value: unknown): Submission | undefined {
+  // Not there until the database has been updated.
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'submission');
+  if (row.state !== 'waiting' && row.state !== 'accepted') throw new InvalidAnswerError('state');
+  return {
+    contributorId: check(row, 'contributor_id', isString),
+    contributorName: check(row, 'contributor_name', isString),
+    state: row.state,
+    submittedAt: check(row, 'submitted_at', isString),
+    suggestedFormat: choice(row, 'suggested_format', isFormat),
+    suggestedSection: choice(row, 'suggested_section', isSection),
+    profileMissing: check(row, 'profile_missing', isBoolean),
+    changed: check(row, 'changed', isBoolean),
+    records: toRecords(row.records),
+  };
+}
+
 /** The fields that an editor writes, from an article or a kept copy of one. */
 function toContent(row: Row): ArticleContent {
   return {
@@ -355,6 +462,7 @@ export function toEditorialArticle(value: unknown): EditorialArticle {
     // Not there until the database has been updated, and not in the answers of save and publish.
     archived: row.archived === true,
     mayDelete: row.may_delete === true,
+    submission: toSubmission(row.submission),
   };
 }
 
@@ -585,6 +693,10 @@ function toContributor(value: unknown): EditorialContributor {
     topics: check(row, 'topics', isStrings),
     portraitUrl: field(row, 'portrait_url'),
     portraitAlt: field(row, 'portrait_alt'),
+    // Not there until the database has been updated.
+    hidden: row.hidden === true,
+    belongsTo: row.belongs_to == null ? undefined : check(row, 'belongs_to', isString),
+    free: row.free === true,
   };
 }
 
@@ -638,6 +750,7 @@ export function readOutcome<Success, Plain extends string>(
       outcome,
       changedAt: check(row, 'changed_at', isString),
       changedBy: optional(row, 'changed_by'),
+      record: recordIn(row),
     };
   }
   const known = plain.find((name) => name === outcome);
@@ -656,13 +769,16 @@ export function toReviewOutcome(value: unknown): ReviewOutcome {
   throw new InvalidAnswerError('outcome');
 }
 
+const toStateChanged = (row: Row): StateChanged | undefined =>
+  row.outcome === 'state_changed' ? { outcome: 'state_changed', record: recordIn(row) } : undefined;
+
 export function toSaveOutcome(value: unknown): SaveOutcome {
   return readOutcome(
     value,
-    (row) =>
+    (row): SaveOutcome | undefined =>
       row.outcome === 'saved'
-        ? { outcome: 'saved' as const, article: toEditorialArticle(row.article) }
-        : undefined,
+        ? { outcome: 'saved', article: toEditorialArticle(row.article) }
+        : toStateChanged(row),
     ['slug_taken', 'slug_locked', 'origin_protected', 'not_found'] as const,
   );
 }
@@ -670,25 +786,35 @@ export function toSaveOutcome(value: unknown): SaveOutcome {
 export function toPublishOutcome(value: unknown): PublishOutcome {
   return readOutcome(
     value,
-    (row) =>
+    (row): PublishOutcome | undefined =>
       row.outcome === 'done'
-        ? { outcome: 'done' as const, article: toEditorialArticle(row.article) }
-        : undefined,
-    ['time_passed', 'time_invalid', 'state_changed', 'not_found'] as const,
+        ? { outcome: 'done', article: toEditorialArticle(row.article) }
+        : toStateChanged(row),
+    ['time_passed', 'time_invalid', 'not_found', 'not_yet'] as const,
   );
+}
+
+export function toDecisionOutcome(value: unknown): DecisionOutcome {
+  const result = readOutcome(value, toStateChanged, [
+    'done',
+    'comment_missing',
+    'not_found',
+  ] as const);
+  if (result.outcome === 'problems') throw new InvalidAnswerError('outcome');
+  return result;
 }
 
 /** The answer to archive and restore (archive FR1, FR2.3). */
 export type ArchiveOutcome =
   | { outcome: 'done'; article: EditorialArticle }
   | Conflict
-  | { outcome: 'not_found' | 'already_archived' | 'not_archived' };
+  | { outcome: 'not_found' | 'already_archived' | 'not_archived' | 'not_yet' };
 
 /** What editorial_delete answers: `images` are the files that the tool is to remove (archive FR4.6). */
 export type DeleteAnswer =
   | { outcome: 'done'; images: string[] }
   | Conflict
-  | { outcome: 'not_found' | 'not_archived' | 'not_allowed' };
+  | { outcome: 'not_found' | 'not_archived' | 'not_allowed' | 'not_yet' };
 
 /** The outcome of a permanent delete. `imagesLeft`: some files could not be removed (archive NFR2). */
 export type DeleteOutcome =
@@ -701,7 +827,7 @@ export function toArchiveOutcome(value: unknown): ArchiveOutcome {
       row.outcome === 'done'
         ? { outcome: 'done' as const, article: toEditorialArticle(row.article) }
         : undefined,
-    ['not_found', 'already_archived', 'not_archived'] as const,
+    ['not_found', 'already_archived', 'not_archived', 'not_yet'] as const,
   );
   if (result.outcome === 'problems') throw new InvalidAnswerError('outcome');
   return result;
@@ -714,7 +840,7 @@ export function toDeleteAnswer(value: unknown): DeleteAnswer {
       row.outcome === 'done'
         ? { outcome: 'done' as const, images: check(row, 'images', isStrings) }
         : undefined,
-    ['not_found', 'not_archived', 'not_allowed'] as const,
+    ['not_found', 'not_archived', 'not_allowed', 'not_yet'] as const,
   );
   if (result.outcome === 'problems') throw new InvalidAnswerError('outcome');
   return result;
@@ -727,9 +853,17 @@ export function toContributorOutcome(value: unknown): ContributorOutcome {
       row.outcome === 'saved'
         ? { outcome: 'saved' as const, contributor: toContributor(row.contributor) }
         : undefined,
-    ['not_found'] as const,
+    ['not_found', 'has_texts'] as const,
   );
 }
+
+const CONNECTED = ['done', 'profile_taken', 'has_texts', 'not_found'] as const;
+/** What came of connecting a contributor to a profile that exists. */
+export type ConnectOutcome = (typeof CONNECTED)[number];
+const isConnected = (value: unknown): value is ConnectOutcome =>
+  (CONNECTED as readonly unknown[]).includes(value);
+export const toConnectOutcome = (value: unknown): ConnectOutcome =>
+  check(asRow(value, 'answer'), 'outcome', isConnected);
 
 // Language versions (US-0103) ----------------------------------------------------------------------
 

@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { makeEditorialContributor } from '../test/editorialFactories';
 
 const rpc = vi.fn();
 const invoke = vi.fn();
@@ -147,37 +148,135 @@ describe('invitations, links and what waits', () => {
     expect(await resource.listAccess()).toEqual({ ok: false, error: 'invalid_data' });
   });
 
-  it('gets what waits, and one text to read', async () => {
+  it('says which profile somebody has', async () => {
+    const row = { name: 'Sam Dahl', email: 'sam@example.org', state: 'active', since: 'x' };
+    rpc.mockResolvedValue(
+      answer([{ ...row, contributor_id: 'c-1', was_sent: true, profile_id: 'p-1' }]),
+    );
+    expect(await resource.listAccess()).toMatchObject({ data: [{ profileId: 'p-1' }] });
+  });
+
+  it('gets what waits, and what is special about it (decisions BR1.6)', async () => {
     const text = {
       id: 't-1',
       contributor_name: 'Karin Holm',
       headline: 'En rubrik',
       language: 'sv',
       submitted_at: '2026-12-30T10:00:00Z',
+      submitted_before: true,
+      profile_missing: false,
     };
     rpc.mockResolvedValueOnce(answer({ count: 1, texts: [text] }));
     expect(await resource.listWaiting()).toMatchObject({
       ok: true,
-      data: { count: 1, texts: [{ id: 't-1', contributorName: 'Karin Holm' }] },
+      data: {
+        count: 1,
+        texts: [{ contributorName: 'Karin Holm', submittedBefore: true, profileMissing: false }],
+      },
     });
-    rpc.mockResolvedValueOnce(
-      answer({
-        outcome: 'done',
-        text: {
-          ...text,
-          standfirst: 'Kort.',
-          body: 'Text.',
-          suggested_format: null,
-          suggested_section: 'eu',
-        },
-      }),
-    );
-    expect(await resource.getSubmission('t-1')).toMatchObject({
+  });
+
+  it('gets what has left the list, and continues after the last one (decisions BR3.3)', async () => {
+    const text = {
+      id: 't-1',
+      record_id: 7,
+      contributor_name: 'Karin Holm',
+      headline: 'En rubrik',
+      kind: 'returned',
+      at: '2026-12-30T10:00:00.123456+00:00',
+    };
+    rpc.mockResolvedValue(answer({ texts: [text], more: true }));
+    const page = await resource.listPastSubmissions();
+    expect(page).toMatchObject({
       ok: true,
-      data: { headline: 'En rubrik', suggestedFormat: '', suggestedSection: 'eu' },
+      data: { more: true, texts: [{ id: 't-1', recordId: 7, kind: 'returned' }] },
     });
-    expect(rpc).toHaveBeenLastCalledWith('editorial_submission', { p_id: 't-1' });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_past_submissions', {
+      p_before_at: null,
+      p_before_id: null,
+    });
+    await resource.listPastSubmissions(page.ok ? page.data.texts[0] : undefined);
+    // Every decimal of the time, or the same text would come again.
+    expect(rpc).toHaveBeenLastCalledWith('editorial_past_submissions', {
+      p_before_at: '2026-12-30T10:00:00.123456+00:00',
+      p_before_id: 7,
+    });
+    rpc.mockResolvedValue(answer({ texts: [{ ...text, kind: 'accepted' }], more: false }));
+    expect(await resource.listPastSubmissions()).toEqual({ ok: false, error: 'invalid_data' });
+  });
+
+  const record = {
+    id: 7,
+    kind: 'returned',
+    at: '2026-12-30T10:00:00Z',
+    by: 'Anna',
+    own: false,
+    comment: 'Skriv om början.',
+    publish_at: null,
+  };
+
+  it('gets what was decided about a text, and says when there is none', async () => {
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done', headline: 'x', records: [record] }));
+    expect(await resource.getRecords('t-1')).toEqual({
+      ok: true,
+      data: [
+        {
+          id: 7,
+          kind: 'returned',
+          at: '2026-12-30T10:00:00Z',
+          by: 'Anna',
+          own: false,
+          comment: 'Skriv om början.',
+        },
+      ],
+    });
     rpc.mockResolvedValueOnce(answer({ outcome: 'not_found' }));
-    expect(await resource.getSubmission('t-1')).toEqual({ ok: true, data: null });
+    expect(await resource.getRecords('t-1')).toEqual({ ok: true, data: null });
+  });
+
+  it('returns and declines with a comment, and says what was done instead (decisions BR1.3)', async () => {
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done' }));
+    expect(await resource.decideOnText('return', 't-1', 2, 'Skriv om.')).toEqual({
+      ok: true,
+      data: { outcome: 'done' },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_return', {
+      p_id: 't-1',
+      p_revision: 2,
+      p_comment: 'Skriv om.',
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'state_changed', record }));
+    expect(await resource.decideOnText('decline', 't-1', 2, 'Nej.')).toMatchObject({
+      data: { outcome: 'state_changed', record: { kind: 'returned', by: 'Anna' } },
+    });
+    expect(rpc.mock.lastCall?.[0]).toBe('editorial_decline');
+    rpc.mockResolvedValueOnce(answer({ outcome: 'problems', problems: [] }));
+    expect(await resource.decideOnText('decline', 't-1', 2, 'Nej.')).toEqual({
+      ok: false,
+      error: 'invalid_data',
+    });
+  });
+
+  it('connects a profile, and writes a new one (decisions BR4.2, BR4.4)', async () => {
+    rpc.mockResolvedValueOnce(answer({ outcome: 'profile_taken' }));
+    expect(await resource.connectProfile('c-1', 'p-1')).toEqual({
+      ok: true,
+      data: 'profile_taken',
+    });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_connect_profile', {
+      p_contributor: 'c-1',
+      p_profile: 'p-1',
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'has_texts' }));
+    const content = { ...makeEditorialContributor(), name: 'Sam Dahl' };
+    expect(
+      await resource.saveProfile('c-1', { id: 'p-2', updatedAt: null, slug: 'sam-dahl', content }),
+    ).toEqual({ ok: true, data: { outcome: 'has_texts' } });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_save_profile', {
+      p_contributor: 'c-1',
+      p_id: 'p-2',
+      p_updated_at: null,
+      p_profile: expect.objectContaining({ slug: 'sam-dahl', name: 'Sam Dahl' }) as unknown,
+    });
   });
 });

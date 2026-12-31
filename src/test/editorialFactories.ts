@@ -11,6 +11,8 @@ import {
   EMPTY_CONTENT,
   type EditorialArticle,
   type EditorialContributor,
+  type ReviewRecord,
+  type Submission,
   type TranslationLink,
   type WrittenDraft,
 } from '../editorial/model';
@@ -296,6 +298,8 @@ export function makeEditorialContributor(
     topics: ['Energi'],
     portraitUrl: '',
     portraitAlt: '',
+    hidden: false,
+    free: true,
     ...overrides,
   };
 }
@@ -307,6 +311,9 @@ export function makeTextRow(overrides: Record<string, unknown> = {}) {
     revision: 1,
     state: 'draft',
     saved_at: '2026-12-30T09:12:00+00:00',
+    changed_by_editor: false,
+    publish_at: null,
+    record: null,
     content: {
       language: 'sv',
       headline: 'Därför behövs byn',
@@ -324,4 +331,32 @@ export function makeTextRow(overrides: Record<string, unknown> = {}) {
 
 export function makeOwnText(overrides: Partial<OwnText> = {}): OwnText {
   return { ...toOwnText(makeTextRow()), ...overrides };
+}
+
+/** What Nils did, or an editor, with a contributor's text (US-0201). */
+export function makeRecord(overrides: Partial<ReviewRecord> = {}): ReviewRecord {
+  return {
+    id: 1,
+    kind: 'submitted',
+    at: '2026-12-30T09:00:00Z',
+    by: 'Nils Prov',
+    own: false,
+    ...overrides,
+  };
+}
+
+/** What is known about a submitted text that waits. */
+export function makeSubmission(overrides: Partial<Submission> = {}): Submission {
+  return {
+    contributorId: 'w-1',
+    contributorName: 'Nils Prov',
+    state: 'waiting',
+    submittedAt: '2026-12-30T09:00:00Z',
+    suggestedFormat: 'column',
+    suggestedSection: '',
+    profileMissing: false,
+    changed: false,
+    records: [makeRecord()],
+    ...overrides,
+  };
 }

@@ -31,6 +31,25 @@ describe('a contributor’s own texts (US2.1)', () => {
     expect(link).toHaveAttribute('lang', 'en');
   });
 
+  it('shows when each decision was made, or when the text is public (US4.3, US4.4)', async () => {
+    const at = '2026-12-31T08:00:00Z';
+    const rows = [
+      [
+        { state: 'returned', record: { kind: 'returned', at } },
+        /Returnerad 31 december.*Returnerad/,
+      ],
+      [{ state: 'declined', record: { kind: 'declined', at } }, /Avböjd 31 december.*Avböjd/],
+      [{ state: 'scheduled', publishAt: at }, /Publiceras 31 december.*Schemalagd/],
+      [{ state: 'published', publishAt: at }, /Publicerad 31 december.*Publicerad/],
+    ] as const;
+    resource.listOwnTexts.mockImplementation(() =>
+      answered(rows.map(([part], index) => ({ ...text, ...part, id: `t-${index}` }))),
+    );
+    renderAsContributor(<MyTextsPage />);
+    const shown = await screen.findAllByTestId('text-row');
+    rows.forEach(([, words], index) => expect(shown[index]).toHaveTextContent(words));
+  });
+
   it('has words for a text without a headline or a language', async () => {
     resource.listOwnTexts.mockImplementation(() =>
       answered([{ ...text, headline: '', language: '' }]),

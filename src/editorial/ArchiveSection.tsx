@@ -56,6 +56,8 @@ export function ArchiveSection({
         if (now.ok && now.data) onChanged(now.data);
         return setMessage({ kind: 'info', key: 'archive.already' });
       }
+      case 'not_yet':
+        return setMessage({ kind: 'error', key: 'publish.notYet' });
       default:
         return setMessage({ kind: 'error', key: 'archive.failed' });
     }

@@ -1,7 +1,12 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeEditorialArticle, makeWrittenDraft } from '../test/editorialFactories';
+import {
+  makeEditorialArticle,
+  makeRecord,
+  makeSubmission,
+  makeWrittenDraft,
+} from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
 import type { PublishPanelProps } from './PublishPanel';
 
@@ -351,5 +356,57 @@ describe('publishing (FR7)', () => {
     expect(within(panel).getByTestId('save')).toBeInTheDocument();
     // Archiving is apart, at the bottom of the side column (FR3.6).
     expect(within(panel).queryByRole('button', { name: 'Arkivera' })).not.toBeInTheDocument();
+  });
+});
+
+describe("publishing a contributor's text (US-0201)", () => {
+  const waiting = makeEditorialArticle({ revision: 3, submission: makeSubmission() });
+  const accepted = (article: typeof scheduled) => ({
+    ...article,
+    submission: makeSubmission({ state: 'accepted' }),
+  });
+  beforeEach(() => vi.resetAllMocks());
+
+  it('says that it waits, and publishes with the same buttons as every article', () => {
+    show({ article: waiting });
+    expect(screen.getByTestId('publish-state')).toHaveTextContent('Texten väntar på beslut.');
+    expect(screen.getByTestId('text-state')).toHaveTextContent('Väntar');
+    expect(screen.getByTestId('publish-now')).toBeInTheDocument();
+    expect(screen.getByTestId('publish-choose-time')).toBeInTheDocument();
+  });
+
+  it('can change the time, but not cancel it or take the text down (decisions BR2.10)', () => {
+    show({ article: accepted(scheduled) });
+    expect(screen.getByTestId('publish-choose-time')).toHaveTextContent('Ändra tid');
+    expect(screen.queryByTestId('publish-unschedule')).not.toBeInTheDocument();
+    cleanup();
+    show({ article: accepted({ ...published, hasChanges: true }) });
+    expect(screen.getByTestId('publish-discard')).toBeInTheDocument();
+    expect(screen.queryByTestId('publish-unpublish')).not.toBeInTheDocument();
+  });
+
+  it('hands over what happened when somebody was first, and else says that the state is another', async () => {
+    const record = makeRecord({ id: 2, kind: 'returned', by: 'Bo' });
+    resource.publishArticle.mockImplementation(() =>
+      answered({ outcome: 'state_changed', record }),
+    );
+    resource.getEditorialArticle.mockImplementation(() => answered(waiting));
+    const onRecord = vi.fn(() => true);
+    show({ article: waiting, onRecord });
+    await press('Publicera nu');
+    expect(onRecord).toHaveBeenCalledWith(record);
+    expect(screen.queryByTestId('publish-message')).not.toBeInTheDocument();
+    onRecord.mockReturnValue(false);
+    await press('Publicera nu');
+    expect(await screen.findByTestId('publish-message')).toHaveTextContent('läge hade ändrats');
+  });
+
+  it('says that something is not possible yet', async () => {
+    resource.unpublishArticle.mockImplementation(() => answered({ outcome: 'not_yet' }));
+    show({ article: scheduled });
+    await press('Gör till utkast igen');
+    expect(await screen.findByTestId('publish-message')).toHaveTextContent(
+      'Det här går inte att göra med en skribents text än.',
+    );
   });
 });

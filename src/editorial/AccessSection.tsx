@@ -2,14 +2,26 @@ import { useState } from 'react';
 import { useT } from '../i18n/language';
 import { listAccess, resendInvitation } from '../resources/accessResource';
 import type { Access } from './contributorModel';
+import { ContributorDialog } from './ContributorDialog';
 import { InviteDialog } from './InviteDialog';
+import type { EditorialContributor } from './model';
+import type { UnsavedProfile } from './profile';
+import { ProfileDialog } from './ProfileDialog';
 import { useSession } from './sessionContext';
 import { type TextKey, useTexts } from './texts';
 import { Button, LoadError, Loading, Message } from './ui';
-import { useLoaded } from './useLoaded';
+import { type Loaded, useLoaded } from './useLoaded';
 
-/** Who can write for Torgny in the tool, and who is invited to (US1.1). */
-export function AccessSection() {
+interface OpenProfile {
+  person: { contributorId: string; name: string };
+  /** The one that the person has. */
+  profile?: EditorialContributor;
+  /** Written in the invitation, but not saved. */
+  unsaved?: UnsavedProfile;
+}
+
+/** Who can write for Torgny in the tool, who is invited to (US1.1), and the profile of each (US5.2). */
+export function AccessSection({ profiles }: { profiles: Loaded<EditorialContributor[]> }) {
   const t = useT();
   const { text, moment } = useTexts();
   const { run } = useSession();
@@ -18,6 +30,8 @@ export function AccessSection() {
   /** The person that a new link is being sent to. */
   const [sending, setSending] = useState<string | null>(null);
   const [result, setResult] = useState<{ key: TextKey; name: string; good: boolean } | null>(null);
+
+  const [open, setOpen] = useState<OpenProfile | null>(null);
 
   const say = (outcome: string, name: string) => {
     // "sent" is good news. Everything else is something to look at.
@@ -33,6 +47,30 @@ export function AccessSection() {
     setSending(null);
     if (answer.ok) say(answer.data.outcome, name);
     else say('noAnswer', name);
+  };
+
+  const changeProfile = ({ contributorId, name, profileId }: Access) => {
+    setResult(null);
+    const profile = profiles.data?.find(({ id }) => id === profileId);
+    if (!profiles.data || (profileId && !profile)) {
+      setResult({ key: 'people.failed', name, good: false });
+      return profiles.reload();
+    }
+    setOpen({ person: { contributorId, name }, profile });
+  };
+  const profileSaved = (written?: EditorialContributor) => {
+    let key: TextKey = 'access.result.profileSaved';
+    if (written) key = written.hidden ? 'profile.saved' : 'people.saved';
+    setResult({ key, name: written?.name ?? open?.person.name ?? '', good: true });
+    setOpen(null);
+    profiles.reload();
+    reload();
+  };
+  const closeProfile = () => {
+    setOpen(null);
+    // Somebody else may have changed them meanwhile, or an answer may have been lost.
+    profiles.reload();
+    reload();
   };
 
   const about = ({ state, since, wasSent }: Access) => {
@@ -87,39 +125,70 @@ export function AccessSection() {
                   {about(person)}
                 </span>
               </span>
-              {person.state === 'invited' && (
+              <span className="flex flex-wrap gap-2.5">
                 <Button
-                  aria-disabled={sending !== null}
-                  onClick={() => void resend(person)}
-                  aria-label={text(person.wasSent ? 'access.resendNamed' : 'access.retryNamed', {
-                    name: person.name,
-                  })}
-                  testId="access-resend"
+                  onClick={() => changeProfile(person)}
+                  aria-label={text('access.profileNamed', { name: person.name })}
+                  testId="access-profile"
                 >
-                  {sending === person.contributorId
-                    ? text('access.sending')
-                    : person.wasSent
-                      ? text('access.resend')
-                      : t('action.retry')}
+                  {text('access.profile')}
                 </Button>
-              )}
+                {person.state === 'invited' && (
+                  <Button
+                    aria-disabled={sending !== null}
+                    onClick={() => void resend(person)}
+                    aria-label={text(person.wasSent ? 'access.resendNamed' : 'access.retryNamed', {
+                      name: person.name,
+                    })}
+                    testId="access-resend"
+                  >
+                    {sending === person.contributorId
+                      ? text('access.sending')
+                      : person.wasSent
+                        ? text('access.resend')
+                        : t('action.retry')}
+                  </Button>
+                )}
+              </span>
             </li>
           ))}
         </ul>
       )}
       {inviting && (
         <InviteDialog
+          profiles={profiles.data ?? []}
           onClose={() => {
             setInviting(false);
             // An answer may have been lost, and the person is then in the list all the same.
             reload();
           }}
-          onDone={(outcome, name) => {
+          onDone={(outcome, name, profile) => {
             setInviting(false);
-            say(outcome, name);
+            if (profile) profiles.reload();
+            if (profile?.saved !== false) return say(outcome, name);
+            say(outcome === 'sent' ? 'profileFailed' : 'profileFailedNotSent', name);
+            const { contributorId, unsaved } = profile;
+            if (unsaved) setOpen({ person: { contributorId, name }, unsaved });
           }}
         />
       )}
+      {open &&
+        (open.profile || open.unsaved ? (
+          <ContributorDialog
+            person={open.person}
+            contributor={open.profile}
+            unsaved={open.unsaved}
+            onSaved={profileSaved}
+            onClose={closeProfile}
+          />
+        ) : (
+          <ProfileDialog
+            person={open.person}
+            profiles={profiles.data ?? []}
+            onSaved={profileSaved}
+            onClose={closeProfile}
+          />
+        ))}
     </section>
   );
 }

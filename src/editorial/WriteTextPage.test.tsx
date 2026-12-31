@@ -9,6 +9,7 @@ const resource = vi.hoisted(() => ({
   getOwnText: vi.fn(),
   saveOwnText: vi.fn(),
   submitOwnText: vi.fn(),
+  takeBackText: vi.fn(),
 }));
 vi.mock('../resources/contributorResource', () => resource);
 const { WriteTextPage } = await import('./WriteTextPage');
@@ -316,5 +317,126 @@ describe('writing a text (US2.1, US3.1)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Försök igen' }));
     expect(await screen.findByTestId('text-not-found')).toHaveTextContent('Texten finns inte.');
     expect(screen.getByTestId('to-texts')).toHaveAttribute('href', '/redaktion');
+  });
+});
+
+describe('after a text is submitted (US3.2, US4.3, US4.4)', () => {
+  const at = '2026-12-31T08:00:00Z';
+  const returned = makeOwnText({
+    state: 'returned',
+    revision: 5,
+    changedByEditor: true,
+    record: { kind: 'returned', at, comment: 'Skriv om\n<b>början</b>.' },
+  });
+  const taken = makeOwnText({ revision: 3, record: { kind: 'taken_back', at } });
+  const title = () => screen.getByRole('heading', { level: 1 }).parentElement;
+  const takeBack = () => userEvent.click(screen.getByTestId('take-back'));
+  async function open(text = waiting) {
+    resource.getOwnText.mockImplementation(() => answered(text));
+    renderAsContributor(<WriteTextPage id="t-1" isNew={false} />);
+    await screen.findByTestId('text-state');
+  }
+  beforeEach(() => vi.resetAllMocks());
+
+  it('takes back without a question, and goes on writing', async () => {
+    resource.takeBackText.mockImplementation(() =>
+      answered({ outcome: 'taken_back', text: taken }),
+    );
+    await open();
+    await takeBack();
+    expect(resource.takeBackText).toHaveBeenCalledWith('c-9', 't-1');
+    expect(await screen.findByTestId('text-notice')).toHaveTextContent(
+      'Texten är ett utkast igen.',
+    );
+    expect(headline()).toHaveValue('Därför behövs byn');
+    expect(screen.getByTestId('text-state')).toHaveTextContent('Utkast');
+    expect(title()).toHaveFocus();
+    expect(screen.queryByTestId('from-editors')).not.toBeInTheDocument();
+  });
+
+  it('says that an editor has made changes in what was taken back', async () => {
+    const text = { ...taken, changedByEditor: true };
+    resource.takeBackText.mockImplementation(() => answered({ outcome: 'taken_back', text }));
+    await open();
+    await takeBack();
+    expect(await screen.findByTestId('from-editors')).toHaveTextContent(
+      /^En redaktör har ändrat i texten\.$/,
+    );
+  });
+
+  it.each([
+    ['returned', 'returnerad', true],
+    ['declined', 'avböjd', false],
+    ['scheduled', 'schemalagd', false],
+    ['published', 'publicerad', false],
+  ] as const)('says that an editor was first: %s', async (state, word, canWrite) => {
+    const text = makeOwnText({ state, publishAt: at });
+    resource.takeBackText.mockImplementation(() => answered({ outcome: 'state_changed', text }));
+    await open();
+    await takeBack();
+    expect(await screen.findByTestId('text-notice')).toHaveTextContent(
+      `En redaktör hann före: texten är ${word}.`,
+    );
+    expect(Boolean(screen.queryByLabelText('Rubrik'))).toBe(canWrite);
+    expect(screen.queryByTestId('take-back')).not.toBeInTheDocument();
+  });
+
+  it('looks after a lost answer, and never says more than it knows (decisions NFR7)', async () => {
+    resource.takeBackText.mockImplementation(() => failed('network'));
+    await open();
+    resource.getOwnText.mockImplementationOnce(() => failed('network'));
+    await takeBack();
+    expect(await screen.findByRole('alert')).toHaveTextContent('vi vet inte om texten är');
+    await takeBack();
+    await waitFor(() =>
+      expect(screen.getByRole('alert')).toHaveTextContent('Texten togs inte tillbaka.'),
+    );
+    resource.getOwnText.mockImplementation(() => answered(taken));
+    await takeBack();
+    expect(await screen.findByTestId('text-notice')).toHaveTextContent('ett utkast igen');
+  });
+
+  it('shows the comment first on a returned text, which is saved and submitted again', async () => {
+    resource.saveOwnText.mockImplementation(({ content }: { content: TextContent }) =>
+      answered({ outcome: 'saved', text: { ...returned, revision: 6, content } }),
+    );
+    resource.submitOwnText.mockImplementation(() =>
+      answered({ outcome: 'submitted', text: waiting }),
+    );
+    await open(returned);
+    expect(screen.getByTestId('text-state')).toHaveTextContent('Returnerad');
+    expect(screen.getByRole('region', { name: 'Kommentar från redaktionen' })).toHaveTextContent(
+      'En redaktör har ändrat i texten.',
+    );
+    expect(screen.getByTestId('record-comment').textContent).toBe('Skriv om\n<b>början</b>.');
+    const order = screen.getByTestId('from-editors').compareDocumentPosition(headline());
+    expect(order & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await userEvent.type(headline(), '!');
+    await submit();
+    expect(await screen.findByTestId('text-submitted')).toBeInTheDocument();
+    expect(resource.saveOwnText.mock.calls[0]?.[0]).toMatchObject({ revision: 5 });
+    expect(resource.submitOwnText).toHaveBeenCalledWith('c-9', 't-1', 6);
+  });
+
+  it('shows a declined text to read only, with the comment', async () => {
+    await open(
+      makeOwnText({
+        state: 'declined',
+        record: { kind: 'declined', at, comment: 'Inte för oss.' },
+      }),
+    );
+    expect(screen.getByTestId('read-text')).toHaveTextContent(/Avböjd 31 december 2026/);
+    expect(screen.getByTestId('from-editors')).toHaveTextContent('Inte för oss.');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('ask-for-change')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['scheduled', 'Publiceras 31 december 2026'],
+    ['published', 'Publicerad 31 december 2026'],
+  ] as const)('says where to write about changes: %s', async (state, words) => {
+    await open(makeOwnText({ state, publishAt: at }));
+    expect(screen.getByTestId('read-text')).toHaveTextContent(words);
+    expect(screen.getByTestId('ask-for-change').querySelector('a')?.href).toMatch(/^mailto:/);
   });
 });

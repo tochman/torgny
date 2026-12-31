@@ -2,9 +2,14 @@ import { type FormEvent, useRef, useState } from 'react';
 import { isEmailAddress } from '../../supabase/functions/_shared/contactMessage.ts';
 import { LANGUAGES, type Language } from '../domain/article';
 import { useT } from '../i18n/language';
-import { inviteContributor } from '../resources/accessResource';
+import { connectProfile, inviteContributor, saveProfile } from '../resources/accessResource';
 import type { InviteOutcome } from './contributorModel';
+import { ProfileFields } from './ContributorDialog';
 import { Dialog } from './Dialog';
+import { fieldId } from './fieldProblems';
+import type { EditorialContributor, Problem } from './model';
+import { EMPTY_PROFILE, type UnsavedProfile, profileToSave } from './profile';
+import { ProfileChoice, type ProfileWay } from './ProfileChoice';
 import { useSession } from './sessionContext';
 import { type TextKey, useTexts } from './texts';
 import { Button, Field, Message, inputClass } from './ui';
@@ -12,13 +17,19 @@ import { Button, Field, Message, inputClass } from './ui';
 /** The person is saved, whether the e-mail was sent or not: the list then shows it. */
 export type InviteResult = 'sent' | 'not_sent' | 'limit';
 
+/** How it went with the profile. Left out when it is written later. */
+export type ProfileResult =
+  { saved: true } | { saved: false; contributorId: string; unsaved?: UnsavedProfile };
+
 export interface InviteDialogProps {
-  onDone: (result: InviteResult, name: string) => void;
+  /** The profiles that exist, to choose among. */
+  profiles: EditorialContributor[];
+  onDone: (result: InviteResult, name: string, profile?: ProfileResult) => void;
   onClose: () => void;
 }
 
 /** Invites somebody to write for Torgny by e-mail (US1.1). */
-export function InviteDialog({ onDone, onClose }: InviteDialogProps) {
+export function InviteDialog({ profiles, onDone, onClose }: InviteDialogProps) {
   const t = useT();
   const { text, problem, moment } = useTexts();
   const { run } = useSession();
@@ -35,6 +46,13 @@ export function InviteDialog({ onDone, onClose }: InviteDialogProps) {
    */
   const asked = useRef({ email: '', id: '' });
   const form = useRef<HTMLFormElement>(null);
+  const [way, setWay] = useState<ProfileWay>('later');
+  const [profileId, setProfileId] = useState('');
+  const [profileError, setProfileError] = useState('');
+  /** Its name is the one above. The id is made once, as for the person. */
+  const [newId] = useState(() => crypto.randomUUID());
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [profileProblems, setProfileProblems] = useState<Problem[]>([]);
 
   const showErrors = (forName: string, forEmail: string) => {
     setNameError(forName);
@@ -43,12 +61,46 @@ export function InviteDialog({ onDone, onClose }: InviteDialogProps) {
     if (wrong) form.current?.querySelector<HTMLElement>(`[name=${wrong}]`)?.focus();
   };
 
-  const answer = (result: InviteOutcome) => {
+  /** What is missing for the choice of profile. The database checks it all again. */
+  const isProfileMissing = (): boolean => {
+    if (way === 'existing' && !profileId) {
+      setProfileError(text('invite.profileMissing'));
+      document.getElementById(fieldId('profile'))?.focus();
+      return true;
+    }
+    const missing = (['role', 'bio'] as const).filter(
+      (field) => way === 'new' && profile[field].trim() === '',
+    );
+    setProfileProblems(missing.map((field) => ({ field, reason: 'missing' })));
+    if (missing[0]) document.getElementById(fieldId(missing[0]))?.focus();
+    return missing.length > 0;
+  };
+
+  /**
+   * Saves the profile when the person is invited, also when the e-mail was not sent. The person stays invited if
+   * it fails, and what was written is handed over (decisions NFR7.44).
+   */
+  const giveProfile = async (contributorId: string): Promise<ProfileResult | undefined> => {
+    if (way === 'later') return undefined;
+    if (way === 'existing') {
+      const result = await run(connectProfile(contributorId, profileId));
+      return result.ok && result.data === 'done'
+        ? { saved: true }
+        : { saved: false, contributorId };
+    }
+    const content = { ...profile, name: name.trim() };
+    const result = await run(saveProfile(contributorId, profileToSave(newId, null, content)));
+    if (result.ok && result.data.outcome === 'saved') return { saved: true };
+    const problems = result.ok && result.data.outcome === 'problems' ? result.data.problems : [];
+    return { saved: false, contributorId, unsaved: { id: newId, content, problems } };
+  };
+
+  const answer = async (result: InviteOutcome) => {
     switch (result.outcome) {
       case 'sent':
       case 'not_sent':
       case 'limit':
-        return onDone(result.outcome, name.trim());
+        return onDone(result.outcome, name.trim(), await giveProfile(asked.current.id));
       case 'already_invited':
       case 'already_active':
         return showErrors('', text('invite.known', { name: result.name }));
@@ -76,7 +128,7 @@ export function InviteDialog({ onDone, onClose }: InviteDialogProps) {
       forName = problem({ field: 'name', reason: 'too_long' });
     const forEmail = isEmailAddress(address) ? '' : text('invite.emailInvalid');
     showErrors(forName, forEmail);
-    if (forName || forEmail) return;
+    if (forName || forEmail || isProfileMissing()) return;
 
     if (asked.current.email !== address) {
       asked.current = { email: address, id: crypto.randomUUID() };
@@ -85,13 +137,15 @@ export function InviteDialog({ onDone, onClose }: InviteDialogProps) {
     const result = await run(
       inviteContributor({ id: asked.current.id, name: name.trim(), email: address, language }),
     );
+    if (result.ok) await answer(result.data);
     setWorking(false);
-    if (result.ok) answer(result.data);
-    else setFailure(result.error === 'network' ? 'invite.noAnswer' : `error.${result.error}`);
+    if (!result.ok)
+      setFailure(result.error === 'network' ? 'invite.noAnswer' : `error.${result.error}`);
   };
 
   const close = () => {
-    if ((!name && !email) || window.confirm(text('tool.leave'))) onClose();
+    const isEmpty = !name && !email && profile === EMPTY_PROFILE;
+    if (isEmpty || window.confirm(text('tool.leave'))) onClose();
   };
 
   return (
@@ -153,6 +207,36 @@ export function InviteDialog({ onDone, onClose }: InviteDialogProps) {
           )}
         </Field>
         <p className="m-0 text-meta font-medium text-text-muted">{text('invite.about')}</p>
+        <ProfileChoice
+          ways={['later', 'existing', 'new']}
+          way={way}
+          onWay={(next) => {
+            setWay(next);
+            setProfileError('');
+          }}
+          profiles={profiles}
+          profileId={profileId}
+          onProfile={(id) => {
+            setProfileId(id);
+            setProfileError('');
+          }}
+          error={profileError}
+        />
+        {way === 'new' && (
+          <>
+            <Message kind="info" testId="contributor-public">
+              {text('profile.hidden')}
+            </Message>
+            <ProfileFields
+              content={profile}
+              onChange={(part) => {
+                setProfile((now) => ({ ...now, ...part }));
+                setProfileProblems((now) => now.filter(({ field }) => !(field in part)));
+              }}
+              problems={profileProblems}
+            />
+          </>
+        )}
         {failure && (
           <Message kind="error" testId="invite-failure">
             {text(failure)}

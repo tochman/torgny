@@ -5,12 +5,12 @@ import { NEW_ARTICLE, textPath } from './paths';
 import { useTexts } from './texts';
 import { ListPage, LoadError, Loading } from './ui';
 import { useLoaded } from './useLoaded';
-import { TextState } from './WritingParts';
+import { TextState, TextTime } from './WritingParts';
 
 /** A contributor's own texts, the last changed first (US2.1). */
 export function MyTextsPage() {
   const t = useT();
-  const { text, moment } = useTexts();
+  const { text } = useTexts();
   const { data: texts, error, reload } = useLoaded(listOwnTexts);
   return (
     <ListPage title={text('write.title')}>
@@ -30,35 +30,32 @@ export function MyTextsPage() {
       )}
       {texts && texts.length > 0 && (
         <ul className="m-0 list-none border border-border bg-paper px-4 py-0">
-          {texts.map(({ id, headline, language, state, savedAt }) => (
-            <li
-              key={id}
-              className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft py-4 last:border-b-0"
-              data-testid="text-row"
-            >
-              <span className="flex min-w-0 flex-col gap-1">
-                <Link
-                  to={textPath(id)}
-                  lang={(headline && language) || undefined}
-                  className="text-xl font-black wrap-anywhere"
-                  data-testid="text-row-link"
-                >
-                  {headline || text('write.noHeadline')}
-                </Link>
-                <span className="text-meta font-medium text-text-muted">
-                  {[
-                    language && t(`language.${language}`),
-                    text(state === 'draft' ? 'write.savedAt' : 'write.submittedAt', {
-                      time: moment(savedAt),
-                    }),
-                  ]
-                    .filter(Boolean)
-                    .join(' · ')}
+          {texts.map((own) => {
+            const { id, headline, language, state } = own;
+            return (
+              <li
+                key={id}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft py-4 last:border-b-0"
+                data-testid="text-row"
+              >
+                <span className="flex min-w-0 flex-col gap-1">
+                  <Link
+                    to={textPath(id)}
+                    lang={(headline && language) || undefined}
+                    className="text-xl font-black wrap-anywhere"
+                    data-testid="text-row-link"
+                  >
+                    {headline || text('write.noHeadline')}
+                  </Link>
+                  <span className="text-meta font-medium text-text-muted">
+                    {language && `${t(`language.${language}`)} · `}
+                    <TextTime of={own} />
+                  </span>
                 </span>
-              </span>
-              <TextState state={state} />
-            </li>
-          ))}
+                <TextState state={state} />
+              </li>
+            );
+          })}
         </ul>
       )}
     </ListPage>

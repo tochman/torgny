@@ -14,6 +14,7 @@ import {
   type Problem,
   type PublishAction,
   type PublishOutcome,
+  type ReviewRecord,
   sameContent,
 } from './model';
 import { imagesWithoutCredit, publishProblems } from './publishCheck';
@@ -21,6 +22,7 @@ import { useSession } from './sessionContext';
 import { fromSwedishTime, toSwedishTime } from './stockholmTime';
 import { type TextKey, useTexts } from './texts';
 import { Button, Field, Message, StateBadge, inputClass } from './ui';
+import { TextState } from './WritingParts';
 
 export interface PublishPanelProps {
   /** The article as it is stored; null before the first save. */
@@ -35,6 +37,11 @@ export interface PublishPanelProps {
   onChanged: (article: EditorialArticle, replaceText: boolean) => void;
   onProblems: (problems: Problem[]) => void;
   onConflict: (conflict: Conflict) => void;
+  /**
+   * What happened last to a contributor's text that is not as it was. True when the page says what was done
+   * (decisions BR1.3).
+   */
+  onRecord?: (record: ReviewRecord) => boolean;
   onWorking: (working: boolean) => void;
   /** Save and Preview, which sit here beside Publish (US-0613 FR3.5). */
   actions?: ReactNode;
@@ -60,6 +67,7 @@ export function PublishPanel({
   onChanged,
   onProblems,
   onConflict,
+  onRecord,
   onWorking,
   actions,
 }: PublishPanelProps) {
@@ -84,6 +92,9 @@ export function PublishPanel({
   const hasChanges = article?.hasChanges === true || hasUnsaved;
   const wasPublished = state === 'draft' && article?.slugLocked === true;
   const isAnalysis = article?.analysis !== undefined;
+  const isWaiting = article?.submission?.state === 'waiting';
+  // Taking down a contributor's text is not possible so far (decisions BR2.10).
+  const canUnpublish = article?.submission === undefined;
   const markedClaims = article?.draft?.markedClaims ?? 0;
   // What would become public by time alone, also if the analysis was withdrawn in between, cannot be
   // scheduled: an analysis (review FR4.2), and a first publication of what the job wrote (drafts FR4.6).
@@ -114,6 +125,7 @@ export function PublishPanel({
             outcome: 'conflict',
             changedAt: now.data.savedAt,
             changedBy: now.data.savedBy,
+            record: now.data.submission?.records.at(-1),
           });
           return;
         }
@@ -139,11 +151,14 @@ export function PublishPanel({
       case 'time_invalid':
         return setTimeProblem('invalid');
       case 'state_changed': {
+        if (answer.record && onRecord?.(answer.record)) return;
         // For example a scheduled article whose time has come since the page was opened.
         const now = await run(getEditorialArticle(stored.id));
         if (now.ok && now.data) onChanged(now.data, false);
         return setMessage({ kind: 'error', key: 'publish.stateChanged' });
       }
+      case 'not_yet':
+        return setMessage({ kind: 'error', key: 'publish.notYet' });
       case 'not_found':
         return setMessage({ kind: 'error', key: 'publish.failed' });
     }
@@ -214,12 +229,16 @@ export function PublishPanel({
         <h2 id="publish-title" ref={titleRef} tabIndex={-1} className="m-0 text-2xl font-black">
           {text('publish.title')}
         </h2>
-        <StateBadge state={state} testId="publish-badge" />
+        {isWaiting ? (
+          <TextState state="waiting" />
+        ) : (
+          <StateBadge state={state} testId="publish-badge" />
+        )}
       </div>
       <div className="flex flex-col gap-1.5 text-base font-medium" data-testid="publish-state">
         <p className="m-0">
           {state === 'draft'
-            ? text('publish.draft')
+            ? text(isWaiting ? 'submission.waits' : 'publish.draft')
             : text(`publish.${state}`, { time: moment(article?.publishedAt ?? '') })}
         </p>
         {state !== 'draft' && hasChanges && (
@@ -346,7 +365,7 @@ export function PublishPanel({
         </div>
       )}
 
-      {article && state !== 'draft' && (
+      {article && state !== 'draft' && (canUnpublish || hasChanges) && (
         <div className="flex flex-wrap gap-2.5 border-t-2 border-border pt-4">
           {hasChanges && (
             <Button
@@ -372,7 +391,7 @@ export function PublishPanel({
               {text('publish.discard')}
             </Button>
           )}
-          {state === 'scheduled' ? (
+          {canUnpublish && state === 'scheduled' && (
             <Button
               disabled={disabled}
               onClick={() => void unpublish(article, 'publish.doneUnscheduled')}
@@ -380,7 +399,8 @@ export function PublishPanel({
             >
               {text('publish.unschedule')}
             </Button>
-          ) : (
+          )}
+          {canUnpublish && state === 'published' && (
             <Button
               disabled={disabled}
               onClick={() =>

@@ -1,8 +1,14 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { CONTACT_EMAIL } from '../app/contact';
 import { LANGUAGES, SECTIONS } from '../domain/article';
 import { useT } from '../i18n/language';
-import { getOwnText, saveOwnText, submitOwnText } from '../resources/contributorResource';
+import {
+  getOwnText,
+  saveOwnText,
+  submitOwnText,
+  takeBackText,
+} from '../resources/contributorResource';
 import type { EditorialError } from '../resources/editorialResource';
 import { BodyField } from './BodyField';
 import {
@@ -10,11 +16,13 @@ import {
   type OwnText,
   SUGGESTED_FORMATS,
   type TextContent,
+  isWritable,
   sameText,
 } from './contributorModel';
 import { useFieldErrors } from './fieldProblems';
 import type { Conflict, Problem } from './model';
 import { LIST_PATH, type PlaceState, textPath } from './paths';
+import { Comment } from './Records';
 import { useSession } from './sessionContext';
 import { type TextKey, useTexts } from './texts';
 import {
@@ -30,7 +38,14 @@ import {
 } from './ui';
 import { useUnsavedWarning } from './unsaved';
 import { useSaveKeys } from './useSaveKeys';
-import { ChoiceField, ConflictNotice, LeftOver, TextState, TextToRead } from './WritingParts';
+import {
+  ChoiceField,
+  ConflictNotice,
+  LeftOver,
+  TextState,
+  TextTime,
+  TextToRead,
+} from './WritingParts';
 
 /** The field of a problem has the database's name, "suggested_format", and the form's is suggestedFormat. */
 const inForm = (field: string) =>
@@ -55,18 +70,19 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   const [stored, setStored] = useState<OwnText | null>(null);
   /** What is written on the page. */
   const [content, setContent] = useState<TextContent>(EMPTY_TEXT);
-  const [working, setWorking] = useState<'saving' | 'submitting' | null>(null);
+  const [working, setWorking] = useState<'saving' | 'submitting' | 'taking_back' | null>(null);
   const [failure, setFailure] = useState<TextKey | null>(null);
   const [problems, setProblems] = useState<Problem[]>([]);
   /** The text is saved, but was not submitted because of the problems. */
   const [notSubmitted, setNotSubmitted] = useState(false);
   const [conflict, setConflict] = useState<Conflict | null>(null);
-  const [justSubmitted, setJustSubmitted] = useState(false);
-  /** What was written and could not be saved, because the text is no longer a draft. */
+  /** The page is another one now, since the text has changed state here. */
+  const [notice, setNotice] = useState<TextKey | null>(null);
+  /** What was written and could not be saved, because the text can no longer be changed here. */
   const [leftOver, setLeftOver] = useState<TextContent | null>(null);
 
-  const isDraft = stored === null || stored.state === 'draft';
-  const hasUnsaved = isDraft && !sameText(content, stored?.content ?? EMPTY_TEXT);
+  const canWrite = stored === null || isWritable(stored.state);
+  const hasUnsaved = canWrite && !sameText(content, stored?.content ?? EMPTY_TEXT);
   useUnsavedWarning(hasUnsaved || leftOver !== null);
 
   /** What the last save sent, and the revision it was from, when no answer came. */
@@ -77,6 +93,7 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     setProblems([]);
     setNotSubmitted(false);
     setConflict(null);
+    setNotice(null);
   };
 
   const show = useCallback((own: OwnText) => {
@@ -225,13 +242,13 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
 
   const showSubmitted = (own: OwnText) => {
     show(own);
-    setJustSubmitted(true);
+    setNotice('write.submitted');
   };
 
   const send = async () => {
     // Always once, so that somebody who has written nothing also gets to know what is missing (NFR7.12).
     const own = stored && !hasUnsaved ? stored : await store(stored?.revision ?? null);
-    if (!own || own.state !== 'draft') return;
+    if (!own || !isWritable(own.state)) return;
     const result = await run(submitOwnText(contributorId, id, own.revision));
     if (!result.ok) {
       // It may have been submitted all the same.
@@ -264,6 +281,34 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     setWorking(null);
   };
 
+  /** It is a draft again, or an editor was first. Says which. */
+  const showTakenBack = (own: OwnText) => {
+    show(own);
+    setNotice(
+      own.state === 'draft' || own.state === 'waiting'
+        ? 'write.takenBack'
+        : `write.first.${own.state}`,
+    );
+  };
+
+  /** Needs no question: nothing is lost, and the text can be submitted again (US3.2). */
+  const takeBack = async () => {
+    if (working) return;
+    clearMessages();
+    setWorking('taking_back');
+    const result = await run(takeBackText(contributorId, id));
+    if (result.ok) {
+      if (result.data.outcome === 'not_found') setFailure('write.takeBackFailed');
+      else showTakenBack(result.data.text);
+    } else {
+      // It may have been done all the same, or an editor was first: look before anybody tries again.
+      const now = result.error === 'network' ? await run(getOwnText(id)) : null;
+      if (now?.ok && now.data && now.data.state !== 'waiting') showTakenBack(now.data);
+      else setFailure(now && !now.ok ? 'write.takeBackNoAnswer' : 'write.takeBackFailed');
+    }
+    setWorking(null);
+  };
+
   const messages = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The list of what is missing, which leads to each field.
@@ -276,8 +321,8 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   const title = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The button that was used is gone, and the page is another one now.
-    if (justSubmitted) title.current?.focus();
-  }, [justSubmitted]);
+    if (notice) title.current?.focus();
+  }, [notice]);
 
   const errorsOf = useFieldErrors(problems);
   const heading = (name: string, state?: ReactNode) => (
@@ -313,16 +358,43 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     );
   }
 
-  if (stored && stored.state !== 'draft') {
+  // The comment comes first, before the text it is about (US4.3, US4.4).
+  const comment = stored?.record?.comment;
+  const fromEditors = stored && (comment || stored.changedByEditor) && (
+    <section
+      aria-labelledby={comment && 'comment-title'}
+      className="flex flex-col gap-2 border-2 border-ink bg-paper p-4.5"
+      data-testid="from-editors"
+    >
+      {comment && (
+        <>
+          <h2 id="comment-title" className="m-0 text-2xl font-black">
+            {text('write.comment')}
+          </h2>
+          <Comment>{comment}</Comment>
+        </>
+      )}
+      {stored.changedByEditor && (
+        <p className="m-0 text-base font-bold">{text('write.changedByEditor')}</p>
+      )}
+    </section>
+  );
+  const noticeMessage = notice && (
+    <Message kind="info" testId={notice === 'write.submitted' ? 'text-submitted' : 'text-notice'}>
+      {text(notice)}
+    </Message>
+  );
+
+  if (stored && !isWritable(stored.state)) {
+    const { state } = stored;
     const { language, suggestedFormat } = stored.content;
     return (
       <div className="flex flex-col gap-6" data-testid="read-text">
-        {heading(text('inbox.text'), <TextState state={stored.state} />)}
-        {justSubmitted && (
-          <Message kind="info" testId="text-submitted">
-            {text('write.submitted')}
-          </Message>
+        {heading(
+          text(state === 'waiting' ? 'inbox.text' : 'write.read'),
+          <TextState state={state} />,
         )}
+        {noticeMessage}
         {leftOver && (
           <Message kind="error" testId="state-changed">
             <p className="m-0 mb-3">{text('write.stateChanged')}</p>
@@ -330,14 +402,37 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
           </Message>
         )}
         <p className="m-0 text-meta font-medium text-text-muted">
-          {[
-            language && t(`language.${language}`),
-            suggestedFormat && t(`format.${suggestedFormat}`),
-            text('write.submittedAt', { time: moment(stored.savedAt) }),
-          ]
-            .filter(Boolean)
-            .join(' · ')}
+          {language && `${t(`language.${language}`)} · `}
+          {suggestedFormat && `${t(`format.${suggestedFormat}`)} · `}
+          <TextTime of={stored} />
         </p>
+        {fromEditors}
+        {(state === 'scheduled' || state === 'published') && (
+          <p className="m-0 text-base font-medium" data-testid="ask-for-change">
+            {text('write.askForChange')}{' '}
+            <a href={`mailto:${CONTACT_EMAIL}`} className="wrap-anywhere">
+              {CONTACT_EMAIL}
+            </a>
+          </p>
+        )}
+        {state === 'waiting' && (
+          <div className="flex flex-col gap-3">
+            <p className="m-0 max-w-200 text-base font-medium">{text('write.takeBackAbout')}</p>
+            {failure && (
+              <Message kind="error" testId="take-back-failed">
+                {text(failure)}
+              </Message>
+            )}
+            <Button
+              aria-disabled={working !== null}
+              onClick={() => void takeBack()}
+              testId="take-back"
+              className="self-start"
+            >
+              {text(working === 'taking_back' ? 'write.takingBack' : 'write.takeBack')}
+            </Button>
+          </div>
+        )}
         <TextToRead content={stored.content} />
       </div>
     );
@@ -351,7 +446,12 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
 
   return (
     <div className="flex flex-col gap-6">
-      {heading(text(stored ? 'write.edit' : 'write.new'), stored && <TextState state="draft" />)}
+      {heading(
+        text(stored ? 'write.edit' : 'write.new'),
+        stored && <TextState state={stored.state} />,
+      )}
+      {noticeMessage}
+      {fromEditors}
 
       <div
         ref={messages}

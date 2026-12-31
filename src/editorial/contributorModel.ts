@@ -1,25 +1,20 @@
 // What contributors write, and what editors see of it and of who has access (US-0201), with checks of the
 // database's answers. Snake case in the database, camel case here.
-import {
-  FORMATS,
-  type Format,
-  LANGUAGES,
-  type Language,
-  SECTIONS,
-  type Section,
-  isLanguage,
-} from '../domain/article';
+import { LANGUAGES, type Language, SECTIONS, type Section, isLanguage } from '../domain/article';
 import {
   InvalidAnswerError,
   type Problem,
+  type ReviewRecord,
   type Row,
   asRow,
   check,
   isBoolean,
   isNumber,
+  isRecordKind,
   isString,
   optional,
   toProblems,
+  toRecords,
 } from './model';
 
 const isOneOf =
@@ -109,9 +104,30 @@ export const EMPTY_TEXT: TextContent = {
   suggestedSection: '',
 };
 
-/** The states that a text can have so far. An editor's decisions add the others. */
-export const TEXT_STATES = ['draft', 'waiting'] as const;
+/** draft, returned: the contributor can change it. The others are only read. */
+export const TEXT_STATES = [
+  'draft',
+  'waiting',
+  'returned',
+  'declined',
+  'scheduled',
+  'published',
+] as const;
 export type TextState = (typeof TEXT_STATES)[number];
+export const isWritable = (state: TextState): boolean => state === 'draft' || state === 'returned';
+
+/** What happened last to a text. It never says which editor it was (decisions BR3.2). */
+export type LastRecord = Pick<ReviewRecord, 'kind' | 'at' | 'comment'>;
+
+function toLastRecord(value: unknown): LastRecord | undefined {
+  if (value === null || value === undefined) return undefined;
+  const row = asRow(value, 'record');
+  return {
+    kind: check(row, 'kind', isRecordKind),
+    at: check(row, 'at', isString),
+    comment: optional(row, 'comment'),
+  };
+}
 
 export interface OwnTextSummary {
   id: string;
@@ -120,6 +136,10 @@ export interface OwnTextSummary {
   savedAt: string;
   headline: string;
   language: Language | '';
+  /** When a scheduled or published text becomes or became public. */
+  publishAt?: string;
+  /** Missing for a text that has never been submitted. */
+  record?: LastRecord;
 }
 
 export interface OwnText {
@@ -127,6 +147,10 @@ export interface OwnText {
   revision: number;
   state: TextState;
   savedAt: string;
+  publishAt?: string;
+  record?: LastRecord;
+  /** An editor's saved changes came with the text when it last came back. */
+  changedByEditor: boolean;
   content: TextContent;
 }
 
@@ -150,6 +174,8 @@ export function toOwnTexts(value: unknown): OwnTextSummary[] {
       savedAt: check(row, 'saved_at', isString),
       headline: words(content, 'headline'),
       language: choice(content, 'language', LANGUAGES),
+      publishAt: optional(row, 'publish_at'),
+      record: toLastRecord(row.record),
     };
   });
 }
@@ -162,6 +188,9 @@ export function toOwnText(value: unknown): OwnText {
     revision: check(row, 'revision', isNumber),
     state: check(row, 'state', isOneOf(TEXT_STATES)),
     savedAt: check(row, 'saved_at', isString),
+    publishAt: optional(row, 'publish_at'),
+    record: toLastRecord(row.record),
+    changedByEditor: check(row, 'changed_by_editor', isBoolean),
     content: {
       language: choice(content, 'language', LANGUAGES),
       headline: words(content, 'headline'),
@@ -228,6 +257,20 @@ export function toSubmitTextOutcome(value: unknown): SubmitTextOutcome {
     : toNotStored(row);
 }
 
+/** state_changed: an editor has decided already. The text is as it is now. */
+export type TakeBackOutcome =
+  { outcome: 'taken_back' | 'state_changed'; text: OwnText } | { outcome: 'not_found' };
+
+export function toTakeBackOutcome(value: unknown): TakeBackOutcome {
+  const row = asRow(value, 'answer');
+  const outcome = check(
+    row,
+    'outcome',
+    isOneOf(['taken_back', 'state_changed', 'not_found'] as const),
+  );
+  return outcome === 'not_found' ? { outcome } : { outcome, text: toOwnText(row.text) };
+}
+
 /** What waits for a decision, the oldest first (writing BR6.1). */
 export interface Waiting {
   count: number;
@@ -237,6 +280,9 @@ export interface Waiting {
     headline: string;
     language: Language;
     submittedAt: string;
+    /** It has been submitted before, and has come back. */
+    submittedBefore: boolean;
+    profileMissing: boolean;
   }[];
 }
 
@@ -253,39 +299,54 @@ export function toWaiting(value: unknown): Waiting {
         headline: check(text, 'headline', isString),
         language: check(text, 'language', isLanguage),
         submittedAt: check(text, 'submitted_at', isString),
+        submittedBefore: check(text, 'submitted_before', isBoolean),
+        profileMissing: check(text, 'profile_missing', isBoolean),
       };
     }),
   };
 }
 
-/** One submitted text, for an editor to read (writing BR6.2). */
-export interface Submission {
+const LEFT_KINDS = ['returned', 'declined', 'taken_back'] as const;
+/** A text that has left Inkommet without being published (decisions BR3.3). Never what is in it. */
+export interface PastSubmission {
+  id: string;
+  recordId: number;
   contributorName: string;
-  submittedAt: string;
-  language: Language;
   headline: string;
-  standfirst: string;
-  body: string;
-  suggestedFormat: Format | '';
-  suggestedSection: Section | '';
+  kind: (typeof LEFT_KINDS)[number];
+  at: string;
+}
+export interface PastSubmissions {
+  texts: PastSubmission[];
+  /** Whether there are older ones. */
+  more: boolean;
 }
 
-/** Null when the text does not wait any more. */
-export function toSubmission(value: unknown): Submission | null {
+export function toPastSubmissions(value: unknown): PastSubmissions {
+  const row = asRow(value, 'answer');
+  if (!Array.isArray(row.texts)) throw new InvalidAnswerError('texts');
+  return {
+    more: check(row, 'more', isBoolean),
+    texts: row.texts.map((item) => {
+      const text = asRow(item, 'texts');
+      return {
+        id: check(text, 'id', isString),
+        recordId: check(text, 'record_id', isNumber),
+        contributorName: check(text, 'contributor_name', isString),
+        headline: check(text, 'headline', isString),
+        kind: check(text, 'kind', isOneOf(LEFT_KINDS)),
+        at: check(text, 'at', isString),
+      };
+    }),
+  };
+}
+
+/** Null when no such text has been submitted. */
+export function toTextRecords(value: unknown): ReviewRecord[] | null {
   const row = asRow(value, 'answer');
   if (row.outcome === 'not_found') return null;
   if (row.outcome !== 'done') throw new InvalidAnswerError('outcome');
-  const text = asRow(row.text, 'text');
-  return {
-    contributorName: check(text, 'contributor_name', isString),
-    submittedAt: check(text, 'submitted_at', isString),
-    language: check(text, 'language', isLanguage),
-    headline: check(text, 'headline', isString),
-    standfirst: words(text, 'standfirst'),
-    body: check(text, 'body', isString),
-    suggestedFormat: choice(text, 'suggested_format', FORMATS),
-    suggestedSection: choice(text, 'suggested_section', SECTIONS),
-  };
+  return toRecords(row.records);
 }
 
 export const ACCESS_STATES = ['invited', 'active', 'removed'] as const;
@@ -298,6 +359,8 @@ export interface Access {
   since: string;
   /** Whether the e-mail with the newest link was sent. */
   wasSent: boolean;
+  /** Missing while the person has no profile. */
+  profileId?: string;
 }
 
 export function toAccessList(value: unknown): Access[] {
@@ -311,6 +374,7 @@ export function toAccessList(value: unknown): Access[] {
       state: check(row, 'state', isOneOf(ACCESS_STATES)),
       since: check(row, 'since', isString),
       wasSent: check(row, 'was_sent', isBoolean),
+      profileId: row.profile_id == null ? undefined : check(row, 'profile_id', isString),
     };
   });
 }

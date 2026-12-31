@@ -124,6 +124,43 @@ describe("a contributor's own texts", () => {
     });
   });
 
+  it('reads what happened last, and the comment (decisions BR3.2)', async () => {
+    const row = makeTextRow({
+      state: 'returned',
+      changed_by_editor: true,
+      record: { kind: 'returned', at: '2026-12-30T10:00:00Z', comment: 'Skriv om.' },
+    });
+    rpc.mockResolvedValueOnce(answer(row));
+    const record = { kind: 'returned', at: '2026-12-30T10:00:00Z', comment: 'Skriv om.' };
+    expect(await resource.getOwnText('t-1')).toMatchObject({
+      data: { state: 'returned', changedByEditor: true, record },
+    });
+    rpc.mockResolvedValueOnce(answer([{ ...row, state: 'scheduled', publish_at: '2027-01-02' }]));
+    expect(await resource.listOwnTexts()).toMatchObject({
+      data: [{ state: 'scheduled', publishAt: '2027-01-02', record }],
+    });
+  });
+
+  it('takes back a text, and says when an editor was first (decisions BR3.5)', async () => {
+    rpc.mockResolvedValueOnce(answer({ outcome: 'taken_back', text: makeTextRow() }));
+    expect(await resource.takeBackText('c-1', 't-1')).toMatchObject({
+      data: { outcome: 'taken_back', text: { state: 'draft' } },
+    });
+    expect(rpc).toHaveBeenCalledWith('contributor_take_back', {
+      p_contributor: 'c-1',
+      p_id: 't-1',
+    });
+    const declined = makeTextRow({ state: 'declined' });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'state_changed', text: declined }));
+    expect(await resource.takeBackText('c-1', 't-1')).toMatchObject({
+      data: { outcome: 'state_changed', text: { state: 'declined' } },
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'not_found' }));
+    expect(await resource.takeBackText('c-1', 't-1')).toMatchObject({
+      data: { outcome: 'not_found' },
+    });
+  });
+
   it.each([
     [refusal(401), 'session_ended'],
     [refusal(403, '42501'), 'no_access'],

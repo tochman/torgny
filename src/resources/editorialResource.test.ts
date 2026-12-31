@@ -122,6 +122,63 @@ describe('editorialResource', () => {
     ]);
   });
 
+  it("reads a contributor's article, and what happened to it meanwhile (US-0201)", async () => {
+    const record = {
+      id: 3,
+      kind: 'taken_back',
+      at: '2026-12-30T10:00:00Z',
+      by: 'Karin Holm',
+      own: false,
+      comment: null,
+      publish_at: null,
+    };
+    const submission = {
+      contributor_id: 'w-1',
+      contributor_name: 'Karin Holm',
+      state: 'waiting',
+      submitted_at: '2026-12-30T09:00:00Z',
+      suggested_format: 'column',
+      suggested_section: null,
+      profile_missing: true,
+      changed: false,
+      records: [{ ...record, kind: 'submitted' }],
+    };
+    rpc.mockResolvedValueOnce(answer(makeEditorialRow({ contributor_id: null, submission })));
+    expect(await resource.getEditorialArticle('a-1')).toMatchObject({
+      data: {
+        submission: {
+          contributorName: 'Karin Holm',
+          suggestedFormat: 'column',
+          suggestedSection: '',
+          profileMissing: true,
+          records: [{ kind: 'submitted' }],
+        },
+      },
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'state_changed', record }));
+    expect(
+      await resource.saveArticle({
+        id: 'a-1',
+        revision: 1,
+        content: EMPTY_CONTENT,
+        slugProposed: false,
+      }),
+    ).toMatchObject({
+      data: { outcome: 'state_changed', record: { kind: 'taken_back', by: 'Karin Holm' } },
+    });
+    rpc.mockResolvedValueOnce(
+      answer({ outcome: 'conflict', changed_at: 'x', changed_by: null, record }),
+    );
+    expect(await resource.publishArticle('a-1', 1, 'publish')).toMatchObject({
+      data: { outcome: 'conflict', record: { id: 3 } },
+    });
+    rpc.mockResolvedValue(answer({ outcome: 'not_yet' }));
+    expect(await resource.unpublishArticle('a-1', 1)).toMatchObject({
+      data: { outcome: 'not_yet' },
+    });
+    expect(await resource.archiveArticle('a-1', 1)).toMatchObject({ data: { outcome: 'not_yet' } });
+  });
+
   describe('archive, restore and permanent delete (US-0612)', () => {
     it('archives and restores with the revision and an optional reason, and reads the article (FR1, FR2.3)', async () => {
       rpc.mockResolvedValue(

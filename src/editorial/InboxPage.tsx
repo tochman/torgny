@@ -1,16 +1,107 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useT } from '../i18n/language';
-import type { Waiting } from './contributorModel';
-import { submissionPath } from './paths';
+import { listPastSubmissions } from '../resources/accessResource';
+import type { PastSubmission, Waiting } from './contributorModel';
+import { type PlaceState, submissionPath } from './paths';
+import { RecordsDialog } from './Records';
+import { useSession } from './sessionContext';
 import { useTexts } from './texts';
-import { ListPage, LoadError, Loading } from './ui';
-import type { Loaded } from './useLoaded';
+import { AttentionLabel, Button, ListPage, LoadError, Loading, Message } from './ui';
+import { type Loaded, useLoaded } from './useLoaded';
+
+const firstPast = () => listPastSubmissions();
+
+/**
+ * The texts that have left the list without being published, 20 at a time (decisions BR3.3). Only shown when there
+ * are any. It is loaded when the first list has come, and never holds that one up (decisions NFR7.32).
+ */
+function PastSubmissions() {
+  const { text, moment } = useTexts();
+  const { run } = useSession();
+  const { data, error, reload, replace } = useLoaded(firstPast);
+  const [working, setWorking] = useState(false);
+  const [moreFailed, setMoreFailed] = useState(false);
+  const [open, setOpen] = useState<PastSubmission | null>(null);
+  const last = data?.texts.at(-1);
+
+  const showMore = async () => {
+    if (!data || working) return;
+    setWorking(true);
+    setMoreFailed(false);
+    const next = await run(listPastSubmissions(last));
+    setWorking(false);
+    if (!next.ok) return setMoreFailed(true);
+    replace({ more: next.data.more, texts: [...data.texts, ...next.data.texts] });
+  };
+
+  if (data?.texts.length === 0) return null;
+  return (
+    <section aria-labelledby="past-title" className="mt-4 flex flex-col gap-4">
+      <h2 id="past-title" className="m-0 text-3xl font-black">
+        {text('inbox.pastTitle')}
+      </h2>
+      {error && <LoadError title="inbox.pastFailed" error={error} onRetry={reload} />}
+      {!data && !error && <Loading />}
+      {data && (
+        <ul className="m-0 list-none border border-border bg-paper px-4 py-0">
+          {data.texts.map((past) => (
+            <li
+              key={past.recordId}
+              className="flex flex-wrap items-center justify-between gap-3 border-b border-border-soft py-4 last:border-b-0"
+              data-testid="past-row"
+            >
+              <span className="flex min-w-0 flex-col gap-1">
+                <strong className="text-xl font-black wrap-anywhere">{past.headline}</strong>
+                <span className="text-meta font-medium break-words text-text-muted">
+                  {past.contributorName} ·{' '}
+                  {text(`write.last.${past.kind}`, { time: moment(past.at) })}
+                </span>
+              </span>
+              <Button
+                onClick={() => setOpen(past)}
+                aria-label={text('records.showNamed', { headline: past.headline })}
+                testId="past-records"
+              >
+                {text('records.show')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {moreFailed && (
+        <Message kind="error" testId="past-more-failed">
+          {text('inbox.pastFailed')}
+        </Message>
+      )}
+      {data?.more && (
+        <Button
+          aria-disabled={working}
+          onClick={() => void showMore()}
+          testId="past-more"
+          className="self-start"
+        >
+          {text(working ? 'tool.loading' : 'inbox.more')}
+        </Button>
+      )}
+      {open && (
+        <RecordsDialog id={open.id} headline={open.headline} onClose={() => setOpen(null)} />
+      )}
+    </section>
+  );
+}
 
 /** The submitted texts that wait for a decision, the oldest first (US4.1). The menu shows their number. */
 export function InboxPage({ waiting }: { waiting: Loaded<Waiting> }) {
   const t = useT();
   const { text, moment } = useTexts();
   const { data, error, reload } = waiting;
+  // Set by the text's page after a decision, which has taken the editor here.
+  const decided = (useLocation().state as PlaceState | null)?.decided;
+  const message = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (decided) message.current?.focus();
+  }, [decided]);
   return (
     <ListPage
       title={text('inbox.title')}
@@ -23,6 +114,15 @@ export function InboxPage({ waiting }: { waiting: Loaded<Waiting> }) {
         )
       }
     >
+      {decided && (
+        <div ref={message} tabIndex={-1} className="focus:outline-none">
+          <Message kind="info" testId="inbox-decided">
+            {text(decided.kind === 'return' ? 'inbox.returned' : 'inbox.declined', {
+              name: decided.name,
+            })}
+          </Message>
+        </div>
+      )}
       {error && <LoadError title="inbox.failed" error={error} onRetry={reload} />}
       {!data && !error && <Loading />}
       {data?.texts.length === 0 && (
@@ -32,31 +132,54 @@ export function InboxPage({ waiting }: { waiting: Loaded<Waiting> }) {
       )}
       {data && data.texts.length > 0 && (
         <ul className="m-0 list-none border border-border bg-paper px-4 py-0">
-          {data.texts.map(({ id, contributorName, headline, language, submittedAt }) => (
-            <li
-              key={id}
-              className="flex flex-col gap-1 border-b border-border-soft py-4 last:border-b-0"
-              data-testid="inbox-row"
-            >
-              <Link
-                to={submissionPath(id)}
-                lang={language}
-                className="self-start text-xl font-black wrap-anywhere"
-                data-testid="inbox-row-link"
+          {data.texts.map(
+            ({
+              id,
+              contributorName,
+              headline,
+              language,
+              submittedAt,
+              submittedBefore,
+              profileMissing,
+            }) => (
+              <li
+                key={id}
+                className="flex flex-col gap-1 border-b border-border-soft py-4 last:border-b-0"
+                data-testid="inbox-row"
               >
-                {headline}
-              </Link>
-              <span className="text-meta font-medium break-words text-text-muted">
-                {[
-                  contributorName,
-                  t(`language.${language}`),
-                  text('write.submittedAt', { time: moment(submittedAt) }),
-                ].join(' · ')}
-              </span>
-            </li>
-          ))}
+                <Link
+                  to={submissionPath(id)}
+                  lang={language}
+                  className="self-start text-xl font-black wrap-anywhere"
+                  data-testid="inbox-row-link"
+                >
+                  {headline}
+                </Link>
+                <span className="text-meta font-medium break-words text-text-muted">
+                  {[
+                    contributorName,
+                    t(`language.${language}`),
+                    text('write.submittedAt', { time: moment(submittedAt) }),
+                  ].join(' · ')}
+                </span>
+                {(submittedBefore || profileMissing) && (
+                  <span className="flex flex-wrap gap-2">
+                    {submittedBefore && (
+                      <AttentionLabel testId="inbox-again">{text('inbox.again')}</AttentionLabel>
+                    )}
+                    {profileMissing && (
+                      <AttentionLabel testId="inbox-no-profile">
+                        {text('inbox.noProfile')}
+                      </AttentionLabel>
+                    )}
+                  </span>
+                )}
+              </li>
+            ),
+          )}
         </ul>
       )}
+      {(data || error) && <PastSubmissions />}
     </ListPage>
   );
 }

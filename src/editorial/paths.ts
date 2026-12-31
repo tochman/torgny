@@ -30,4 +30,6 @@ export interface PlaceState {
   keepPlace?: boolean;
   /** An article was just deleted for good; "images_left": some of its files remain (US-0612 NFR2). */
   deleted?: 'done' | 'images_left';
+  /** An editor has just returned or declined this contributor's text (US-0201). */
+  decided?: { kind: 'return' | 'decline'; name: string };
 }
