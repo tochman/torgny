@@ -214,6 +214,8 @@ jobs:
           supabase functions deploy access --yes --remote="$SUPABASE_PROJECT_REF"
           # Open to everybody: it asks the database whether a picture is public (US-0201 pictures NFR1.42).
           supabase functions deploy pictures --yes --remote="$SUPABASE_PROJECT_REF"
+          # Open to everybody: a call can only start sending what already waits, within the limits (US-0201).
+          supabase functions deploy mail --yes --remote="$SUPABASE_PROJECT_REF"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -468,6 +470,19 @@ jobs:
           refused editorial_connect_profile "{\"p_contributor\":\"$nobody\",\"p_profile\":\"$nobody\"}"
           refused editorial_save_profile "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_updated_at\":null,\"p_profile\":{}}"
           refused contributor_delete "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_revision\":1}"
+
+          # E-mails about contributors' texts (US-0201). This sends nothing. Whether one waits is for the
+          # monitor. The names and addresses in the queue are only for the function itself.
+          code=$(curl --silent --output mail.json --write-out '%{http_code}' --max-time 15 \
+            --retry 5 --retry-delay 5 \
+            -X POST "$VITE_SUPABASE_URL/functions/v1/mail" \
+            -H 'Content-Type: application/json' --data '{"action":"status"}')
+          echo "mail status: HTTP $code"
+          if [ "$code" != "200" ] || [ "$(jq -r '.waiting? | type' mail.json)" != "boolean" ]; then
+            echo "::error::the mail function did not say whether an e-mail waits (HTTP $code)"
+            exit 1
+          fi
+          refused mail_next '{}'
 
           # Contributors' pictures (US-0201). The address must lead to the function, which says no to a
           # made-up name. Without the header the site answered itself, and every picture is missing.

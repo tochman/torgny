@@ -260,6 +260,25 @@ jobs:
             *) ok=false; detail="$detail function pictures did not answer;" ;;
           esac
 
+          # E-mails about contributors' texts (US-0201), as for the contact form. What to do is in
+          # supabase/README.md, "E-mails about contributors' texts".
+          waiting=""
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output mail.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/mail" \
+              -H 'Content-Type: application/json' --data '{"action":"status"}') || code="000"
+            if [ "$code" = "200" ] && [ "$(jq -r '.waiting? | type' mail.json)" = "boolean" ]; then
+              waiting=$(jq -r '.waiting' mail.json)
+              echo "function mail: e-mail waiting: $waiting (attempt $attempt)"; break
+            fi
+            echo "function mail: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          case "$waiting" in
+            false) ;;
+            true) ok=false; detail="$detail an e-mail about a text has waited more than two hours;" ;;
+            *) ok=false; detail="$detail function mail did not answer;" ;;
+          esac
+
           echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
           echo "latency_ms=$latency_ms" >> "$GITHUB_OUTPUT"
           echo "detail=${detail:-all checks passed}" >> "$GITHUB_OUTPUT"
