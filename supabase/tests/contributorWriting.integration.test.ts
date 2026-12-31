@@ -2811,10 +2811,12 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
         type Call = () => PromiseLike<{ data: unknown; error: { code?: string } | null }>;
         const own = () => ({ p_contributor: writer.id });
         const remove: Call = () => editors[0]!.rpc('editorial_remove_access', own());
-        /** With the profile, which a removal takes from somebody who has not accepted any terms. */
+        /** With the terms, which one test takes away, and the profile, which a removal then lets go of. */
         const back = () => {
           sql(`update editorial.contributors set removed_at = null, accepted_at = coalesce(accepted_at, now()),
-                 profile_id = '${profile}' where id = '${writer.id}'`);
+                 profile_id = '${profile}' where id = '${writer.id}';
+               insert into editorial.terms_acceptances (contributor_id, version)
+                 select '${writer.id}', max(version) from editorial.terms_versions on conflict do nothing`);
         };
         /** One of the two is turned around every other time. Refused is an answer, a deadlock is not. */
         async function together(round: number, one: Call, other: Call) {
@@ -2932,7 +2934,6 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
             const [id = ''] = drafts(writer.id, 1);
             expect((await remove()).error).toBeNull();
             leftAgo(writer.id, '31 days');
-            const wasAccepted = sql(`select editorial.has_accepted_terms('${writer.id}')`);
             const night: Call = async () => {
               await nightBeside('texts');
               return { data: null, error: null };
@@ -2943,9 +2944,7 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
               return await editors[1]!.rpc('editorial_restore_access', own());
             };
             const [restored] = await together(round, restore, night);
-            expect(restored?.data).toEqual({
-              outcome: wasAccepted === 't' ? 'active' : 'must_be_invited',
-            });
+            expect(restored?.data).toEqual({ outcome: 'active' });
             if (isThere(id)) {
               kept += 1;
               // It was given back first, so no later night takes it either.
