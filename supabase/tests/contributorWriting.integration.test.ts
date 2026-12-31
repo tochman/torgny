@@ -7,7 +7,7 @@
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_TEXT, type TextContent } from '../../src/editorial/contributorModel';
 import { EMPTY_PROFILE } from '../../src/editorial/profile';
 import {
@@ -26,6 +26,9 @@ import {
 import {
   getArticleBySlug,
   getContributor,
+  getHome,
+  getSavedArticles,
+  listArticles,
   searchContributors,
 } from '../../src/resources/articleResource';
 import {
@@ -33,19 +36,25 @@ import {
   deleteOwnText,
   getOwnText,
   listOwnTexts,
+  markOpened,
   saveOwnText,
   submitOwnText,
   takeBackText,
 } from '../../src/resources/contributorResource';
 import {
   acceptTerms,
+  archiveArticle,
+  deleteArticle,
   getEditorialArticle,
   getPicture,
   listEditorialArticles,
   publishArticle,
+  restoreArticle,
   saveArticle,
   signIn,
   signOut,
+  unpublishArticle,
+  uploadImage,
   whoAmI,
 } from '../../src/resources/editorialResource';
 import { type AccessSurroundings, handleAccessRequest } from '../functions/_shared/accessHandler';
@@ -53,6 +62,8 @@ import {
   createAccessRepository,
   createAccountService,
 } from '../functions/_shared/accessRepository';
+import { handleMailRequest } from '../functions/_shared/mailHandler';
+import { createMailRepository } from '../functions/_shared/mailRepository';
 import { handlePicturesRequest } from '../functions/_shared/picturesHandler';
 import { createPicturesRepository } from '../functions/_shared/picturesRepository';
 
@@ -896,7 +907,7 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
         record: { kind: 'taken_back', own: false },
       });
       const records = data(await getRecords(id));
-      expect(records?.map(({ kind }) => kind)).toEqual(['submitted', 'taken_back']);
+      expect(records?.records.map(({ kind }) => kind)).toEqual(['submitted', 'taken_back']);
     });
   });
 
@@ -932,6 +943,33 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       return writer;
     });
   }
+  async function writerWithProfile(name: string) {
+    const writer = await contributor(name);
+    const profile = profileOf(name);
+    sql(`update editorial.contributors set profile_id = '${profile}' where id = '${writer.id}'`);
+    return writer;
+  }
+  type Writer = Awaited<ReturnType<typeof contributor>>;
+  /** The tables that hold a word somewhere. */
+  const tablesWith = (word: string) => {
+    const queries = sql(`select string_agg(format(
+        'select %L where exists (select 1 from %I.%I t where t::text ilike %L)',
+        schemaname || '.' || tablename, schemaname, tablename, '%${word}%'), ' union all ')
+      from pg_tables where schemaname in ('editorial', 'public')`);
+    return sql(queries).split('\n').filter(Boolean);
+  };
+  /** The function's own code, with the real database and storage behind it. */
+  const askPictures = async (path: string, init?: RequestInit) => {
+    const { response, work } = await handlePicturesRequest(
+      new Request(`${local.url}/functions/v1/pictures/${path}`, init),
+      {
+        repository: createPicturesRepository(admin),
+        log: { info: () => undefined, error: (message) => console.error(message) },
+      },
+    );
+    await work?.();
+    return response;
+  };
 
   describe('two people at the same moment (ID R-02)', () => {
     const calls = {
@@ -1152,18 +1190,6 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     const nameOf = (address: string) => address.slice('/bilder/'.length);
     const visitor = createClient(local.url, local.publicKey, noSession);
 
-    /** The function's own code, with the real database and storage behind it. */
-    const askPictures = async (path: string, init?: RequestInit) => {
-      const { response, work } = await handlePicturesRequest(
-        new Request(`${local.url}/functions/v1/pictures/${path}`, init),
-        {
-          repository: createPicturesRepository(admin),
-          log: { info: () => undefined, error: (message) => console.error(message) },
-        },
-      );
-      await work?.();
-      return response;
-    };
     const readersSee = async (address: string) => {
       const { status, headers } = await askPictures(nameOf(address));
       expect(headers.get('x-torgny-pictures')).toBe(status === 200 ? 'shown' : 'none');
@@ -1193,13 +1219,6 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
              where bucket_id = '${BUCKET}' and name like '${id}/%'`),
       );
 
-    async function writerWithProfile(name: string) {
-      const writer = await contributor(name);
-      const profile = profileOf(name);
-      sql(`update editorial.contributors set profile_id = '${profile}' where id = '${writer.id}'`);
-      return writer;
-    }
-    type Writer = Awaited<ReturnType<typeof contributor>>;
     /** A saved draft, with as many pictures as asked for. The signed-in person is its writer. */
     async function draftWithPictures(writer: Writer, count: number, words = 'Ett ord.') {
       const text = { contributorId: writer.id, id: randomUUID() };
@@ -1361,15 +1380,6 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       }
       expect(files(id)).toBe(1);
     });
-
-    /** The tables that hold a word somewhere. */
-    const tablesWith = (word: string) => {
-      const queries = sql(`select string_agg(format(
-          'select %L where exists (select 1 from %I.%I t where t::text ilike %L)',
-          schemaname || '.' || tablename, schemaname, tablename, '%${word}%'), ' union all ')
-        from pg_tables where schemaname in ('editorial', 'public')`);
-      return sql(queries).split('\n').filter(Boolean);
-    };
 
     it('are deleted with a returned text, and nothing is left of it (pictures BR6.1 to BR6.5)', async () => {
       const word = `ovanligt${run}`;
@@ -1546,6 +1556,734 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       expect(made.status).toBe(404);
       expect(made.headers.get('x-torgny-pictures')).toBe('none');
       expect(made.headers.get('cache-control')).toBe('no-store');
+    });
+  });
+
+  describe('after the decision (US4.5, US5.3, US5.4)', () => {
+    const OUR_MAILBOX = 'torgny-magasin@auctum.se';
+    interface SentMail {
+      to: string;
+      subject: string;
+      text: string;
+      /** What the mail service refuses a second copy by. */
+      mark: string;
+    }
+    /** One run of the function `mail`, where a stand-in answers for the mail service. Gives what it was given. */
+    async function runMail(
+      reply: (mail: SentMail) => Response | Promise<Response> = () => new Response('{}'),
+    ): Promise<SentMail[]> {
+      const given: SentMail[] = [];
+      const { response, work } = await handleMailRequest(
+        new Request(`${local.url}/functions/v1/mail`, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'send' }),
+        }),
+        {
+          repository: createMailRepository(admin),
+          key: () => 'a stand-in for the key',
+          fetch: async (_address, init) => {
+            const { to, subject, text } = JSON.parse(String(init?.body));
+            const mark = new Headers(init?.headers).get('Idempotency-Key') ?? '';
+            const mail = { to: to[0], subject, text, mark };
+            given.push(mail);
+            return await reply(mail);
+          },
+          log: { info: () => undefined, error: () => undefined },
+        },
+      );
+      expect(response.status).toBe(202);
+      await work?.();
+      return given;
+    }
+    // Other tests put e-mails in the queue too, and nothing sends them here.
+    const emptyQueue = () => void sql('delete from editorial.outgoing_mail');
+    beforeEach(emptyQueue);
+    afterAll(emptyQueue);
+
+    /** A call that must answer within a second (after NFR7.84). */
+    async function quick<T>(what: string, work: Promise<T>): Promise<T> {
+      const result = await timed(what, 1_000, work);
+      expect(times.at(-1)).not.toContain('SLOWER');
+      return result;
+    }
+    const rpc = async (client: SupabaseClient, name: string, args: Record<string, unknown>) => {
+      const { data: answer, error } = await client.rpc(name, args);
+      expect(error).toBeNull();
+      return answer as { outcome: string };
+    };
+    const count = (query: string) => Number(sql(`select count(*) from ${query}`));
+    const articleRevision = (id: string) =>
+      Number(sql(`select revision from editorial.articles where id = '${id}'`));
+    const textRevision = (id: string) =>
+      Number(sql(`select revision from editorial.contributor_texts where id = '${id}'`));
+    const kindsOf = (id: string) =>
+      sql(`select string_agg(kind, ',' order by id) from editorial.review_records
+           where text_id = '${id}'`);
+
+    /** Saves a text in the tool and submits it. The signed-in person is its writer. */
+    async function sendIn(writer: Writer, id: string, headline: string) {
+      const own = data(await getOwnText(id));
+      const content: TextContent = {
+        ...EMPTY_TEXT,
+        language: 'sv',
+        headline,
+        standfirst: 'Kort.',
+        body: 'Ett ord.',
+        suggestedSection: 'eu',
+      };
+      const revision = own?.revision ?? null;
+      const saved = data(await saveOwnText({ contributorId: writer.id, id, revision, content }));
+      if (saved.outcome !== 'saved') throw new Error(saved.outcome);
+      expect(data(await submitOwnText(writer.id, id, saved.text.revision))).toMatchObject({
+        outcome: 'submitted',
+      });
+    }
+    /** The signed-in editor publishes, or sets a time. Gives the address. */
+    async function accept(id: string, publishAt?: string): Promise<string> {
+      const action = publishAt ? 'schedule' : 'publish';
+      const revision = (await articleOf(id)).revision;
+      const answer = data(
+        await quick('publish or set a time', publishArticle(id, revision, action, publishAt)),
+      );
+      if (answer.outcome !== 'done') throw new Error(answer.outcome);
+      return answer.article.content.slug;
+    }
+    const takeDown = async (id: string) =>
+      data(await quick('take down', unpublishArticle(id, articleRevision(id))));
+    async function publishedText(writer: Writer, headline: string) {
+      const id = randomUUID();
+      await as(writer.account, () => sendIn(writer, id, headline));
+      return { id, slug: await as(editor, () => accept(id)) };
+    }
+
+    it('sends each e-mail once, in the language of whoever it is for, and keeps nothing personal', async () => {
+      const writer = await writerWithProfile(`Mejla ${run}`);
+      sql(`update editorial.contributors set message_language = 'en' where id = '${writer.id}'`);
+      const id = randomUUID();
+      const headline = `Om mejl ${run}`;
+      const sent: SentMail[] = [];
+      const send = async () => sent.push(...(await runMail()));
+
+      await as(writer.account, () => sendIn(writer, id, headline));
+      await send();
+      await as(editor, async () => {
+        const { revision } = await articleOf(id);
+        expect(data(await decideOnText('return', id, revision, 'En hemlig kommentar.'))).toEqual({
+          outcome: 'done',
+        });
+      });
+      await send();
+      await as(writer.account, () => sendIn(writer, id, headline));
+      await send();
+      const slug = await as(editor, () => accept(id));
+      await send();
+      expect(await runMail()).toEqual([]);
+
+      const theirs = writer.account.email;
+      expect(sent.map(({ to, subject }) => [to, subject])).toEqual([
+        [OUR_MAILBOX, 'En text väntar på beslut'],
+        [theirs, 'Your text has a comment'],
+        [OUR_MAILBOX, 'En text väntar på beslut'],
+        [theirs, 'Your text is published'],
+      ]);
+      for (const { text } of sent) {
+        expect(text).toContain(headline);
+        expect(text).not.toContain('hemlig');
+        expect(text).not.toContain('Test Editor');
+      }
+      expect(sent[0]?.text).toContain(`/redaktion/inkommet/${id}`);
+      expect(sent[1]?.text).toContain(`/redaktion/texter/${id}`);
+      expect(sent[3]?.text).toContain(`/articles/${slug}`);
+      expect(new Set(sent.map(({ mark }) => mark)).size).toBe(4);
+      expect(
+        count(`editorial.outgoing_mail where sent_at is not null
+               and num_nonnulls(recipient, headline, contributor_name, article_address) = 0`),
+      ).toBe(4);
+    });
+
+    it('takes a text off every public page, and gives it back as readers saw it (BR3.1, BR3.4, BR3.6)', async () => {
+      const writer = await writerWithProfile(`Nere ${run}`);
+      const word = `Nedtagen${run}`;
+      const { id, slug } = await publishedText(writer, `${word} text`);
+      const visitor = createClient(local.url, local.publicKey, noSession);
+      const isIn = (articles: { slug: string }[]) =>
+        articles.some((article) => article.slug === slug);
+      const readersFind = async () => ({
+        page: (await getArticleBySlug(slug)).ok,
+        list: isIn(data(await listArticles()).articles),
+        search: isIn(data(await listArticles({ q: word })).articles),
+        saved: data(await getSavedArticles([slug])).length > 0,
+        database: (await visitor.from('articles').select('id').eq('id', id)).data?.length === 1,
+      });
+      expect(await readersFind()).toEqual({
+        page: true,
+        list: true,
+        search: true,
+        saved: true,
+        database: true,
+      });
+
+      await runMail();
+      await as(editor, async () => {
+        const opened = await articleOf(id);
+        const content = { ...opened.content, headline: `${word}, ändrad i efterhand` };
+        const request = { id, revision: opened.revision, content, slugProposed: false };
+        expect(data(await saveArticle(request))).toMatchObject({ outcome: 'saved' });
+        expect(await takeDown(id)).toMatchObject({
+          outcome: 'done',
+          wasPublic: true,
+          article: {
+            state: 'draft',
+            content: { headline: `${word} text`, slug },
+            submission: { state: 'draft', contributorState: 'unchanged', hasAccess: true },
+          },
+        });
+      });
+      expect(await readersFind()).toEqual({
+        page: false,
+        list: false,
+        search: false,
+        saved: false,
+        database: false,
+      });
+      expect(JSON.stringify(data(await getHome()))).not.toContain(slug);
+
+      expect(await runMail()).toMatchObject([
+        { to: writer.account.email, subject: 'Din text är inte publicerad' },
+      ]);
+      await as(writer.account, async () => {
+        const isTold = { state: 'draft', takeDownUnseen: true, oncePublic: true };
+        const listed = data(await quick("the contributor's texts", listOwnTexts()));
+        expect(listed).toMatchObject([{ id, ...isTold, record: { kind: 'taken_down' } }]);
+        expect(listed[0]?.takenDownAt).toBeTruthy();
+        const own = data(await getOwnText(id));
+        expect(own).toMatchObject({ ...isTold, content: { headline: `${word} text` } });
+        const opening = quick('say that a text was opened', markOpened(writer.id, id));
+        expect(data(await opening)).toBe('done');
+        // No new version, so the page can go on and save.
+        expect(data(await getOwnText(id))).toMatchObject({
+          takeDownUnseen: false,
+          revision: own?.revision,
+        });
+      });
+    });
+
+    it('is published again as it is, or first changed by the contributor, who then has it alone (BR4.1, BR4.3, BR4.8)', async () => {
+      const writer = await writerWithProfile(`Åter ${run}`);
+      const { id, slug } = await publishedText(writer, `Igen ${run}`);
+      await as(editor, async () => {
+        await takeDown(id);
+        expect((await getArticleBySlug(slug)).ok).toBe(false);
+        expect(await accept(id)).toBe(slug);
+        expect((await getArticleBySlug(slug)).ok).toBe(true);
+        await takeDown(id);
+      });
+      expect(kindsOf(id)).toBe('submitted,accepted,taken_down,accepted,taken_down');
+
+      const before = articleRevision(id);
+      await as(writer.account, async () => {
+        const own = data(await getOwnText(id));
+        if (!own) throw new Error('The contributor does not have the text.');
+        const content = { ...own.content, body: `Bara skribentens ord ${run}.` };
+        const request = { contributorId: writer.id, id, revision: own.revision, content };
+        expect(data(await quick('go on with a text', saveOwnText(request)))).toMatchObject({
+          outcome: 'saved',
+        });
+      });
+      await as(editor, async () => {
+        expect(data(await publishArticle(id, before, 'publish'))).toMatchObject({
+          outcome: 'state_changed',
+          contributorState: 'working',
+        });
+        expect(data(await getEditorialArticle(id))).toBeNull();
+        const records = data(await quick('earlier decisions', getRecords(id)));
+        expect(records).toMatchObject({ headline: `Igen ${run}`, contributorState: 'working' });
+        expect(JSON.stringify(records)).not.toContain('Bara skribentens ord');
+        const listed = data(await listEditorialArticles()).find((article) => article.id === id);
+        expect(listed).toMatchObject({ headline: `Igen ${run}`, contributorState: 'working' });
+      });
+      await as(writer.account, async () => {
+        const revision = textRevision(id);
+        expect(data(await submitOwnText(writer.id, id, revision))).toMatchObject({
+          outcome: 'submitted',
+        });
+      });
+      await as(editor, async () =>
+        expect(await articleOf(id)).toMatchObject({
+          content: { slug, body: `Bara skribentens ord ${run}.` },
+          submission: { state: 'waiting', oncePublic: true },
+        }),
+      );
+    });
+
+    it('loses its time, or is taken down when the time passes meanwhile (BR3.2, BR3.3)', async () => {
+      const writer = await writerWithProfile(`Tid ${run}`);
+      const [early, late] = [randomUUID(), randomUUID()];
+      await as(writer.account, async () => {
+        await sendIn(writer, early, `Före ${run}`);
+        await sendIn(writer, late, `Precis ${run}`);
+      });
+      await as(editor, async () => {
+        await accept(early, tomorrow());
+        expect(await takeDown(early)).toMatchObject({ outcome: 'done', wasPublic: false });
+        await accept(late, tomorrow());
+      });
+      expect(kindsOf(early)).toBe('submitted,accepted,time_cancelled');
+
+      // The call begins before the time, and waits for somebody else until it has passed.
+      const holder = spawn('psql', [
+        local.database,
+        '-c',
+        `begin; select 1 from editorial.articles where id = '${late}' for update; select pg_sleep(30); commit;`,
+      ]);
+      const hasPassed = () =>
+        sql(`select published_at <= now() from public.articles where id = '${late}'`) === 't';
+      try {
+        const holds = "pg_stat_activity where wait_event = 'PgSleep'";
+        await vi.waitFor(() => expect(count(holds)).toBe(1), { timeout: 10_000 });
+        const revision = articleRevision(late);
+        await as(editor, async () => {
+          sql(`update public.articles set published_at = now() + interval '2 seconds'
+               where id = '${late}'`);
+          const answering = unpublishArticle(late, revision);
+          await vi.waitFor(() => expect(count('pg_locks where not granted')).toBe(1));
+          expect(hasPassed()).toBe(false);
+          await vi.waitFor(() => expect(hasPassed()).toBe(true), { timeout: 5_000 });
+          sql(
+            `select pg_terminate_backend(pid) from pg_stat_activity where wait_event = 'PgSleep'`,
+          );
+          expect(data(await answering)).toMatchObject({ outcome: 'done', wasPublic: true });
+        });
+      } finally {
+        holder.kill();
+      }
+      expect(kindsOf(late)).toBe('submitted,accepted,taken_down');
+      expect(
+        sql(`select first_published_at is not null from editorial.articles where id = '${late}'`),
+      ).toBe('t');
+      expect((await runMail()).map(({ subject }) => subject)).toEqual([
+        'Din text är inte publicerad',
+        'Din text är inte publicerad',
+      ]);
+    });
+
+    it('is archived and restored, and leaves the archive when the contributor goes on (BR3.5, BR4.4)', async () => {
+      const writer = await writerWithProfile(`Arkiv ${run}`);
+      const { id, slug } = await publishedText(writer, `Arkiverad ${run}`);
+      await runMail();
+      await as(editor, async () => {
+        const archive = async () =>
+          data(await quick('archive', archiveArticle(id, articleRevision(id))));
+        expect(await archive()).toMatchObject({ outcome: 'done', article: { archived: true } });
+        expect((await getArticleBySlug(slug)).ok).toBe(false);
+        const restoring = quick('restore', restoreArticle(id, articleRevision(id)));
+        expect(data(await restoring)).toMatchObject({
+          outcome: 'done',
+          article: { archived: false, state: 'draft' },
+        });
+        expect(await archive()).toMatchObject({ outcome: 'done' });
+      });
+      expect(kindsOf(id)).toBe('submitted,accepted,taken_down');
+      expect(await runMail()).toMatchObject([{ subject: 'Din text är inte publicerad' }]);
+
+      await as(writer.account, () => sendIn(writer, id, `Tillbaka ${run}`));
+      expect(
+        sql(`select string_agg(action || ' ' || (actor is null), ',' order by at, id)
+             from editorial.article_removals where article_id = '${id}'`),
+      ).toBe('archived false,restored false,archived false,restored true');
+      await as(editor, async () =>
+        expect(await articleOf(id)).toMatchObject({
+          archived: false,
+          content: { headline: `Tillbaka ${run}` },
+          submission: { state: 'waiting' },
+        }),
+      );
+    });
+
+    it('is deleted for good by an administrator, unless the contributor has gone on (BR5.1)', async () => {
+      const administrator = await anotherEditor();
+      sql(`select editorial.allow_admin('${administrator.email}', true)`);
+      const word = `rarord${run}`;
+      const writer = await writerWithProfile('Den vars text raderas');
+      const { id } = await publishedText(writer, `Ett ${word}`);
+      const archive = () =>
+        as(editor, async () =>
+          expect(data(await archiveArticle(id, articleRevision(id)))).toMatchObject({
+            outcome: 'done',
+          }),
+        );
+      const remove = async () =>
+        data(await quick('delete for good', deleteArticle(id, articleRevision(id))));
+
+      await archive();
+      expect(await as(editor, remove)).toEqual({ outcome: 'not_allowed' });
+      await as(writer.account, async () => {
+        const own = data(await getOwnText(id));
+        if (!own) throw new Error('The contributor does not have the text.');
+        const content = { ...own.content, body: `Mer om ${word}.` };
+        const request = { contributorId: writer.id, id, revision: own.revision, content };
+        expect(data(await saveOwnText(request))).toMatchObject({ outcome: 'saved' });
+      });
+      expect(await as(administrator, remove)).toMatchObject({
+        outcome: 'state_changed',
+        contributorState: 'working',
+      });
+      await as(writer.account, () => sendIn(writer, id, `Ett ${word}`));
+      await as(editor, () => accept(id));
+      await archive();
+
+      expect(tablesWith(word)).toEqual(
+        expect.arrayContaining([
+          'editorial.contributor_texts',
+          'editorial.outgoing_mail',
+          'editorial.review_records',
+          'public.articles',
+        ]),
+      );
+      expect(await as(administrator, remove)).toEqual({ outcome: 'done', imagesLeft: false });
+      expect(tablesWith(word).sort()).toEqual([
+        'editorial.article_removals',
+        'editorial.deleted_slugs',
+      ]);
+      await as(writer.account, async () => {
+        expect(data(await getOwnText(id))).toBeNull();
+        const text = { contributorId: writer.id, id, revision: 3 };
+        expect(data(await saveOwnText({ ...text, content: EMPTY_TEXT }))).toEqual({
+          outcome: 'not_found',
+        });
+      });
+    });
+
+    it('does not send an e-mail that a newer decision replaces during the run (BR2.5)', async () => {
+      const colleague = await signedInElsewhere(await anotherEditor());
+      const writer = await writerWithProfile('Den som får två besked');
+      const [first = ''] = waitingTexts(writer.id, 1);
+      const [second = ''] = waitingTexts(writer.id, 1);
+      const decided: string[] = [];
+      const sent = await runMail(async () => {
+        if (decided.length === 0) {
+          const values = { p_id: second, p_revision: 1, p_comment: 'Skäl' };
+          decided.push((await rpc(colleague, 'editorial_return', values)).outcome);
+        }
+        return new Response('{}');
+      });
+      expect(decided).toEqual(['done']);
+      expect(sent.map(({ subject }) => subject)).toEqual([
+        'En text väntar på beslut',
+        'Din text har fått en kommentar',
+      ]);
+      expect(sent[0]?.text).toContain(first);
+      expect(sent[1]?.text).toContain(second);
+      expect(
+        count(`editorial.outgoing_mail where given_up_at is not null and sent_at is null`),
+      ).toBe(1);
+    });
+
+    it('never sends an e-mail twice or more than 20 when two runs go at once, 20 times (BR2.4, BR2.6)', async () => {
+      const people = writersWithProfiles(9).map(({ id }) => id);
+      const eager = people[0];
+      for (let round = 0; round < 20; round += 1) {
+        // 12 decisions, one submitted text from each of the nine people, and five more from the first of them.
+        sql(`delete from editorial.outgoing_mail;
+             insert into editorial.outgoing_mail (kind, contributor_id, language, recipient, headline, contributor_name)
+               select 'returned', '${eager}'::uuid, 'sv', 'x@example.org', 'x', null from generate_series(1, 12)
+               union all select 'submitted', id, 'sv', 'x@example.org', 'x', 'x'
+                 from unnest('{${people.join(',')}}'::uuid[]) as id
+               union all select 'submitted', '${eager}', 'sv', 'x@example.org', 'x', 'x' from generate_series(1, 5)`);
+        const marks = (await Promise.all([runMail(), runMail()])).flat().map(({ mark }) => mark);
+        expect(marks).toHaveLength(20);
+        expect(new Set(marks).size).toBe(20);
+        const submitted =
+          "editorial.outgoing_mail where sent_at is not null and kind = 'submitted'";
+        expect(count(submitted)).toBeLessThanOrEqual(10);
+        expect(count(`${submitted} and contributor_id = '${eager}'`)).toBeLessThanOrEqual(3);
+      }
+    });
+
+    /** Submits a new text, lets something happen, and then takes the text back and deletes it. */
+    async function submitAndRegret(writer: Writer, meanwhile: () => Promise<unknown>) {
+      const own = { p_contributor: writer.id, p_id: randomUUID() };
+      const step = async (name: string, args: Record<string, unknown> = {}) =>
+        (await rpc(writer.client, name, { ...own, ...args })).outcome;
+      const saving = step('contributor_save', { p_revision: null, p_content: wholeText });
+      expect(await saving).toBe('saved');
+      expect(await step('contributor_submit', { p_revision: 1 })).toBe('submitted');
+      await meanwhile();
+      expect(await step('contributor_take_back')).toBe('taken_back');
+      const revision = textRevision(own.p_id);
+      expect(await step('contributor_delete', { p_revision: revision })).toBe('deleted');
+    }
+
+    it('gives one person at most 3 e-mails however often they submit, and others still get theirs (ND R-01)', async () => {
+      const writer = await contributor('Den som skickar in om och om igen');
+      const sent: SentMail[] = [];
+      for (let round = 0; round < 10; round += 1) {
+        await submitAndRegret(writer, async () => sent.push(...(await runMail())));
+      }
+      expect(sent).toHaveLength(3);
+      expect(sent.every(({ to }) => to === OUR_MAILBOX)).toBe(true);
+      expect(count(`editorial.outgoing_mail where failure = 'person_limit'`)).toBe(7);
+
+      const [other] = writersWithProfiles(1);
+      const [text = ''] = waitingTexts(other?.id ?? '', 1);
+      const theirs = await runMail();
+      expect(theirs).toHaveLength(1);
+      expect(theirs[0]?.text).toContain(text);
+    });
+
+    it('sends what an editor decides, while several people submit and regret over and over', async () => {
+      const people = [];
+      for (let nr = 1; nr <= 4; nr += 1) people.push(await contributor(`Ivrig ${nr}`));
+      const patient = await writerWithProfile('Den som väntar på besked');
+      const [text = ''] = waitingTexts(patient.id, 1);
+      const sent: SentMail[] = await runMail();
+      expect(sent).toHaveLength(1);
+
+      const colleague = await signedInElsewhere(await anotherEditor());
+      const deciding = { p_id: text, p_revision: 1, p_comment: 'Skäl' };
+      let decided = '';
+      for (let round = 0; round < 4; round += 1) {
+        await Promise.all(
+          people.map((writer) =>
+            submitAndRegret(writer, async () => sent.push(...(await runMail()))),
+          ),
+        );
+        // When the ten for submitted texts have been used up.
+        if (round === 3) decided = (await rpc(colleague, 'editorial_return', deciding)).outcome;
+      }
+      expect(decided).toBe('done');
+      expect(sent.filter(({ to }) => to === OUR_MAILBOX)).toHaveLength(10);
+      expect(await runMail()).toMatchObject([
+        { to: patient.account.email, subject: 'Din text har fått en kommentar' },
+      ]);
+    });
+
+    it('tries again when the mail service has failed, and gives up after three days (BR2.3)', async () => {
+      const [writer] = writersWithProfiles(1);
+      waitingTexts(writer?.id ?? '', 1);
+      const later = () =>
+        sql(`update editorial.outgoing_mail set tried_at = tried_at - interval '1 hour'`);
+      const failure = () => sql('select failure from editorial.outgoing_mail');
+      const tried = [...(await runMail(() => new Response(null, { status: 500 })))];
+      expect(failure()).toBe('http_500');
+      // Not again until an hour has passed.
+      expect(await runMail()).toEqual([]);
+      later();
+      tried.push(...(await runMail(() => Promise.reject(new Error('no answer')))));
+      expect(failure()).toBe('unreachable');
+      later();
+      tried.push(...(await runMail()));
+      expect(tried).toHaveLength(3);
+      // The same request each time, so that the mail service can refuse a second copy.
+      expect(new Set(tried.map((mail) => JSON.stringify(mail))).size).toBe(1);
+      expect(count('editorial.outgoing_mail where sent_at is not null and failure is null')).toBe(
+        1,
+      );
+
+      // The function `mail` is never called for this one. The database gives it up by itself.
+      waitingTexts(writer?.id ?? '', 1);
+      sql(`update editorial.outgoing_mail set created_at = now() - interval '3 days 1 minute'
+           where sent_at is null`);
+      const repository = createMailRepository(admin);
+      expect(await repository.waiting()).toBe(true);
+      sql('select editorial.retry_mail()');
+      expect(await repository.waiting()).toBe(false);
+      expect(
+        count(`editorial.outgoing_mail where given_up_at is not null
+               and num_nonnulls(recipient, headline, contributor_name) = 0`),
+      ).toBe(1);
+    });
+
+    it('lets one of two people act when they act at the same moment, 20 times (NFR7.77)', async () => {
+      const [one, other] = [
+        await signedInElsewhere(await anotherEditor()),
+        await signedInElsewhere(await anotherEditor()),
+      ];
+      const writer = await writerWithProfile('Den som skriver samtidigt');
+      const saveOwn = (id: string, headline: string) =>
+        rpc(writer.client, 'contributor_save', {
+          p_contributor: writer.id,
+          p_id: id,
+          p_revision: textRevision(id),
+          p_content: { ...wholeText, headline },
+        });
+      const saveAsEditor = (id: string, headline: string) => {
+        const row = sql(`select to_jsonb(w) from editorial.articles w where id = '${id}'`);
+        return rpc(one, 'editorial_save', {
+          p_id: id,
+          p_revision: articleRevision(id),
+          p_article: { ...(JSON.parse(row) as Record<string, unknown>), headline },
+        });
+      };
+      const takeAway = (id: string) =>
+        rpc(other, 'editorial_unpublish', { p_id: id, p_revision: articleRevision(id) });
+      const publish = (id: string) => {
+        const args = { p_id: id, p_revision: articleRevision(id), p_action: 'publish' };
+        return rpc(other, 'editorial_publish', args);
+      };
+      const inTheText = (id: string) =>
+        sql(`select headline from editorial.contributor_texts where id = '${id}'`);
+      const inTheArticle = (id: string) =>
+        sql(`select headline from editorial.articles where id = '${id}'`);
+      const firsts: string[] = [];
+
+      for (const [round, id] of waitingTexts(writer.id, 20).entries()) {
+        const isTurned = round % 2 === 1;
+        const atOnce = async (...steps: (() => Promise<{ outcome: string }>)[]) => {
+          const answers = await Promise.all((isTurned ? steps.reverse() : steps).map((go) => go()));
+          return (isTurned ? answers.reverse() : answers).map(({ outcome }) => outcome);
+        };
+        expect((await publish(id)).outcome).toBe('done');
+
+        // A save and a taking down. The contributor cannot save what is public, and has an old version afterwards.
+        const isEditors = round % 4 < 2;
+        const save = isEditors ? saveAsEditor : saveOwn;
+        const [saved, taken] = await atOnce(
+          () => save(id, 'Ändrad'),
+          () => takeAway(id),
+        );
+        if (saved === 'saved') {
+          expect([isEditors, taken]).toEqual([true, 'conflict']);
+          expect([inTheArticle(id), inTheText(id)]).toEqual(['Ändrad', 'Väntar']);
+          expect((await takeAway(id)).outcome).toBe('done');
+        } else {
+          expect(taken).toBe('done');
+          expect(['conflict', 'state_changed']).toContain(saved);
+        }
+        expect([textState(id), inTheArticle(id), inTheText(id)]).toEqual([
+          'draft',
+          'Väntar',
+          'Väntar',
+        ]);
+
+        // Two saves of the draft that both can change.
+        const [editors, theirs] = await atOnce(
+          () => saveAsEditor(id, 'Redaktörens'),
+          () => saveOwn(id, 'Skribentens'),
+        );
+        if (editors === 'saved') {
+          expect(theirs).toBe('conflict');
+          expect([inTheArticle(id), inTheText(id)]).toEqual(['Redaktörens', 'Redaktörens']);
+        } else {
+          expect([editors, theirs]).toEqual(['state_changed', 'saved']);
+          expect([inTheArticle(id), inTheText(id)]).toEqual(['Väntar', 'Skribentens']);
+        }
+        firsts.push(editors === 'saved' ? 'the editor' : 'the contributor');
+      }
+      times.push(`two saves of a text that was taken down, who was first: ${firsts.join(', ')}`);
+    });
+
+    it("cleans an editor's picture away with the text, unless it is used in one of six places (BR5.3)", async () => {
+      const writer = await writerWithProfile('Den vars text har en bild');
+      const id = randomUUID();
+      const headline = `Med bild ${run}`;
+      await as(writer.account, () => sendIn(writer, id, headline));
+      const addresses = await as(editor, async () => {
+        const added: string[] = [];
+        for (let nr = 0; nr < 7; nr += 1) {
+          const file = new Blob([`picture ${randomUUID()}`], { type: 'image/webp' });
+          added.push(data(await uploadImage(file)));
+        }
+        const { revision, content } = await articleOf(id);
+        const body = ['Ett ord.', ...added.map((address) => `![En bild](${address})`)].join('\n\n');
+        const request = { id, revision, content: { ...content, body }, slugProposed: false };
+        expect(data(await saveArticle(request))).toMatchObject({ outcome: 'saved' });
+        expect(data(await decideOnText('return', id, revision + 1, 'Skäl'))).toEqual({
+          outcome: 'done',
+        });
+        return added;
+      });
+      const names = addresses.map((address) => address.slice(address.lastIndexOf('/') + 1));
+      const inStorage = () =>
+        sql(`select name from storage.objects
+             where bucket_id = 'images' and name in ('${names.join("','")}')`)
+          .split('\n')
+          .filter(Boolean);
+      const onTheList = () =>
+        count(`editorial.image_deletions where name in ('${names.join("','")}')`);
+      try {
+        await as(writer.account, async () => {
+          const removing = quick('delete a text', deleteOwnText(writer.id, id, textRevision(id)));
+          expect(data(await removing)).toEqual({ outcome: 'deleted' });
+        });
+        expect(inStorage()).toHaveLength(7);
+        expect(
+          count(`editorial.image_deletions
+                 where name in ('${names.join("','")}') and requested_by is null`),
+        ).toBe(7);
+
+        // Somebody has used the first six since then, each in its own place.
+        const [working, published, kept, theirs, portrait, ad, unused = ''] = addresses;
+        const [ownId, publicId, textId] = [randomUUID(), randomUUID(), randomUUID()];
+        const profile = `(select profile_id from editorial.contributors where id = '${writer.id}')`;
+        sql(`insert into editorial.articles (id, slug, language, headline, body)
+               values ('${ownId}', 'bild-${ownId}', 'sv', 'x', '${working}');
+             insert into public.articles (id, slug, language, headline, body, status, contributor_id)
+               values ('${publicId}', 'bild-${publicId}', 'sv', 'x', '${published}', 'draft', ${profile});
+             insert into editorial.article_events (article_id, action, actor, content)
+               select '${ownId}', 'published', user_id, jsonb_build_object('body', '${kept}')
+               from editorial.editors limit 1;
+             insert into editorial.contributor_texts (id, contributor_id, headline, body)
+               values ('${textId}', '${writer.id}', 'x', '${theirs}');
+             update public.contributors set portrait_url = '${portrait}', portrait_alt = 'x'
+               where id = ${profile};
+             insert into public.ads (sponsor_name, headline, link_url, image_url)
+               values ('x', '${run}', 'https://example.org', '${ad}')`);
+        const clean = async () => {
+          sql(`update editorial.image_deletions set requested_at = now() - interval '2 hours';
+               update editorial.picture_cleanings
+                 set began = now() - interval '2 days', succeeded = null`);
+          const init = { method: 'POST', body: JSON.stringify({ action: 'clean' }) };
+          expect((await askPictures('', init)).status).toBe(202);
+        };
+        await clean();
+        const unusedName = names[addresses.indexOf(unused)] ?? '';
+        expect(inStorage().sort()).toEqual(names.filter((name) => name !== unusedName).sort());
+        // It leaves the list when it has been seen that the file is gone.
+        expect(onTheList()).toBe(1);
+        await clean();
+        expect(onTheList()).toBe(0);
+        expect(inStorage()).toHaveLength(6);
+        sql(`delete from editorial.article_events where article_id = '${ownId}';
+             delete from editorial.articles where id = '${ownId}';
+             delete from public.articles where id = '${publicId}';
+             delete from editorial.contributor_texts where id = '${textId}';
+             update public.contributors set portrait_url = null, portrait_alt = null
+               where id = ${profile};
+             delete from public.ads where headline = '${run}'`);
+      } finally {
+        await admin.storage.from('images').remove(names);
+      }
+    });
+
+    it('lists 1,000 articles within a second (NFR7.84)', async () => {
+      const [writer] = writersWithProfiles(1);
+      const texts = `editorial.contributor_texts where contributor_id = '${writer?.id}'`;
+      sql(`insert into editorial.contributor_texts (id, contributor_id, language, headline, state)
+             select gen_random_uuid(), '${writer?.id}', 'sv', 'Text ' || n, 'draft' from generate_series(1, 500) as n;
+           insert into editorial.articles (id, slug, language, headline, origin, from_contributor, held_by, accepted_at)
+             select id, 'manga-' || id, 'sv', headline, 'contributor', contributor_id, 'contributor', now() from ${texts};
+           insert into editorial.articles (slug, language, headline)
+             select 'egna-${run}-' || n, 'sv', 'Egen ' || n from generate_series(1, 500) as n`);
+      try {
+        await as(editor, async () => {
+          const listed = data(await quick('a list of 1,000 articles', listEditorialArticles()));
+          expect(listed.length).toBeGreaterThanOrEqual(1_000);
+        });
+      } finally {
+        sql(`delete from editorial.articles where slug like 'egna-${run}-%';
+             select count(editorial.delete_text(id)) from ${texts}`);
+      }
+    });
+
+    it('is asked for by the real function, which has nothing that has waited for long (BR2.9)', async () => {
+      const response = await network(`${local.url}/functions/v1/mail`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'status' }),
+      });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ waiting: false });
     });
   });
 
