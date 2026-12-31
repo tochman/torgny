@@ -86,6 +86,16 @@ beforeEach(() => {
     reserve: vi.fn<AccessRepository['reserve']>(async () => RESERVED),
     finish: vi.fn<AccessRepository['finish']>(async () => ({ outcome: 'done' })),
     release: vi.fn<AccessRepository['release']>(async () => undefined),
+    accountsToDelete: vi.fn<AccessRepository['accountsToDelete']>(async () => []),
+    checkAccount: vi.fn<AccessRepository['checkAccount']>(async () => ({
+      outcome: 'delete',
+      account_id: 'account-1',
+    })),
+    accountDone: vi.fn<AccessRepository['accountDone']>(async () => undefined),
+    status: vi.fn<AccessRepository['status']>(async () => ({
+      late: false,
+      uncertain_account: true,
+    })),
   };
   accounts = {
     make: vi.fn<AccountService['make']>(async () => ({ outcome: 'made', id: 'account-1' })),
@@ -450,6 +460,72 @@ describe('a forgotten password (US-0201)', () => {
     expect(accounts.make).not.toHaveBeenCalled();
     expect(accounts.remove).not.toHaveBeenCalled();
     expect(logged.at(-1)).toMatch(/^use invalid \(closed\) ms=\d+$/);
+  });
+});
+
+describe('the accounts of people who are erased (leaving BR3.8, BR3.11)', () => {
+  const lines = () => logged.map((line) => line.replace(/ ms=\d+$/, ''));
+
+  it('says whether something is late or uncertain, and nothing else', async () => {
+    expect(await ask({ action: 'status' }, {})).toEqual({
+      status: 200,
+      body: { late: false, uncertain_account: true },
+    });
+    repository.status.mockRejectedValue(new Error('database error 42501'));
+    expect((await ask({ action: 'status' })).status).toBe(500);
+  });
+
+  it('asks again directly before it deletes, and records it after', async () => {
+    repository.accountsToDelete.mockResolvedValue([{ contributor_id: PERSON }]);
+    expect(await ask({ action: 'clean' }, {})).toEqual({
+      status: 202,
+      body: { outcome: 'started' },
+    });
+    await Promise.all(afterwards);
+    expect(accounts.remove).toHaveBeenCalledExactlyOnceWith('account-1');
+    expect(repository.accountDone).toHaveBeenCalledExactlyOnceWith(PERSON);
+    const order = [repository.checkAccount, accounts.remove, repository.accountDone].map(
+      (call) => call.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+    expect(lines()).toEqual(['clean started', `clean deleted contributor=${PERSON}`]);
+  });
+
+  it.each(['keep', 'uncertain'] as const)(
+    'deletes nothing when the second answer is "%s"',
+    async (outcome) => {
+      repository.accountsToDelete.mockResolvedValue([{ contributor_id: PERSON }]);
+      repository.checkAccount.mockResolvedValue({ outcome });
+      await ask({ action: 'clean' });
+      await Promise.all(afterwards);
+      expect(accounts.remove).not.toHaveBeenCalled();
+      expect(repository.accountDone).not.toHaveBeenCalled();
+      expect(lines()).toContain(`clean ${outcome} contributor=${PERSON}`);
+    },
+  );
+
+  it('goes on after one that fails, and does not record it as done', async () => {
+    repository.accountsToDelete.mockResolvedValue([
+      { contributor_id: PERSON },
+      { contributor_id: OTHER },
+    ]);
+    accounts.remove.mockRejectedValueOnce(new Error('account error 503'));
+    await ask({ action: 'clean' });
+    await Promise.all(afterwards);
+    expect(repository.accountDone).toHaveBeenCalledExactlyOnceWith(OTHER);
+    expect(lines()).toEqual([
+      'clean started',
+      `! clean failed contributor=${PERSON} (account error 503)`,
+      `clean deleted contributor=${OTHER}`,
+    ]);
+  });
+
+  it('deletes nothing when the database cannot say which', async () => {
+    repository.accountsToDelete.mockRejectedValue(new Error('database error 57014'));
+    expect((await ask({ action: 'clean' })).status).toBe(202);
+    await Promise.all(afterwards);
+    expect(accounts.remove).not.toHaveBeenCalled();
+    expect(lines()).toContain('! clean failed (database error 57014)');
   });
 });
 

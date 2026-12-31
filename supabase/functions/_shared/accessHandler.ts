@@ -1,8 +1,9 @@
 // The logic of the function `access`: an editor invites somebody to write for Torgny, and that person chooses
 // a password with the link in the e-mail (US-0201). Anybody who can sign in to the tool can also ask for a new
-// password. No Deno or Supabase imports: everything outside is given as a parameter, so that it can be tested
-// without a network. Ids such as "writing BR2.4" and "entry BR3.1" are those of the rules of this work's first
-// and second part.
+// password. Every night it deletes the accounts of people whose personal data has been deleted. No Deno or
+// Supabase imports: everything outside is given as a parameter, so that it can be tested without a network. Ids
+// such as "writing BR2.4", "entry BR3.1" and "leaving BR3.8" are those of the rules of this work's first, second
+// and sixth part.
 //
 // It never gives out a sign-in, and never says why a link does not work, or whether an address has an account.
 // An invitation never changes or deletes an account that Torgny did not make for this very person. A link for a
@@ -267,6 +268,34 @@ async function choosePassword(
   }
 }
 
+/**
+ * Deletes the accounts of erased people that nobody uses, one at a time (leaving BR3.8). The database says which,
+ * and says so again directly before each one. One that fails stops no other, and is on the list the next night.
+ */
+async function cleanAccounts({ repository, accounts, log }: AccessSurroundings) {
+  const started = Date.now();
+  try {
+    for (const { contributor_id: contributor } of await repository.accountsToDelete()) {
+      const line = (result: string, detail?: string) =>
+        writeLine(log, started, 'clean', result, `contributor=${contributor}`, detail);
+      try {
+        const check = await repository.checkAccount(contributor);
+        if (check.outcome !== 'delete') {
+          line(check.outcome);
+          continue;
+        }
+        await accounts.remove(check.account_id);
+        await repository.accountDone(contributor);
+        line('deleted');
+      } catch (error) {
+        line('failed', describe(error));
+      }
+    }
+  } catch (error) {
+    writeLine(log, started, 'clean', 'failed', null, describe(error));
+  }
+}
+
 async function ask(
   request: Request,
   content: Record<string, unknown>,
@@ -301,6 +330,12 @@ async function ask(
         : INVALID;
     case 'forgot':
       return forgot(content, around);
+    // Anybody may ask for these two. They give two yes or no, and do only what is due (leaving BR3.8, BR3.11).
+    case 'status':
+      return { status: 200, body: { ...(await around.repository.status()) } };
+    case 'clean':
+      around.later(cleanAccounts(around));
+      return { status: 202, body: { outcome: 'started' } };
     default:
       return INVALID;
   }
@@ -331,8 +366,9 @@ export async function handleAccessRequest(
   try {
     const content = await readContent(request, MAX_REQUEST_BYTES);
     action =
-      ['invite', 'resend', 'open', 'use', 'forgot'].find((name) => name === content.action) ??
-      action;
+      ['invite', 'resend', 'open', 'use', 'forgot', 'status', 'clean'].find(
+        (name) => name === content.action,
+      ) ?? action;
     const { status, body, contributor, detail } = await ask(request, content, around);
     line(body.outcome ?? body.error ?? '', contributor, detail);
     return Response.json(body, { status });

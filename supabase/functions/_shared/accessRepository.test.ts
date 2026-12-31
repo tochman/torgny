@@ -36,6 +36,10 @@ describe('accessRepository (US-0201)', () => {
     await repository.reserve('f', 'm');
     await repository.finish('f', 'm', 'account-1');
     await repository.release('f', 'm');
+    await repository.accountsToDelete();
+    await repository.checkAccount('c-1');
+    await repository.accountDone('c-1');
+    await repository.status();
     expect(rpc.mock.calls).toEqual([
       [
         'access_invite',
@@ -55,6 +59,10 @@ describe('accessRepository (US-0201)', () => {
       ['access_reserve', { p_fingerprint: 'f', p_mark: 'm' }],
       ['access_finish', { p_fingerprint: 'f', p_mark: 'm', p_account: 'account-1' }],
       ['access_release', { p_fingerprint: 'f', p_mark: 'm' }],
+      ['access_accounts_to_delete', {}],
+      ['access_account_check', { p_contributor: 'c-1' }],
+      ['access_account_done', { p_contributor: 'c-1' }],
+      ['access_status', {}],
     ]);
   });
 
@@ -103,6 +111,15 @@ describe('the account service (US-0201)', () => {
     await accounts.remove('account-1');
     expect(around.admin.deleteUser).toHaveBeenCalledExactlyOnceWith('account-1');
   });
+
+  it.each([{ code: 'user_not_found' }, { status: 404 }])(
+    'an account that is gone already is removed: %o (leaving NFR7.98)',
+    async (error) => {
+      const around = client();
+      around.admin.deleteUser.mockResolvedValue({ error });
+      await expect(createAccountService(around).remove('a')).resolves.toBeUndefined();
+    },
+  );
 
   it('gives only the code when it fails', async () => {
     const around = client();

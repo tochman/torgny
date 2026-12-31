@@ -1,6 +1,6 @@
 // What the function `access` asks the database and the account service for (US-0201). The service role may
-// run these functions and nobody else may (supabase/migrations/20261231090000_contributor_writing.sql and
-// 20261231100000_contributor_entry.sql).
+// run these functions and nobody else may (supabase/migrations/20261231090000_contributor_writing.sql,
+// 20261231100000_contributor_entry.sql and 20261231140000_leaving.sql).
 import type { DatabaseClient } from './feedRepository.ts';
 
 export type Language = 'sv' | 'en';
@@ -70,6 +70,15 @@ export type Reserved =
 export type Finished =
   { outcome: 'done' } | { outcome: 'invalid'; reason: string; may_delete: boolean };
 
+/** Whether an erased person's account may be deleted. Fulcrum may use it too (leaving BR3.8). */
+export type AccountCheck =
+  { outcome: 'delete'; account_id: string } | { outcome: 'keep' | 'uncertain' };
+/** What the monitor asks: whether a deletion is late, and whether nobody can know if an account is used. */
+export interface AccessStatus {
+  late: boolean;
+  uncertain_account: boolean;
+}
+
 export interface AccessRepository {
   invite(editor: string, invitation: Invitation, fingerprint: string): Promise<Prepared>;
   resend(editor: string, contributor: string, fingerprint: string): Promise<Prepared>;
@@ -82,6 +91,12 @@ export interface AccessRepository {
   reserve(fingerprint: string, mark: string): Promise<Reserved>;
   finish(fingerprint: string, mark: string, account: string): Promise<Finished>;
   release(fingerprint: string, mark: string): Promise<void>;
+  /** Erased people whose account is to be deleted, at most 20 (leaving BR3.8). */
+  accountsToDelete(): Promise<{ contributor_id: string }[]>;
+  /** Asked again directly before the account is deleted. */
+  checkAccount(contributor: string): Promise<AccountCheck>;
+  accountDone(contributor: string): Promise<void>;
+  status(): Promise<AccessStatus>;
 }
 
 export interface AccountService {
@@ -92,6 +107,7 @@ export interface AccountService {
     contributor: string,
   ): Promise<{ outcome: 'made'; id: string } | { outcome: 'refused' | 'exists' }>;
   setPassword(id: string, password: string): Promise<'done' | 'refused'>;
+  /** Also done when there is no such account. */
   remove(id: string): Promise<void>;
 }
 
@@ -153,6 +169,10 @@ export function createAccessRepository(client: DatabaseClient): AccessRepository
       call('access_finish', { p_fingerprint: fingerprint, p_mark: mark, p_account: account }),
     release: (fingerprint, mark) =>
       call('access_release', { p_fingerprint: fingerprint, p_mark: mark }),
+    accountsToDelete: () => call('access_accounts_to_delete', {}),
+    checkAccount: (contributor) => call('access_account_check', { p_contributor: contributor }),
+    accountDone: (contributor) => call('access_account_done', { p_contributor: contributor }),
+    status: () => call('access_status', {}),
   };
 }
 
@@ -184,7 +204,8 @@ export function createAccountService({ auth: { admin } }: AccessClient): Account
     },
     async remove(id) {
       const { error } = await admin.deleteUser(id);
-      if (error) throw failed(error);
+      // Gone already: an earlier call did it, and its answer never arrived (leaving NFR7.98).
+      if (error && error.code !== 'user_not_found' && error.status !== 404) throw failed(error);
     },
   };
 }
