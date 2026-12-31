@@ -43,8 +43,8 @@ const APPROVED = {
       'När din första text publiceras visar vi ditt namn och en profil som presenterar dig. En bild av dig är frivillig.',
       'Rättslig grund: avtalet med dig, alltså villkoren för skribenter. Innan du har godkänt dem, och för att spara besluten om dina texter, är grunden vårt berättigade intresse av att ge ut magasinet.',
       'Utkast och texter som du har fått tillbaka: tills du tar bort dem, eller 30 dagar efter att din tillgång har tagits bort.',
-      'Texter som vi har tackat nej till: 12 månader efter beslutet, eller 30 dagar efter att din tillgång har tagits bort om det är tidigare.',
-      'Texter som har godkänts eller varit publicerade tas inte bort av sig själva. De finns kvar tills en administratör tar bort dem. Ändringar som du inte har skickat in tas bort 30 dagar efter att din tillgång har tagits bort.',
+      'Texter som vi har tackat nej till: 12 månader efter beslutet, eller 30 dagar efter att din tillgång har tagits bort om det är tidigare. Hade vi först godkänt texten, men aldrig publicerat den, gäller alltid 12 månader.',
+      'Andra texter som har godkänts, och alla som har varit publicerade, tas inte bort av sig själva. De finns kvar tills en administratör tar bort dem. Ändringar som du inte har skickat in tas bort 30 dagar efter att din tillgång har tagits bort.',
       'Bilder: högst två dygn efter att texten har tagits bort eller bilden inte längre används.',
       'Namn, mejladress, beslut och kommentarer: 12 månader efter att din tillgång har tagits bort. Kontot tas bort samtidigt, om det gjordes för Torgny och inte används till något annat.',
       'En inbjudan som inte används: 12 månader efter att den senast skickades. Har du skrivit för Torgny tidigare kan det ta 12 månader till.',
@@ -84,8 +84,8 @@ const APPROVED = {
       'Your sign-in, if you write for Torgny or work as an editor, until you sign out.',
       'Legal basis: the agreement with you, that is, the terms for contributors. Before you have accepted them, and for storing the decisions about your texts, the basis is our legitimate interest in publishing the magazine.',
       'Drafts and texts that have been returned to you: until you delete them, or 30 days after your access has been removed.',
-      'Texts that we have declined: 12 months after the decision, or 30 days after your access has been removed if that is earlier.',
-      'Texts that have been accepted or published are not deleted automatically. They remain until an administrator deletes them. Changes that you have not submitted are deleted 30 days after your access has been removed.',
+      'Texts that we have declined: 12 months after the decision, or 30 days after your access has been removed if that is earlier. If we had first accepted the text but never published it, it is always 12 months.',
+      'Other texts that have been accepted, and all that have been published, are not deleted automatically. They remain until an administrator deletes them. Changes that you have not submitted are deleted 30 days after your access has been removed.',
       'Pictures: at most two days after the text has been deleted or the picture is no longer used.',
       'Name, e-mail address, decisions and comments: 12 months after your access has been removed. The account is deleted at the same time, if it was made for Torgny and is not used for anything else.',
       'An invitation that is not used: 12 months after it was last sent. If you have written for Torgny before, it may take another 12 months.',
@@ -176,6 +176,12 @@ it('promises the times that the database keeps (leaving NFR4.31)', () => {
     expect(drafts).toMatch(new RegExp(`\\b${days} (?:dagar|days)`));
     expect(declined).toMatch(
       new RegExp(`\\b${months} (?:månader|months).*\\b${days} (?:dagar|days)`),
+    );
+    // Accepted, never published and then declined: a removal does not make it earlier.
+    expect(declined).toMatch(
+      new RegExp(
+        `(?:aldrig publicerat den, gäller alltid ${months} månader|never published it, it is always ${months} months)\\.$`,
+      ),
     );
     expect(kept).toMatch(new RegExp(`\\b${days} (?:dagar|days)`));
     expect(person).toMatch(new RegExp(`\\b${months} (?:månader|months)`));
