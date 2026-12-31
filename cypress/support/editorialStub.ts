@@ -483,7 +483,39 @@ Cypress.Commands.add('stubEditorial', () => {
     });
   const notThere = (id: unknown): Row => {
     const newest = newestRecord(id);
-    return newest ? { outcome: 'state_changed', record: newest } : { outcome: 'not_found' };
+    return newest
+      ? { outcome: 'state_changed', record: newest, contributor_state: heldState(id) }
+      : { outcome: 'not_found' };
+  };
+  /** Who has a contributor's text that is not accepted now. Editors still have one that was only taken down. */
+  const heldState = (id: unknown): unknown => {
+    const state = stub.texts.find((text) => text.id === id)?.state;
+    if (state === 'draft') return articles.has(id as string) ? 'unchanged' : 'working';
+    return state === 'scheduled' || state === 'published' ? null : state;
+  };
+  /** Takes a contributor's text off the site, or its time away: it is a draft again, as readers saw it. */
+  const takeDown = (args: Row, part: Row = {}): Row => {
+    const before = articles.get(args.p_id as string);
+    const text = stub.texts.find(({ id }) => id === args.p_id);
+    const kept = versions.find(({ article }) => article === args.p_id)?.row.content as Row;
+    const { language, headline, standfirst, body } = kept ?? {};
+    const answer = change(args, () => ({
+      ...(text ? { language, headline, standfirst, body } : {}),
+      ...{ state: 'draft', published_at: null, has_changes: false, ...part },
+    }));
+    if (!answer.article || !before || before.state === 'draft') return answer;
+    const wasPublic = before.state === 'published';
+    if (text) {
+      const kind = wasPublic ? 'taken_down' : 'time_cancelled';
+      record(args.p_id, kind, EDITOR.name, { publish_at: before.published_at });
+      Object.assign(text, {
+        ...{ state: 'draft', publish_at: null, revision: Number(text.revision) + 1 },
+        ...{ taken_down_at: NOW, take_down_unseen: true, once_public: wasPublic },
+        content: { ...(text.content as Row), language, headline, standfirst, body },
+      });
+      answer.article = withSubmission(answer.article);
+    }
+    return { ...answer, was_public: wasPublic };
   };
   const profileOfContributor = () =>
     stub.access.find((person) => person.contributor_id === CONTRIBUTOR.id)?.profile_id ?? null;
@@ -509,8 +541,8 @@ Cypress.Commands.add('stubEditorial', () => {
     }
   }
   const ownText = (text: Row): Row => {
-    const { kind, at, comment } = newestRecord(text.id) ?? {};
-    const last = kind ? { kind, at, comment } : null;
+    const { kind, at, comment, publish_at } = newestRecord(text.id) ?? {};
+    const last = kind ? { kind, at, comment, publish_at } : null;
     return {
       ...{ changed_by_editor: false, publish_at: null, record: last },
       ...{ article_address: null, delete_on: null, once_public: false },
@@ -525,7 +557,9 @@ Cypress.Commands.add('stubEditorial', () => {
     const submission = {
       ...{ contributor_id: CONTRIBUTOR.id, contributor_name: CONTRIBUTOR.name, submitted_at: NOW },
       ...{ suggested_format, suggested_section, changed: Number(row.revision) > 1 },
-      state: text.state === 'waiting' ? 'waiting' : 'accepted',
+      state: text.state === 'waiting' || text.state === 'draft' ? text.state : 'accepted',
+      ...{ contributor_state: heldState(row.id), has_access: true },
+      once_public: text.once_public === true,
       profile_missing: row.contributor_id === null,
       records: stub.records.filter(({ text_id }) => text_id === row.id),
     };
@@ -567,13 +601,30 @@ Cypress.Commands.add('stubEditorial', () => {
     return { hidden: false, belongs_to: owner?.name ?? null, free: !owner, ...row };
   };
 
-  /** A contributor's text is not among the editors' articles before it is accepted. */
-  const isListed = (row: Row) => (row.submission as Row | undefined)?.state !== 'waiting';
+  const wasAccepted = (id: unknown) =>
+    stub.records.some(({ text_id, kind }) => text_id === id && kind === 'accepted');
+  /** A contributor's text is not among the editors' articles before it is accepted for the first time. */
+  const isListed = (row: Row) =>
+    (row.submission as Row | undefined)?.state !== 'waiting' || wasAccepted(row.id);
+  /** Accepted before, and only the contributor has it now. */
+  const heldTexts = () =>
+    stub.texts
+      .filter(({ id }) => wasAccepted(id) && !articles.has(id as string))
+      .map(({ id, content }) => ({
+        ...{ ...FIRST_ARTICLE, id, headline: (content as Row).headline },
+        ...{ state: 'draft', published_at: null, contributor_id: profileOfContributor() },
+      }));
 
   const keepText = (id: unknown, content: Row, state: string): Row => {
     const place = stub.texts.findIndex((text) => text.id === id);
     const [before] = place < 0 ? [] : stub.texts.splice(place, 1);
-    const text = { id, revision: Number(before?.revision ?? 0) + 1, state, saved_at: NOW, content };
+    const text: Row = {
+      ...{ id, revision: Number(before?.revision ?? 0) + 1, state, saved_at: NOW, content },
+      once_public: before?.once_public ?? false,
+      taken_down_at: state === 'draft' ? (before?.taken_down_at ?? null) : null,
+    };
+    // From the first change on, only the contributor has it.
+    if (before) articles.delete(id as string);
     stub.texts.unshift(text);
     return text;
   };
@@ -667,10 +718,21 @@ Cypress.Commands.add('stubEditorial', () => {
         })
         .reverse(),
     }),
-    editorial_records: (args) => ({
-      outcome: 'done',
-      records: stub.records.filter(({ text_id }) => text_id === args.p_id),
-    }),
+    editorial_records: (args) => {
+      const text = stub.texts.find(({ id }) => id === args.p_id);
+      const records = stub.records.filter(({ text_id }) => text_id === args.p_id);
+      if (!text || records.length === 0) return { outcome: 'not_found' };
+      return {
+        ...{ outcome: 'done', headline: (text.content as Row).headline, records },
+        ...{ contributor_name: CONTRIBUTOR.name, contributor_state: heldState(args.p_id) },
+      };
+    },
+    contributor_opened: (args) => {
+      const text = stub.texts.find(({ id }) => id === args.p_id);
+      if (!text) return { outcome: 'not_found' };
+      text.take_down_unseen = false;
+      return { outcome: 'done' };
+    },
     editorial_return: decide('returned'),
     editorial_decline: decide('declined'),
     contributor_take_back: (args) => {
@@ -894,12 +956,13 @@ Cypress.Commands.add('stubEditorial', () => {
       return { outcome: 'saved', ...attitudesPage() };
     },
     editorial_list: () =>
-      [...articles.values()]
+      [...articles.values(), ...heldTexts()]
         .map(withSubmission)
         .reverse()
         .filter(isListed)
         .map((row) => ({
           ...row,
+          contributor_state: wasAccepted(row.id) ? heldState(row.id) : null,
           flagged: links.some((link) => link.article === row.id && isFlagged(link)),
           written_with_ai: row.draft !== undefined,
           contributor_name:
@@ -967,8 +1030,15 @@ Cypress.Commands.add('stubEditorial', () => {
     },
     editorial_versions: (args) =>
       versions.filter(({ article }) => article === args.p_id).map(({ row }) => row),
-    editorial_unpublish: (args) =>
-      change(args, () => ({ state: 'draft', published_at: null, has_changes: false })),
+    editorial_unpublish: (args) => takeDown(args),
+    editorial_archive: (args) => takeDown(args, { archived: true, may_delete: true }),
+    editorial_restore: (args) => change(args, () => ({ archived: false })),
+    editorial_delete: (args) => {
+      const place = stub.texts.findIndex(({ id }) => id === args.p_id);
+      if (place >= 0) stub.texts.splice(place, 1);
+      articles.delete(args.p_id as string);
+      return { outcome: 'done', images: [] };
+    },
     editorial_save_contributor: (args) => {
       const contributor = { ...(args.p_contributor as Row), id: args.p_id, updated_at: NOW };
       contributors.push(contributor);
