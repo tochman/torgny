@@ -18,7 +18,7 @@ import type { EditorialLineText } from './editorialLine';
  * Whether the product owner has approved this version. Until then the deploy job in .github/workflows/ci.yml
  * releases nothing.
  */
-export const PRIVACY_APPROVED = false;
+export const PRIVACY_APPROVED = true;
 
 export interface PrivacyPolicy {
   version: number;
