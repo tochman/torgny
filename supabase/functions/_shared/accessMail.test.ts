@@ -36,11 +36,19 @@ describe('the e-mail to somebody who has a password already (entry BR2.2)', () =
   it.each([
     [
       'sv',
-      ['Hej Karin Holm!', 'lösenordet som du redan har', '”Glömt lösenordet?”', 'svara på det här'],
+      [
+        'Hej Karin Holm!',
+        'lösenordet som du redan har',
+        'Kommer du inte in, skriv till Torgny på torgny-magasin@auctum.se',
+      ],
     ],
     [
       'en',
-      ['Hello Karin Holm,', 'password that you already have', '“Forgotten the password?”', 'reply'],
+      [
+        'Hello Karin Holm,',
+        'password that you already have',
+        'write to Torgny at torgny-magasin@auctum.se',
+      ],
     ],
   ] as const)('asks the person to sign in, without a code: %s', (language, words) => {
     const mail = invitation(language, 'sign_in');

@@ -587,11 +587,11 @@ select results_eq(
        (5, 'content', 'update editorial.articles set headline = ''x'' where id = $A'),
        (6, 'to the editors', 'update editorial.articles set headline = ''x'', held_by = ''editors'' where id = $A'),
        (7, 'deleting', 'delete from editorial.articles where id = $A'),
-       (8, 'publishing', format('insert into public.articles (id, slug, language, headline, body, origin, contributor_id, status, published_at)
-          values ($A, ''x'', ''sv'', ''x'', ''x'', ''contributor'', %L, ''published'', now())
+       (8, 'publishing', format('insert into public.articles (id, slug, language, headline, body, sections, origin, contributor_id, status, published_at)
+          values ($A, ''x'', ''sv'', ''x'', ''x'', ''{ideer}'', ''contributor'', %L, ''published'', now())
           on conflict (id) do update set headline = excluded.headline', pg_temp.profile('karin'))),
-       (9, 'publishing as ours', format('insert into public.articles (id, slug, language, headline, body, origin, contributor_id, status, published_at)
-          values ($A, ''x'', ''sv'', ''x'', ''x'', ''editorial'', %L, ''published'', now())
+       (9, 'publishing as ours', format('insert into public.articles (id, slug, language, headline, body, sections, origin, contributor_id, status, published_at)
+          values ($A, ''x'', ''sv'', ''x'', ''x'', ''{ideer}'', ''editorial'', %L, ''published'', now())
           on conflict (id) do update set origin = excluded.origin', pg_temp.profile('karin'))),
        (10, 'an analysis', 'insert into editorial.article_analyses (article_id, analysis_id, linked_by) values ($A, gen_random_uuid(), pg_temp.person(''anna''))'),
        (11, 'a translation', format('insert into editorial.article_translations (translation_id, original_id, mark, marked_by, translation_text, original_text)
@@ -717,11 +717,11 @@ select results_eq(
 set local enable_seqscan = off;
 discard plans;
 create temp table scans as
-select indexrelname::text as name, idx_scan as times from pg_stat_xact_user_indexes where schemaname = 'editorial';
+select name, pg_stat_get_xact_numscans(('editorial.' || name)::regclass) as times
+from unnest(array['contributor_texts_state_idx', 'review_records_left_idx']) as name;
 select pg_temp.does('anna', 'select public.editorial_waiting()'), pg_temp.does('anna', 'select public.editorial_past_submissions(null, null)');
 select is_empty(
-  $$ select name from scans join pg_stat_xact_user_indexes now_used on now_used.indexrelname = name and now_used.schemaname = 'editorial'
-     where name in ('contributor_texts_state_idx', 'review_records_left_idx') and now_used.idx_scan <= times $$,
+  $$ select name from scans where pg_stat_get_xact_numscans(('editorial.' || name)::regclass) <= times $$,
   'NFR7.31: and through their indexes'
 );
 

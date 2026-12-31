@@ -13,7 +13,8 @@ interface Words {
   link: (name: string, link: string) => string[];
   /**
    * The person has a password already (entry BR2.2). The same words whether the account is from Fulcrum or
-   * from an earlier link, and no link with a code.
+   * from an earlier link, and no link with a code. Nothing about a forgotten password: that link is only sent to
+   * somebody who has accepted the terms, and to an address that is confirmed (decisions BR5.3).
    */
   signIn: (name: string) => string[];
   newPassword: string;
@@ -38,7 +39,7 @@ const WORDS: Record<Language, Words> = {
       'Du är inbjuden att skriva för magasinet Torgny. Logga in här, så kan du skriva och skicka in texter till redaktionen:',
       `${SITE}/redaktion`,
       'Använd lösenordet som du redan har för den här adressen, till exempel i Fulcrum.',
-      'Har du glömt det? Välj ”Glömt lösenordet?” när du loggar in. Kommer det inget mejl, svara på det här mejlet så hjälper vi dig.',
+      `Kommer du inte in, skriv till Torgny på ${MAILBOX} så hjälper vi dig.`,
       `Villkoren för skribenter: ${SITE}/skribentvillkor`,
       'Har du inte väntat dig mejlet kan du bortse från det.',
     ],
@@ -68,7 +69,7 @@ const WORDS: Record<Language, Words> = {
       'You are invited to write for the magazine Torgny. Sign in here, and you can write texts and submit them to the editors:',
       `${SITE}/redaktion`,
       'Use the password that you already have for this address, for example in Fulcrum.',
-      'Forgotten it? Choose “Forgotten the password?” when you sign in. If no e-mail comes, reply to this one and we will help you.',
+      `If you cannot get in, write to Torgny at ${MAILBOX} and we will help you.`,
       `The terms for contributors: ${SITE}/skribentvillkor`,
       'If you did not expect this e-mail, you can ignore it.',
     ],
