@@ -60,6 +60,8 @@ export interface EditorialStub {
   decideAsSomebodyElse: (id: string, kind: 'returned' | 'declined', comment: string) => void;
   /** The people who can write for Torgny, or are invited to. Their `profile_id` is their byline. */
   access: Row[];
+  /** Whether the editor is an administrator, who can delete a text that has been public (US6.2). */
+  administrator: boolean;
   /** The terms that the contributor has to accept before writing (US1.6). Null when that is done. */
   terms: { version: string; first: boolean } | null;
 }
@@ -67,6 +69,8 @@ export interface EditorialStub {
 const VERSION = '0123456789abcdef';
 const NEWER_VERSION = 'fedcba9876543210';
 const NOW = '2026-12-15T12:00:00+00:00';
+/** The day when the texts of somebody removed at NOW are deleted. */
+const RESTORE_UNTIL = '2027-01-14';
 
 const FIRST_ARTICLE: Row = {
   id: 'a0000000-0000-4000-8000-000000000001',
@@ -226,6 +230,7 @@ Cypress.Commands.add('stubEditorial', () => {
       handBack(id, kind, 'Erik Lund', comment);
     },
     access: [],
+    administrator: false,
     terms: null,
     uploads: [],
     endSession: () => {
@@ -517,8 +522,11 @@ Cypress.Commands.add('stubEditorial', () => {
     }
     return { ...answer, was_public: wasPublic };
   };
-  const profileOfContributor = () =>
-    stub.access.find((person) => person.contributor_id === CONTRIBUTOR.id)?.profile_id ?? null;
+  const contributorRow = () =>
+    stub.access.find((person) => person.contributor_id === CONTRIBUTOR.id);
+  const profileOfContributor = () => contributorRow()?.profile_id ?? null;
+  const hasAccess = () => contributorRow()?.state !== 'removed';
+  const canDelete = (text: Row) => stub.administrator && text.once_public === true;
   const leadImageOf = (row: Row): Row => ({
     lead_image_url: row.lead_image_url ?? null,
     lead_image_alt: row.lead_image_alt ?? null,
@@ -558,8 +566,8 @@ Cypress.Commands.add('stubEditorial', () => {
       ...{ contributor_id: CONTRIBUTOR.id, contributor_name: CONTRIBUTOR.name, submitted_at: NOW },
       ...{ suggested_format, suggested_section, changed: Number(row.revision) > 1 },
       state: text.state === 'waiting' || text.state === 'draft' ? text.state : 'accepted',
-      ...{ contributor_state: heldState(row.id), has_access: true },
-      once_public: text.once_public === true,
+      ...{ contributor_state: heldState(row.id), has_access: hasAccess() },
+      ...{ once_public: text.once_public === true, can_delete: canDelete(text) },
       profile_missing: row.contributor_id === null,
       records: stub.records.filter(({ text_id }) => text_id === row.id),
     };
@@ -574,7 +582,8 @@ Cypress.Commands.add('stubEditorial', () => {
     const before = { ...(text.content as Row), ...leadImageOf(text.content as Row) };
     const content = { ...before, language, headline, standfirst, body, ...leadImageOf(article) };
     text.changed_by_editor = JSON.stringify(content) !== JSON.stringify(before);
-    Object.assign(text, { content, state: kind === 'taken_back' ? 'draft' : kind });
+    const isDraft = kind === 'taken_back' || kind === 'access_removed';
+    Object.assign(text, { content, state: isDraft ? 'draft' : kind });
     text.revision = Number(text.revision) + 1;
     record(id, kind, by, { comment });
     articles.delete(id as string);
@@ -725,7 +734,43 @@ Cypress.Commands.add('stubEditorial', () => {
       return {
         ...{ outcome: 'done', headline: (text.content as Row).headline, records },
         ...{ contributor_name: CONTRIBUTOR.name, contributor_state: heldState(args.p_id) },
+        ...{ has_access: hasAccess(), revision: 1, once_public: text.once_public === true },
+        ...{ can_delete: canDelete(text), editors_from: null },
       };
+    },
+    editorial_declined_text: (args) => {
+      const text = stub.texts.find(({ id }) => id === args.p_id);
+      if (text?.state !== 'declined' || !wasAccepted(text.id)) return { outcome: 'not_found' };
+      const article = { ...FIRST_ARTICLE, ...(text.content as Row), id: text.id, state: 'draft' };
+      return { outcome: 'done', article: { ...article, published_at: null } };
+    },
+    // Only what these tests use: a text that waits, one that is public, and the rest.
+    editorial_removal_preview: () => {
+      const inState = (state: string) =>
+        stub.texts.filter((text) => text.state === state && !text.once_public).length;
+      const kept = stub.texts.filter((text) => text.once_public && text.state !== 'published');
+      return {
+        ...{ outcome: 'done', terms_accepted: true, has_profile: true, delete_on: RESTORE_UNTIL },
+        ...{ to_take_back: inState('waiting'), to_keep: kept.length },
+        to_delete: inState('waiting') + inState('draft') + inState('returned'),
+        ...{ unsubmitted_changes: kept.length > 0, declined: inState('declined'), scheduled: 0 },
+        published: stub.texts.filter(({ state }) => state === 'published').length,
+      };
+    },
+    editorial_remove_access: (args) => {
+      const person = stub.access.find((row) => row.contributor_id === args.p_contributor);
+      if (!person || person.state === 'removed') return { outcome: 'state_changed' };
+      Object.assign(person, { state: 'removed', since: NOW, restore_until: RESTORE_UNTIL });
+      for (const { id, state } of [...stub.texts]) {
+        if (state === 'waiting') handBack(id, 'access_removed', EDITOR.name);
+      }
+      return { outcome: 'removed' };
+    },
+    editorial_restore_access: (args) => {
+      const person = stub.access.find((row) => row.contributor_id === args.p_contributor);
+      if (person?.state !== 'removed') return { outcome: 'state_changed' };
+      Object.assign(person, { state: 'active', since: NOW, restore_until: null });
+      return { outcome: 'active' };
     },
     contributor_opened: (args) => {
       const text = stub.texts.find(({ id }) => id === args.p_id);
@@ -754,7 +799,8 @@ Cypress.Commands.add('stubEditorial', () => {
       giveProfile(args.p_contributor, args.p_id);
       return { outcome: 'saved', contributor: asProfile(row) };
     },
-    editorial_access: () => stub.access.map((row) => ({ may_change_profile: true, ...row })),
+    editorial_access: () =>
+      stub.access.map((row) => ({ may_change_profile: true, restore_until: null, ...row })),
     contributor_texts: () => stub.texts.map(ownText),
     contributor_text: (args) =>
       stub.texts.filter(({ id }) => id === args.p_id).map(ownText)[0] ?? null,
@@ -1072,10 +1118,15 @@ Cypress.Commands.add('stubEditorial', () => {
       req.reply({ statusCode: 401, body: { code: 'PGRST303', message: 'JWT expired' } });
       return;
     }
+    const isContributor = String(req.headers.authorization).endsWith(
+      CONTRIBUTOR_SESSION.access_token,
+    );
+    if (isContributor && !hasAccess()) {
+      if (name === 'tool_me') req.reply({ role: 'none' });
+      else req.reply({ statusCode: 403, body: { code: '42501', message: 'No access.' } });
+      return;
+    }
     if (name === 'tool_me') {
-      const isContributor = String(req.headers.authorization).endsWith(
-        CONTRIBUTOR_SESSION.access_token,
-      );
       req.reply(
         isContributor
           ? {
@@ -1120,6 +1171,16 @@ Cypress.Commands.add('stubEditorial', () => {
   cy.intercept('POST', '**/functions/v1/access', (req) => {
     const args = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as Row;
     stub.calls.push({ name: `access ${String(args.action)}`, args });
+    const removed = stub.access.find(
+      ({ email, state }) => email === args.email && state === 'removed',
+    );
+    if (args.action === 'invite' && removed) {
+      const { contributor_id, name, since } = removed;
+      const known = { outcome: 'was_removed', contributor_id, name, since };
+      const texts = { texts_until: RESTORE_UNTIL, texts_kept: true };
+      req.reply({ statusCode: 200, body: { ...known, must_be_invited: false, ...texts } });
+      return;
+    }
     if (args.action === 'invite') {
       const { id, name, email } = args;
       const person = {

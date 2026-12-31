@@ -124,7 +124,7 @@ const toDelete = ({ id, revision, content, submission }: EditorialArticle) => ({
 });
 
 /**
- * What can be done with an archived article:restore it, and for an administrator delete it for good
+ * What can be done with an archived article: restore it, and for an administrator delete it for good
  * (US-0612 FR2.3, FR3.3, FR4.2). The database checks both again.
  */
 function ArchivedPanel({

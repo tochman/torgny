@@ -17,15 +17,15 @@ describe('Privacy policy', () => {
     cy.window().its('scrollY').should('eq', 0);
     cy.get('h1').should('have.length', 1).and('have.text', 'Integritetspolicy');
     cy.title().should('eq', 'Integritetspolicy – Torgny');
-    cy.get('[data-testid="privacy-page"] h2').should('have.length', 9);
-    cy.get('[data-testid="privacy-page"]').should('contain', 'Version 2, gäller från');
+    cy.get('[data-testid="privacy-page"] h2').should('have.length', 10);
+    cy.get('[data-testid="privacy-page"]').should('contain', 'Version 3, gäller från');
     cy.get('[data-testid="text-imy-link"]').should('have.attr', 'href', 'https://www.imy.se');
 
     cy.get('[data-testid="header-language-switch-en"]').click();
     cy.get('h1').should('have.text', 'Privacy policy');
     cy.title().should('eq', 'Privacy policy – Torgny');
-    cy.get('[data-testid="privacy-page"] h2').should('have.length', 9);
-    cy.get('[data-testid="privacy-page"]').should('contain', 'Version 2, applies from');
+    cy.get('[data-testid="privacy-page"] h2').should('have.length', 10);
+    cy.get('[data-testid="privacy-page"]').should('contain', 'Version 3, applies from');
     cy.get('[role="alert"]').should('not.exist');
     cy.get('@articlesApi.all').should('have.length', 0);
   });
