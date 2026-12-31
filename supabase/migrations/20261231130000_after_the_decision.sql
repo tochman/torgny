@@ -115,7 +115,7 @@ set search_path = ''
 as $$
   select editorial.mail_waits(p_mail)
     and (p_mail.tried_at is null or p_mail.tried_at < now() - interval '50 minutes')
-    and p_mail.created_at > now() - interval '3 days';
+    and p_mail.created_at > now() - interval '71 hours';
 $$;
 
 -- Whether an e-mail counts toward the limits for 24 hours (after BR2.6): it was sent, is on its way, or got no answer, which
@@ -343,7 +343,9 @@ comment on function public.mail_waiting() is 'Function "mail" only: whether an e
 
 -- The jobs ---------------------------------------------------------------------------------------------
 
--- What is more than three days old is given up here, so that it happens also when the function `mail` is down (after BR2.3).
+-- What is 71 hours old is given up here, so that it happens also when the function `mail` is down (after BR2.3). The privacy
+-- policy promises that an address is gone within three days, and this runs once an hour, so the last hour is for waiting for
+-- the next run. The same time is in editorial.mail_is_due.
 create function editorial.retry_mail()
 returns void
 language plpgsql
@@ -352,7 +354,7 @@ as $$
 begin
   perform editorial.finish_mail(m.id, false)
   from editorial.outgoing_mail m
-  where editorial.mail_waits(m) and m.created_at <= now() - interval '3 days';
+  where editorial.mail_waits(m) and m.created_at <= now() - interval '71 hours';
   if exists (select 1 from editorial.outgoing_mail m where editorial.mail_is_due(m)) then
     perform editorial.start_mail('send');
   end if;

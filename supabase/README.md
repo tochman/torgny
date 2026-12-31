@@ -573,7 +573,7 @@ Keep the request and the answer in Torgny's mailbox for as long as the text is o
 
 Torgny's mailbox gets an e-mail when a text is submitted. The contributor gets one, in their own language, when an editor returns, declines or publishes the text, sets or changes its time, takes it down or removes its time. The e-mails have the headline, never the text or the comment.
 
-Every e-mail is a row in `editorial.outgoing_mail`, saved in the same step as the decision. The database then asks the function `mail` to send, and the job `mail-retry` asks again every hour, at minute 52, while something waits. A newer decision about the same text replaces an e-mail that has not been sent. After three days an e-mail is given up. The address, the name and the headline are removed from the row when the e-mail is sent or given up, and `mail-delete` deletes the row 30 days later. It uses the same key to Resend as the contact form.
+Every e-mail is a row in `editorial.outgoing_mail`, saved in the same step as the decision. The database then asks the function `mail` to send, and the job `mail-retry` asks again every hour, at minute 52, while something waits. A newer decision about the same text replaces an e-mail that has not been sent. After 71 hours an e-mail is given up by the next run of that job, so that the address is gone within the three days that the privacy policy promises. The address, the name and the headline are removed from the row when the e-mail is sent or given up, and `mail-delete` deletes the row 30 days later. It uses the same key to Resend as the contact form.
 
 The function has no sign-in. It takes a `POST` with one of two actions. Anybody can call it, but it only sends what waits, within the limits:
 

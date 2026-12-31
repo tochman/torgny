@@ -8,7 +8,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(73);
+select plan(74);
 
 -- People and helpers -----------------------------------------------------------------------------------
 
@@ -403,6 +403,20 @@ select is((select string_agg(url, ' ') from net.http_request_queue), 'https://ex
 select is(
   (select jsonb_object_agg(jobname, schedule) from cron.job where jobname in ('mail-retry', 'mail-delete')),
   '{"mail-retry": "52 * * * *", "mail-delete": "29 2 * * *"}'::jsonb, 'BR2.3, BR2.8: every hour and every night'
+);
+-- Both sides of 71 hours. Only an e-mail about a submitted text has a name, and only one about a published text an article address.
+delete from editorial.outgoing_mail;
+insert into editorial.outgoing_mail (kind, contributor_id, language, recipient, headline, contributor_name, article_address, created_at)
+select kind, pg_temp.writer('karin'), 'sv', 'x@example.org', 'x', case when kind = 'submitted' then 'x' end,
+  case when kind = 'published' then '/articles/x' end, now() - age
+from (values ('returned', interval '71 hours' - interval '1 second'), ('submitted', interval '71 hours'), ('published', interval '71 hours')) as mail (kind, age);
+create temp table before_retry as select m.kind, editorial.mail_is_due(m) as due from editorial.outgoing_mail m;
+select editorial.retry_mail();
+select results_eq(
+  $$ select kind, b.due, m.given_up_at, num_nonnulls(m.recipient, m.headline, m.contributor_name, m.article_address)
+     from editorial.outgoing_mail m join before_retry b using (kind) order by kind $$,
+  $$ values ('published', false, now(), 0), ('returned', true, null, 2), ('submitted', false, now(), 0) $$,
+  'NFR4.18: the hourly job gives up an e-mail that is 71 hours old and empties its address, name, headline and article address, and a younger one still waits'
 );
 delete from editorial.outgoing_mail;
 select pg_temp.put('returned', 'karin', interval '31 days', 'sent'), pg_temp.put('declined', 'karin', interval '31 days', 'given_up'),
