@@ -273,6 +273,10 @@ export function TextTime({ of }: { of: TextTimes }) {
   const { state, savedAt, publishAt, record, deleteOn, takenDownAt } = of;
   switch (state) {
     case 'draft':
+      // It waited when the access was removed, and that has been given back since (leaving BR2.3).
+      if (record?.kind === 'access_removed') {
+        return text('write.last.access_removed', { time: moment(record.at) });
+      }
       if (takenDownAt) {
         const kind = record?.kind === 'time_cancelled' ? record.kind : 'taken_down';
         return text(`write.last.${kind}`, { time: moment(takenDownAt) });

@@ -963,7 +963,7 @@ describe('writing an article (FR3)', () => {
       const asked = screen.getByTestId('confirm-dialog');
       await userEvent.type(within(asked).getByLabelText('Anledning (frivillig)'), 'Felpublicerad');
       await userEvent.click(within(asked).getByRole('button', { name: 'Radera permanent' }));
-      expect(resource.deleteArticle).toHaveBeenCalledWith('a-1', 5, 'Felpublicerad');
+      expect(resource.deleteArticle).toHaveBeenCalledWith('a-1', 5, 'Felpublicerad', undefined);
       // Back at the list, which says that some images are left (NFR2).
       expect(await screen.findByTestId('list-deleted')).toHaveTextContent(
         'några bilder kunde inte tas bort',
@@ -979,7 +979,7 @@ describe('writing an article (FR3)', () => {
           name: 'Radera permanent',
         }),
       );
-      expect(await screen.findByTestId('archived-message')).toHaveTextContent(
+      expect(await screen.findByTestId('delete-message')).toHaveTextContent(
         'Bara en administratör kan radera artiklar permanent.',
       );
       expect(screen.getByTestId('archived-panel')).toBeInTheDocument();
@@ -1178,6 +1178,60 @@ describe("a contributor's text (US-0201)", () => {
       expect(await screen.findByTestId('somebody-first')).toHaveTextContent('har sparat');
     });
 
+    it.each([
+      ['taken down', () => held('taken_down'), 'unchanged'],
+      ['waiting again', () => text({ oncePublic: true }, { revision: 2 }), 'waiting'],
+    ] as const)(
+      'lets an administrator delete what has been public without archiving it: %s (leaving BR4.1)',
+      async (_, make, contributorState) => {
+        const article = make();
+        article.submission!.canDelete = true;
+        resource.deleteArticle.mockImplementation(() =>
+          answered({ outcome: 'done', imagesLeft: false }),
+        );
+        await open(article);
+        await press('article-delete');
+        expect(screen.getByTestId('confirm-dialog')).toHaveTextContent('försvinner också för Nils');
+        await press('confirm-ok');
+        expect(resource.deleteArticle).toHaveBeenCalledExactlyOnceWith(
+          'a-1',
+          2,
+          '',
+          contributorState,
+        );
+        await waitFor(() => expect(onDecided).toHaveBeenCalledOnce());
+      },
+    );
+
+    it('says that nothing was deleted when the contributor has gone on with it (leaving BR4.2)', async () => {
+      const article = held();
+      article.submission!.canDelete = true;
+      resource.deleteArticle.mockImplementation(() => answered(working));
+      await open(article);
+      await press('article-delete');
+      await press('confirm-ok');
+      expect(await screen.findByTestId('delete-message')).toHaveTextContent('så inget raderades');
+      expect(screen.getByTestId('somebody-first')).toHaveTextContent('har sparat');
+    });
+
+    it('offers no such button to an editor, or for what is public (leaving BR4.1)', async () => {
+      await open(held());
+      expect(screen.queryByTestId('article-delete')).not.toBeInTheDocument();
+    });
+
+    it('says when the access was removed while the text was open (leaving BR1.4)', async () => {
+      await open();
+      const record = makeRecord({ id: 2, kind: 'access_removed', by: 'Anna', own: true, at });
+      access.decideOnText.mockImplementation(() =>
+        answered({ outcome: 'state_changed', contributorState: 'left', record }),
+      );
+      await decide('return');
+      expect(await screen.findByTestId('somebody-first')).toHaveTextContent(
+        'Anna tog bort skribentens tillgång',
+      );
+      expect(screen.queryByTestId('own-decision')).not.toBeInTheDocument();
+    });
+
     it('shows who has it when the editors do not, without the text (after BR4.8)', async () => {
       resource.getEditorialArticle.mockImplementation(() => answered(null));
       access.getRecords.mockImplementation(() =>
@@ -1185,6 +1239,9 @@ describe("a contributor's text (US-0201)", () => {
           headline: 'En rubrik',
           contributorName: 'Nils Prov',
           contributorState: 'working',
+          hasAccess: true,
+          oncePublic: true,
+          canDelete: false,
           records: [makeRecord()],
         }),
       );

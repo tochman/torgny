@@ -335,9 +335,10 @@ select results_eq(
 );
 select is(pg_temp.public_rows(), (select rows from readers), 'BR1.6: nothing that readers see has changed');
 select results_eq(
-  $$ select n, pg_temp.held(n), pg_temp.act('bo', 'records', n) ->> 'editors_from' from unnest(array[7, 8, 11, 12, 13]) as n $$,
-  $$ values (7, null, null), (8, 'left', (select answer ->> 'delete_on' from question)), (11, 'declined', null), (12, 'declined', null),
-       (13, 'left', (select answer ->> 'delete_on' from question)) $$,
+  $$ select n, pg_temp.held(n), pg_temp.act('bo', 'records', n) ->> 'has_access', pg_temp.act('bo', 'records', n) ->> 'editors_from'
+     from unnest(array[7, 8, 11, 12, 13]) as n $$,
+  $$ values (7, null, 'false', null), (8, 'left', 'false', (select answer ->> 'delete_on' from question)), (11, 'declined', 'false', null),
+       (12, 'declined', 'false', null), (13, 'left', 'false', (select answer ->> 'delete_on' from question)) $$,
   'BR4.4: editors see that the writer has left, and from which day the text is theirs. An unchanged one is theirs already'
 );
 

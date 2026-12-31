@@ -49,6 +49,13 @@ describe('archiving, apart at the bottom (US-0612 FR1, US-0613 FR3.6)', () => {
     expect(section).toHaveTextContent('En administratör kan radera artikeln permanent');
   });
 
+  it('does not send an administrator the long way when the text can be deleted at once (leaving BR4.1)', () => {
+    const submission = makeSubmission({ state: 'draft', canDelete: true });
+    show({ article: { ...draft, submission } });
+    const section = screen.getByRole('region', { name: 'Arkivera eller radera' });
+    expect(section).not.toHaveTextContent('En administratör kan radera');
+  });
+
   it('warns that a published article is live before it archives it, with the reason (FR1.2, FR1.5)', async () => {
     const archived = makeEditorialArticle({ revision: 4, archived: true });
     resource.archiveArticle.mockImplementation(() =>

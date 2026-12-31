@@ -7,14 +7,21 @@ import {
   type PasswordOutcome,
   type PastSubmission,
   type PastSubmissions,
+  type RemovalPreview,
+  type RemoveOutcome,
+  type RestoreOutcome,
   type TextRecords,
   type Waiting,
   toAccessList,
+  toDeclinedText,
   toInviteOutcome,
   toLinkState,
   toPasswordOutcome,
   toReceived,
   toPastSubmissions,
+  toRemovalPreview,
+  toRemoveOutcome,
+  toRestoreOutcome,
   toTextRecords,
   toWaiting,
 } from '../editorial/contributorModel';
@@ -22,12 +29,13 @@ import {
   type ConnectOutcome,
   type ContributorOutcome,
   type DecisionOutcome,
+  type EditorialArticle,
   toConnectOutcome,
   toContributorOutcome,
   toContributorRow,
   toDecisionOutcome,
 } from '../editorial/model';
-import type { Language } from '../domain/article';
+import { type Language, ok } from '../domain/article';
 import { type Answer, PAGE_WAIT_MS, call, read } from './editorialCalls';
 import { getEditorialClient } from './editorialClient';
 import type { ContributorRequest } from './editorialResource';
@@ -85,6 +93,38 @@ export function choosePassword(code: string, password: string): Answer<PasswordO
 /** Who has access, and who is invited. Only editors are answered. */
 export function listAccess(): Answer<Access[]> {
   return call('editorial_access', {}, toAccessList, PAGE_WAIT_MS);
+}
+
+/** What would happen to a person's texts if the access was removed now. Null when there is no such person. */
+export function previewRemoval(contributorId: string): Answer<RemovalPreview | null> {
+  const args = { p_contributor: contributorId };
+  return call('editorial_removal_preview', args, toRemovalPreview, PAGE_WAIT_MS);
+}
+
+/** Removes a person's access, or an invitation, at once (leaving BR1.1). */
+export function removeAccess(contributorId: string): Answer<RemoveOutcome> {
+  const args = { p_contributor: contributorId };
+  return call('editorial_remove_access', args, toRemoveOutcome, PAGE_WAIT_MS);
+}
+
+/**
+ * Gives access back, and sends an invitation when the person has to be invited again (leaving BR2.1, BR2.2). The answer
+ * is then that of the invitation. When that gets no answer the person is invited all the same, so it is not_sent.
+ */
+export async function restoreAccess(
+  contributorId: string,
+): Answer<Exclude<RestoreOutcome, 'must_be_invited'> | InviteOutcome['outcome']> {
+  const args = { p_contributor: contributorId };
+  const answer = await call('editorial_restore_access', args, toRestoreOutcome, PAGE_WAIT_MS);
+  if (!answer.ok) return answer;
+  if (answer.data !== 'must_be_invited') return ok(answer.data);
+  const invited = await resendInvitation(contributorId);
+  return ok(invited.ok ? invited.data.outcome : 'not_sent');
+}
+
+/** A declined text from the list of articles, only to read. Null when there is none (leaving BR4.3). */
+export function getDeclinedText(id: string): Answer<EditorialArticle | null> {
+  return call('editorial_declined_text', { p_id: id }, toDeclinedText, PAGE_WAIT_MS);
 }
 
 /** The submitted texts that wait for a decision. */

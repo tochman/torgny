@@ -324,9 +324,23 @@ describe('editorialResource', () => {
         p_id: 'a-1',
         p_revision: 4,
         p_reason: 'Felpublicerad',
+        p_contributor_state: null,
       });
       expect(from).toHaveBeenCalledWith('images');
       expect(remove).toHaveBeenCalledWith(['x.jpg', 'y.webp']);
+    });
+
+    it('says who had the text, and learns that somebody else has it now (leaving BR4.2)', async () => {
+      rpc.mockResolvedValue(answer({ outcome: 'state_changed', contributor_state: 'left' }));
+      expect(await resource.deleteArticle('a-1', 4, '', 'working')).toEqual({
+        ok: true,
+        data: { outcome: 'state_changed', contributorState: 'left' },
+      });
+      expect(rpc).toHaveBeenCalledWith(
+        'editorial_delete',
+        expect.objectContaining({ p_contributor_state: 'working' }),
+      );
+      expect(remove).not.toHaveBeenCalled();
     });
 
     it('removes nothing when there are no images', async () => {

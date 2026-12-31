@@ -121,7 +121,10 @@ export function ArchiveSection({
       >
         {text('archive.button')}
       </Button>
-      <p className="m-0 text-meta font-medium text-text-muted">{text('section.removeHint')}</p>
+      {/* A contributor's text that has been public can be deleted at once, with a button of its own. */}
+      {!submission?.canDelete && (
+        <p className="m-0 text-meta font-medium text-text-muted">{text('section.removeHint')}</p>
+      )}
       {working && (
         <Message kind="info" testId="archive-working">
           {text(submission ? 'archive.working' : 'publish.working')}

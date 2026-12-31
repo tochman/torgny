@@ -25,7 +25,8 @@ export function SubmissionPanel({
   const t = useT();
   const { text, moment } = useTexts();
   const [writing, setWriting] = useState(false);
-  const { contributorId, contributorName: name, suggestedFormat, suggestedSection } = submission;
+  const { contributorId, suggestedFormat, suggestedSection } = submission;
+  const name = submission.contributorName || text('person.former');
   const suggestions = [
     suggestedFormat && t(`format.${suggestedFormat}`),
     suggestedSection && t(`section.${suggestedSection}`),
@@ -40,7 +41,9 @@ export function SubmissionPanel({
       data-testid="submission-panel"
     >
       <p className="m-0 font-extrabold">
-        {text('submission.from', { name, time: moment(submission.submittedAt) })}
+        {submission.submittedAt
+          ? text('submission.from', { name, time: moment(submission.submittedAt) })
+          : name}
       </p>
       {suggestions.length > 0 && (
         <p className="m-0">

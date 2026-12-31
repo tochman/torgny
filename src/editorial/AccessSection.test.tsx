@@ -10,6 +10,9 @@ import { useLoaded } from './useLoaded';
 const resource = vi.hoisted(() => ({
   listAccess: vi.fn(),
   resendInvitation: vi.fn(),
+  previewRemoval: vi.fn(),
+  removeAccess: vi.fn(),
+  restoreAccess: vi.fn(),
   inviteContributor: vi.fn(),
   connectProfile: vi.fn(),
   saveProfile: vi.fn(),
@@ -99,6 +102,122 @@ describe('who can write for Torgny (US1.1)', () => {
     await userEvent.dblClick(screen.getByTestId('access-resend'));
     expect(resource.resendInvitation).toHaveBeenCalledOnce();
     expect(screen.getByTestId('access-resend')).toHaveTextContent('Skickar…');
+  });
+
+  describe('removing access and giving it back (US6.1)', () => {
+    const active: Access = { ...nils, state: 'active' };
+    const removed: Access = {
+      ...nils,
+      state: 'removed',
+      since: '2026-12-31T09:00:00+00:00',
+      restoreUntil: '2027-12-31',
+    };
+    const preview = {
+      termsAccepted: true,
+      hasProfile: true,
+      deleteOn: '2027-01-30',
+      toTakeBack: 0,
+      toDelete: 1,
+      toKeep: 0,
+      unsubmittedChanges: false,
+      declined: 0,
+      published: 0,
+      scheduled: 0,
+    };
+    const restore = () => userEvent.click(screen.getByTestId('access-restore'));
+
+    it('removes, puts the focus on the message, and shows until when it can be given back (BR2.6)', async () => {
+      resource.previewRemoval.mockImplementation(() => answered(preview));
+      resource.removeAccess.mockImplementation(() => {
+        resource.listAccess.mockImplementation(() => answered([removed]));
+        return answered('removed');
+      });
+      await show(active);
+      await userEvent.click(screen.getByRole('button', { name: 'Ta bort tillgång: Nils Prov' }));
+      await screen.findByText(/1 opublicerad text/);
+      await userEvent.click(screen.getByTestId('remove-confirm'));
+      const message = await screen.findByTestId('access-result');
+      expect(message).toHaveTextContent('Nils Prov har inte tillgång längre.');
+      expect(message.parentElement).toHaveFocus();
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      await waitFor(() =>
+        expect(screen.getByTestId('access-row')).toHaveTextContent(
+          'Sedan 31 december 2026. Tillgången kan ges tillbaka till 31 december 2027.',
+        ),
+      );
+      expect(screen.queryByTestId('access-remove')).not.toBeInTheDocument();
+      expect(message.parentElement).toHaveFocus();
+    });
+
+    it('offers to remove an invitation as well', async () => {
+      resource.previewRemoval.mockImplementation(() => answered(preview));
+      await show(nils);
+      await userEvent.click(screen.getByTestId('access-remove'));
+      expect(screen.getByRole('dialog')).toHaveTextContent('Ta bort inbjudan till Nils Prov?');
+    });
+
+    it.each([
+      ['active', 'Nils Prov har tillgång igen. Inget mejl skickas, så berätta det gärna.'],
+      ['sent', 'Inbjudan är skickad till Nils Prov.'],
+      ['not_sent', 'Inbjudan till Nils Prov är inte skickad.'],
+      ['limit', 'Gränsen för mejl är nådd.'],
+      ['is_editor', 'Nils Prov är redaktör och kan redan skriva i redaktionen.'],
+      ['state_changed', 'Det har redan ändrats. Listan visar hur det är nu.'],
+      ['not_found', 'Det har redan ändrats. Listan visar hur det är nu.'],
+    ])('gives access back, and says how it went: %s', async (outcome, words) => {
+      resource.restoreAccess.mockImplementation(() => answered(outcome));
+      await show(removed);
+      await restore();
+      const message = await screen.findByTestId('access-result');
+      expect(message).toHaveTextContent(words);
+      expect(message.parentElement).toHaveFocus();
+      expect(resource.restoreAccess).toHaveBeenCalledExactlyOnceWith('c-9');
+      expect(resource.listAccess).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads the list after a lost answer before anybody can try again (NFR7.104)', async () => {
+      resource.restoreAccess.mockImplementation(() => failed('network'));
+      await show(removed);
+      let arrives = () => {};
+      resource.listAccess.mockImplementation(
+        () => new Promise((resolve) => (arrives = () => resolve({ ok: true, data: [active] }))),
+      );
+      await restore();
+      expect(await screen.findByTestId('access-result')).toHaveTextContent(
+        'Vi fick inget svar. Se i listan hur det är.',
+      );
+      await restore();
+      expect(resource.restoreAccess).toHaveBeenCalledOnce();
+      arrives();
+      expect(await screen.findByTestId('access-remove')).toHaveAttribute('aria-disabled', 'false');
+      expect(screen.queryByTestId('access-restore')).not.toBeInTheDocument();
+    });
+
+    it('gives access back from the invitation to a known address (BR2.4)', async () => {
+      resource.inviteContributor.mockImplementation(() =>
+        answered({
+          outcome: 'was_removed',
+          contributorId: 'c-9',
+          name: 'Nils Prov',
+          since: '2026-12-31T09:00:00Z',
+          mustBeInvited: false,
+          textsUntil: '2027-01-30',
+          textsKept: true,
+        }),
+      );
+      resource.restoreAccess.mockImplementation(() => answered('active'));
+      await show(removed);
+      await userEvent.click(screen.getByTestId('access-invite'));
+      await userEvent.type(screen.getByTestId('invite-name'), 'Någon Annan');
+      await userEvent.type(screen.getByTestId('invite-email'), 'nils@example.org');
+      await userEvent.click(screen.getByTestId('invite-send'));
+      await userEvent.click(await screen.findByTestId('invite-restore'));
+      expect(await screen.findByTestId('access-result')).toHaveTextContent(
+        'Nils Prov har tillgång igen.',
+      );
+      expect(resource.restoreAccess).toHaveBeenCalledExactlyOnceWith('c-9');
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
   });
 
   it('invites somebody, and shows them in the list', async () => {

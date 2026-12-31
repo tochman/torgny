@@ -1,12 +1,14 @@
-import { useState } from 'react';
-import { useT } from '../i18n/language';
-import { listAccess, resendInvitation } from '../resources/accessResource';
+import { useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useLanguage } from '../i18n/language';
+import { listAccess, resendInvitation, restoreAccess } from '../resources/accessResource';
 import type { Access } from './contributorModel';
 import { ContributorDialog } from './ContributorDialog';
 import { InviteDialog } from './InviteDialog';
 import type { EditorialContributor } from './model';
 import type { UnsavedProfile } from './profile';
 import { ProfileDialog } from './ProfileDialog';
+import { RemoveAccessDialog } from './RemoveAccessDialog';
 import { useSession } from './sessionContext';
 import { type TextKey, useTexts } from './texts';
 import { Button, LoadError, Loading, Message } from './ui';
@@ -24,13 +26,20 @@ interface OpenProfile {
 
 /** Who can write for Torgny in the tool, who is invited to (US1.1), and the profile of each (US5.2). */
 export function AccessSection({ profiles }: { profiles: Loaded<EditorialContributor[]> }) {
-  const t = useT();
+  const { t, formatDate } = useLanguage();
   const { text, moment } = useTexts();
   const { run } = useSession();
-  const { data: people, error, reload } = useLoaded(listAccess);
+  const { data: people, error, reload, replace } = useLoaded(listAccess);
   const [inviting, setInviting] = useState(false);
+  const [removing, setRemoving] = useState<Access | null>(null);
   /** The person that a new link is being sent to. */
   const [sending, setSending] = useState<string | null>(null);
+  /** The person whose access is being given back. */
+  const [restoring, setRestoring] = useState<string | null>(null);
+  /** The list is read again after a change, and nobody can be changed until it is there. */
+  const [reading, setReading] = useState(false);
+  const busy = sending !== null || restoring !== null || reading;
+  const resultRef = useRef<HTMLDivElement>(null);
   const [result, setResult] = useState<{ key: TextKey; name: string; good: boolean } | null>(null);
 
   const [open, setOpen] = useState<OpenProfile | null>(null);
@@ -42,13 +51,42 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
   };
 
   const resend = async ({ contributorId, name }: Access) => {
-    if (sending) return;
+    if (busy) return;
     setResult(null);
     setSending(contributorId);
     const answer = await run(resendInvitation(contributorId));
     setSending(null);
     if (answer.ok) say(answer.data.outcome, name);
     else say('noAnswer', name);
+  };
+
+  /**
+   * Says what came of removing access or giving it back, and reads the list before anybody can try again (leaving
+   * NFR7.104). The button that was pressed goes with it, so the message takes the focus (leaving NFR5.11).
+   */
+  const changed = async (outcome: string, name: string) => {
+    flushSync(() => {
+      setRemoving(null);
+      setRestoring(null);
+      setReading(true);
+      const good = ['sent', 'active', 'removed'].includes(outcome);
+      setResult({ key: `access.result.${outcome}` as TextKey, name, good });
+    });
+    resultRef.current?.focus();
+    const now = await run(listAccess());
+    if (now.ok) replace(now.data);
+    else reload();
+    setReading(false);
+  };
+
+  const restore = async ({ contributorId, name }: Pick<Access, 'contributorId' | 'name'>) => {
+    if (busy) return;
+    setResult(null);
+    setRestoring(contributorId);
+    const answer = await run(restoreAccess(contributorId));
+    if (!answer.ok) return changed('unknown', name);
+    const isAsBefore = answer.data === 'state_changed' || answer.data === 'not_found';
+    await changed(isAsBefore ? 'changed' : answer.data, name);
   };
 
   const changeProfile = ({ contributorId, name, profileId, mayChangeProfile }: Access) => {
@@ -75,7 +113,11 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
     reload();
   };
 
-  const about = ({ state, since, wasSent }: Access) => {
+  const about = ({ state, since, wasSent, restoreUntil }: Access) => {
+    if (state === 'removed' && restoreUntil) {
+      const days = { date: formatDate(since), until: formatDate(restoreUntil) };
+      return text('access.removedSince', days);
+    }
     if (state !== 'invited') return text('access.since', { time: moment(since) });
     return wasSent ? text('access.sentAt', { time: moment(since) }) : text('access.notSent');
   };
@@ -100,9 +142,11 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
       </div>
       <p className="m-0 text-md font-medium">{text('access.text')}</p>
       {result && (
-        <Message kind={result.good ? 'info' : 'error'} testId="access-result">
-          {text(result.key, { name: result.name })}
-        </Message>
+        <div ref={resultRef} tabIndex={-1} className="focus:outline-none">
+          <Message kind={result.good ? 'info' : 'error'} testId="access-result">
+            {text(result.key, { name: result.name })}
+          </Message>
+        </div>
       )}
       {error && <LoadError title="access.failed" error={error} onRetry={reload} />}
       {!people && !error && <Loading />}
@@ -137,7 +181,7 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
                 </Button>
                 {person.state === 'invited' && (
                   <Button
-                    aria-disabled={sending !== null}
+                    aria-disabled={busy}
                     onClick={() => void resend(person)}
                     aria-label={text(person.wasSent ? 'access.resendNamed' : 'access.retryNamed', {
                       name: person.name,
@@ -149,6 +193,31 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
                       : person.wasSent
                         ? text('access.resend')
                         : t('action.retry')}
+                  </Button>
+                )}
+                {person.state === 'removed' ? (
+                  <Button
+                    aria-disabled={busy}
+                    onClick={() => void restore(person)}
+                    aria-label={text('access.restoreNamed', { name: person.name })}
+                    testId="access-restore"
+                  >
+                    {text(
+                      restoring === person.contributorId ? 'access.restoring' : 'access.restore',
+                    )}
+                  </Button>
+                ) : (
+                  <Button
+                    aria-disabled={busy}
+                    onClick={() => {
+                      if (busy) return;
+                      setResult(null);
+                      setRemoving(person);
+                    }}
+                    aria-label={text('access.removeNamed', { name: person.name })}
+                    testId="access-remove"
+                  >
+                    {text('access.remove')}
                   </Button>
                 )}
               </span>
@@ -164,6 +233,10 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
             // An answer may have been lost, and the person is then in the list all the same.
             reload();
           }}
+          onRestore={(person) => {
+            setInviting(false);
+            void restore(person);
+          }}
           onDone={(outcome, name, profile) => {
             setInviting(false);
             if (profile) profiles.reload();
@@ -171,6 +244,16 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
             say(outcome === 'sent' ? 'profileFailed' : 'profileFailedNotSent', name);
             const { contributorId, unsaved } = profile;
             if (unsaved) setOpen({ person: { contributorId, name }, unsaved });
+          }}
+        />
+      )}
+      {removing && (
+        <RemoveAccessDialog
+          person={removing}
+          onDone={(outcome) => void changed(outcome, removing.name)}
+          onClose={() => {
+            setRemoving(null);
+            reload();
           }}
         />
       )}

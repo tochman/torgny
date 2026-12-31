@@ -100,21 +100,30 @@ const RECORD_KINDS = [
   'time_changed',
   'taken_down',
   'time_cancelled',
+  /** The contributor lost access while the text waited, so it was taken back (leaving BR1.4). */
+  'access_removed',
 ] as const;
 export type RecordKind = (typeof RECORD_KINDS)[number];
 
 /**
  * Who has a contributor's text (after BR4.7). unchanged: it was taken down, and the contributor has not saved a change, so
- * editors still have it too. working: only the contributor has it.
+ * editors still have it too. working: only the contributor has it. left: only somebody without access has it (leaving BR4.4).
  */
-const CONTRIBUTOR_STATES = ['unchanged', 'working', 'waiting', 'returned', 'declined'] as const;
+const CONTRIBUTOR_STATES = [
+  'unchanged',
+  'working',
+  'waiting',
+  'returned',
+  'declined',
+  'left',
+] as const;
 export type ContributorState = (typeof CONTRIBUTOR_STATES)[number];
 
 export interface ReviewRecord {
   id: number;
   kind: RecordKind;
   at: string;
-  /** The contributor or the editor who did it. */
+  /** The contributor or the editor who did it. Nobody did it when an invitation was not used for a year. */
   by?: string;
   /** Whether it is the signed-in editor's own decision. */
   own: boolean;
@@ -126,16 +135,20 @@ export interface ReviewRecord {
 /** What is known about an article that a contributor has submitted. */
 export interface Submission {
   contributorId: string;
+  /** Empty when the person's data is erased and there is no profile (leaving NFR7.107). */
   contributorName: string;
-  /** draft: it was taken down. */
-  state: 'waiting' | 'accepted' | 'draft';
+  /** draft: it was taken down. declined: it can only be read (leaving BR4.3). */
+  state: 'waiting' | 'accepted' | 'draft' | 'declined';
   /** Missing for an accepted text, and for one that was taken down when the person has no access (after BR3.7). */
   contributorState?: ContributorState;
   /** Whether the person can still write, and so gets the text back and an e-mail. */
   hasAccess: boolean;
   /** Readers have been able to open it at some time. */
   oncePublic: boolean;
-  submittedAt: string;
+  /** Whether the signed-in administrator can delete it for good without archiving it (leaving BR4.1). */
+  canDelete: boolean;
+  /** Missing when the person's data is erased. */
+  submittedAt?: string;
   suggestedFormat: Format | '';
   suggestedSection: Section | '';
   /** The contributor has no profile, so the text has no byline and cannot be published. */
@@ -427,17 +440,23 @@ function toSubmission(value: unknown): Submission | undefined {
   // Not there until the database has been updated.
   if (value === null || value === undefined) return undefined;
   const row = asRow(value, 'submission');
-  if (row.state !== 'waiting' && row.state !== 'accepted' && row.state !== 'draft') {
+  if (
+    row.state !== 'waiting' &&
+    row.state !== 'accepted' &&
+    row.state !== 'draft' &&
+    row.state !== 'declined'
+  ) {
     throw new InvalidAnswerError('state');
   }
   return {
     contributorId: check(row, 'contributor_id', isString),
-    contributorName: check(row, 'contributor_name', isString),
+    contributorName: optional(row, 'contributor_name') ?? '',
     state: row.state,
     contributorState: contributorStateIn(row),
     hasAccess: row.has_access === true,
     oncePublic: row.once_public === true,
-    submittedAt: check(row, 'submitted_at', isString),
+    canDelete: row.can_delete === true,
+    submittedAt: optional(row, 'submitted_at'),
     suggestedFormat: choice(row, 'suggested_format', isFormat),
     suggestedSection: choice(row, 'suggested_section', isSection),
     profileMissing: check(row, 'profile_missing', isBoolean),

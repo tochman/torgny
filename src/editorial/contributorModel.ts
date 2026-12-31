@@ -3,6 +3,7 @@
 import { LANGUAGES, type Language, SECTIONS, type Section, isLanguage } from '../domain/article';
 import {
   type ContributorState,
+  type EditorialArticle,
   InvalidAnswerError,
   type Problem,
   type ReviewRecord,
@@ -15,6 +16,7 @@ import {
   isRecordKind,
   isString,
   optional,
+  toEditorialArticle,
   toProblems,
   toRecords,
 } from './model';
@@ -435,9 +437,19 @@ export function toPastSubmissions(value: unknown): PastSubmissions {
 export interface TextRecords {
   /** The last one that editors had. */
   headline: string;
+  /** Empty when the person's data is erased and there is no profile. */
   contributorName: string;
   contributorState?: ContributorState;
+  /** Whether the contributor loses the text if it is deleted. */
+  hasAccess: boolean;
   records: ReviewRecord[];
+  /** The article's version, which a deletion says (leaving BR4.2). Missing when there is no article. */
+  revision?: number;
+  oncePublic: boolean;
+  /** Whether the signed-in administrator can delete it for good (leaving BR4.1). */
+  canDelete: boolean;
+  /** Only when somebody without access has it: the day when it becomes the editors' (leaving BR4.4). */
+  editorsFrom?: string;
 }
 
 /** Null when no such text has been submitted. */
@@ -447,10 +459,22 @@ export function toTextRecords(value: unknown): TextRecords | null {
   if (row.outcome !== 'done') throw new InvalidAnswerError('outcome');
   return {
     headline: check(row, 'headline', isString),
-    contributorName: check(row, 'contributor_name', isString),
+    contributorName: optional(row, 'contributor_name') ?? '',
     contributorState: contributorStateIn(row),
+    hasAccess: row.has_access === true,
     records: toRecords(row.records),
+    revision: row.revision == null ? undefined : check(row, 'revision', isNumber),
+    oncePublic: row.once_public === true,
+    canDelete: row.can_delete === true,
+    editorsFrom: optional(row, 'editors_from'),
   };
+}
+
+/** A declined text from the list of articles, only to read (leaving BR4.3). Null when there is none. */
+export function toDeclinedText(value: unknown): EditorialArticle | null {
+  const row = asRow(value, 'answer');
+  const outcome = check(row, 'outcome', isOneOf(['done', 'not_found'] as const));
+  return outcome === 'done' ? toEditorialArticle(row.article) : null;
 }
 
 /** The answer that a text has been opened. Nothing on the page depends on it. */
@@ -471,6 +495,8 @@ export interface Access {
   profileId?: string;
   /** Whether the profile can be exchanged: until a text is accepted (pictures BR7.2). */
   mayChangeProfile: boolean;
+  /** Only for somebody removed: the day until which the access can be given back (leaving BR2.6). */
+  restoreUntil?: string;
 }
 
 export function toAccessList(value: unknown): Access[] {
@@ -486,9 +512,59 @@ export function toAccessList(value: unknown): Access[] {
       wasSent: check(row, 'was_sent', isBoolean),
       profileId: row.profile_id == null ? undefined : check(row, 'profile_id', isString),
       mayChangeProfile: check(row, 'may_change_profile', isBoolean),
+      restoreUntil: optional(row, 'restore_until'),
     };
   });
 }
+
+/** What happens if the access is removed now (leaving BR1.2). Every text is in one of the last five numbers. */
+export interface RemovalPreview {
+  termsAccepted: boolean;
+  hasProfile: boolean;
+  /** The first day when something can be deleted. */
+  deleteOn: string;
+  /** Those that wait for a decision. */
+  toTakeBack: number;
+  toDelete: number;
+  /** Once public or accepted, so editors keep them. */
+  toKeep: number;
+  /** Something in those has not been accepted, and is deleted. */
+  unsubmittedChanges: boolean;
+  /** Accepted once, never public and declined: deleted 12 months after the decision whatever happens. */
+  declined: number;
+  published: number;
+  scheduled: number;
+}
+
+/** Null when there is no such person. */
+export function toRemovalPreview(value: unknown): RemovalPreview | null {
+  const row = asRow(value, 'answer');
+  if (check(row, 'outcome', isOneOf(['done', 'not_found'] as const)) === 'not_found') return null;
+  return {
+    termsAccepted: check(row, 'terms_accepted', isBoolean),
+    hasProfile: check(row, 'has_profile', isBoolean),
+    deleteOn: check(row, 'delete_on', isString),
+    toTakeBack: check(row, 'to_take_back', isNumber),
+    toDelete: check(row, 'to_delete', isNumber),
+    toKeep: check(row, 'to_keep', isNumber),
+    unsubmittedChanges: check(row, 'unsubmitted_changes', isBoolean),
+    declined: check(row, 'declined', isNumber),
+    published: check(row, 'published', isNumber),
+    scheduled: check(row, 'scheduled', isNumber),
+  };
+}
+
+/** state_changed: somebody else was first (leaving BR1.9). */
+const REMOVED = ['removed', 'state_changed', 'not_found'] as const;
+export type RemoveOutcome = (typeof REMOVED)[number];
+export const toRemoveOutcome = (value: unknown): RemoveOutcome =>
+  check(asRow(value, 'answer'), 'outcome', isOneOf(REMOVED));
+
+/** must_be_invited: the person is invited again, and the page sends the invitation (leaving BR2.2). */
+const RESTORED = ['active', 'must_be_invited', 'is_editor', 'state_changed', 'not_found'] as const;
+export type RestoreOutcome = (typeof RESTORED)[number];
+export const toRestoreOutcome = (value: unknown): RestoreOutcome =>
+  check(asRow(value, 'answer'), 'outcome', isOneOf(RESTORED));
 
 const PLAIN_INVITE = [
   'sent',
@@ -499,13 +575,38 @@ const PLAIN_INVITE = [
   /** The person is not invited any more, so there is nothing to send again. */
   'state_changed',
 ] as const;
-const KNOWN_ADDRESS = ['already_invited', 'already_active', 'was_removed'] as const;
+const KNOWN_ADDRESS = ['already_invited', 'already_active'] as const;
+/** Somebody whose access was removed, and can be given back instead (leaving BR2.4). */
+export interface RemovedPerson {
+  outcome: 'was_removed';
+  contributorId: string;
+  name: string;
+  since: string;
+  /** Whether a new invitation is sent when the access is given back. */
+  mustBeInvited: boolean;
+  /** The day when unpublished texts are or were deleted. */
+  textsUntil: string;
+  /** Whether that day is still to come. */
+  textsKept: boolean;
+}
 export type InviteOutcome =
   | { outcome: (typeof PLAIN_INVITE)[number] }
-  | { outcome: (typeof KNOWN_ADDRESS)[number]; name: string; since: string };
+  | { outcome: (typeof KNOWN_ADDRESS)[number]; name: string; since: string }
+  | RemovedPerson;
 
 export function toInviteOutcome(value: unknown): InviteOutcome {
   const row = asRow(value, 'answer');
+  if (row.outcome === 'was_removed') {
+    return {
+      outcome: 'was_removed',
+      contributorId: check(row, 'contributor_id', isString),
+      name: check(row, 'name', isString),
+      since: check(row, 'since', isString),
+      mustBeInvited: check(row, 'must_be_invited', isBoolean),
+      textsUntil: check(row, 'texts_until', isString),
+      textsKept: check(row, 'texts_kept', isBoolean),
+    };
+  }
   if (isOneOf(KNOWN_ADDRESS)(row.outcome)) {
     return {
       outcome: row.outcome,

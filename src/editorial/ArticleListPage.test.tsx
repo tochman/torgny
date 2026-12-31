@@ -69,6 +69,7 @@ describe('the article list (FR2)', () => {
       ['returned', 'Returnerad'],
       ['declined', 'Avböjd'],
       ['waiting', 'Väntar på beslut'],
+      ['left', 'Skribenten har inte tillgång'],
     ] as const;
     listEditorialArticles.mockImplementation(() =>
       answered([

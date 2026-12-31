@@ -49,6 +49,7 @@ import {
   type CommonsWords,
   type ContributorContent,
   type ContributorOutcome,
+  type ContributorState,
   type DeleteOutcome,
   type EditorialArticle,
   type EditorialContributor,
@@ -285,16 +286,23 @@ export function restoreArticle(
 }
 
 /**
- * Deletes an archived article for good, then removes the image files that nothing else uses
- * (archive FR4). The article is deleted even when the files cannot be removed: that is said with
+ * Deletes an archived article for good, or a contributor's text that has been public, then removes the
+ * image files that nothing else uses (archive FR4, leaving BR4.1). `contributorState` is who had the
+ * text on the page: if that has changed, nothing is deleted (leaving BR4.2). The article is deleted even when the files cannot be removed: that is said with
  * `imagesLeft`, and the files can then only be reached by their exact address (archive NFR2).
  */
 export async function deleteArticle(
   id: string,
   revision: number,
   reason?: string,
+  contributorState?: ContributorState,
 ): Answer<DeleteOutcome> {
-  const args = { p_id: id, p_revision: revision, p_reason: reason || null };
+  const args = {
+    p_id: id,
+    p_revision: revision,
+    p_reason: reason || null,
+    p_contributor_state: contributorState ?? null,
+  };
   const answer = await call('editorial_delete', args, toDeleteAnswer);
   if (!answer.ok) return answer;
   if (answer.data.outcome !== 'done') return ok(answer.data);

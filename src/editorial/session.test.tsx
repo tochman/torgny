@@ -54,8 +54,13 @@ const own = vi.hoisted(() => ({
   getOwnText: vi.fn(),
   saveOwnText: vi.fn(),
   submitOwnText: vi.fn(),
+  addPicture: vi.fn(),
 }));
 vi.mock('../resources/contributorResource', () => own);
+vi.mock('./imageFile', () => ({
+  prepareImage: () => Promise.resolve({ ok: true, data: new Blob(['y']) }),
+  IMAGE_TYPES: ['image/jpeg'],
+}));
 
 const { default: EditorialApp } = await import('./EditorialApp');
 
@@ -356,6 +361,41 @@ describe('signing in to the editor tool (FR1)', () => {
       expect(resource.listEditorialArticles).not.toHaveBeenCalled();
       expect(access.listWaiting).not.toHaveBeenCalled();
     });
+
+    it.each([
+      ['reading', 'getOwnText', () => Promise.resolve()],
+      ['saving', 'saveOwnText', () => userEvent.click(screen.getByTestId('save'))],
+      ['submitting', 'submitOwnText', () => userEvent.click(screen.getByTestId('submit'))],
+      [
+        'adding a picture',
+        'addPicture',
+        () =>
+          userEvent.upload(
+            screen.getByTestId('lead-image'),
+            new File(['x'], 'bild.jpg', { type: 'image/jpeg' }),
+          ),
+      ],
+    ] as const)(
+      'takes the text off the page when the access has been removed, while %s (leaving BR1.3)',
+      async (_, call, act) => {
+        resource.hasSession.mockResolvedValue(true);
+        becomeNils();
+        const text = makeOwnText();
+        own.getOwnText.mockImplementation(() => answered(text));
+        own.saveOwnText.mockImplementation(() => answered({ outcome: 'saved', text }));
+        own[call].mockImplementation(() => failed('no_access'));
+        openTool('/redaktion/texter/t-1');
+        if (call !== 'getOwnText') {
+          await userEvent.type(await screen.findByTestId('edit-headline'), ' hemligt');
+        }
+        await act();
+        expect(await screen.findByTestId('no-access')).toBeInTheDocument();
+        expect(own[call]).toHaveBeenCalled();
+        expect(screen.queryByTestId('edit-headline')).not.toBeInTheDocument();
+        expect(document.body).not.toHaveTextContent('hemligt');
+        expect(screen.queryByDisplayValue(/hemligt/)).not.toBeInTheDocument();
+      },
+    );
 
     it('says that an editor’s address does not exist (writing BR3.2)', async () => {
       resource.hasSession.mockResolvedValue(true);

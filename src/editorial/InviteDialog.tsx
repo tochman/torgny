@@ -1,9 +1,9 @@
 import { type FormEvent, useRef, useState } from 'react';
 import { isEmailAddress } from '../../supabase/functions/_shared/contactMessage.ts';
 import { LANGUAGES, type Language } from '../domain/article';
-import { useT } from '../i18n/language';
+import { useLanguage } from '../i18n/language';
 import { connectProfile, inviteContributor, saveProfile } from '../resources/accessResource';
-import type { InviteOutcome } from './contributorModel';
+import type { InviteOutcome, RemovedPerson } from './contributorModel';
 import { ProfileFields } from './ContributorDialog';
 import { Dialog } from './Dialog';
 import { fieldId } from './fieldProblems';
@@ -25,12 +25,14 @@ export interface InviteDialogProps {
   /** The profiles that exist, to choose among. */
   profiles: EditorialContributor[];
   onDone: (result: InviteResult, name: string, profile?: ProfileResult) => void;
+  /** The address belongs to somebody whose access is to be given back instead (leaving BR2.4). */
+  onRestore: (person: { contributorId: string; name: string }) => void;
   onClose: () => void;
 }
 
 /** Invites somebody to write for Torgny by e-mail (US1.1). */
-export function InviteDialog({ profiles, onDone, onClose }: InviteDialogProps) {
-  const t = useT();
+export function InviteDialog({ profiles, onDone, onRestore, onClose }: InviteDialogProps) {
+  const { t, formatDate } = useLanguage();
   const { text, problem, moment } = useTexts();
   const { run } = useSession();
   const [name, setName] = useState('');
@@ -40,6 +42,8 @@ export function InviteDialog({ profiles, onDone, onClose }: InviteDialogProps) {
   const [nameError, setNameError] = useState('');
   const [emailError, setEmailError] = useState('');
   const [failure, setFailure] = useState<TextKey | null>(null);
+  /** Who has the address, when that person's access was removed. */
+  const [removed, setRemoved] = useState<RemovedPerson | null>(null);
   /**
    * Whom the last try was for. The same address keeps its id, so that trying again after a lost answer
    * invites once; another address is another person.
@@ -105,6 +109,7 @@ export function InviteDialog({ profiles, onDone, onClose }: InviteDialogProps) {
       case 'already_active':
         return showErrors('', text('invite.known', { name: result.name }));
       case 'was_removed':
+        setRemoved(result);
         return showErrors(
           '',
           text('invite.was_removed', { name: result.name, time: moment(result.since) }),
@@ -121,6 +126,7 @@ export function InviteDialog({ profiles, onDone, onClose }: InviteDialogProps) {
     event.preventDefault();
     if (working) return;
     setFailure(null);
+    setRemoved(null);
     const address = email.trim().toLowerCase();
     let forName = '';
     if (name.trim() === '') forName = problem({ field: 'name', reason: 'missing' });
@@ -181,12 +187,30 @@ export function InviteDialog({ profiles, onDone, onClose }: InviteDialogProps) {
               type="email"
               autoComplete="off"
               value={email}
-              onChange={(event) => setEmail(event.target.value)}
+              onChange={(event) => {
+                setEmail(event.target.value);
+                setRemoved(null);
+              }}
               className={inputClass}
               data-testid="invite-email"
             />
           )}
         </Field>
+        {removed && (
+          <Message kind="info" testId="invite-removed">
+            <p className="m-0 mb-3">
+              {text(removed.mustBeInvited ? 'invite.restoreInvites' : 'invite.restoreAsBefore', {
+                name: removed.name,
+              })}{' '}
+              {text(removed.textsKept ? 'invite.textsKept' : 'invite.textsGone', {
+                date: formatDate(removed.textsUntil),
+              })}
+            </p>
+            <Button onClick={() => onRestore(removed)} testId="invite-restore">
+              {text('access.restore')}
+            </Button>
+          </Message>
+        )}
         <Field label={text('invite.language')}>
           {(control) => (
             <select

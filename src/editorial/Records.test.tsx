@@ -29,6 +29,15 @@ describe('what was decided about a text (decisions BR3.1)', () => {
     [{ kind: 'time_changed', by: 'Bo', publishAt: at }, 'Bo publicerade texten'],
     [{ kind: 'returned', by: undefined }, 'Någon returnerade texten'],
     [{ kind: 'taken_down', by: 'Bo' }, 'Bo avpublicerade texten 30 december 2026 kl. 11:00.'],
+    [
+      { kind: 'access_removed', by: 'Bo' },
+      'Bo tog bort skribentens tillgång 30 december 2026 kl. 11:00. Texten väntar inte längre.',
+    ],
+    // The night has no name (leaving BR3.6).
+    [
+      { kind: 'access_removed', by: undefined },
+      'Tillgången togs bort 30 december 2026 kl. 11:00, eftersom inbjudan inte användes.',
+    ],
     // The time that was removed had passed, which does not make it a publication.
     [{ kind: 'time_cancelled', by: 'Bo', publishAt: at }, 'Bo tog bort tiden 30 december 2026'],
   ] as const)('says who, what and when: %j', (record, words) => {

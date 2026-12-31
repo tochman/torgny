@@ -85,6 +85,17 @@ describe('a contributor’s own texts (US2.1)', () => {
     expect(rows[1]).toHaveTextContent(/Tiden borttagen 31 december.*Utkast/);
   });
 
+  it('says why a text that waited is a draft, after the access was given back (leaving BR2.3)', async () => {
+    const at = '2026-12-31T08:00:00Z';
+    resource.listOwnTexts.mockImplementation(() =>
+      answered([{ ...text, record: { kind: 'access_removed', at } }]),
+    );
+    renderAsContributor(<MyTextsPage />);
+    expect(await screen.findByTestId('text-row')).toHaveTextContent(
+      /Togs tillbaka 31 december 2026 kl\. 09:00, när din tillgång togs bort.*Utkast/,
+    );
+  });
+
   it('has no such message when nothing was taken down', async () => {
     resource.listOwnTexts.mockImplementation(() => answered([text]));
     renderAsContributor(<MyTextsPage />);

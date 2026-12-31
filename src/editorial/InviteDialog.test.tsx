@@ -14,12 +14,15 @@ const { InviteDialog } = await import('./InviteDialog');
 
 const onDone = vi.fn();
 const onClose = vi.fn();
+const onRestore = vi.fn();
 const profiles = [
   makeEditorialContributor({ id: 'p-1', name: 'Bart Ketling' }),
   makeEditorialContributor({ id: 'p-2', name: 'Torgnys redaktion', free: false }),
 ];
 const open = () =>
-  renderAsEditor(<InviteDialog profiles={profiles} onDone={onDone} onClose={onClose} />);
+  renderAsEditor(
+    <InviteDialog profiles={profiles} onDone={onDone} onRestore={onRestore} onClose={onClose} />,
+  );
 const email = () => screen.getByLabelText('E-post');
 const send = () => userEvent.click(screen.getByTestId('invite-send'));
 async function fillIn(name = 'Nils Prov', address = 'nils@example.org') {
@@ -71,7 +74,15 @@ describe('inviting a contributor (US1.1)', () => {
   it.each([
     [{ outcome: 'already_active', name: 'Ada', since: '2026-12-01T09:00:00Z' }, /Ada har redan/],
     [{ outcome: 'already_invited', name: 'Ada', since: '2026-12-01T09:00:00Z' }, /Ada har redan/],
-    [{ outcome: 'was_removed', name: 'Ada', since: '2026-12-01T09:00:00Z' }, /togs bort/],
+    [
+      {
+        outcome: 'was_removed',
+        name: 'Ada',
+        since: '2026-12-01T09:00:00Z',
+        textsUntil: '2026-12-31',
+      },
+      /togs bort/,
+    ],
     [{ outcome: 'is_editor' }, /tillhör en redaktör/],
   ])('says who has the address already: $outcome', async (answer, words) => {
     resource.inviteContributor.mockImplementation(() => answered(answer));
@@ -81,6 +92,38 @@ describe('inviting a contributor (US1.1)', () => {
     expect(email()).toHaveAccessibleDescription(words);
     expect(email()).toHaveFocus();
     expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [
+      { mustBeInvited: false, textsKept: true },
+      'Ingen ny inbjudan behövs. Om du ger tillbaka tillgången kan Ada logga in som förut. ' +
+        'Opublicerade texter finns kvar till 31 december 2026.',
+    ],
+    [
+      { mustBeInvited: true, textsKept: false },
+      'Om du ger tillbaka tillgången skickas en ny inbjudan. ' +
+        'Opublicerade texter raderades 31 december 2026.',
+    ],
+  ])('offers to give access back instead: %j (leaving BR2.4, NFR7.106)', async (what, words) => {
+    const ada = {
+      outcome: 'was_removed',
+      contributorId: 'c-2',
+      name: 'Ada',
+      since: '2026-12-01T09:00:00Z',
+      textsUntil: '2026-12-31',
+      ...what,
+    };
+    resource.inviteContributor.mockImplementation(() => answered(ada));
+    open();
+    await fillIn();
+    await send();
+    expect(screen.getByTestId('invite-removed')).toHaveTextContent(words);
+    await userEvent.click(screen.getByRole('button', { name: 'Ge tillbaka tillgång' }));
+    expect(onRestore).toHaveBeenCalledExactlyOnceWith(ada);
+    // It is about that address only.
+    await userEvent.type(email(), 'x');
+    expect(screen.queryByTestId('invite-removed')).not.toBeInTheDocument();
   });
 
   it('keeps its id for the same address, so that trying again invites once (BR1.5)', async () => {

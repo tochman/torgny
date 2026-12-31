@@ -1140,6 +1140,67 @@ const sv = {
     'Redaktionen får ett mejl när du skickar in en text, men högst tre per dygn om just dina texter. Skickar du in fler gånger kommer texten ändå fram och syns i redaktionens verktyg.',
   'inbox.mailLimit':
     'Torgnys brevlåda får ett mejl när en text skickas in, men högst tre per dygn om samma skribents texter. Alla texter som väntar finns här.',
+
+  // Leaving, and deleting for good (US-0201)
+  'access.remove': 'Ta bort tillgång',
+  'access.removeNamed': 'Ta bort tillgång: {name}',
+  'access.restore': 'Ge tillbaka tillgång',
+  'access.restoreNamed': 'Ge tillbaka tillgång: {name}',
+  'access.restoring': 'Ger tillbaka…',
+  'access.removedSince': 'Sedan {date}. Tillgången kan ges tillbaka till {until}.',
+  'access.result.removed': '{name} har inte tillgång längre.',
+  'access.result.active': '{name} har tillgång igen. Inget mejl skickas, så berätta det gärna.',
+  'access.result.is_editor': '{name} är redaktör och kan redan skriva i redaktionen.',
+  'access.result.changed': 'Det har redan ändrats. Listan visar hur det är nu.',
+  'access.result.unknown': 'Vi fick inget svar. Se i listan hur det är.',
+  'invite.restoreAsBefore':
+    'Ingen ny inbjudan behövs. Om du ger tillbaka tillgången kan {name} logga in som förut.',
+  'invite.restoreInvites': 'Om du ger tillbaka tillgången skickas en ny inbjudan.',
+  'invite.textsKept': 'Opublicerade texter finns kvar till {date}.',
+  'invite.textsGone': 'Opublicerade texter raderades {date}.',
+  'remove.title': 'Ta bort tillgången för {name}?',
+  'remove.titleInvited': 'Ta bort inbjudan till {name}?',
+  'remove.text': '{name} kan inte längre logga in här. Det gäller direkt.',
+  'remove.textInvited': 'Länken i mejlet slutar fungera direkt. {name} får inget mejl om det.',
+  'remove.profileFree': 'Profilen blir ledig och kan väljas till en annan inbjudan.',
+  'remove.loading': 'Hämtar…',
+  'remove.failed': 'Det gick inte att hämta vad som händer med texterna.',
+  'remove.confirm': 'Ta bort tillgången',
+  'remove.confirmInvited': 'Ta bort inbjudan',
+  'remove.working': 'Tar bort…',
+  'remove.noTexts': '{name} har inga texter.',
+  'remove.takeBackOne': '1 text som väntar tas tillbaka.',
+  'remove.takeBackMany': '{count} texter som väntar tas tillbaka.',
+  'remove.deleteOne':
+    '1 opublicerad text raderas {date}, om du inte ger tillbaka tillgången före dess.',
+  'remove.deleteMany':
+    '{count} opublicerade texter raderas {date}, om du inte ger tillbaka tillgången före dess.',
+  'remove.keepOne': '1 text som har varit publicerad eller godkänd blir kvar hos redaktionen.',
+  'remove.keepMany':
+    '{count} texter som har varit publicerade eller godkända blir kvar hos redaktionen.',
+  'remove.changesOne': 'Ändringar som inte har godkänts i den raderas {date}.',
+  'remove.changesMany': 'Ändringar som inte har godkänts i dem raderas {date}.',
+  'remove.declinedOne': '1 avböjd text raderas 12 månader efter beslutet, som förut.',
+  'remove.declinedMany': '{count} avböjda texter raderas 12 månader efter beslutet, som förut.',
+  'remove.publishedOne': '1 publicerad',
+  'remove.publishedMany': '{count} publicerade',
+  'remove.scheduledOne': '1 schemalagd',
+  'remove.scheduledMany': '{count} schemalagda',
+  'remove.and': 'och',
+  'remove.untouchedOne': '{which} text påverkas inte. Namn och profil finns kvar.',
+  'remove.untouchedMany': '{which} texter påverkas inte. Namn och profil finns kvar.',
+  'held.left': 'Skribenten har inte tillgång',
+  'held.leftTitle': '{name} har inte längre tillgång.',
+  'held.leftPublic': 'Texten blir redaktionens {date}, som den senast var publicerad.',
+  'held.leftAccepted': 'Texten blir redaktionens {date}, som den senast var godkänd.',
+  'declined.readOnly': 'Texten är avböjd. Den kan läsas men inte ändras.',
+  'person.former': 'Tidigare skribent',
+  'record.access_removed':
+    '{name} tog bort skribentens tillgång {time}. Texten väntar inte längre.',
+  'record.access_unused': 'Tillgången togs bort {time}, eftersom inbjudan inte användes.',
+  'write.last.access_removed': 'Togs tillbaka {time}, när din tillgång togs bort',
+  'delete.changed':
+    'Något har ändrats sedan sidan öppnades, så inget raderades. Se hur det är nu innan du försöker igen.',
 } as const;
 
 export type TextKey = keyof typeof sv;
@@ -2284,6 +2345,68 @@ const en: Record<TextKey, string> = {
     "The editors get an e-mail when you submit a text, but at most three in 24 hours about your texts in particular. If you submit more often, your text still arrives and is shown in the editors' tool.",
   'inbox.mailLimit':
     "Torgny's mailbox gets an e-mail when a text is submitted, but at most three in 24 hours about the same contributor's texts. All texts that are waiting are here.",
+
+  // Leaving, and deleting for good (US-0201)
+  'access.remove': 'Remove access',
+  'access.removeNamed': 'Remove access: {name}',
+  'access.restore': 'Give access back',
+  'access.restoreNamed': 'Give access back: {name}',
+  'access.restoring': 'Giving back…',
+  'access.removedSince': 'Since {date}. Access can be given back until {until}.',
+  'access.result.removed': '{name} no longer has access.',
+  'access.result.active': '{name} has access again. No e-mail is sent, so please tell them.',
+  'access.result.is_editor': '{name} is an editor and can already write in the editorial tool.',
+  'access.result.changed': 'It has already changed. The list shows how it is now.',
+  'access.result.unknown': 'No answer came. See in the list how it is.',
+  'invite.restoreAsBefore':
+    'No new invitation is needed. If you give access back, {name} can sign in as before.',
+  'invite.restoreInvites': 'If you give access back, a new invitation is sent.',
+  'invite.textsKept': 'Unpublished texts are kept until {date}.',
+  'invite.textsGone': 'Unpublished texts were deleted on {date}.',
+  'remove.title': 'Remove access for {name}?',
+  'remove.titleInvited': 'Remove the invitation to {name}?',
+  'remove.text': '{name} can no longer sign in here. This applies at once.',
+  'remove.textInvited':
+    'The link in the e-mail stops working at once. {name} gets no e-mail about it.',
+  'remove.profileFree': 'The profile becomes free and can be chosen for another invitation.',
+  'remove.loading': 'Loading…',
+  'remove.failed': 'What happens to the texts could not be loaded.',
+  'remove.confirm': 'Remove access',
+  'remove.confirmInvited': 'Remove the invitation',
+  'remove.working': 'Removing…',
+  'remove.noTexts': '{name} has no texts.',
+  'remove.takeBackOne': '1 text that is waiting is taken back.',
+  'remove.takeBackMany': '{count} texts that are waiting are taken back.',
+  'remove.deleteOne':
+    '1 unpublished text is deleted on {date}, unless you give access back before then.',
+  'remove.deleteMany':
+    '{count} unpublished texts are deleted on {date}, unless you give access back before then.',
+  'remove.keepOne': '1 text that has been published or accepted stays with the editors.',
+  'remove.keepMany': '{count} texts that have been published or accepted stay with the editors.',
+  'remove.changesOne': 'Changes in it that have not been accepted are deleted on {date}.',
+  'remove.changesMany': 'Changes in them that have not been accepted are deleted on {date}.',
+  'remove.declinedOne': '1 declined text is deleted 12 months after the decision, as before.',
+  'remove.declinedMany':
+    '{count} declined texts are deleted 12 months after the decision, as before.',
+  'remove.publishedOne': '1 published',
+  'remove.publishedMany': '{count} published',
+  'remove.scheduledOne': '1 scheduled',
+  'remove.scheduledMany': '{count} scheduled',
+  'remove.and': 'and',
+  'remove.untouchedOne': 'Not affected: {which} text. The name and the profile remain.',
+  'remove.untouchedMany': 'Not affected: {which} texts. The name and the profile remain.',
+  'held.left': 'The contributor has no access',
+  'held.leftTitle': '{name} no longer has access.',
+  'held.leftPublic': "The text becomes the editors' on {date}, as it was last published.",
+  'held.leftAccepted': "The text becomes the editors' on {date}, as it was last accepted.",
+  'declined.readOnly': 'The text is declined. It can be read but not changed.',
+  'person.former': 'Former contributor',
+  'record.access_removed':
+    "{name} removed the contributor's access {time}. The text is no longer waiting.",
+  'record.access_unused': 'Access was removed {time}, since the invitation was not used.',
+  'write.last.access_removed': 'Taken back {time}, when your access was removed',
+  'delete.changed':
+    'Something has changed since the page was opened, so nothing was deleted. See how it is now before you try again.',
 };
 
 const TEXTS = { sv, en };

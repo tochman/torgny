@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   type EditorialError,
-  deleteArticle,
   getArticleDates,
   getCorrections,
   getEditorialArticle,
@@ -24,6 +23,7 @@ import { ArticlePreview } from './ArticlePreview';
 import type { CorrectionsOverview } from './correctionsModel';
 import { CorrectionsSection } from './CorrectionsSection';
 import { ConfirmDialog, ReasonField } from './Dialog';
+import { DeleteForGood } from './DeleteForGood';
 import { DraftPanel } from './DraftPanel';
 import { HeldTextPage } from './HeldTextPage';
 import {
@@ -114,8 +114,17 @@ function RestoredNotice({
   );
 }
 
+/** What is deleted for good, as it was when the page was opened (leaving BR4.2). */
+const toDelete = ({ id, revision, content, submission }: EditorialArticle) => ({
+  id,
+  revision,
+  headline: content.headline,
+  contributorState: submission?.contributorState,
+  writer: submission?.hasAccess ? submission.contributorName : undefined,
+});
+
 /**
- * What can be done with an archived article: restore it, and for an administrator delete it for good
+ * What can be done with an archived article:restore it, and for an administrator delete it for good
  * (US-0612 FR2.3, FR3.3, FR4.2). The database checks both again.
  */
 function ArchivedPanel({
@@ -132,19 +141,16 @@ function ArchivedPanel({
 }) {
   const { text } = useTexts();
   const { run } = useSession();
-  const [ask, setAsk] = useState<'restore' | 'delete' | null>(null);
+  const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
-  const [working, setWorking] = useState(false);
+  const [working, setWorking] = useState<'restore' | 'delete' | null>(null);
   const [message, setMessage] = useState<TextKey | null>(null);
 
-  const open = (what: 'restore' | 'delete') => {
-    setReason('');
-    setMessage(null);
-    setAsk(what);
-  };
-
   const restore = async () => {
+    setAsking(false);
+    setWorking('restore');
     const result = await run(restoreArticle(article.id, article.revision, reason.trim()));
+    setWorking(null);
     if (!result.ok) return setMessage('removal.failed');
     switch (result.data.outcome) {
       case 'done':
@@ -159,40 +165,6 @@ function ArchivedPanel({
     }
   };
 
-  const remove = async () => {
-    const result = await run(deleteArticle(article.id, article.revision, reason.trim()));
-    if (!result.ok) return setMessage('removal.failed');
-    switch (result.data.outcome) {
-      case 'done':
-        return onDeleted(result.data.imagesLeft);
-      case 'conflict':
-      case 'state_changed':
-        return onConflict(result.data);
-      case 'not_allowed':
-        return setMessage('delete.notAllowed');
-      case 'not_archived':
-        return setMessage('delete.notArchived');
-      case 'not_found':
-        return setMessage('removal.failed');
-    }
-  };
-
-  const act = async () => {
-    const what = ask;
-    setAsk(null);
-    setWorking(true);
-    await (what === 'delete' ? remove() : restore());
-    setWorking(false);
-  };
-
-  const { submission } = article;
-  const deleteText = [
-    text('delete.text', { headline: article.content.headline }),
-    submission?.hasAccess && text('delete.forContributor', { name: submission.contributorName }),
-  ]
-    .filter(Boolean)
-    .join(' ');
-
   return (
     <section
       aria-labelledby="archived-title"
@@ -205,19 +177,27 @@ function ArchivedPanel({
       <div className="flex flex-wrap gap-2.5">
         <Button
           look="primary"
-          disabled={working}
-          onClick={() => open('restore')}
+          disabled={working !== null}
+          onClick={() => {
+            setReason('');
+            setMessage(null);
+            setAsking(true);
+          }}
           testId="article-restore"
         >
           {text('restore.button')}
         </Button>
         {article.mayDelete && (
-          <Button disabled={working} onClick={() => open('delete')} testId="article-delete">
-            {text('delete.button')}
-          </Button>
+          <DeleteForGood
+            article={toDelete(article)}
+            disabled={working !== null}
+            onDeleted={onDeleted}
+            onConflict={onConflict}
+            onWorking={(now) => setWorking(now ? 'delete' : null)}
+          />
         )}
       </div>
-      {working && (
+      {working === 'restore' && (
         <Message kind="info" testId="archived-working">
           {text('publish.working')}
         </Message>
@@ -227,13 +207,13 @@ function ArchivedPanel({
           {text(message)}
         </Message>
       )}
-      {ask && (
+      {asking && (
         <ConfirmDialog
-          title={text(ask === 'delete' ? 'delete.title' : 'restore.title')}
-          text={ask === 'delete' ? deleteText : text('restore.text')}
-          confirmLabel={text(ask === 'delete' ? 'delete.button' : 'restore.button')}
-          onCancel={() => setAsk(null)}
-          onConfirm={() => void act()}
+          title={text('restore.title')}
+          text={text('restore.text')}
+          confirmLabel={text('restore.button')}
+          onCancel={() => setAsking(false)}
+          onConfirm={() => void restore()}
         >
           <ReasonField value={reason} onChange={setReason} />
         </ConfirmDialog>
@@ -471,7 +451,7 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
     if (record.kind === 'submitted') {
       const { at: changedAt, by: changedBy } = record;
       setConflict({ outcome: 'conflict', changedAt, changedBy, record });
-    } else if (record.own) {
+    } else if (record.own && record.kind !== 'access_removed') {
       void showOwnDecision(record);
     } else {
       setConflict(null);
@@ -481,11 +461,13 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
     return true;
   };
 
-  const refused = (answer: Conflict | StateChanged) => {
+  /** `wasSaving` is false for a deletion, which says for itself that nothing was done. */
+  const refused = (answer: Conflict | StateChanged, wasSaving = true) => {
     if (
       answer.outcome === 'state_changed' &&
-      answer.contributorState === 'working' &&
-      answer.record?.kind !== 'taken_back'
+      (answer.contributorState === 'working' || answer.contributorState === 'left') &&
+      answer.record?.kind !== 'taken_back' &&
+      answer.record?.kind !== 'access_removed'
     ) {
       // It was taken down, and its contributor has saved a change since: only they have it now (after BR4.3).
       setConflict(null);
@@ -493,7 +475,13 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
     }
     if (answer.record && sayWhatHappened(answer.record)) return;
     if (answer.outcome === 'conflict') setConflict({ ...answer, record: undefined });
-    else setFailure('edit.saveFailed');
+    else if (wasSaving) setFailure('edit.saveFailed');
+  };
+
+  const deleted = (imagesLeft: boolean) => {
+    onDecided?.();
+    const state: PlaceState = { deleted: imagesLeft ? 'images_left' : 'done' };
+    void navigate(LIST_PATH, { state });
   };
 
   const save = async (): Promise<EditorialArticle | null> => {
@@ -646,6 +634,8 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
     );
   }
 
+  /** Nobody knows the name when the person's data is erased (leaving NFR7.107). */
+  const writer = submission && (submission.contributorName || text('person.former'));
   const fields: ArticleFieldsProps = {
     content,
     onChange: change,
@@ -664,12 +654,12 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
     isWrittenDraft: stored?.draft !== undefined,
     lockedLanguage,
     articleId: stored?.id,
-    submittedBy: submission?.contributorName,
+    submittedBy: writer,
   };
   // Read-only until it is restored: the database refuses every change anyway (US-0612 FR2.2).
   const archived = stored?.archived === true;
   // Nobody among the editors made or saved it: then it was the contributor.
-  const person = (name = submission?.contributorName) => name ?? text('edit.unknownPerson');
+  const person = (name = writer) => name ?? text('edit.unknownPerson');
   const saveState: TextKey = saving
     ? 'edit.saving'
     : hasUnsaved
@@ -1070,11 +1060,24 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
                 article={stored}
                 onRestored={show}
                 onConflict={refused}
-                onDeleted={(imagesLeft) => {
-                  const state: PlaceState = { deleted: imagesLeft ? 'images_left' : 'done' };
-                  void navigate(LIST_PATH, { state });
-                }}
+                onDeleted={deleted}
               />
+            )}
+            {/* A contributor's text that has been public need not be archived first (leaving BR4.1). */}
+            {stored && !archived && submission?.canDelete && (
+              <section
+                aria-label={text('delete.button')}
+                className="flex flex-col gap-3 border-2 border-dashed border-status-note p-4.5"
+                data-testid="delete-section"
+              >
+                <DeleteForGood
+                  article={toDelete(stored)}
+                  disabled={busy}
+                  onDeleted={deleted}
+                  onConflict={(answer) => refused(answer, false)}
+                  onWorking={setPublishing}
+                />
+              </section>
             )}
             {/* A text that waits is returned or declined instead (after BR3.5). */}
             {stored && !archived && !isWaiting && (

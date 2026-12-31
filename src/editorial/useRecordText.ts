@@ -10,7 +10,9 @@ export function useRecordText(): (record: ReviewRecord) => string {
       (kind === 'accepted' || kind === 'time_changed') &&
       publishAt !== undefined &&
       Date.parse(publishAt) <= Date.parse(at);
-    return text(`record.${isPublic ? 'published' : kind}`, {
+    // Without a person it was the night, when an invitation had not been used for a year (leaving BR3.6).
+    const isUnused = kind === 'access_removed' && by === undefined;
+    return text(`record.${isPublic ? 'published' : isUnused ? 'access_unused' : kind}`, {
       name: by ?? text('conflict.somebody'),
       time: moment(at),
       publishAt: moment(publishAt ?? ''),

@@ -170,7 +170,9 @@ export function PublishPanel({
       case 'time_invalid':
         return setTimeProblem('invalid');
       case 'state_changed': {
-        if (answer.contributorState === 'working') return onConflict(answer);
+        if (answer.contributorState === 'working' || answer.contributorState === 'left') {
+          return onConflict(answer);
+        }
         if (answer.record && onRecord?.(answer.record)) return;
         // For example a scheduled article whose time has come since the page was opened.
         const now = await run(getEditorialArticle(stored.id));

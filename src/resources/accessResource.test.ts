@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeEditorialContributor } from '../test/editorialFactories';
+import { makeEditorialContributor, makeEditorialRow } from '../test/editorialFactories';
 
 const rpc = vi.fn();
 const invoke = vi.fn();
@@ -52,12 +52,112 @@ describe('invitations, links and what waits', () => {
         contributor_id: 'c-2',
         name: 'Eva Lund',
         since: '2026-11-14T10:00:00Z',
+        must_be_invited: true,
+        texts_until: '2026-12-14',
+        texts_kept: false,
       }),
     );
     expect(await resource.inviteContributor(invitation)).toEqual({
       ok: true,
-      data: { outcome: 'was_removed', name: 'Eva Lund', since: '2026-11-14T10:00:00Z' },
+      data: {
+        outcome: 'was_removed',
+        contributorId: 'c-2',
+        name: 'Eva Lund',
+        since: '2026-11-14T10:00:00Z',
+        mustBeInvited: true,
+        textsUntil: '2026-12-14',
+        textsKept: false,
+      },
     });
+  });
+
+  it('asks what a removal means, and removes (leaving BR1.1, BR1.2)', async () => {
+    rpc.mockResolvedValueOnce(
+      answer({
+        outcome: 'done',
+        terms_accepted: true,
+        has_profile: false,
+        delete_on: '2027-01-30',
+        to_take_back: 1,
+        to_delete: 3,
+        to_keep: 2,
+        unsubmitted_changes: true,
+        declined: 0,
+        published: 4,
+        scheduled: 5,
+      }),
+    );
+    expect(await resource.previewRemoval('c-1')).toEqual({
+      ok: true,
+      data: {
+        termsAccepted: true,
+        hasProfile: false,
+        deleteOn: '2027-01-30',
+        toTakeBack: 1,
+        toDelete: 3,
+        toKeep: 2,
+        unsubmittedChanges: true,
+        declined: 0,
+        published: 4,
+        scheduled: 5,
+      },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_removal_preview', { p_contributor: 'c-1' });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'not_found' }));
+    expect(await resource.previewRemoval('c-1')).toEqual({ ok: true, data: null });
+    // A number that is missing must not be shown as none.
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done' }));
+    expect(await resource.previewRemoval('c-1')).toEqual({ ok: false, error: 'invalid_data' });
+
+    rpc.mockResolvedValueOnce(answer({ outcome: 'state_changed' }));
+    expect(await resource.removeAccess('c-1')).toEqual({ ok: true, data: 'state_changed' });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_remove_access', { p_contributor: 'c-1' });
+  });
+
+  it('gives access back, and only then sends an invitation if one is needed (leaving BR2.2)', async () => {
+    rpc.mockResolvedValueOnce(answer({ outcome: 'active' }));
+    expect(await resource.restoreAccess('c-1')).toEqual({ ok: true, data: 'active' });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_restore_access', { p_contributor: 'c-1' });
+    expect(invoke).not.toHaveBeenCalled();
+
+    rpc.mockResolvedValue(answer({ outcome: 'must_be_invited' }));
+    invoke.mockResolvedValueOnce(said({ outcome: 'sent' }));
+    expect(await resource.restoreAccess('c-1')).toEqual({ ok: true, data: 'sent' });
+    expect(invoke).toHaveBeenCalledWith('access', {
+      body: { action: 'resend', contributor_id: 'c-1' },
+    });
+    // The person is invited again whatever happens to the e-mail.
+    invoke.mockRejectedValueOnce(new Error('x'));
+    expect(await resource.restoreAccess('c-1')).toEqual({ ok: true, data: 'not_sent' });
+  });
+
+  it('reads a declined text, and says when there is none (leaving BR4.3)', async () => {
+    const article = makeEditorialRow({
+      submission: {
+        contributor_id: 'w-1',
+        contributor_name: null,
+        state: 'declined',
+        contributor_state: 'declined',
+        has_access: false,
+        once_public: true,
+        can_delete: true,
+        submitted_at: null,
+        suggested_format: null,
+        suggested_section: null,
+        profile_missing: false,
+        changed: false,
+        records: [],
+      },
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done', article }));
+    expect(await resource.getDeclinedText('t-1')).toMatchObject({
+      ok: true,
+      // Nobody has the name any more, and the page says so.
+      data: { submission: { state: 'declined', contributorName: '', canDelete: true } },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_declined_text', { p_id: 't-1' });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'not_found' }));
+    expect(await resource.getDeclinedText('t-1')).toEqual({ ok: true, data: null });
   });
 
   it('asks about a link and uses it', async () => {
@@ -130,6 +230,7 @@ describe('invitations, links and what waits', () => {
       since: '2026-12-30T10:00:00Z',
       was_sent: false,
       may_change_profile: true,
+      restore_until: null,
     };
     rpc.mockResolvedValue(answer([row]));
     expect(await resource.listAccess()).toEqual({
@@ -160,6 +261,7 @@ describe('invitations, links and what waits', () => {
           was_sent: true,
           profile_id: 'p-1',
           may_change_profile: false,
+          restore_until: null,
         },
       ]),
     );
@@ -235,7 +337,9 @@ describe('invitations, links and what waits', () => {
         contributor_name: 'Nils Prov',
         state: 'returned',
         contributor_state: 'returned',
+        has_access: true,
         records: [record],
+        editors_from: null,
       }),
     );
     expect(await resource.getRecords('t-1')).toEqual({
@@ -254,6 +358,35 @@ describe('invitations, links and what waits', () => {
             comment: 'Skriv om början.',
           },
         ],
+        hasAccess: true,
+        oncePublic: false,
+        canDelete: false,
+      },
+    });
+    // Somebody without access has it, and it was taken back because an invitation was not used.
+    rpc.mockResolvedValueOnce(
+      answer({
+        outcome: 'done',
+        headline: 'Därför behövs byn',
+        contributor_name: 'Nils Prov',
+        contributor_state: 'left',
+        has_access: false,
+        editors_from: '2027-01-30',
+        revision: 6,
+        once_public: true,
+        can_delete: true,
+        records: [{ ...record, kind: 'access_removed', by: null, comment: null }],
+      }),
+    );
+    expect(await resource.getRecords('t-1')).toMatchObject({
+      data: {
+        contributorState: 'left',
+        hasAccess: false,
+        editorsFrom: '2027-01-30',
+        revision: 6,
+        oncePublic: true,
+        canDelete: true,
+        records: [{ kind: 'access_removed', by: undefined }],
       },
     });
     rpc.mockResolvedValueOnce(answer({ outcome: 'not_found' }));

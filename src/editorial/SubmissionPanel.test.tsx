@@ -33,6 +33,12 @@ describe('about a submitted text (US4.1)', () => {
     expect(screen.queryByTestId('profile-missing')).not.toBeInTheDocument();
   });
 
+  it('has words for a writer whose data is erased (leaving NFR7.107)', () => {
+    show({ contributorName: '', submittedAt: undefined });
+    expect(panel()).toHaveTextContent('Tidigare skribent');
+    expect(panel()).not.toHaveTextContent('inskickad');
+  });
+
   it('leaves out what was not suggested', () => {
     show({ suggestedFormat: '' });
     expect(panel()).not.toHaveTextContent('Föreslår');

@@ -357,6 +357,7 @@ export function makeSubmission(overrides: Partial<Submission> = {}): Submission 
     contributorState: overrides.state && overrides.state !== 'waiting' ? undefined : 'waiting',
     hasAccess: true,
     oncePublic: false,
+    canDelete: false,
     submittedAt: '2026-12-30T09:00:00Z',
     suggestedFormat: 'column',
     suggestedSection: '',

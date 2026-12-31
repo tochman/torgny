@@ -1206,6 +1206,7 @@ comment on function public.editorial_declined_text(uuid) is 'Editor tool: a decl
 select pg_temp.change('public.editorial_records(uuid)', words, new_words)
 from (values
   ($w$'contributor_name', c.name,$w$, $w$'contributor_name', editorial.writer_name(c, w.contributor_id),
+        'has_access', c.removed_at is null,
         'revision', w.revision,
         'once_public', editorial.once_public(w.id),
         'can_delete', editorial.can_delete(w),
