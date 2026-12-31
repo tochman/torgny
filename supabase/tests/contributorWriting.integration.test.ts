@@ -29,6 +29,8 @@ import {
   searchContributors,
 } from '../../src/resources/articleResource';
 import {
+  addPicture,
+  deleteOwnText,
   getOwnText,
   listOwnTexts,
   saveOwnText,
@@ -38,6 +40,7 @@ import {
 import {
   acceptTerms,
   getEditorialArticle,
+  getPicture,
   listEditorialArticles,
   publishArticle,
   saveArticle,
@@ -50,6 +53,8 @@ import {
   createAccessRepository,
   createAccountService,
 } from '../functions/_shared/accessRepository';
+import { handlePicturesRequest } from '../functions/_shared/picturesHandler';
+import { createPicturesRepository } from '../functions/_shared/picturesRepository';
 
 /** The addresses and keys of the running local Supabase. */
 function localSupabase() {
@@ -288,7 +293,12 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     data(await signIn(email, password));
     const me = data(await whoAmI());
     const terms = { version: expect.stringMatching(/^\d{4}-\d\d-\d\d$/) as string, first: true };
-    const asa = { role: 'contributor', name: 'Åsa Prov', contributorId: invitation.id };
+    const asa = {
+      role: 'contributor',
+      name: 'Åsa Prov',
+      contributorId: invitation.id,
+      byline: { name: 'Åsa Prov' },
+    };
     expect(me).toEqual({ ...asa, language: 'sv', terms });
     expect(await listEditorialArticles()).toEqual({ ok: false, error: 'no_access' });
     expect(await listWaiting()).toEqual({ ok: false, error: 'no_access' });
@@ -1132,6 +1142,396 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       }
       expect((await articleOf(id)).revision).toBe(1);
       expect(data(await publish())).toMatchObject({ outcome: 'done' });
+    });
+  });
+
+  describe("a contributor's own pictures (US3.1, US4.1, US5.4)", () => {
+    const BUCKET = 'contributor-pictures';
+    const picture = () => new Blob([`picture ${randomUUID()}`], { type: 'image/webp' });
+    /** The name in the storage, from the address in a text. */
+    const nameOf = (address: string) => address.slice('/bilder/'.length);
+    const visitor = createClient(local.url, local.publicKey, noSession);
+
+    /** The function's own code, with the real database and storage behind it. */
+    const askPictures = async (path: string, init?: RequestInit) => {
+      const { response, work } = await handlePicturesRequest(
+        new Request(`${local.url}/functions/v1/pictures/${path}`, init),
+        {
+          repository: createPicturesRepository(admin),
+          log: { info: () => undefined, error: (message) => console.error(message) },
+        },
+      );
+      await work?.();
+      return response;
+    };
+    const readersSee = async (address: string) => {
+      const { status, headers } = await askPictures(nameOf(address));
+      expect(headers.get('x-torgny-pictures')).toBe(status === 200 ? 'shown' : 'none');
+      return status === 200;
+    };
+    const opens = async (client: SupabaseClient, address: string) =>
+      (await client.storage.from(BUCKET).download(nameOf(address))).error === null;
+    /** Whether whoever is signed in to the tool can open it there. */
+    const toolOpens = async (address: string) => (await getPicture(address)).ok;
+    const files = (id: string) =>
+      Number(
+        sql(`select count(*) from storage.objects
+             where bucket_id = '${BUCKET}' and name like '${id}/%'`),
+      );
+
+    async function writerWithProfile(name: string) {
+      const writer = await contributor(name);
+      const profile = profileOf(name);
+      sql(`update editorial.contributors set profile_id = '${profile}' where id = '${writer.id}'`);
+      return writer;
+    }
+    type Writer = Awaited<ReturnType<typeof contributor>>;
+    /** A saved draft, with as many pictures as asked for. The signed-in person is its writer. */
+    async function draftWithPictures(writer: Writer, count: number, words = 'Ett ord.') {
+      const text = { contributorId: writer.id, id: randomUUID() };
+      const content: TextContent = {
+        ...EMPTY_TEXT,
+        language: 'sv',
+        headline: `Bilder ${run}`,
+        standfirst: 'Kort.',
+        body: words,
+        suggestedSection: 'eu',
+      };
+      const save = async (revision: number | null, what: TextContent) => {
+        const saved = data(await saveOwnText({ ...text, revision, content: what }));
+        if (saved.outcome !== 'saved') throw new Error(saved.outcome);
+        return saved.text.revision;
+      };
+      await save(null, content);
+      const addresses: string[] = [];
+      for (let nr = 0; nr < count; nr += 1) {
+        const added = await timed(
+          'add a picture',
+          3_000,
+          addPicture(writer.id, text.id, picture()),
+        );
+        const outcome = data(added);
+        if (outcome.outcome !== 'stored') throw new Error(outcome.outcome);
+        addresses.push(outcome.address);
+      }
+      const inText = (used: string[]) =>
+        [words, ...used.map((address) => `![En bild](${address})`)].join('\n\n');
+      return { id: text.id, content, addresses, inText, save };
+    }
+    const submit = async (writer: Writer, id: string, revision: number) =>
+      expect(data(await submitOwnText(writer.id, id, revision))).toMatchObject({
+        outcome: 'submitted',
+      });
+    /** Tries to replace, move, copy and delete a file, and to make a link to it. It must stay as it is. */
+    async function cannotChange(client: SupabaseClient, address: string) {
+      const name = nameOf(address);
+      const bucket = client.storage.from(BUCKET);
+      const fileNow = async () => (await admin.storage.from(BUCKET).download(name)).data?.text();
+      const before = await fileNow();
+      expect(before).toMatch(/^picture /);
+      const other = `${name.split('/')[0]}/${randomUUID()}.webp`;
+      expect((await bucket.upload(name, picture(), { upsert: true })).error).not.toBeNull();
+      expect((await bucket.update(name, picture())).error).not.toBeNull();
+      expect((await bucket.move(name, other)).error).not.toBeNull();
+      // Deleting what one may not delete is no error, but nothing is deleted.
+      expect((await bucket.remove([name])).data ?? []).toEqual([]);
+      expect(await fileNow()).toBe(before);
+    }
+
+    it('are closed until the text is public, and then only those that it shows (pictures BR2.1 to BR2.5)', async () => {
+      const writer = await writerWithProfile(`Bella ${run}`);
+      const stranger = await contributor('Någon annan');
+      const former = await anotherEditor();
+      const formerEditor = await signedInElsewhere(former);
+      sql(`select editorial.remove_editor('${former.email}')`);
+      const others = [visitor, stranger.client, formerEditor];
+      const nobodyElseOpens = async (address: string) => {
+        for (const client of others) expect(await opens(client, address)).toBe(false);
+        expect(await readersSee(address)).toBe(false);
+      };
+
+      const draft = await as(writer.account, async () => {
+        const made = await draftWithPictures(writer, 3);
+        const [lead = '', inBody = '', unused = ''] = made.addresses;
+        const revision = await made.save(1, {
+          ...made.content,
+          body: made.inText([inBody]),
+          leadImageUrl: lead,
+          leadImageAlt: 'En skola',
+        });
+        for (const address of made.addresses) expect(await toolOpens(address)).toBe(true);
+        return { ...made, lead, inBody, unused, revision };
+      });
+      const { id, lead, inBody, unused } = draft;
+      await as(editor, async () => {
+        for (const address of draft.addresses) expect(await toolOpens(address)).toBe(false);
+      });
+      for (const address of draft.addresses) await nobodyElseOpens(address);
+      await cannotChange(writer.client, lead);
+
+      await as(writer.account, () => submit(writer, id, draft.revision));
+      await cannotChange(writer.client, lead);
+      const changed = await as(editor, async () => {
+        expect(await toolOpens(lead)).toBe(true);
+        expect(await toolOpens(inBody)).toBe(true);
+        // Added, but not in the text when it was submitted.
+        expect(await toolOpens(unused)).toBe(false);
+        const opened = await articleOf(id);
+        expect(opened.content).toMatchObject({ leadImageUrl: lead, leadImageAlt: 'En skola' });
+        const saved = data(
+          await saveArticle({
+            id,
+            revision: opened.revision,
+            content: { ...opened.content, body: 'Ett ord.' },
+            slugProposed: false,
+          }),
+        );
+        if (saved.outcome !== 'saved') throw new Error(saved.outcome);
+        // Taken away by the editor, who can still see what the contributor sent.
+        expect(await toolOpens(inBody)).toBe(true);
+        return saved.article.revision;
+      });
+      for (const address of draft.addresses) await nobodyElseOpens(address);
+
+      await as(editor, async () => {
+        const setting = publishArticle(id, changed, 'schedule', tomorrow());
+        expect(data(await setting)).toMatchObject({ outcome: 'done' });
+      });
+      for (const address of draft.addresses) await nobodyElseOpens(address);
+      // As if the day had passed.
+      sql(
+        `update public.articles set published_at = now() - interval '1 second' where id = '${id}'`,
+      );
+      const shown = await timed('show a picture', 1_000, askPictures(nameOf(lead)));
+      expect(shown.status).toBe(200);
+      expect(shown.headers.get('content-type')).toBe('image/webp');
+      expect(await shown.text()).toMatch(/^picture /);
+      expect(await readersSee(inBody)).toBe(false);
+      expect(await readersSee(unused)).toBe(false);
+      // The storage itself stays closed, also for a picture that is public on the site.
+      for (const client of others) expect(await opens(client, lead)).toBe(false);
+      await cannotChange(writer.client, lead);
+      expect(await visitor.storage.from(BUCKET).createSignedUrl(nameOf(lead), 60)).toMatchObject({
+        data: null,
+      });
+      await as(writer.account, async () =>
+        expect(data(await deleteOwnText(writer.id, id, draft.revision))).toEqual({
+          outcome: 'once_public',
+        }),
+      );
+    });
+
+    it('stay closed when somebody adds a wide rule to the shared storage (pictures NFR3.6)', async () => {
+      const writer = await contributor('Den som har en bild');
+      const stranger = await contributor('Den som är nyfiken');
+      const { id, addresses } = await as(writer.account, () => draftWithPictures(writer, 1));
+      const [address = ''] = addresses;
+      sql(`create policy wide_in_test on storage.objects for all to anon, authenticated
+             using (true) with check (true)`);
+      try {
+        // Otherwise this would prove nothing: the rule does open the other storage.
+        const other = `${randomUUID()}.webp`;
+        const added = await visitor.storage.from('images').upload(other, picture());
+        expect(added.error).toBeNull();
+        for (const client of [visitor, stranger.client]) {
+          expect(await opens(client, address)).toBe(false);
+          expect((await client.storage.from(BUCKET).list(id)).data ?? []).toEqual([]);
+          await cannotChange(client, address);
+          const mine = `${id}/${randomUUID()}.webp`;
+          const adding = await client.storage.from(BUCKET).upload(mine, picture());
+          expect(adding.error).not.toBeNull();
+        }
+        await cannotChange(writer.client, address);
+      } finally {
+        sql('drop policy wide_in_test on storage.objects');
+      }
+      expect(files(id)).toBe(1);
+    });
+
+    /** The tables that hold a word somewhere. */
+    const tablesWith = (word: string) => {
+      const queries = sql(`select string_agg(format(
+          'select %L where exists (select 1 from %I.%I t where t::text ilike %L)',
+          schemaname || '.' || tablename, schemaname, tablename, '%${word}%'), ' union all ')
+        from pg_tables where schemaname in ('editorial', 'public')`);
+      return sql(queries).split('\n').filter(Boolean);
+    };
+
+    it('are deleted with a returned text, and nothing is left of it (pictures BR6.1 to BR6.5)', async () => {
+      const word = `ovanligt${run}`;
+      const writer = await writerWithProfile('Den som raderar');
+      const kept = await as(writer.account, async () => {
+        const made = await draftWithPictures(writer, 2);
+        const [used = ''] = made.addresses;
+        await made.save(1, { ...made.content, body: made.inText([used]) });
+        return made;
+      });
+      const doomed = await as(writer.account, async () => {
+        const made = await draftWithPictures(writer, 2, `Ett ${word} ord.`);
+        const content = { ...made.content, headline: `En ${word} rubrik` };
+        const body = made.inText(made.addresses);
+        await submit(writer, made.id, await made.save(1, { ...content, body }));
+        return made;
+      });
+      await as(editor, async () => {
+        const { revision } = await articleOf(doomed.id);
+        const comment = `Vad betyder ${word}?`;
+        expect(data(await decideOnText('return', doomed.id, revision, comment))).toEqual({
+          outcome: 'done',
+        });
+      });
+      expect(tablesWith(word)).toEqual(
+        expect.arrayContaining([
+          'editorial.articles',
+          'editorial.contributor_texts',
+          'editorial.review_records',
+        ]),
+      );
+      await as(writer.account, async () => {
+        const own = data(await getOwnText(doomed.id));
+        const revision = own?.revision ?? 0;
+        const remove = (which: number) => deleteOwnText(writer.id, doomed.id, which);
+        expect(data(await remove(revision - 1))).toMatchObject({ outcome: 'conflict' });
+        const deleting = timed('delete a text', 1_000, remove(revision));
+        expect(data(await deleting)).toEqual({ outcome: 'deleted' });
+        expect(data(await remove(revision))).toEqual({ outcome: 'not_found' });
+        expect(await toolOpens(doomed.addresses[0] ?? '')).toBe(false);
+      });
+      expect(tablesWith(word)).toEqual([]);
+
+      // The files go the next time that nothing uses them. Those that are used, or new, are left.
+      expect([files(doomed.id), files(kept.id)]).toEqual([2, 2]);
+      const long = "now() - interval '2 days'";
+      sql(`update editorial.picture_cleanings set began = ${long}, succeeded = null`);
+      const clean = () =>
+        askPictures('', { method: 'POST', body: JSON.stringify({ action: 'clean' }) });
+      expect((await clean()).status).toBe(202);
+      expect([files(doomed.id), files(kept.id)]).toEqual([0, 2]);
+      const [used = '', unused = ''] = kept.addresses;
+      sql(`update storage.objects set created_at = ${long} where name like '${kept.id}/%'`);
+      // Not again on the same day, whoever asks.
+      await clean();
+      expect(files(kept.id)).toBe(2);
+      sql(`update editorial.picture_cleanings set began = ${long}, succeeded = ${long}`);
+      await clean();
+      expect(await opens(writer.client, used)).toBe(true);
+      expect(await opens(writer.client, unused)).toBe(false);
+      const late = await askPictures('', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'late' }),
+      });
+      expect(await late.json()).toEqual({ late: false });
+    });
+
+    it('go with a text that is deleted and submitted at the same moment, or stay with it (pictures NFR7)', async () => {
+      const writer = await contributor('Den som ångrar sig snabbt');
+      const outcomes: string[] = [];
+      for (let round = 0; round < 10; round += 1) {
+        const id = randomUUID();
+        const own = { p_contributor: writer.id, p_id: id };
+        const save = { ...own, p_revision: null, p_content: wholeText };
+        expect((await writer.client.rpc('contributor_save', save)).error).toBeNull();
+        const calls = [
+          async () => await writer.client.rpc('contributor_delete', { ...own, p_revision: 1 }),
+          async () => await writer.client.rpc('contributor_submit', { ...own, p_revision: 1 }),
+        ];
+        const inOrder = round % 2 === 1 ? calls.reverse() : calls;
+        const answers = await Promise.all(inOrder.map((call) => call()));
+        expect(answers.map(({ error }) => error)).toEqual([null, null]);
+        const said = answers.map(({ data: answer }) => String(answer.outcome)).sort();
+        expect([
+          ['deleted', 'not_found'],
+          ['state_changed', 'submitted'],
+        ]).toContainEqual(said);
+        const isDeleted = said.includes('deleted');
+        expect(textState(id)).toBe(isDeleted ? '' : 'waiting');
+        const articles = sql(`select count(*) from editorial.articles where id = '${id}'`);
+        expect(articles).toBe(isDeleted ? '0' : '1');
+        outcomes.push(isDeleted ? 'deleted' : 'submitted');
+      }
+      times.push(`deleted and submitted at once: ${outcomes.join(', ')}`);
+    });
+
+    it('a text is deleted while its writer gets another profile, 20 times (pictures NFR7)', async () => {
+      const writer = await writerWithProfile('Den som får en ny profil');
+      const colleague = await signedInElsewhere(await anotherEditor());
+      const profiles = [profileOf('Den ena profilen'), profileOf('Den andra profilen')];
+      for (let round = 0; round < 20; round += 1) {
+        const [id = ''] = waitingTexts(writer.id, 1);
+        const values = { p_id: id, p_revision: 1, p_comment: 'Skäl' };
+        expect((await colleague.rpc('editorial_return', values)).data).toMatchObject({
+          outcome: 'done',
+        });
+        const revision = Number(
+          sql(`select revision from editorial.contributor_texts where id = '${id}'`),
+        );
+        const profile = profiles[round % 2];
+        const calls = [
+          async () =>
+            await writer.client.rpc('contributor_delete', {
+              p_contributor: writer.id,
+              p_id: id,
+              p_revision: revision,
+            }),
+          async () =>
+            await colleague.rpc('editorial_connect_profile', {
+              p_contributor: writer.id,
+              p_profile: profile,
+            }),
+        ];
+        const inOrder = round % 4 < 2 ? calls : calls.reverse();
+        const answers = await Promise.all(inOrder.map((call) => call()));
+        expect(answers.map(({ error }) => error)).toEqual([null, null]);
+        expect(answers.map(({ data: answer }) => String(answer.outcome)).sort()).toEqual([
+          'deleted',
+          'done',
+        ]);
+        expect(textState(id)).toBe('');
+        expect(sql(`select profile_id from editorial.contributors where id = '${writer.id}'`)).toBe(
+          profile,
+        );
+      }
+    });
+
+    it('are at most 50 in a text and 100 in a day, also after a draft is deleted (pictures BR1.3)', async () => {
+      const writer = await contributor('Den som har många bilder');
+      const account = sql(
+        `select account_id from editorial.contributors where id = '${writer.id}'`,
+      );
+      /** Files as the storage notes them, but without anything in them. */
+      const fill = (id: string, count: number) =>
+        sql(`insert into storage.objects (bucket_id, name, owner_id)
+             select '${BUCKET}', '${id}/' || gen_random_uuid() || '.jpg', '${account}'
+             from generate_series(1, ${count})`);
+      const direct = (id: string) =>
+        writer.client.storage.from(BUCKET).upload(`${id}/${randomUUID()}.webp`, picture());
+      await as(writer.account, async () => {
+        const first = await draftWithPictures(writer, 0);
+        fill(first.id, 49);
+        const add = async (id: string) => data(await addPicture(writer.id, id, picture())).outcome;
+        expect(await add(first.id)).toBe('stored');
+        expect(await add(first.id)).toBe('text_full');
+        // The storage counts for itself, whatever the page asked first.
+        expect((await direct(first.id)).error).not.toBeNull();
+
+        const second = await draftWithPictures(writer, 0);
+        fill(second.id, 49);
+        expect(await add(second.id)).toBe('stored');
+        const third = await draftWithPictures(writer, 0);
+        expect(await add(third.id)).toBe('day_full');
+        expect(data(await deleteOwnText(writer.id, first.id, 1))).toEqual({ outcome: 'deleted' });
+        expect(await add(third.id)).toBe('day_full');
+        expect((await direct(third.id)).error).not.toBeNull();
+      });
+    });
+
+    it('are shown by the real function, which says nothing about one that does not exist', async () => {
+      const made = await network(
+        `${local.url}/functions/v1/pictures/${randomUUID()}/${randomUUID()}.jpg`,
+      );
+      expect(made.status).toBe(404);
+      expect(made.headers.get('x-torgny-pictures')).toBe('none');
+      expect(made.headers.get('cache-control')).toBe('no-store');
     });
   });
 
