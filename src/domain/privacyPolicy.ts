@@ -88,7 +88,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
           heading: 'Så länge sparar vi det du skriver',
           points: [
             'Utkast och texter som du har fått tillbaka: tills du tar bort dem, eller 30 dagar efter att din tillgång har tagits bort.',
-            'Texter som vi har tackat nej till: 12 månader efter beslutet, eller 30 dagar efter att din tillgång har tagits bort om det är tidigare. Hade vi först godkänt texten, men aldrig publicerat den, gäller alltid 12 månader.',
+            'Texter som vi har tackat nej till och som aldrig har varit publicerade: 12 månader efter beslutet, eller 30 dagar efter att din tillgång har tagits bort om det är tidigare. Hade vi först godkänt texten gäller alltid 12 månader.',
             'Andra texter som har godkänts, och alla som har varit publicerade, tas inte bort av sig själva. De finns kvar tills en administratör tar bort dem. Ändringar som du inte har skickat in tas bort 30 dagar efter att din tillgång har tagits bort.',
             'Bilder: högst två dygn efter att texten har tagits bort eller bilden inte längre används.',
             'Namn, mejladress, beslut och kommentarer: 12 månader efter att din tillgång har tagits bort. Kontot tas bort samtidigt, om det gjordes för Torgny och inte används till något annat.',
@@ -173,7 +173,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
           heading: 'How long we keep what you write',
           points: [
             'Drafts and texts that have been returned to you: until you delete them, or 30 days after your access has been removed.',
-            'Texts that we have declined: 12 months after the decision, or 30 days after your access has been removed if that is earlier. If we had first accepted the text but never published it, it is always 12 months.',
+            'Texts that we have declined and that have never been published: 12 months after the decision, or 30 days after your access has been removed if that is earlier. If we had first accepted the text, it is always 12 months.',
             'Other texts that have been accepted, and all that have been published, are not deleted automatically. They remain until an administrator deletes them. Changes that you have not submitted are deleted 30 days after your access has been removed.',
             'Pictures: at most two days after the text has been deleted or the picture is no longer used.',
             'Name, e-mail address, decisions and comments: 12 months after your access has been removed. The account is deleted at the same time, if it was made for Torgny and is not used for anything else.',
