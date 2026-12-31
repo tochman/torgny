@@ -129,6 +129,7 @@ describe('invitations, links and what waits', () => {
       state: 'invited',
       since: '2026-12-30T10:00:00Z',
       was_sent: false,
+      may_change_profile: true,
     };
     rpc.mockResolvedValue(answer([row]));
     expect(await resource.listAccess()).toEqual({
@@ -141,6 +142,7 @@ describe('invitations, links and what waits', () => {
           state: 'invited',
           since: '2026-12-30T10:00:00Z',
           wasSent: false,
+          mayChangeProfile: true,
         },
       ],
     });
@@ -148,12 +150,22 @@ describe('invitations, links and what waits', () => {
     expect(await resource.listAccess()).toEqual({ ok: false, error: 'invalid_data' });
   });
 
-  it('says which profile somebody has', async () => {
+  it('says which profile somebody has, and whether it can be exchanged (pictures BR7.2)', async () => {
     const row = { name: 'Sam Dahl', email: 'sam@example.org', state: 'active', since: 'x' };
     rpc.mockResolvedValue(
-      answer([{ ...row, contributor_id: 'c-1', was_sent: true, profile_id: 'p-1' }]),
+      answer([
+        {
+          ...row,
+          contributor_id: 'c-1',
+          was_sent: true,
+          profile_id: 'p-1',
+          may_change_profile: false,
+        },
+      ]),
     );
-    expect(await resource.listAccess()).toMatchObject({ data: [{ profileId: 'p-1' }] });
+    expect(await resource.listAccess()).toMatchObject({
+      data: [{ profileId: 'p-1', mayChangeProfile: false }],
+    });
   });
 
   it('gets what waits, and what is special about it (decisions BR1.6)', async () => {

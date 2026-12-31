@@ -1,20 +1,27 @@
 // A contributor's own texts (US-0201). Saving and submitting say which contributor the page was opened for,
 // so that a text never ends up with somebody else who has signed in since (writing NFR1.14).
+import { err, ok } from '../domain/article';
 import {
+  type DeleteTextOutcome,
   type OwnText,
   type OwnTextSummary,
+  type PictureRoom,
   type SaveTextOutcome,
   type SubmitTextOutcome,
   type TakeBackOutcome,
   type TextContent,
   toContentRow,
+  toDeleteTextOutcome,
   toOwnText,
   toOwnTexts,
+  toPictureRoom,
   toSaveTextOutcome,
   toSubmitTextOutcome,
   toTakeBackOutcome,
 } from '../editorial/contributorModel';
-import { type Answer, PAGE_WAIT_MS, call } from './editorialCalls';
+import { type Answer, PAGE_WAIT_MS, call, read } from './editorialCalls';
+import { getEditorialClient } from './editorialClient';
+import { PICTURE_BUCKET, PICTURE_PATH } from './editorialResource';
 
 /** The person's own texts, the last changed first. */
 export function listOwnTexts(): Answer<OwnTextSummary[]> {
@@ -63,4 +70,54 @@ export function submitOwnText(
 export function takeBackText(contributorId: string, id: string): Answer<TakeBackOutcome> {
   const args = { p_contributor: contributorId, p_id: id };
   return call('contributor_take_back', args, toTakeBackOutcome, PAGE_WAIT_MS);
+}
+
+/** Deletes a draft or returned text that has never been public, with everything about it (pictures BR6.1). */
+export function deleteOwnText(
+  contributorId: string,
+  id: string,
+  revision: number,
+): Answer<DeleteTextOutcome> {
+  const args = { p_contributor: contributorId, p_id: id, p_revision: revision };
+  return call('contributor_delete', args, toDeleteTextOutcome, PAGE_WAIT_MS);
+}
+
+/** With the address that the picture has in the text, or why it cannot be added. */
+export type AddPictureOutcome =
+  { outcome: 'stored'; address: string } | { outcome: Exclude<PictureRoom, 'ok'> };
+
+/** Stores a prepared picture for a saved text, under a random name (pictures BR1.3). */
+export async function addPicture(
+  contributorId: string,
+  textId: string,
+  picture: Blob,
+): Answer<AddPictureOutcome> {
+  const room = () =>
+    call(
+      'contributor_picture_room',
+      { p_contributor: contributorId, p_id: textId },
+      toPictureRoom,
+      PAGE_WAIT_MS,
+    );
+  // Before the file is sent, so that it is not sent for nothing.
+  const before = await room();
+  if (!before.ok) return before;
+  if (before.data !== 'ok') return ok({ outcome: before.data });
+
+  const ending = picture.type === 'image/webp' ? 'webp' : 'jpg';
+  const name = `${textId}/${crypto.randomUUID()}.${ending}`;
+  const send = async () => {
+    const { data, error } = await getEditorialClient()
+      .storage.from(PICTURE_BUCKET)
+      .upload(name, picture, { contentType: picture.type });
+    const { status = 0, statusCode } = (error ?? {}) as { status?: number; statusCode?: string };
+    return { data, failed: error !== null, status, code: statusCode };
+  };
+  const stored = await read('picture upload', send, () => PICTURE_PATH + name, PAGE_WAIT_MS);
+  if (stored.ok) return ok({ outcome: 'stored', address: stored.data });
+  if (stored.error === 'network') return stored;
+  // The storage service gives the same answer to every refusal, so ask the database why.
+  const after = await room();
+  if (!after.ok) return after;
+  return after.data === 'ok' ? err('invalid') : ok({ outcome: after.data });
 }

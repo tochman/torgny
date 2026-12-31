@@ -20,6 +20,7 @@ const show = (
         name: 'Nils',
         contributorId: 'c-9',
         language,
+        byline: { name: 'Nils' },
         terms: { version: CONTRIBUTOR_TERMS_VERSION, first: true, ...terms },
       }}
       onBack={onBack}

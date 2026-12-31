@@ -37,6 +37,7 @@ const nils: Access = {
   state: 'invited',
   since: '2026-12-29T09:12:00+00:00',
   wasSent: true,
+  mayChangeProfile: true,
 };
 const show = async (...people: Access[]) => {
   resource.listAccess.mockImplementation(() => answered(people));

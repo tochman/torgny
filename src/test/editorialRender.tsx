@@ -23,6 +23,7 @@ export function renderAsContributor(
   const session: Session = {
     name: 'Nils',
     contributorId: 'c-9',
+    byline: { name: 'Nils Prov' },
     signOut: vi.fn(),
     recheck,
     run: (request) => request,

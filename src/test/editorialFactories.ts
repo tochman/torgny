@@ -314,6 +314,9 @@ export function makeTextRow(overrides: Record<string, unknown> = {}) {
     changed_by_editor: false,
     publish_at: null,
     record: null,
+    article_address: null,
+    delete_on: null,
+    once_public: false,
     content: {
       language: 'sv',
       headline: 'Därför behövs byn',

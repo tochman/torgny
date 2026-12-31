@@ -331,6 +331,7 @@ describe('signing in to the editor tool (FR1)', () => {
       name: 'Nils',
       contributorId: 'c-9',
       language: 'sv',
+      byline: { name: 'Nils Prov' },
       terms: null,
     };
     const becomeNils = (

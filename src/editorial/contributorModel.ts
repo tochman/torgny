@@ -35,6 +35,26 @@ export interface TermsToAccept {
   first: boolean;
 }
 
+/** What readers see as the writer. All but the name is missing while the profile is hidden (pictures NFR4.17). */
+export interface Byline {
+  name: string;
+  slug?: string;
+  role?: string;
+  portraitUrl?: string;
+  portraitAlt?: string;
+}
+
+function toByline(value: unknown): Byline {
+  const row = asRow(value, 'byline');
+  return {
+    name: check(row, 'name', isString),
+    slug: optional(row, 'slug'),
+    role: optional(row, 'role'),
+    portraitUrl: optional(row, 'portrait_url'),
+    portraitAlt: optional(row, 'portrait_alt'),
+  };
+}
+
 /** Who is signed in: the database says it at every start of the tool (writing BR3.1). */
 export type Person =
   | { role: 'editor'; name: string }
@@ -44,6 +64,7 @@ export type Person =
       contributorId: string;
       /** The language that the person was invited in. */
       language: Language;
+      byline: Byline;
       /** Null when there is nothing to accept. */
       terms: TermsToAccept | null;
     }
@@ -67,6 +88,7 @@ export function toPerson(value: unknown): Person {
         name: check(row, 'name', isString),
         contributorId: check(row, 'contributor_id', isString),
         language: check(row, 'language', isLanguage),
+        byline: toByline(row.byline),
         terms: toTerms(row.terms),
       };
     case 'none':
@@ -93,6 +115,9 @@ export interface TextContent {
   body: string;
   suggestedFormat: SuggestedFormat | '';
   suggestedSection: Section | '';
+  leadImageUrl: string;
+  leadImageAlt: string;
+  leadImageCredit: string;
 }
 
 export const EMPTY_TEXT: TextContent = {
@@ -102,6 +127,9 @@ export const EMPTY_TEXT: TextContent = {
   body: '',
   suggestedFormat: '',
   suggestedSection: '',
+  leadImageUrl: '',
+  leadImageAlt: '',
+  leadImageCredit: '',
 };
 
 /** draft, returned: the contributor can change it. The others are only read. */
@@ -129,26 +157,42 @@ function toLastRecord(value: unknown): LastRecord | undefined {
   };
 }
 
-export interface OwnTextSummary {
+/** What follows from where a text stands (pictures BR4.3, BR4.4, BR6.3). */
+interface Standing {
+  /** When a scheduled or published text becomes or became public. */
+  publishAt?: string;
+  /** Where a published text is on the site. */
+  articleAddress?: string;
+  /** The day that a declined text is deleted. */
+  deleteOn?: string;
+  /** Readers have been able to open it at some time, so the contributor cannot delete it. */
+  oncePublic: boolean;
+  /** Missing for a text that has never been submitted. */
+  record?: LastRecord;
+}
+
+const toStanding = (row: Row): Standing => ({
+  publishAt: optional(row, 'publish_at'),
+  articleAddress: optional(row, 'article_address'),
+  deleteOn: optional(row, 'delete_on'),
+  oncePublic: check(row, 'once_public', isBoolean),
+  record: toLastRecord(row.record),
+});
+
+export interface OwnTextSummary extends Standing {
   id: string;
   state: TextState;
   /** When it was last saved, or submitted. */
   savedAt: string;
   headline: string;
   language: Language | '';
-  /** When a scheduled or published text becomes or became public. */
-  publishAt?: string;
-  /** Missing for a text that has never been submitted. */
-  record?: LastRecord;
 }
 
-export interface OwnText {
+export interface OwnText extends Standing {
   id: string;
   revision: number;
   state: TextState;
   savedAt: string;
-  publishAt?: string;
-  record?: LastRecord;
   /** An editor's saved changes came with the text when it last came back. */
   changedByEditor: boolean;
   content: TextContent;
@@ -174,8 +218,7 @@ export function toOwnTexts(value: unknown): OwnTextSummary[] {
       savedAt: check(row, 'saved_at', isString),
       headline: words(content, 'headline'),
       language: choice(content, 'language', LANGUAGES),
-      publishAt: optional(row, 'publish_at'),
-      record: toLastRecord(row.record),
+      ...toStanding(row),
     };
   });
 }
@@ -188,8 +231,7 @@ export function toOwnText(value: unknown): OwnText {
     revision: check(row, 'revision', isNumber),
     state: check(row, 'state', isOneOf(TEXT_STATES)),
     savedAt: check(row, 'saved_at', isString),
-    publishAt: optional(row, 'publish_at'),
-    record: toLastRecord(row.record),
+    ...toStanding(row),
     changedByEditor: check(row, 'changed_by_editor', isBoolean),
     content: {
       language: choice(content, 'language', LANGUAGES),
@@ -198,6 +240,9 @@ export function toOwnText(value: unknown): OwnText {
       body: words(content, 'body'),
       suggestedFormat: choice(content, 'suggested_format', SUGGESTED_FORMATS),
       suggestedSection: choice(content, 'suggested_section', SECTIONS),
+      leadImageUrl: words(content, 'lead_image_url'),
+      leadImageAlt: words(content, 'lead_image_alt'),
+      leadImageCredit: words(content, 'lead_image_credit'),
     },
   };
 }
@@ -209,6 +254,9 @@ export const toContentRow = (content: TextContent): Row => ({
   body: content.body,
   suggested_format: content.suggestedFormat || null,
   suggested_section: content.suggestedSection || null,
+  lead_image_url: content.leadImageUrl,
+  lead_image_alt: content.leadImageAlt,
+  lead_image_credit: content.leadImageCredit,
 });
 
 type NotStored =
@@ -221,11 +269,16 @@ type NotStored =
 export type SaveTextOutcome = { outcome: 'saved'; text: OwnText } | NotStored;
 export type SubmitTextOutcome = { outcome: 'submitted'; text: OwnText } | NotStored;
 
+const THINGS_TO_DO: Partial<Record<string, string>> = {
+  missing: 'write',
+  image_alt_missing: 'describe',
+};
 /** What is missing is said as something to do, unlike in the editors' own list of problems. */
 const toTextProblems = (value: unknown): Problem[] =>
-  toProblems(value).map((problem) =>
-    problem.reason === 'missing' ? { ...problem, reason: 'write' } : problem,
-  );
+  toProblems(value).map((problem) => ({
+    ...problem,
+    reason: THINGS_TO_DO[problem.reason] ?? problem.reason,
+  }));
 
 function toNotStored(row: Row): NotStored {
   switch (row.outcome) {
@@ -269,6 +322,33 @@ export function toTakeBackOutcome(value: unknown): TakeBackOutcome {
     isOneOf(['taken_back', 'state_changed', 'not_found'] as const),
   );
   return outcome === 'not_found' ? { outcome } : { outcome, text: toOwnText(row.text) };
+}
+
+const ROOM = [
+  'ok',
+  'text_full',
+  'day_full',
+  'state_changed',
+  'terms_required',
+  'not_found',
+] as const;
+/** Whether a text can have one more picture, or why not (pictures BR1.3). */
+export type PictureRoom = (typeof ROOM)[number];
+export const toPictureRoom = (value: unknown): PictureRoom =>
+  check(asRow(value, 'answer'), 'outcome', isOneOf(ROOM));
+
+/** Nothing is deleted but for `deleted`. not_found: it is already gone (pictures BR6.1, BR6.4). */
+export type DeleteTextOutcome =
+  | { outcome: 'deleted' | 'once_public' | 'not_found' | 'conflict' }
+  | { outcome: 'state_changed'; text: OwnText };
+
+export function toDeleteTextOutcome(value: unknown): DeleteTextOutcome {
+  const row = asRow(value, 'answer');
+  if (row.outcome === 'state_changed') {
+    return { outcome: 'state_changed', text: toOwnText(row.text) };
+  }
+  const plain = ['deleted', 'once_public', 'not_found', 'conflict'] as const;
+  return { outcome: check(row, 'outcome', isOneOf(plain)) };
 }
 
 /** What waits for a decision, the oldest first (writing BR6.1). */
@@ -361,6 +441,8 @@ export interface Access {
   wasSent: boolean;
   /** Missing while the person has no profile. */
   profileId?: string;
+  /** Whether the profile can be exchanged: until a text is accepted (pictures BR7.2). */
+  mayChangeProfile: boolean;
 }
 
 export function toAccessList(value: unknown): Access[] {
@@ -375,6 +457,7 @@ export function toAccessList(value: unknown): Access[] {
       since: check(row, 'since', isString),
       wasSent: check(row, 'was_sent', isBoolean),
       profileId: row.profile_id == null ? undefined : check(row, 'profile_id', isString),
+      mayChangeProfile: check(row, 'may_change_profile', isBoolean),
     };
   });
 }

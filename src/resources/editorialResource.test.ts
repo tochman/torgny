@@ -12,8 +12,10 @@ const auth = {
 };
 const upload = vi.fn();
 const remove = vi.fn();
+const download = vi.fn();
 const bucket = {
   upload,
+  download,
   remove,
   getPublicUrl: (name: string) => ({
     data: { publicUrl: `https://storage.example.org/images/${name}` },
@@ -1070,8 +1072,26 @@ describe('editorialResource', () => {
     rpc.mockResolvedValueOnce(answer({ role: 'editor', name: 'Anna' }));
     expect(await resource.whoAmI()).toEqual({ ok: true, data: { role: 'editor', name: 'Anna' } });
     expect(rpc).toHaveBeenCalledWith('tool_me', {});
-    const row = { role: 'contributor', contributor_id: 'c-1', name: 'Karin', language: 'en' };
-    const karin = { role: 'contributor', contributorId: 'c-1', name: 'Karin', language: 'en' };
+    const row = {
+      role: 'contributor',
+      contributor_id: 'c-1',
+      name: 'Karin',
+      language: 'en',
+      byline: {
+        name: 'Karin Holm',
+        slug: 'karin-holm',
+        role: null,
+        portrait_url: null,
+        portrait_alt: null,
+      },
+    };
+    const karin = {
+      role: 'contributor',
+      contributorId: 'c-1',
+      name: 'Karin',
+      language: 'en',
+      byline: { name: 'Karin Holm', slug: 'karin-holm' },
+    };
     const version = '2026-12-31';
     // entry BR1.2. No terms in the answer means that there is nothing to accept.
     for (const [terms, expected] of [
@@ -1129,6 +1149,18 @@ describe('editorialResource', () => {
     expect(listener).toHaveBeenCalledWith('u-2');
     stop();
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("fetches a contributor's picture with the sign-in, by its address in the text (US-0201)", async () => {
+    const file = new Blob(['x']);
+    download.mockResolvedValueOnce({ data: file, error: null });
+    expect(await resource.getPicture('/bilder/t-1/a.jpg')).toEqual({ ok: true, data: file });
+    expect(from).toHaveBeenCalledWith('contributor-pictures');
+    expect(download).toHaveBeenCalledWith('t-1/a.jpg');
+    download.mockResolvedValueOnce({ data: null, error: { status: 400, statusCode: '404' } });
+    expect(await resource.getPicture('/bilder/t-1/a.jpg')).toEqual({ ok: false, error: 'invalid' });
+    download.mockRejectedValueOnce(new Error('x'));
+    expect(await resource.getPicture('/bilder/t-1/a.jpg')).toEqual({ ok: false, error: 'network' });
   });
 
   it('uploads an image under a random name, never the name of the file (FR5.2)', async () => {

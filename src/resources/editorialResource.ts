@@ -573,6 +573,25 @@ export function saveAttitudes(
 
 // Images (FR5) -------------------------------------------------------------------------------
 
+/** The closed storage for contributors' pictures (US-0201), and how their addresses in a text begin. */
+export const PICTURE_BUCKET = 'contributor-pictures';
+export const PICTURE_PATH = '/bilder/';
+
+/**
+ * Fetches a contributor's picture with the person's sign-in, since its address only answers for public ones.
+ * The storage refuses everything in the same way, so a refusal says nothing about the sign-in.
+ */
+export function getPicture(address: string): Answer<Blob> {
+  const send = async () => {
+    const { data, error } = await getEditorialClient()
+      .storage.from(PICTURE_BUCKET)
+      .download(address.slice(PICTURE_PATH.length));
+    const { status = 0, statusCode } = (error ?? {}) as { status?: number; statusCode?: string };
+    return { data, failed: error !== null, status, code: statusCode };
+  };
+  return read('picture', send, (file) => file as Blob, PAGE_WAIT_MS);
+}
+
 /** Stores a prepared image under a random name and gives its public address. */
 export async function uploadImage(image: Blob): Answer<string> {
   const name = `${crypto.randomUUID()}.${image.type === 'image/webp' ? 'webp' : 'jpg'}`;

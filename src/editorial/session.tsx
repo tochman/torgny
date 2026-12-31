@@ -154,6 +154,7 @@ export function SessionProvider({ frame, children }: SessionProviderProps) {
         ? {
             name: person.name,
             contributorId: person.role === 'contributor' ? person.contributorId : undefined,
+            byline: person.role === 'contributor' ? person.byline : undefined,
             signOut,
             recheck: check,
             run,

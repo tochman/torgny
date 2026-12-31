@@ -55,7 +55,8 @@ immutable
 set search_path = ''
 as $$
   select address from editorial.pictures_in(p_body, p_lead_image) as address
-  where address !~ ('^/bilder/' || p_id || '/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|webp)$');
+  where address !~ ('^/bilder/' || p_id || '/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}\.(jpg|webp)$')
+  order by address collate "C";
 $$;
 
 -- Whether a file's name in the storage has the right form.
