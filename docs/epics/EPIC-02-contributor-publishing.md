@@ -17,7 +17,7 @@
 - As a **registered contributor**, in order to **ensure that I can share my ideas with readers on Torgny**, I would like to **write and publish an article or opinion piece**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, not yet released (PR #44). 11 quality targets can only be checked on the live site. Before the release, the terms for contributors must be approved. The privacy policy was approved 2026-12-31.
+- **Status:** Done 2026-12-31, not yet released (PR #44). 11 quality targets can only be checked on the live site. The product owner approved the terms for contributors and the privacy policy on 2026-12-31.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

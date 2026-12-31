@@ -474,7 +474,7 @@ order by 1;
 
 If more than those two show who uses Fulcrum, stop the nights and correct the function first.
 
-**Every month,** delete the e-mails about contributors' texts that are older than 11 months from Torgny's mailbox, also from the bin. Then none is there for more than 12 months, which the policy promises. Nothing reminds you of it.
+**Every month,** delete the e-mails about contributors' texts that are older than 11 months from Torgny's mailbox, also from the bin. Then none is there for more than 12 months, which the policy promises. The product owner does this. Nothing reminds you of it.
 
 ### Requests about personal data
 

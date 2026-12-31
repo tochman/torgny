@@ -15,7 +15,7 @@ import type { EditorialLineText } from './editorialLine';
  * Whether the product owner has approved the text. It is a proposal until then, and the deploy job in
  * .github/workflows/ci.yml releases nothing.
  */
-export const TERMS_APPROVED = false;
+export const TERMS_APPROVED = true;
 
 /** The version is the day it applies from. The newest one in the database is always the same (entry BR1.1). */
 export const CONTRIBUTOR_TERMS_VERSION = '2026-12-31';
