@@ -8,7 +8,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(70);
+select plan(73);
 
 -- People and helpers -----------------------------------------------------------------------------------
 
@@ -443,6 +443,21 @@ select pg_temp.put('declined', 'karin', interval '51 minutes', 'waiting', 'unrea
 select is(pg_temp.next() ->> 'kind', 'declined', 'ID R-02: one that got no answer does not count itself, and is tried again');
 select pg_temp.steps('karin', 14, '{submit,return}');
 select is(pg_temp.next(), null, 'BR2.6: but it counts for the others');
+select results_eq(
+  $$ select pg_temp.next() is null, pg_temp.outcome('service', 'select public.contact_save(''tip'', ''Efter gränsen'', null, null, ''sv'')'),
+       pg_temp.outcome('service', format('select public.access_forgot(''after-karin@example.org'', ''sv'', %L)', encode(sha256('after'::bytea), 'hex'))) $$,
+  $$ values (true, 'saved', 'send') $$, 'NFR9.9: when no more e-mails about texts are sent, the contact form and new passwords are as before'
+);
+insert into editorial.code_mails (purpose) select unnest(array['invitation', 'password']) from generate_series(1, 20);
+insert into editorial.contact_messages (reason, message, language) select 'tip', 'Meddelande ' || n, 'sv' from generate_series(1, 50) as n;
+update editorial.outgoing_mail set tried_at = now() - interval '24 hours' where id = (select id from editorial.outgoing_mail where sent_at is not null limit 1);
+select results_eq(
+  $$ select pg_temp.next() ->> 'kind', pg_temp.outcome('service', 'select public.contact_save(''tip'', ''Efter gränsen'', null, null, ''sv'')'),
+       pg_temp.outcome('service', format('select public.access_forgot(''after-karin@example.org'', ''sv'', %L)', encode(sha256('after'::bytea), 'hex'))) $$,
+  $$ values ('returned', 'limit', 'limit') $$, 'NFR9.9: and when their limits are reached, e-mails about texts are still sent'
+);
+delete from editorial.code_mails;
+delete from editorial.contact_messages;
 
 -- The two limits for submitted texts -----------------------------------------------------------------------------------------------------------------
 
@@ -625,6 +640,14 @@ select results_eq(
 select results_eq(
   $$ select answer #>> '{content,headline}', answer ->> 'changed_by_editor' from pg_temp.act('karin', 'read', 36) as answer $$, $$ values ('Redaktionens rubrik', 'true') $$,
   'BR4.2: and says that it is the editor''s'
+);
+create temp table taking_over as select pg_temp.act('anna', 'edit', 36, '{"origin": "editorial", "contributor_id": null}') ->> 'outcome' as outcome;
+select results_eq(
+  $$ select (select outcome from taking_over), w.origin::text, w.contributor_id = pg_temp.profile('karin'),
+       pg_temp.outcome('anna', pg_temp.call('return', 'anna', 36)), pg_temp.outcome('anna', pg_temp.call('decline', 'anna', 36))
+     from editorial.articles w where w.id = pg_temp.id(36) $$,
+  $$ values ('saved', 'contributor', true, 'state_changed', 'state_changed') $$,
+  'BR4.1, NFR1.50: editors can change neither whose it is nor its label, and not return or decline it'
 );
 create temp table same_again as select pg_temp.act('karin', 'save', 31) ->> 'outcome' as outcome;
 select results_eq(
