@@ -18,6 +18,7 @@ import {
   choosablePairs,
   sameContent,
 } from './model';
+import { ToolPicture } from './PrivatePictures';
 import { isImageAddress } from './publishCheck';
 import { useTexts } from './texts';
 import { Button, Field, LoadError, Loading, Message, inputClass } from './ui';
@@ -99,7 +100,7 @@ function Comparison({ version, current, contributors, articles }: ComparisonProp
     (articles.find(({ id }) => id === pairedArticleId)?.headline ?? text('versions.gonePair'));
   const image = ({ leadImageUrl, leadImageAlt }: ArticleContent) =>
     isImageAddress(leadImageUrl) ? (
-      <img
+      <ToolPicture
         src={leadImageUrl}
         alt={leadImageAlt || text('edit.leadImage')}
         className="mt-1 block max-h-40 max-w-full"

@@ -884,7 +884,6 @@ const sv = {
   'write.suggestFormat': 'Föreslå format',
   'write.suggestSection': 'Föreslå sektion',
   'write.noSuggestion': 'Inget förslag',
-  'write.bodyHint': 'En tom rad mellan styckena.',
   'write.ready': 'Klar?',
   'write.submit': 'Skicka in',
   'write.submitting': 'Skickar in…',
@@ -910,7 +909,12 @@ const sv = {
   'problem.standfirst.write': 'Skriv en ingress.',
   'problem.body.write': 'Skriv en text.',
   'problem.language.write': 'Välj språk.',
-  'problem.body.image_not_allowed': 'Bilder kan inte användas i texten än. Ta bort dem.',
+  'problem.body.describe': 'En bild i texten saknar beskrivning.',
+  'problem.body.image_not_allowed':
+    'En bild i texten kan inte användas. Ta bort den och ladda upp den igen.',
+  'problem.lead_image_alt.describe': 'Beskriv huvudbilden.',
+  'problem.lead_image_url.image_not_allowed':
+    'Huvudbilden kan inte användas. Ta bort den och ladda upp den igen.',
 
   'inbox.title': 'Inkommet',
   'inbox.menuOne': 'Inkommet, 1 text väntar',
@@ -1059,6 +1063,32 @@ const sv = {
     'Skribenten har redan en text med en annan profil, så profilen kan inte bytas.',
   'profile.connect': 'Använd profilen',
   'profile.next': 'Fortsätt',
+
+  // Writing and pictures (US-0201)
+  'profile.other': 'Fel profil? Välj en annan',
+  'problem.image_belongs_elsewhere': 'Bilden hör till en annan text. Ladda upp den här i stället.',
+  'image.text_full':
+    'Texten har redan 50 bilder. Ta bort någon som inte används, eller vänta till i morgon.',
+  'image.day_full': 'Du har laddat upp 100 bilder det senaste dygnet. Försök igen i morgon.',
+  'image.state_changed': 'Bilden kan inte läggas till, för texten är inte längre ett utkast.',
+  'image.not_saved': 'Texten sparades inte, så bilden är inte uppladdad.',
+  'image.notFetched': 'Bilden kunde inte hämtas.',
+  'write.savedForPicture': 'Texten är sparad som utkast, så att bilden kan läggas till.',
+  'write.gone': 'Texten finns inte längre, så den kan inte sparas.',
+  'write.noLanguage': 'Inget språk valt',
+  'write.deletedOn': 'Raderas {date}',
+  'write.openOnSite': 'Öppna på torgnymagasin.se',
+  'write.oncePublic': 'Texten har varit publicerad. Skriv till Torgny om du vill att den tas bort.',
+  'write.delete': 'Radera',
+  'write.deleteTitle': 'Radera "{headline}"?',
+  'write.deleteText': 'Texten, bilderna och kommentarerna försvinner. Det går inte att ångra.',
+  'write.deleteConfirm': 'Radera texten',
+  'write.deleting': 'Raderar…',
+  'write.deleted': 'Texten är raderad.',
+  'write.notDeleted': 'Texten är inte raderad. Försök igen.',
+  'write.deleteConflict': 'Texten har ändrats någon annanstans och är inte raderad.',
+  'write.deleteSubmitted': 'Texten är redan inskickad och kan inte raderas.',
+  'write.deleteNoAnswer': 'Vi fick inget svar, så vi vet inte om texten är raderad. Försök igen.',
 } as const;
 
 export type TextKey = keyof typeof sv;
@@ -1948,7 +1978,6 @@ const en: Record<TextKey, string> = {
   'write.suggestFormat': 'Suggest a format',
   'write.suggestSection': 'Suggest a section',
   'write.noSuggestion': 'No suggestion',
-  'write.bodyHint': 'An empty line between paragraphs.',
   'write.ready': 'Ready?',
   'write.submit': 'Submit',
   'write.submitting': 'Submitting…',
@@ -1974,7 +2003,12 @@ const en: Record<TextKey, string> = {
   'problem.standfirst.write': 'Write a standfirst.',
   'problem.body.write': 'Write a text.',
   'problem.language.write': 'Choose a language.',
-  'problem.body.image_not_allowed': 'Pictures cannot be used in the text yet. Remove them.',
+  'problem.body.describe': 'A picture in the text has no description.',
+  'problem.body.image_not_allowed':
+    'A picture in the text cannot be used. Remove it and upload it again.',
+  'problem.lead_image_alt.describe': 'Describe the lead image.',
+  'problem.lead_image_url.image_not_allowed':
+    'The lead image cannot be used. Remove it and upload it again.',
 
   'inbox.title': 'Submitted',
   'inbox.menuOne': 'Submitted, 1 text waiting',
@@ -2123,6 +2157,33 @@ const en: Record<TextKey, string> = {
     'The contributor already has a text with another profile, so the profile cannot be changed.',
   'profile.connect': 'Use the profile',
   'profile.next': 'Continue',
+
+  // Writing and pictures (US-0201)
+  'profile.other': 'Wrong profile? Choose another',
+  'problem.image_belongs_elsewhere': 'The picture belongs to another text. Upload it here instead.',
+  'image.text_full':
+    'The text already has 50 pictures. Remove one that is not used, or wait until tomorrow.',
+  'image.day_full': 'You have uploaded 100 pictures in the last 24 hours. Try again tomorrow.',
+  'image.state_changed': 'The picture cannot be added, because the text is no longer a draft.',
+  'image.not_saved': 'The text was not saved, so the picture is not uploaded.',
+  'image.notFetched': 'The picture could not be loaded.',
+  'write.savedForPicture': 'The text is saved as a draft, so that the picture can be added.',
+  'write.gone': 'The text no longer exists, so it cannot be saved.',
+  'write.noLanguage': 'No language chosen',
+  'write.deletedOn': 'Will be deleted on {date}',
+  'write.openOnSite': 'Open on torgnymagasin.se',
+  'write.oncePublic': 'The text has been published. Write to Torgny if you want it removed.',
+  'write.delete': 'Delete',
+  'write.deleteTitle': 'Delete "{headline}"?',
+  'write.deleteText': 'The text, the pictures and the comments disappear. This cannot be undone.',
+  'write.deleteConfirm': 'Delete the text',
+  'write.deleting': 'Deleting…',
+  'write.deleted': 'The text is deleted.',
+  'write.notDeleted': 'The text is not deleted. Try again.',
+  'write.deleteConflict': 'The text has been changed somewhere else and is not deleted.',
+  'write.deleteSubmitted': 'The text is already submitted and cannot be deleted.',
+  'write.deleteNoAnswer':
+    'No answer came, so we do not know whether the text is deleted. Try again.',
 };
 
 const TEXTS = { sv, en };

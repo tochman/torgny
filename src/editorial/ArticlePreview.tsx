@@ -1,6 +1,7 @@
 import { type MouseEvent, useEffect, useRef } from 'react';
 import { ArticleView, type ViewedArticle } from '../components/ArticleView';
 import type { Correction, Provenance, TranslationMark } from '../domain/article';
+import type { Byline } from './contributorModel';
 import type { ArticleContent, ArticleDates, ArticleListItem, EditorialContributor } from './model';
 import { isImageAddress } from './publishCheck';
 import { type Text, useTexts } from './texts';
@@ -12,8 +13,9 @@ const image = (address: string) => (isImageAddress(address) ? address : undefine
 function toViewed(
   {
     content,
-    contributors,
-    articles,
+    contributors = [],
+    writer,
+    articles = [],
     publishedAt,
     provenance,
     translationMark,
@@ -43,12 +45,14 @@ function toViewed(
     provenance,
     corrections,
     translation: translationMark && { isTranslation: true, mark: translationMark },
-    contributor: contributor && {
-      ...contributor,
-      language: contributor.language || 'sv',
-      portraitUrl: image(contributor.portraitUrl),
-      portraitAlt: optional(contributor.portraitAlt),
-    },
+    contributor: contributor
+      ? {
+          ...contributor,
+          language: contributor.language || 'sv',
+          portraitUrl: image(contributor.portraitUrl),
+          portraitAlt: optional(contributor.portraitAlt),
+        }
+      : writer,
     pair:
       other && content.format === 'opposing_view'
         ? { slug: other.slug, headline: other.headline, contributorName: other.contributorName }
@@ -58,9 +62,12 @@ function toViewed(
 
 export interface ArticlePreviewProps {
   content: ArticleContent;
-  contributors: EditorialContributor[];
+  /** Those that the content's contributor is found among. */
+  contributors?: EditorialContributor[];
+  /** Instead of them, for a contributor who looks at a text of their own (US-0201). */
+  writer?: Byline;
   /** The articles that can be the other side. */
-  articles: ArticleListItem[];
+  articles?: ArticleListItem[];
   publishedAt?: string;
   /** The sources as they are now, which readers see when the article is published (review FR5, FR6.1). */
   provenance?: Provenance;

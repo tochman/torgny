@@ -25,6 +25,7 @@ import {
   REPORTS_PATH,
   articlePath,
 } from './paths';
+import { PrivatePictures } from './PrivatePictures';
 import { ReportsPage } from './ReportsPage';
 import { useSession } from './sessionContext';
 import { useTexts } from './texts';
@@ -92,7 +93,13 @@ function EditorMenu({ waiting }: { waiting: Loaded<Waiting> }) {
 /** Writes one article. */
 function ArticleRoute({ onDecided }: { onDecided: () => void }) {
   const article = useRouteId();
-  return article && <ArticleEditPage key={article.id} {...article} onDecided={onDecided} />;
+  return (
+    article && (
+      <PrivatePictures key={article.id}>
+        <ArticleEditPage {...article} onDecided={onDecided} />
+      </PrivatePictures>
+    )
+  );
 }
 
 function AnalysisRoute() {
@@ -103,7 +110,11 @@ function AnalysisRoute() {
 /** A text that a contributor has submitted: the same page as every article (US4.1). */
 function SubmissionRoute({ onDecided }: { onDecided: () => void }) {
   const { id = '' } = useParams();
-  return <ArticleEditPage key={id} id={id} isNew={false} fromInbox onDecided={onDecided} />;
+  return (
+    <PrivatePictures key={id}>
+      <ArticleEditPage id={id} isNew={false} fromInbox onDecided={onDecided} />
+    </PrivatePictures>
+  );
 }
 
 /** The profiles, and who has access. Both show the same profiles. */

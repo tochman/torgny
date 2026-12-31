@@ -165,6 +165,30 @@ describe('who can write for Torgny (US1.1)', () => {
     expect(await result()).toHaveTextContent('Profilen för Nils Prov är sparad.');
   });
 
+  it('can exchange a wrong profile, after a question if something was changed (pictures BR7.2)', async () => {
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    resource.connectProfile.mockImplementation(() => answered('done'));
+    await show({ ...nils, profileId: 'p-9' });
+    await press('access-profile');
+    await userEvent.type(screen.getByTestId('contributor-role'), '!');
+    await press('profile-other');
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(screen.getByTestId('contributor-role')).toHaveValue('Politisk analytiker!');
+    confirm.mockReturnValue(true);
+    await press('profile-other');
+    await userEvent.selectOptions(screen.getByTestId('profile-choose'), 'Bart Ketling');
+    await press('profile-save');
+    expect(resource.connectProfile).toHaveBeenCalledWith('c-9', 'p-1');
+    confirm.mockRestore();
+  });
+
+  it('offers no other profile when a text has been accepted (pictures BR7.2)', async () => {
+    await show({ ...nils, profileId: 'p-9', mayChangeProfile: false });
+    await press('access-profile');
+    expect(screen.getByTestId('contributor-role')).toBeInTheDocument();
+    expect(screen.queryByTestId('profile-other')).not.toBeInTheDocument();
+  });
+
   it('says when the profile cannot be exchanged any more (decisions BR4.4)', async () => {
     resource.connectProfile.mockImplementation(() => answered('has_texts'));
     await show(nils);

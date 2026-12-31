@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { answered, failed, renderAsEditor } from '../test/editorialRender';
+import { answered, failed, renderAsContributor, renderAsEditor } from '../test/editorialRender';
 
 const uploadImage = vi.hoisted(() => vi.fn());
 const prepareImage = vi.hoisted(() => vi.fn());
@@ -137,6 +137,22 @@ describe('the text field (FR4.1)', () => {
         ),
       );
       expect(uploadImage).not.toHaveBeenCalled();
+    });
+
+    it('goes where a contributor’s pictures are kept, and never comes from Commons (US2.3)', async () => {
+      const store = vi.fn((_: Blob) => answered('/bilder/t-1/a.webp'));
+      const prepared = new Blob(['y'], { type: 'image/webp' });
+      prepareImage.mockImplementation(() => answered(prepared));
+      const onChange = vi.fn();
+      renderAsContributor(<BodyField value="" onChange={onChange} errors={[]} store={store} />);
+      expect(screen.queryByRole('button', { name: /Commons/ })).not.toBeInTheDocument();
+      await press('Bild');
+      await choose();
+      await userEvent.type(screen.getByLabelText('Alternativtext'), 'En bild');
+      await userEvent.click(screen.getByTestId('image-insert'));
+      expect(store).toHaveBeenCalledExactlyOnceWith(prepared);
+      expect(uploadImage).not.toHaveBeenCalled();
+      expect(onChange).toHaveBeenLastCalledWith('![En bild](/bilder/t-1/a.webp)');
     });
 
     it('can be tried again when the upload fails, and removed', async () => {

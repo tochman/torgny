@@ -57,6 +57,34 @@ describe('a contributor’s own texts (US2.1)', () => {
     renderAsContributor(<MyTextsPage />);
     const link = await screen.findByRole('link', { name: 'Utan rubrik' });
     expect(link).not.toHaveAttribute('lang');
+    expect(screen.getByTestId('text-row')).toHaveTextContent('Inget språk valt · Sparad');
+  });
+
+  it('links to what is on the site, and shows the day a declined text is deleted (US2.2)', async () => {
+    resource.listOwnTexts.mockImplementation(() =>
+      answered([
+        { ...text, state: 'published', articleAddress: '/articles/byn' },
+        { ...text, id: 't-2', state: 'declined', deleteOn: '2027-12-31T08:00:00Z' },
+      ]),
+    );
+    renderAsContributor(<MyTextsPage />);
+    const link = await screen.findByRole('link', {
+      name: 'Öppna på torgnymagasin.se: Därför behövs byn',
+    });
+    expect(link).toHaveAttribute('href', '/articles/byn');
+    const [published, declined] = screen.getAllByTestId('text-row');
+    expect(published).not.toHaveTextContent('Raderas');
+    expect(declined).toHaveTextContent('Raderas 31 december 2027');
+    expect(within(declined!).queryByTestId('open-on-site')).not.toBeInTheDocument();
+  });
+
+  it('says that a text was just deleted, where the keyboard is (US2.5)', async () => {
+    resource.listOwnTexts.mockImplementation(() => answered([]));
+    renderAsContributor(<MyTextsPage />, {
+      path: { pathname: '/redaktion', state: { deleted: 'done' } },
+    });
+    expect(await screen.findByTestId('text-deleted')).toHaveTextContent('Texten är raderad.');
+    expect(document.activeElement).toContainElement(screen.getByTestId('text-deleted'));
   });
 
   it('leads to the first text when there is none', async () => {

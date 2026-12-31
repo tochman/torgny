@@ -126,6 +126,8 @@ export interface ContributorDialogProps {
   unsaved?: UnsavedProfile;
   onSaved: (contributor: EditorialContributor) => void;
   onClose: () => void;
+  /** Leads to choosing another profile for the person, while that is possible (pictures BR7.2). */
+  onOther?: () => void;
 }
 
 /**
@@ -138,6 +140,7 @@ export function ContributorDialog({
   unsaved,
   onSaved,
   onClose,
+  onOther,
 }: ContributorDialogProps) {
   const { text } = useTexts();
   const { run } = useSession();
@@ -160,9 +163,10 @@ export function ContributorDialog({
     setChanged(true);
   };
 
-  const close = () => {
-    if (!changed || window.confirm(text('tool.leave'))) onClose();
+  const leave = (next: () => void) => {
+    if (!changed || window.confirm(text('tool.leave'))) next();
   };
+  const close = () => leave(onClose);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -201,6 +205,11 @@ export function ContributorDialog({
         <Message kind="info" testId="contributor-public">
           {text(isHidden ? 'profile.hidden' : 'people.public')}
         </Message>
+        {onOther && (
+          <Button onClick={() => leave(onOther)} testId="profile-other" className="self-start">
+            {text('profile.other')}
+          </Button>
+        )}
         <Field
           label={text('people.name')}
           name="name"

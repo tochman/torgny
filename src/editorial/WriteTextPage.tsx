@@ -1,15 +1,17 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
-import { CONTACT_EMAIL } from '../app/contact';
-import { LANGUAGES, SECTIONS } from '../domain/article';
+import { LANGUAGES, SECTIONS, err, ok } from '../domain/article';
 import { useT } from '../i18n/language';
 import {
+  addPicture,
   getOwnText,
   saveOwnText,
   submitOwnText,
   takeBackText,
 } from '../resources/contributorResource';
 import type { EditorialError } from '../resources/editorialResource';
+import { ArticlePreview } from './ArticlePreview';
 import { BodyField } from './BodyField';
 import {
   EMPTY_TEXT,
@@ -19,8 +21,10 @@ import {
   isWritable,
   sameText,
 } from './contributorModel';
+import { DeleteTextDialog } from './DeleteTextDialog';
 import { useFieldErrors } from './fieldProblems';
-import type { Conflict, Problem } from './model';
+import { ImageUpload, type StoreImage } from './ImageUpload';
+import { type Conflict, EMPTY_CONTENT, type Problem } from './model';
 import { LIST_PATH, type PlaceState, textPath } from './paths';
 import { Comment } from './Records';
 import { useSession } from './sessionContext';
@@ -42,6 +46,7 @@ import {
   ChoiceField,
   ConflictNotice,
   LeftOver,
+  MailToTorgny,
   TextState,
   TextTime,
   TextToRead,
@@ -61,7 +66,7 @@ export interface WriteTextPageProps {
 export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   const t = useT();
   const { text, moment } = useTexts();
-  const { run, recheck, contributorId = '' } = useSession();
+  const { run, recheck, contributorId = '', byline } = useSession();
   const navigate = useNavigate();
 
   const [loading, setLoading] = useState(!isNew);
@@ -80,6 +85,12 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   const [notice, setNotice] = useState<TextKey | null>(null);
   /** What was written and could not be saved, because the text can no longer be changed here. */
   const [leftOver, setLeftOver] = useState<TextContent | null>(null);
+  /** The text has been deleted, on another page or in another window. */
+  const [isGone, setIsGone] = useState(false);
+  /** A new text was saved by itself, since a picture belongs to a saved one (pictures BR1.4). */
+  const [savedForPicture, setSavedForPicture] = useState(false);
+  const [previewing, setPreviewing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const canWrite = stored === null || isWritable(stored.state);
   const hasUnsaved = canWrite && !sameText(content, stored?.content ?? EMPTY_TEXT);
@@ -94,6 +105,8 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     setNotSubmitted(false);
     setConflict(null);
     setNotice(null);
+    setIsGone(false);
+    setSavedForPicture(false);
   };
 
   const show = useCallback((own: OwnText) => {
@@ -212,10 +225,44 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
         await waitForTerms('write.saveAgain');
         return null;
       case 'not_found':
-        setFailure('write.saveFailed');
+        if (stored) setIsGone(true);
+        else setFailure('write.saveFailed');
         return null;
     }
   };
+
+  /** Adds a picture to the text, which is saved first if it never has been (pictures BR1.4). */
+  const storePicture: StoreImage = async (picture) => {
+    if (!stored) {
+      // Something else is being saved right now, and two first saves would be in each other's way.
+      if (working) return err('failed');
+      clearMessages();
+      setWorking('saving');
+      const own = await store(null);
+      setWorking(null);
+      if (!own) return err('not_saved');
+      setSavedForPicture(true);
+    }
+    const result = await run(addPicture(contributorId, id, picture));
+    if (!result.ok) return err('failed');
+    switch (result.data.outcome) {
+      case 'stored':
+        return ok(result.data.address);
+      case 'terms_required':
+        await recheck();
+        return err('failed');
+      case 'not_found':
+        return err('state_changed');
+      default:
+        return err(result.data.outcome);
+    }
+  };
+  // The file is prepared before it is stored, and what is on the page can change meanwhile.
+  const latestStorePicture = useRef(storePicture);
+  useEffect(() => {
+    latestStorePicture.current = storePicture;
+  });
+  const storeLater = useCallback<StoreImage>((picture) => latestStorePicture.current(picture), []);
 
   const save = async () => {
     if (working) return;
@@ -226,7 +273,7 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   };
 
   useSaveKeys(() => {
-    if (hasUnsaved) void save();
+    if (hasUnsaved && !deleting) void save();
   });
 
   /** Saves what is on the page over a version from somewhere else, whatever that one is now (AC2.1.5). */
@@ -235,8 +282,9 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     clearMessages();
     setWorking('saving');
     const now = await run(getOwnText(id));
-    if (now.ok && now.data) await store(now.data.revision);
-    else setFailure('write.saveFailed');
+    if (!now.ok) setFailure('write.saveFailed');
+    else if (now.data) await store(now.data.revision);
+    else setIsGone(true);
     setWorking(null);
   };
 
@@ -269,7 +317,7 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
       case 'terms_required':
         return waitForTerms('write.submitAgain');
       case 'not_found':
-        return setFailure('write.submitFailed');
+        return setIsGone(true);
     }
   };
 
@@ -309,6 +357,18 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     setWorking(null);
   };
 
+  /** The question was answered with yes, but the text is another one than when it was asked. */
+  const cannotDelete = (now: OwnText) => {
+    setDeleting(false);
+    if (isWritable(now.state)) {
+      setStored(now);
+      setNotice('write.oncePublic');
+    } else {
+      showChangedState(now, content);
+      setNotice('write.deleteSubmitted');
+    }
+  };
+
   const messages = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The list of what is missing, which leads to each field.
@@ -316,8 +376,9 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   }, [problems, notSubmitted]);
   useEffect(() => {
     // The buttons can be far below, and what went wrong must not be missed.
-    if (failure || conflict) messages.current?.scrollIntoView?.({ block: 'nearest' });
-  }, [failure, conflict]);
+    if (failure || conflict || isGone) messages.current?.scrollIntoView?.({ block: 'nearest' });
+  }, [failure, conflict, isGone]);
+  const previewButton = useRef<HTMLButtonElement>(null);
   const title = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The button that was used is gone, and the page is another one now.
@@ -407,13 +468,19 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
           <TextTime of={stored} />
         </p>
         {fromEditors}
-        {(state === 'scheduled' || state === 'published') && (
-          <p className="m-0 text-base font-medium" data-testid="ask-for-change">
-            {text('write.askForChange')}{' '}
-            <a href={`mailto:${CONTACT_EMAIL}`} className="wrap-anywhere">
-              {CONTACT_EMAIL}
-            </a>
-          </p>
+        {stored.articleAddress && (
+          <Link
+            to={stored.articleAddress}
+            className="self-start text-base font-bold"
+            data-testid="open-on-site"
+          >
+            {text('write.openOnSite')}
+          </Link>
+        )}
+        {state === 'scheduled' || state === 'published' ? (
+          <MailToTorgny about="write.askForChange" testId="ask-for-change" />
+        ) : (
+          stored.oncePublic && <MailToTorgny about="write.oncePublic" testId="once-public" />
         )}
         {state === 'waiting' && (
           <div className="flex flex-col gap-3">
@@ -444,7 +511,7 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   else if (hasUnsaved) saveState = text('edit.unsaved');
   else if (stored) saveState = text('write.savedAt', { time: moment(stored.savedAt) });
 
-  return (
+  const form = (
     <div className="flex flex-col gap-6">
       {heading(
         text(stored ? 'write.edit' : 'write.new'),
@@ -461,6 +528,17 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
         {failure && (
           <Message kind="error" testId="save-failed">
             {text(failure)}
+          </Message>
+        )}
+        {isGone && (
+          <Message kind="error" testId="text-gone">
+            <p className="m-0 mb-3">{text('write.gone')}</p>
+            <LeftOver content={content} />
+          </Message>
+        )}
+        {savedForPicture && (
+          <Message kind="info" testId="saved-for-picture">
+            {text('write.savedForPicture')}
           </Message>
         )}
         {conflict && (
@@ -548,8 +626,61 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
             onChange={(body) => change({ body })}
             language={language}
             errors={errorsOf('body')}
-            own
+            store={storeLater}
           />
+          <ImageUpload
+            label={text('edit.leadImage')}
+            store={storeLater}
+            name="lead_image_url"
+            url={content.leadImageUrl}
+            // What is said about a picture goes with it.
+            onChange={(leadImageUrl) =>
+              change(
+                leadImageUrl
+                  ? { leadImageUrl }
+                  : { leadImageUrl, leadImageAlt: '', leadImageCredit: '' },
+              )
+            }
+            errors={errorsOf('lead_image_url')}
+            testId="lead-image"
+          />
+          {content.leadImageUrl && (
+            <>
+              <Field
+                label={text('edit.leadImageAlt')}
+                name="lead_image_alt"
+                hint={text('edit.altHint')}
+                errors={errorsOf('lead_image_alt')}
+              >
+                {(control) => (
+                  <input
+                    {...control}
+                    lang={language}
+                    value={content.leadImageAlt}
+                    onChange={(event) => change({ leadImageAlt: event.target.value })}
+                    className={inputClass}
+                    data-testid="edit-lead-image-alt"
+                  />
+                )}
+              </Field>
+              <Field
+                label={text('edit.leadImageCredit')}
+                name="lead_image_credit"
+                hint={text('edit.creditHint')}
+                errors={errorsOf('lead_image_credit')}
+              >
+                {(control) => (
+                  <input
+                    {...control}
+                    value={content.leadImageCredit}
+                    onChange={(event) => change({ leadImageCredit: event.target.value })}
+                    className={inputClass}
+                    data-testid="edit-lead-image-credit"
+                  />
+                )}
+              </Field>
+            </>
+          )}
         </fieldset>
 
         <section
@@ -579,11 +710,69 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
             <Button aria-disabled={working !== null} onClick={() => void save()} testId="save">
               {text(working === 'saving' ? 'edit.saving' : 'edit.save')}
             </Button>
+            <Button ref={previewButton} onClick={() => setPreviewing(true)} testId="preview">
+              {text('edit.preview')}
+            </Button>
+            {stored && !stored.oncePublic && (
+              <Button
+                aria-disabled={working !== null}
+                onClick={() => working === null && setDeleting(true)}
+                testId="delete-text"
+              >
+                {text('write.delete')}
+              </Button>
+            )}
           </div>
           <p className="m-0 text-meta font-medium text-text-muted">{text('write.submitSaves')}</p>
           <p className="m-0 text-base font-medium">{text('write.editorReads')}</p>
+          {stored?.oncePublic && <MailToTorgny about="write.oncePublic" testId="once-public" />}
         </section>
       </div>
+      {deleting && stored && (
+        <DeleteTextDialog
+          own={stored}
+          onDeleted={() => {
+            const state: PlaceState = { deleted: 'done' };
+            // In place of this page, which Back would otherwise lead to.
+            void navigate(LIST_PATH, { replace: true, state });
+          }}
+          onChanged={cannotDelete}
+          onLoad={() => {
+            if (hasUnsaved && !window.confirm(text('conflict.confirm'))) return;
+            setDeleting(false);
+            load();
+          }}
+          onClose={() => setDeleting(false)}
+        />
+      )}
     </div>
+  );
+
+  return (
+    <>
+      {previewing && (
+        <ArticlePreview
+          content={{
+            ...EMPTY_CONTENT,
+            headline: content.headline,
+            standfirst: content.standfirst,
+            body: content.body,
+            language: content.language,
+            leadImageUrl: content.leadImageUrl,
+            leadImageAlt: content.leadImageAlt,
+            leadImageCredit: content.leadImageCredit,
+            origin: 'contributor',
+            format: content.suggestedFormat || 'column',
+          }}
+          writer={byline}
+          onBack={() => {
+            flushSync(() => setPreviewing(false));
+            previewButton.current?.focus();
+          }}
+        />
+      )}
+      {/* Stays on the page during the preview, so that the text can still be undone afterwards. */}
+      <div hidden={previewing}>{form}</div>
+    </>
   );
 }

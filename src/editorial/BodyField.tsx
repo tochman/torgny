@@ -17,7 +17,7 @@ import {
   toggleLines,
 } from './formatting';
 import { CommonsSearch } from './CommonsSearch';
-import { ImageUpload } from './ImageUpload';
+import { ImageUpload, type StoreImage } from './ImageUpload';
 import type { NoHelp } from './model';
 import { useTexts } from './texts';
 import { Button, Field, Message, inputClass, textareaClass } from './ui';
@@ -110,11 +110,13 @@ function ImageDialog({
   onClose,
   articleId,
   language,
+  store,
 }: {
   onInsert: (image: ImageDetails) => void;
   onClose: () => void;
   articleId?: string;
   language?: string;
+  store?: StoreImage;
 }) {
   const { text } = useTexts();
   const [image, setImage] = useState<ImageDetails>({ url: '', alt: '', caption: '', credit: '' });
@@ -134,19 +136,22 @@ function ImageDialog({
       <form onSubmit={submit} noValidate className="flex flex-col gap-4.5">
         <ImageUpload
           label={text('image.file')}
+          store={store}
           url={image.url}
           // An uploaded file has no page on Commons (commons FR3.4).
           onChange={(url) => change({ url, sourceUrl: undefined })}
           errors={checked && !image.url ? [text('image.missing')] : []}
           testId="image-file"
         />
-        <Button
-          onClick={() => setSearchingCommons(true)}
-          testId="image-commons"
-          className="self-start"
-        >
-          {text('commons.open')}
-        </Button>
+        {!store && (
+          <Button
+            onClick={() => setSearchingCommons(true)}
+            testId="image-commons"
+            className="self-start"
+          >
+            {text('commons.open')}
+          </Button>
+        )}
         <Field
           label={text('image.alt')}
           hint={text('edit.altHint')}
@@ -241,19 +246,12 @@ export interface BodyFieldProps {
   errors: string[];
   /** The saved article, which search words for images are suggested from (commons FR4.1). */
   articleId?: string;
-  /** A contributor's own text: no pictures and no preview yet (US-0201). */
-  own?: boolean;
+  /** For a contributor's own text: where its pictures go. No pictures from Commons then (pictures BR1.5). */
+  store?: StoreImage;
 }
 
 /** The article's text with its formatting buttons (FR4.1). */
-export function BodyField({
-  value,
-  onChange,
-  language,
-  errors,
-  articleId,
-  own = false,
-}: BodyFieldProps) {
+export function BodyField({ value, onChange, language, errors, articleId, store }: BodyFieldProps) {
   const { text } = useTexts();
   const ref = useRef<HTMLTextAreaElement>(null);
   const [dialog, setDialog] = useState<OpenDialog>(null);
@@ -298,16 +296,11 @@ export function BodyField({
 
   return (
     <div className="flex flex-col gap-2.5">
-      <Field
-        label={text('edit.body')}
-        name="body"
-        hint={text(own ? 'write.bodyHint' : 'edit.bodyHint')}
-        errors={errors}
-      >
+      <Field label={text('edit.body')} name="body" hint={text('edit.bodyHint')} errors={errors}>
         {(control) => (
           <>
             <div role="group" aria-label={text('format.group')} className="flex flex-wrap gap-1.5">
-              {TOOLS.filter(({ name }) => !own || name !== 'image').map((tool) => (
+              {TOOLS.map((tool) => (
                 <Button
                   key={tool.name}
                   onClick={() => apply(tool)}
@@ -344,6 +337,7 @@ export function BodyField({
         <ImageDialog
           articleId={articleId}
           language={language}
+          store={store}
           onClose={() => setDialog(null)}
           onInsert={(image) => insert((v) => insertImage(v, dialog.selection, image))}
         />

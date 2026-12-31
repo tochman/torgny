@@ -1,8 +1,13 @@
 // What the pages for articles and those for contributors' texts share (US-0201). It gives no rights by itself.
 import { type ReactNode, useState } from 'react';
+import { CONTACT_EMAIL } from '../app/contact';
 import { AnalysisText } from '../components/AnalysisText';
+import { type BodyBlock, parseArticleBody } from '../domain/articleBody';
+import { useLanguage } from '../i18n/language';
 import type { OwnText, TextState as OwnTextState } from './contributorModel';
 import type { ArticleContent, Conflict } from './model';
+import { ToolPicture } from './PrivatePictures';
+import { isImageAddress } from './publishCheck';
 import { type TextKey, useTexts } from './texts';
 import { Button, Field, type FieldProps, Message, inputClass, textareaClass } from './ui';
 
@@ -165,8 +170,64 @@ export function LeftOver({ content }: { content: Written }) {
   );
 }
 
+/** What can only be done by Torgny, with the address to write to. */
+export function MailToTorgny({
+  about,
+  testId,
+}: {
+  about: 'write.askForChange' | 'write.oncePublic';
+  testId: string;
+}) {
+  const { text } = useTexts();
+  return (
+    <p className="m-0 text-base font-medium" data-testid={testId}>
+      {text(about)}{' '}
+      <a href={`mailto:${CONTACT_EMAIL}`} className="wrap-anywhere">
+        {CONTACT_EMAIL}
+      </a>
+    </p>
+  );
+}
+
+function PictureToRead({
+  picture: { src, alt, caption, credit },
+}: {
+  picture: { src: string; alt: string; caption?: string; credit?: string };
+}) {
+  const words = [caption, credit].filter(Boolean).join(' ');
+  return (
+    <figure className="m-0 flex flex-col gap-1.5" data-testid="picture-to-read">
+      <ToolPicture
+        src={src}
+        alt={alt}
+        className="max-h-120 min-h-10 max-w-full self-start border-2 border-border bg-surface-muted object-contain"
+      />
+      {words && (
+        <figcaption className="text-meta font-medium wrap-anywhere text-text-muted">
+          {words}
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+/** The pictures of a text, and what is written between them. */
+function withPictures(body: string): (string | Extract<BodyBlock, { kind: 'figure' }>)[] {
+  const parts: ReturnType<typeof withPictures> = [];
+  for (const block of body.split(/\n\s*\n/)) {
+    const [figure] = parseArticleBody(block);
+    if (figure?.kind === 'figure') parts.push(figure);
+    else if (typeof parts.at(-1) === 'string') parts.push(`${parts.pop() as string}\n\n${block}`);
+    else parts.push(block);
+  }
+  return parts;
+}
+
+type ToRead = Written &
+  Pick<ArticleContent, 'leadImageUrl' | 'leadImageAlt' | 'leadImageCredit'> & { language: string };
+
 /** A text to read, as it was written and not as the page is laid out for readers. */
-export function TextToRead({ content }: { content: Written & { language: string } }) {
+export function TextToRead({ content }: { content: ToRead }) {
   const { text } = useTexts();
   return (
     <div
@@ -180,16 +241,33 @@ export function TextToRead({ content }: { content: Written & { language: string 
       {content.standfirst && (
         <p className="m-0 text-ingress font-medium break-words">{content.standfirst}</p>
       )}
-      <AnalysisText body={content.body} headingLevel={3} />
+      {isImageAddress(content.leadImageUrl) && (
+        <PictureToRead
+          picture={{
+            src: content.leadImageUrl,
+            alt: content.leadImageAlt,
+            credit: content.leadImageCredit,
+          }}
+        />
+      )}
+      {withPictures(content.body).map((part, index) =>
+        typeof part === 'string' ? (
+          <AnalysisText key={index} body={part} headingLevel={3} />
+        ) : (
+          <PictureToRead key={index} picture={part} />
+        ),
+      )}
     </div>
   );
 }
 
-type TextTimes = Pick<OwnText, 'state' | 'savedAt' | 'publishAt' | 'record'>;
+type TextTimes = Pick<OwnText, 'state' | 'savedAt' | 'publishAt' | 'record' | 'deleteOn'>;
 
-/** When a contributor's text came to stand where it does. */
-export function TextTime({ of: { state, savedAt, publishAt, record } }: { of: TextTimes }) {
+/** When a contributor's text came to stand where it does, and the day that a declined one is deleted. */
+export function TextTime({ of }: { of: TextTimes }) {
   const { text, moment } = useTexts();
+  const { formatDate } = useLanguage();
+  const { state, savedAt, publishAt, record, deleteOn } = of;
   switch (state) {
     case 'draft':
       return text('write.savedAt', { time: moment(savedAt) });
@@ -197,7 +275,12 @@ export function TextTime({ of: { state, savedAt, publishAt, record } }: { of: Te
       return text('write.submittedAt', { time: moment(savedAt) });
     case 'returned':
     case 'declined':
-      return text(`write.last.${state}`, { time: moment(record?.at ?? savedAt) });
+      return [
+        text(`write.last.${state}`, { time: moment(record?.at ?? savedAt) }),
+        deleteOn && text('write.deletedOn', { date: formatDate(deleteOn) }),
+      ]
+        .filter(Boolean)
+        .join(' · ');
     case 'scheduled':
     case 'published':
       return text(`write.last.${state}`, { time: moment(publishAt ?? savedAt) });

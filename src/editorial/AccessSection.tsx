@@ -16,6 +16,8 @@ interface OpenProfile {
   person: { contributorId: string; name: string };
   /** The one that the person has. */
   profile?: EditorialContributor;
+  /** Whether that one can be exchanged. */
+  mayChangeProfile?: boolean;
   /** Written in the invitation, but not saved. */
   unsaved?: UnsavedProfile;
 }
@@ -49,14 +51,14 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
     else say('noAnswer', name);
   };
 
-  const changeProfile = ({ contributorId, name, profileId }: Access) => {
+  const changeProfile = ({ contributorId, name, profileId, mayChangeProfile }: Access) => {
     setResult(null);
     const profile = profiles.data?.find(({ id }) => id === profileId);
     if (!profiles.data || (profileId && !profile)) {
       setResult({ key: 'people.failed', name, good: false });
       return profiles.reload();
     }
-    setOpen({ person: { contributorId, name }, profile });
+    setOpen({ person: { contributorId, name }, profile, mayChangeProfile });
   };
   const profileSaved = (written?: EditorialContributor) => {
     let key: TextKey = 'access.result.profileSaved';
@@ -180,6 +182,11 @@ export function AccessSection({ profiles }: { profiles: Loaded<EditorialContribu
             unsaved={open.unsaved}
             onSaved={profileSaved}
             onClose={closeProfile}
+            onOther={
+              open.profile && open.mayChangeProfile
+                ? () => setOpen({ person: open.person })
+                : undefined
+            }
           />
         ) : (
           <ProfileDialog

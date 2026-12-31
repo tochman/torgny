@@ -1,17 +1,22 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useLocation } from 'react-router-dom';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { makeOwnText } from '../test/editorialFactories';
 import { answered, failed, renderAsContributor } from '../test/editorialRender';
-import type { TextContent } from './contributorModel';
+import type { OwnText, TextContent } from './contributorModel';
 
 const resource = vi.hoisted(() => ({
   getOwnText: vi.fn(),
   saveOwnText: vi.fn(),
   submitOwnText: vi.fn(),
   takeBackText: vi.fn(),
+  addPicture: vi.fn(),
+  deleteOwnText: vi.fn(),
 }));
 vi.mock('../resources/contributorResource', () => resource);
+const prepareImage = vi.hoisted(() => vi.fn());
+vi.mock('./imageFile', () => ({ prepareImage, IMAGE_TYPES: ['image/jpeg', 'image/webp'] }));
 const { WriteTextPage } = await import('./WriteTextPage');
 
 const stored = makeOwnText();
@@ -63,16 +68,14 @@ describe('writing a text (US2.1, US3.1)', () => {
     });
   });
 
-  it('suggests only what a contributor may choose, and has no picture button (BR4.4)', async () => {
+  it('suggests only what a contributor may choose, and has no Wikimedia Commons (BR4.4)', async () => {
     await openStored();
     const options = [...screen.getByLabelText<HTMLSelectElement>('Föreslå format').options].map(
       ({ value }) => value,
     );
     expect(options).toEqual(['', 'analysis', 'column', 'explainer', 'interview']);
-    expect(screen.queryByTestId('tool-image')).not.toBeInTheDocument();
-    expect(screen.getByLabelText('Text')).toHaveAccessibleDescription(
-      'En tom rad mellan styckena.',
-    );
+    expect(screen.getByRole('button', { name: 'Bild' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Commons/ })).not.toBeInTheDocument();
   });
 
   it('keeps what is written while it is saving, and saves with Ctrl+S', async () => {
@@ -317,6 +320,222 @@ describe('writing a text (US2.1, US3.1)', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Försök igen' }));
     expect(await screen.findByTestId('text-not-found')).toHaveTextContent('Texten finns inte.');
     expect(screen.getByTestId('to-texts')).toHaveAttribute('href', '/redaktion');
+  });
+});
+
+/** Where the browser is, and what was sent along. */
+function Place() {
+  const { pathname, state: sent } = useLocation();
+  return <output data-testid="place">{`${pathname} ${JSON.stringify(sent)}`}</output>;
+}
+const place = () => screen.getByTestId('place').textContent;
+
+describe('pictures, preview and deleting (US2.3, US2.4, US2.5)', () => {
+  const ADDRESS = '/bilder/t-1/a.webp';
+  const prepared = new Blob(['y'], { type: 'image/webp' });
+  const withPicture = makeOwnText({
+    content: { ...stored.content, leadImageUrl: ADDRESS, leadImageAlt: 'En by' },
+  });
+  const choosePicture = () =>
+    userEvent.upload(
+      screen.getByTestId('lead-image'),
+      new File(['x'], 'bild.jpg', { type: 'image/jpeg' }),
+    );
+  async function open(text: OwnText | null = stored) {
+    resource.getOwnText.mockImplementation(() => answered(text));
+    renderAsContributor(
+      <>
+        <WriteTextPage id="t-1" isNew={text === null} />
+        <Place />
+      </>,
+      { path: '/redaktion/texter/t-1' },
+    );
+    if (!text || text.state === 'draft') await screen.findByLabelText('Rubrik');
+    else await screen.findByTestId('read-text');
+  }
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.stubGlobal('scrollTo', vi.fn());
+    prepareImage.mockImplementation(() => answered(prepared));
+    resource.addPicture.mockImplementation(() => answered({ outcome: 'stored', address: ADDRESS }));
+    resource.saveOwnText.mockImplementation(({ content }: { content: TextContent }) =>
+      answered({ outcome: 'saved', text: makeOwnText({ content }) }),
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('adds a main picture with description and credit, which go when it is removed', async () => {
+    await open();
+    expect(screen.queryByTestId('edit-lead-image-alt')).not.toBeInTheDocument();
+    await choosePicture();
+    expect(await screen.findByTestId('lead-image-shown')).toBeInTheDocument();
+    expect(resource.addPicture).toHaveBeenCalledExactlyOnceWith('c-9', 't-1', prepared);
+    expect(resource.saveOwnText).not.toHaveBeenCalled();
+    await userEvent.type(screen.getByTestId('edit-lead-image-alt'), 'En by');
+    await userEvent.type(screen.getByTestId('edit-lead-image-credit'), 'Foto: X');
+    await save();
+    const saved = () => resource.saveOwnText.mock.lastCall?.[0].content;
+    expect(saved()).toMatchObject({
+      leadImageUrl: ADDRESS,
+      leadImageAlt: 'En by',
+      leadImageCredit: 'Foto: X',
+    });
+    await userEvent.click(screen.getByTestId('lead-image-remove'));
+    await save();
+    expect(saved()).toMatchObject({ leadImageUrl: '', leadImageAlt: '', leadImageCredit: '' });
+  });
+
+  it('saves a new text before its first picture, and says so (pictures BR1.4)', async () => {
+    await open(null);
+    await userEvent.type(headline(), 'Ny');
+    await choosePicture();
+    expect(await screen.findByTestId('saved-for-picture')).toHaveTextContent('sparad som utkast');
+    expect(await screen.findByTestId('lead-image-shown')).toBeInTheDocument();
+    expect(resource.saveOwnText.mock.calls[0]?.[0]).toMatchObject({ revision: null });
+    const [savedFirst] = resource.saveOwnText.mock.invocationCallOrder;
+    expect(savedFirst).toBeLessThan(resource.addPicture.mock.invocationCallOrder[0] ?? 0);
+    expect(headline()).toHaveValue('Ny');
+    expect(state()).toHaveTextContent('Ej sparade ändringar');
+  });
+
+  it('uploads nothing when a new text cannot be saved first', async () => {
+    resource.saveOwnText.mockImplementation(() => failed('unknown'));
+    await open(null);
+    await userEvent.type(headline(), 'Ny');
+    await choosePicture();
+    expect(await screen.findByText(/Texten sparades inte, så bilden/)).toBeInTheDocument();
+    expect(resource.addPicture).not.toHaveBeenCalled();
+    expect(headline()).toHaveValue('Ny');
+  });
+
+  it.each([
+    ['text_full', 'Texten har redan 50 bilder.'],
+    ['day_full', 'Du har laddat upp 100 bilder'],
+    ['state_changed', 'texten är inte längre ett utkast'],
+    ['not_found', 'texten är inte längre ett utkast'],
+    ['terms_required', 'Bilden kunde inte laddas upp.'],
+    ['no answer', 'Bilden kunde inte laddas upp.'],
+  ])('keeps the picture that was there when a new one is refused: %s', async (outcome, words) => {
+    resource.addPicture.mockImplementation(() =>
+      outcome === 'no answer' ? failed('network') : answered({ outcome }),
+    );
+    await open(withPicture);
+    await choosePicture();
+    await waitFor(() =>
+      expect(screen.getByTestId('lead-image')).toHaveAccessibleDescription(
+        expect.stringContaining(words),
+      ),
+    );
+    expect(screen.getByTestId('lead-image-shown')).toHaveAttribute('src', ADDRESS);
+    expect(screen.getByTestId('edit-lead-image-alt')).toHaveValue('En by');
+    expect(state()).toHaveTextContent('Sparad');
+  });
+
+  it('shows what is on the page in the preview, saved or not, at the same address (AC2.4.1)', async () => {
+    await open(withPicture);
+    await userEvent.type(headline(), ' nu');
+    const before = place();
+    await userEvent.click(screen.getByTestId('preview'));
+    expect(screen.getByTestId('preview-banner')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Därför behövs byn nu');
+    expect(screen.getByText('Nils Prov')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: 'En by' })).toBeInTheDocument();
+    expect(place()).toBe(before);
+    expect(resource.saveOwnText).not.toHaveBeenCalled();
+    await userEvent.click(screen.getAllByRole('button', { name: /Tillbaka/ })[0]!);
+    expect(screen.getByTestId('preview')).toHaveFocus();
+    expect(headline()).toHaveValue('Därför behövs byn nu');
+    expect(state()).toHaveTextContent('Ej sparade ändringar');
+  });
+
+  it('asks before it deletes, and then shows the list (US2.5)', async () => {
+    resource.deleteOwnText.mockImplementation(() => answered({ outcome: 'deleted' }));
+    await open();
+    await userEvent.click(screen.getByTestId('delete-text'));
+    await userEvent.click(screen.getByTestId('delete-cancel'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(resource.deleteOwnText).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByTestId('delete-text'));
+    await userEvent.click(screen.getByTestId('delete-confirm'));
+    await waitFor(() => expect(place()).toBe('/redaktion {"deleted":"done"}'));
+  });
+
+  it('has nothing to delete before the first save', async () => {
+    await open(null);
+    expect(screen.queryByTestId('delete-text')).not.toBeInTheDocument();
+  });
+
+  it('asks before the newer version replaces what is written, when deleting met another change', async () => {
+    resource.deleteOwnText.mockImplementation(() =>
+      answered({ outcome: 'conflict', changedAt: '2026-12-30T10:00:00Z' }),
+    );
+    await open();
+    await userEvent.type(headline(), '!');
+    await userEvent.click(screen.getByTestId('delete-text'));
+    await userEvent.click(screen.getByTestId('delete-confirm'));
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    await userEvent.click(await screen.findByTestId('delete-load'));
+    expect(headline()).toHaveValue('Därför behövs byn!');
+    confirm.mockReturnValue(true);
+    await userEvent.click(screen.getByTestId('delete-load'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(await screen.findByLabelText('Rubrik')).toHaveValue('Därför behövs byn');
+    confirm.mockRestore();
+  });
+
+  it('shows the text as it is when it was submitted in the meantime', async () => {
+    resource.deleteOwnText.mockImplementation(() =>
+      answered({ outcome: 'state_changed', text: waiting }),
+    );
+    await open();
+    await userEvent.type(headline(), '!');
+    await userEvent.click(screen.getByTestId('delete-text'));
+    await userEvent.click(screen.getByTestId('delete-confirm'));
+    expect(await screen.findByTestId('text-notice')).toHaveTextContent(
+      'Texten är redan inskickad och kan inte raderas.',
+    );
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    // What was written can still be copied.
+    expect(screen.getByTestId('state-changed')).toHaveTextContent('Därför behövs byn!');
+  });
+
+  it('leads to Torgny instead when readers have seen the text (pictures BR4.3)', async () => {
+    await open(makeOwnText({ oncePublic: true }));
+    expect(screen.queryByTestId('delete-text')).not.toBeInTheDocument();
+    expect(screen.getByTestId('once-public').querySelector('a')?.href).toMatch(/^mailto:/);
+  });
+
+  it('says so when readers saw the text after the page was opened', async () => {
+    resource.deleteOwnText.mockImplementation(() => answered({ outcome: 'once_public' }));
+    await open();
+    await userEvent.type(headline(), '!');
+    await userEvent.click(screen.getByTestId('delete-text'));
+    await userEvent.click(screen.getByTestId('delete-confirm'));
+    expect(await screen.findByTestId('text-notice')).toHaveTextContent('har varit publicerad');
+    expect(screen.queryByTestId('delete-text')).not.toBeInTheDocument();
+    expect(headline()).toHaveValue('Därför behövs byn!');
+  });
+
+  it('keeps what is written to copy when the text was deleted somewhere else', async () => {
+    resource.saveOwnText.mockImplementation(() => answered({ outcome: 'not_found' }));
+    await open();
+    await userEvent.type(headline(), '!');
+    await save();
+    expect(await screen.findByTestId('text-gone')).toHaveTextContent('Texten finns inte längre');
+    expect(headline()).toHaveValue('Därför behövs byn!');
+  });
+
+  it('links to a published text on the site (US2.2)', async () => {
+    const articleAddress = '/articles/byn';
+    await open(makeOwnText({ state: 'published', oncePublic: true, articleAddress }));
+    expect(screen.getByTestId('open-on-site')).toHaveAttribute('href', articleAddress);
+    expect(screen.getAllByText(/Skriv till/)).toHaveLength(1);
+  });
+
+  it('shows the day a declined text is deleted', async () => {
+    await open(makeOwnText({ state: 'declined', deleteOn: '2027-12-31T08:00:00Z' }));
+    expect(screen.getByTestId('read-text')).toHaveTextContent(/Raderas 31 december 2027/);
+    expect(screen.queryByTestId('open-on-site')).not.toBeInTheDocument();
   });
 });
 

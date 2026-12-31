@@ -1173,6 +1173,20 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       (await client.storage.from(BUCKET).download(nameOf(address))).error === null;
     /** Whether whoever is signed in to the tool can open it there. */
     const toolOpens = async (address: string) => (await getPicture(address)).ok;
+    const everyFile = () =>
+      sql(`select name from storage.objects where bucket_id = '${BUCKET}'`)
+        .split('\n')
+        .filter(Boolean);
+    let before: string[] = [];
+    beforeAll(() => {
+      before = everyFile();
+    });
+    afterAll(async () => {
+      const added = everyFile().filter((name) => !before.includes(name));
+      if (added.length === 0) return;
+      expect((await admin.storage.from(BUCKET).remove(added)).error).toBeNull();
+      expect(everyFile()).toEqual(before);
+    });
     const files = (id: string) =>
       Number(
         sql(`select count(*) from storage.objects

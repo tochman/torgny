@@ -7,6 +7,7 @@ import { Frame, UnknownPage } from './Frame';
 import { menuLinkClass, newButtonClass } from './menuLink';
 import { MyTextsPage } from './MyTextsPage';
 import { LIST_PATH, NEW_ARTICLE, textPath } from './paths';
+import { PrivatePictures } from './PrivatePictures';
 import { useSession } from './sessionContext';
 import { useTexts } from './texts';
 import { useRouteId } from './useRouteId';
@@ -14,7 +15,13 @@ import { WriteTextPage } from './WriteTextPage';
 
 function TextRoute() {
   const own = useRouteId();
-  return own && <WriteTextPage key={own.id} {...own} />;
+  return (
+    own && (
+      <PrivatePictures key={own.id}>
+        <WriteTextPage {...own} />
+      </PrivatePictures>
+    )
+  );
 }
 
 export default function ContributorPages() {

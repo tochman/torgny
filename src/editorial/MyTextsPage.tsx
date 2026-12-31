@@ -1,9 +1,10 @@
-import { Link } from 'react-router-dom';
+import { useEffect, useRef } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { useT } from '../i18n/language';
 import { listOwnTexts } from '../resources/contributorResource';
-import { NEW_ARTICLE, textPath } from './paths';
+import { NEW_ARTICLE, type PlaceState, textPath } from './paths';
 import { useTexts } from './texts';
-import { ListPage, LoadError, Loading } from './ui';
+import { ListPage, LoadError, Loading, Message } from './ui';
 import { useLoaded } from './useLoaded';
 import { TextState, TextTime } from './WritingParts';
 
@@ -12,8 +13,21 @@ export function MyTextsPage() {
   const t = useT();
   const { text } = useTexts();
   const { data: texts, error, reload } = useLoaded(listOwnTexts);
+  // Set by the page for writing after a deletion.
+  const deleted = (useLocation().state as PlaceState | null)?.deleted;
+  const deletedMessage = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (deleted) deletedMessage.current?.focus();
+  }, [deleted]);
   return (
     <ListPage title={text('write.title')}>
+      {deleted && (
+        <div ref={deletedMessage} tabIndex={-1} className="focus:outline-none">
+          <Message kind="info" testId="text-deleted">
+            {text('write.deleted')}
+          </Message>
+        </div>
+      )}
       {error && <LoadError title="write.failed" error={error} onRetry={reload} />}
       {!texts && !error && <Loading />}
       {texts?.length === 0 && (
@@ -31,7 +45,7 @@ export function MyTextsPage() {
       {texts && texts.length > 0 && (
         <ul className="m-0 list-none border border-border bg-paper px-4 py-0">
           {texts.map((own) => {
-            const { id, headline, language, state } = own;
+            const { id, headline, language, state, articleAddress } = own;
             return (
               <li
                 key={id}
@@ -48,9 +62,21 @@ export function MyTextsPage() {
                     {headline || text('write.noHeadline')}
                   </Link>
                   <span className="text-meta font-medium text-text-muted">
-                    {language && `${t(`language.${language}`)} · `}
+                    {language ? t(`language.${language}`) : text('write.noLanguage')}
+                    {' · '}
                     <TextTime of={own} />
                   </span>
+                  {articleAddress && (
+                    <Link
+                      to={articleAddress}
+                      className="self-start text-base font-bold"
+                      data-testid="open-on-site"
+                    >
+                      {text('write.openOnSite')}
+                      {/* So that the links are not all the same in a list of links. */}
+                      <span className="sr-only">: {headline}</span>
+                    </Link>
+                  )}
                 </span>
                 <TextState state={state} />
               </li>

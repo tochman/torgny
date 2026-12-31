@@ -178,7 +178,7 @@ export function PublishPanel({
   /** Checks and saves what is written, and then publishes exactly that. */
   const publish = (action: PublishAction, done: TextKey, publishAt?: string) =>
     work(async () => {
-      const problems = publishProblems(content, isAnalysis);
+      const problems = publishProblems(content, isAnalysis, article?.id);
       onProblems(problems);
       if (problems.length > 0) return;
       const stored = hasUnsaved || !article ? await save() : article;

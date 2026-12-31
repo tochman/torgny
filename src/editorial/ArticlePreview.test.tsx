@@ -53,6 +53,16 @@ describe('the preview (FR6)', () => {
     expect(screen.getByRole('img', { name: 'En bild' })).toBeInTheDocument();
   });
 
+  it('shows a contributor’s name without a link, when only that is known (US2.4)', () => {
+    show({
+      content: makeContent({ origin: 'contributor', contributorId: '' }),
+      contributors: undefined,
+      writer: { name: 'Nils Prov' },
+    });
+    expect(screen.getByText('Nils Prov')).toBeInTheDocument();
+    expect(screen.queryByTestId('article-contributor-link')).not.toBeInTheDocument();
+  });
+
   it('shows the sources as readers will see them (review FR5, FR6.1)', () => {
     show({
       content: makeContent({ origin: 'external_analysis', contributorId: '' }),

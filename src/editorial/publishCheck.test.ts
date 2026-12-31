@@ -46,6 +46,23 @@ it('does not check what comes from the source when an analysis is published (rev
   expect(imagesWithoutCredit(content, true)).toBe(0);
 });
 
+it('stops a picture that belongs to another text, but not a link to one (pictures BR2.6)', () => {
+  const own = '/bilder/t-1/8f0e1c52-3b7a-4d7e-9a51-0c2f6d9b1e34.webp';
+  const other = '/bilder/t-2/8f0e1c52-3b7a-4d7e-9a51-0c2f6d9b1e34.webp';
+  const found = (part: Partial<ArticleContent>, analysis = false) =>
+    publishProblems(makeContent(part), analysis, 't-1');
+  expect(found({ body: `![a](${own})`, leadImageUrl: own, leadImageAlt: 'a' })).toEqual([]);
+  expect(found({ body: `Se [bilden](${other}).` })).toEqual([]);
+  expect(
+    found({ body: `![a](${other})`, leadImageUrl: other, leadImageAlt: 'a' }).map(
+      ({ field, reason }) => [field, reason],
+    ),
+  ).toEqual([
+    ['body', 'image_belongs_elsewhere'],
+    ['lead_image_url', 'image_belongs_elsewhere'],
+  ]);
+});
+
 it('counts images without a photo credit, which do not stop anything (FR5.3)', () => {
   const body = '![a](/a.webp) Text | Foto: X\n\n![b](/b.webp) Text\n\nEtt stycke';
   expect(imagesWithoutCredit(makeContent({ body }))).toBe(1);
