@@ -346,7 +346,8 @@ select results_eq(
 select is(
   pg_temp.save('karin', 1, null, '{"headline": " Därför\nbehövs byn ", "standfirst": "", "body": "Ett.\r\n\r\nTvå."}') #- '{text,saved_at}',
   jsonb_build_object('outcome', 'saved', 'text', jsonb_build_object('id', pg_temp.id(1), 'revision', 1, 'state', 'draft',
-    'changed_by_editor', false, 'publish_at', null, 'record', null, 'article_address', null, 'delete_on', null, 'once_public', false, 'content',
+    'changed_by_editor', false, 'publish_at', null, 'record', null, 'article_address', null, 'delete_on', null, 'once_public', false,
+    'taken_down_at', null, 'take_down_unseen', false, 'content',
     '{"language": "sv", "headline": "Därför behövs byn", "standfirst": null, "body": "Ett.\n\nTvå.", "suggested_format": null,
       "suggested_section": null, "lead_image_url": null, "lead_image_alt": null, "lead_image_credit": null}'::jsonb)),
   'BR4.3: a draft is saved, however little is written, with tidy lines'
@@ -598,6 +599,9 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('contributor_submit', 'nils', 'pg_temp.writer(''nils''), $A, $R', pg_temp.id(21), '"submitted"'),
   ('contributor_picture_room', 'nils', 'pg_temp.writer(''nils''), $A', pg_temp.id(21), '"ok"'),
   ('contributor_delete', 'nils', 'pg_temp.writer(''nils''), $A, $R', pg_temp.id(21), '"deleted"'),
+  ('contributor_opened', 'nils', 'pg_temp.writer(''nils''), $A', pg_temp.id(21), '"done"'),
+  ('mail_result', 'service', 'gen_random_uuid(), null', null, '^answered'),
+  ('mail_waiting', 'service', '', null, 'false'),
   ('public_picture', 'service', '$A, ''x.jpg''', pg_temp.id(12), 'false'),
   ('pictures_to_delete', 'service', '', null, '"names"'),
   ('pictures_deleted', 'service', '0, 0', null, '^answered'),
@@ -643,7 +647,9 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('search_words', 'visitor', '''ord''', null, default);
 insert into calls (name, who, arguments, ordinary, works, shows) values
   ('editorial_records', 'anna', '$A', pg_temp.id(20), 'Hemligrubrik', true),
-  ('editorial_past_submissions', 'anna', 'null, null', null, 'Hemligrubrik', true);
+  ('editorial_past_submissions', 'anna', 'null, null', null, 'Hemligrubrik', true),
+  -- Only the function "mail" may ask. The e-mail about a returned text has its headline.
+  ('mail_next', 'service', '', null, '"recipient"', true);
 
 -- Everything that is kept about an article.
 create function pg_temp.kept(p_id uuid) returns jsonb language sql as $$
@@ -708,7 +714,7 @@ select is_empty(
 select is_empty(
   $$ select c.name, left(a.answer, 300) from calls c cross join lateral pg_temp.about(c.name, c.who, c.arguments, pg_temp.id(20)) as a
      where c.who = 'anna' and c.arguments ~ '\$A' and c.works ~ '"(done|saved)"' and c.name <> 'editorial_prepare_analysis'
-       and a.answer !~ '"(not_found|state_changed|not_yet)"' $$,
+       and a.answer !~ '"(not_found|state_changed)"' $$,
   'BR6.3: for the editors'' functions there is no such article any more'
 );
 select is(
@@ -779,6 +785,7 @@ values (pg_temp.id(61), 'en-provprofil', 'Provprofil', 'Prov', 'Prov.', 'sv', nu
 update editorial.contributors set profile_id = pg_temp.id(61) where id = pg_temp.writer('karin');
 create temporary table test_person on commit drop as
   select id, profile_id from editorial.contributors where email = 'writing-karin@example.org';
+delete from editorial.outgoing_mail where contributor_id in (select id from test_person);
 alter table editorial.articles disable trigger articles_contributor_guard;
 delete from editorial.articles where from_contributor in (select id from test_person);
 alter table editorial.articles enable trigger articles_contributor_guard;

@@ -501,7 +501,7 @@ end;
 $$;
 select is(
   pg_temp.holding('kvasterord'),
-  'editorial.article_events editorial.article_translations editorial.articles editorial.contributor_texts editorial.review_records public.articles',
+  'editorial.article_events editorial.article_translations editorial.articles editorial.contributor_texts editorial.outgoing_mail editorial.review_records public.articles',
   'NFR4.15: a rare word is in every table that holds something about the text'
 );
 -- When the last step fails, nothing is gone (NFR7.56).
@@ -509,7 +509,7 @@ create function pg_temp.stop() returns trigger language plpgsql as $$ begin rais
 create trigger stopped_by_test before delete on editorial.contributor_texts for each row execute function pg_temp.stop();
 select results_eq(
   $$ select pg_temp.outcome('karin', pg_temp.call('delete', 'karin', 14)), array_length(string_to_array(pg_temp.holding('kvasterord'), ' '), 1) $$,
-  $$ values ('P0001', 6) $$, 'NFR7.56: a deletion that fails in its last step has deleted nothing'
+  $$ values ('P0001', 7) $$, 'NFR7.56: a deletion that fails in its last step has deleted nothing'
 );
 drop trigger stopped_by_test on editorial.contributor_texts;
 -- The guard, with direct writes (NFR1.46).

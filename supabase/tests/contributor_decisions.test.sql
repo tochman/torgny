@@ -195,7 +195,7 @@ select is(pg_temp.act('anna', 'return', 1, E' Skriv om\r\nslutet. \n'), '{"outco
 select is(
   pg_temp.act('karin', 'read', 1) #- '{saved_at}' #- '{content}',
   jsonb_build_object('id', pg_temp.id(1), 'revision', 2, 'state', 'returned', 'changed_by_editor', false, 'publish_at', null,
-    'article_address', null, 'delete_on', null, 'once_public', false,
+    'article_address', null, 'delete_on', null, 'once_public', false, 'taken_down_at', null, 'take_down_unseen', false,
     'record', jsonb_build_object('kind', 'returned', 'at', now(), 'comment', E'Skriv om\nslutet.', 'publish_at', null)),
   'BR2.4, BR3.2: the contributor reads the comment, and not who wrote it'
 );
@@ -243,7 +243,8 @@ select results_eq(
 select is(
   (pg_temp.act('anna', 'get', 1) -> 'submission') - 'records',
   jsonb_build_object('contributor_id', pg_temp.writer('karin'), 'contributor_name', 'Karin Kontonamn', 'state', 'waiting', 'submitted_at', now(),
-    'suggested_format', null, 'suggested_section', 'politik', 'profile_missing', true, 'changed', true),
+    'suggested_format', null, 'suggested_section', 'politik', 'profile_missing', true, 'changed', true,
+    'contributor_state', 'waiting', 'has_access', true, 'once_public', false),
   'NFR7.40: the page gets whose it is, what was suggested, that a profile is missing and that changes would go along'
 );
 select results_eq(
@@ -550,8 +551,9 @@ select results_eq(
      group by f.nr, f.name order by f.nr $$,
   $$ values ('get', 'shown answered nothing answered nothing shown shown'), ('versions', 'empty empty empty shown shown'),
        ('save', 'saved state_changed state_changed saved slug_locked'), ('discard', 'state_changed state_changed state_changed done done'),
-       ('unpublish', 'not_yet not_yet not_yet not_yet not_yet'), ('archive', 'not_yet not_yet not_yet not_yet not_yet'),
-       ('restore', 'not_yet not_yet not_yet not_yet not_yet'), ('delete', 'not_yet not_yet not_yet not_yet not_yet'),
+       ('unpublish', 'state_changed state_changed state_changed done done'), ('archive', 'state_changed state_changed state_changed done done'),
+       ('restore', 'not_archived state_changed state_changed not_archived not_archived'),
+       ('delete', 'not_archived state_changed state_changed not_archived not_archived'),
        ('report', 'state_changed state_changed state_changed done done'), ('correction', 'state_changed state_changed state_changed not_published done'),
        ('translation', 'not_found not_found not_found done done'), ('mark', 'state_changed state_changed state_changed done done'),
        ('unmark', 'state_changed state_changed state_changed done done'), ('link', 'state_changed state_changed state_changed not_found not_found'),
@@ -670,8 +672,8 @@ select results_eq(
   $$ select p.proname::text collate "default" from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'editorial'::regnamespace) and (p.prosecdef or p.pronamespace = 'editorial'::regnamespace)
        and p.prosrc ~ 'public\.contributors\y' order by 1 $$,
-  $$ values ('byline_json'), ('draft_finish'), ('editorial_connect_profile'), ('editorial_contributors'), ('editorial_delete'), ('editorial_list'),
-       ('editorial_save_contributor'), ('editorial_save_profile'), ('is_hidden_profile'), ('set_visible_from') $$,
+  $$ values ('byline_json'), ('draft_finish'), ('editorial_connect_profile'), ('editorial_contributors'), ('editorial_list'),
+       ('editorial_save_contributor'), ('editorial_save_profile'), ('image_is_used'), ('is_hidden_profile'), ('set_visible_from') $$,
   'NFR2.3: these read profiles past the rule for readers. A new one must be for editors only, for the person''s own, or repeat the rule'
 );
 
