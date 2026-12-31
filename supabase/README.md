@@ -265,7 +265,7 @@ A forgotten password is also reset under **Authentication → Users**. Public si
 
 Every editor can archive an article in the tool, and restore it. An archived article is taken off the site at once, its address answers like an unknown one, and nothing in it can be changed until it is restored. It comes back as an unpublished draft at the same address.
 
-Only an administrator can delete an archived article permanently. That removes its text, every kept published version and its links to analyses, and the image files that nothing else uses. It cannot be undone, and its address is never given to another article. Its reports and corrections stay in the tool, with its headline and address. **Give an editor the administrator right** in the SQL editor. With `false` instead of `true` it is taken away. It is also taken away when the editor is removed:
+Only an administrator can delete an archived article permanently. A contributor's text that has been public can also be deleted without being archived, when it is taken down. That removes its text, every kept published version and its links to analyses, and the image files that nothing else uses. It cannot be undone, and its address is never given to another article. Its reports and corrections stay in the tool, with its headline and address. **Give an editor the administrator right** in the SQL editor. With `false` instead of `true` it is taken away. It is also taken away when the editor is removed:
 
 ```sql
 select editorial.allow_admin('namn@example.org', true);
@@ -305,7 +305,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 
 People who write for Torgny sign in at `/redaktion` too, and get pages of their own there (US-0201). An editor invites them in **Skribenter → Tillgång**. The person gets an e-mail with a link that works for seven days, chooses a password, accepts the terms, and is let in. Somebody who already has an account with that address, for example in Fulcrum, is asked in the e-mail to sign in with the password they have. Who may write is in `editorial.contributors`, and what they write is in `editorial.contributor_texts`. A submitted text also becomes an article, which editors open from **Inkommet**, change, publish, set a time for, return or decline. The contributor can take it back until then. While the contributor has it, no function for editors can read or change it. When an editor takes a published text down, removes its time or archives it, it becomes the contributor's draft again. Editors can still change and publish it until the contributor has saved a change; from then on only the contributor has it, until it is submitted again. Only an administrator can delete a text that has been public. What was decided is in `editorial.review_records`. A contributor's profile is hidden from readers until their first text is public: `contributors.visible_from` says from when it is shown.
 
-The function `access` sends the invitations and makes the accounts. It takes a `POST` with one of five actions: `invite` and `resend`, with an editor's sign-in, `open` and `use`, with the code of a link, and `forgot`, with an e-mail address, which anybody can send. It never gives out a sign-in. An invitation never changes an account that Torgny did not make for the same person.
+The function `access` sends the invitations and makes the accounts. It takes a `POST` with one of seven actions: `invite` and `resend`, with an editor's sign-in, `open` and `use`, with the code of a link, and `forgot`, with an e-mail address, which anybody can send. Anybody can also send `status` and `clean`, see "People who leave". It never gives out a sign-in. An invitation never changes an account that Torgny did not make for the same person.
 
 `forgot` sends a link for a new password, which works for one hour, to a contributor or an editor who has access. The answer is `received` for every address, before anything is looked up, so it never tells who has an account. Whoever chooses a new password is signed out on all other devices, within an hour. The account is shared, so the new password also applies in Fulcrum.
 
@@ -325,7 +325,7 @@ The log of `access` has one line for each call, and two for `forgot`: when it ha
 | `limit` for `forgot` more than once in a week | Raise the numbers in `public.access_forgot`, in a new migration, or somebody is misusing the page |
 | Somebody is asked for the terms again and again, or the page says that they have changed again | The site and the database have different versions. The latest release did not finish |
 | The monitor says "the terms failed" | Open `/skribentvillkor`. If the latest release caused it, go back as described below |
-| A published text shows no writer, or a profile is missing on the site | Look at `visible_from` for the profile in `public.contributors`. It must have passed. It can be worked out again with `select editorial.set_visible_from('...')`, with the id in `editorial.contributors` |
+| A published text shows no writer, or a profile is missing on the site | Look at `visible_from` for the profile in `public.contributors`. It must have passed. It can be worked out again with `select editorial.set_visible_from('...')`, with the profile's id in `public.contributors` |
 | An editor is told "Ditt beslut gäller inte" | It is as it should be: somebody was first. The page, and **Visa besluten** in Inkommet, say who decided. When a text was taken down, the contributor may instead have saved a change |
 | "A contributor's article cannot be changed like this" in the database's log | A function tried something that is not allowed, and nothing was changed. See which function it was, and the rules in `editorial.refuse_contributor_change` |
 
@@ -339,17 +339,29 @@ The versions that somebody has accepted are kept, with the time, in `editorial.t
 
 If a release with new terms is taken back, contributors cannot save: the database asks for a version that the site does not have. So mark it as not needed, in a new migration in the same pull request: `update editorial.terms_versions set must_be_accepted = false where version = '2027-01-31';`. Those who have accepted an earlier version that is needed can then write. Somebody who has never accepted any cannot get in until the site has the newest version again.
 
-**The way back.** Make a revert of the merge **that keeps all five migration files** (`20261231090000_contributor_writing.sql`, `20261231100000_contributor_entry.sql`, `20261231110000_contributor_decisions.sql`, `20261231120000_contributor_pictures.sql` and `20261231130000_after_the_decision.sql`), on a pull request. If a file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost. The older tool cannot decide about texts that wait, so they wait. It shows contributors' published texts in its list and can save them, and the database still keeps the name and the label right. The older site has no address for contributors' pictures, so they are missing in published texts until the newer site is back. The files stay. The function `mail` is left running: the revert does not remove it, and e-mails about texts are still sent. The older monitor does not ask it, so look now and then at what waits, see "E-mails about contributors' texts".
+**The way back.** Make a revert of the merge **that keeps all six migration files** (`20261231090000_contributor_writing.sql`, `20261231100000_contributor_entry.sql`, `20261231110000_contributor_decisions.sql`, `20261231120000_contributor_pictures.sql`, `20261231130000_after_the_decision.sql` and `20261231140000_leaving.sql`), on a pull request. **Keep the new privacy policy and the terms in the revert too:** `src/domain/privacyPolicy.ts` with its page and test, and `src/domain/contributorTerms.ts` with the page `/skribentvillkor`. What contributors gave is still stored and still deleted at night, and the policy before version 3 says nothing about them. A site that is put back by hand has the older policy, so make the revert soon after. If a file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost. The older tool cannot decide about texts that wait, so they wait. It shows contributors' published texts in its list and can save them, and the database still keeps the name and the label right. The older site has no address for contributors' pictures, so they are missing in published texts until the newer site is back. The files stay. The function `mail` is left running: the revert does not remove it, and e-mails about texts are still sent. The older monitor does not ask it, so look now and then at what waits, see "E-mails about contributors' texts". The nights that delete go on too, and `access` still deletes accounts. If they should not, stop them as in "People who leave". A text or a person that has been deleted is only in Supabase's backups, for as many days as they are kept.
 
-**Before the merge,** `TERMS_APPROVED` must be `true`. Merge nothing to `main` from this work before that: the release would stop, and so would every release after it. Also look up in the Supabase dashboard, under the organisation's **Usage**, how much room is left in the storage, which Fulcrum shares. One text can have 50 pictures of at most 5 MB. And look up in Resend how many e-mails the account may send in a day and in a month, and how many Fulcrum sends. Torgny can send at most 100 in 24 hours: 50 from the contact form, 20 invitations, 10 for new passwords and 20 about texts. If that and Fulcrum's do not fit, lower Torgny's own numbers in a new migration before the merge, first the 20 about texts, see "E-mails about contributors' texts".
+**Before the merge:**
+
+1. The product owner approves the terms and the privacy policy: `TERMS_APPROVED` in `src/domain/contributorTerms.ts` and `PRIVACY_APPROVED` in `src/domain/privacyPolicy.ts` are set to `true`. Merge nothing to `main` from this work before that: the release would stop, and so would every release after it.
+2. Set the day of the release in both: `CONTRIBUTOR_TERMS_VERSION`, with the same day in `20261231100000_contributor_entry.sql`, and `appliesFrom` in the policy.
+3. Compare Fulcrum's tables with what Torgny asks, see "Fulcrum's tables" under "People who leave".
+4. Look up in the Supabase dashboard, under **Database → Backups**, how many days backups are kept. The policy says at most 7.
+5. Look up there, under the organisation's **Usage**, how much room is left in the storage, which Fulcrum shares. One text can have 50 pictures of at most 5 MB.
+6. Look up in Resend how many e-mails the account may send in a day and in a month, and how many Fulcrum sends. Torgny can send at most 100 in 24 hours: 50 from the contact form, 20 invitations, 10 for new passwords and 20 about texts. If that and Fulcrum's do not fit, lower Torgny's own numbers in a new migration before the merge, first the 20 about texts, see "E-mails about contributors' texts".
 
 **After the release,** the product owner tries it with one test person, who has an address that has no account. Do it in a private window: following a link signs out whoever is signed in, and text that is not saved in another tab is lost.
 
 1. Invite the person in **Skribenter → Tillgång**, and check that the e-mail arrives and not among the junk mail.
 2. Choose a password with the link, and accept the terms. Write a text, add a picture to it, look at it in **Förhandsgranska**, and submit it. Take it back and submit it again. Write another draft with a picture and delete it with **Radera**.
-3. Check that an editor sees the text and its picture in **Inkommet**. Return it with a comment, and check that the test person sees the comment. Submit it again, and then decline it. Do not publish it: a text that has been public cannot be taken away with the statements below. Check that the e-mails arrive **within a few minutes**, and not among the junk mail: one to the test person when the text is returned and one when it is declined, and one to `torgny-magasin@auctum.se` for each time the text was submitted. No more than three of those are sent in 24 hours, so a fourth submission gives none. If an e-mail comes only within the hour, the database does not ask `mail` at once: look at `select * from net._http_response order by created desc limit 5;` and at the log of `mail`.
+3. Check that an editor sees the text and its picture in **Inkommet**. Return it with a comment, and check that the test person sees the comment. Submit it again, and then decline it. Check that the e-mails arrive **within a few minutes**, and not among the junk mail: one to the test person when the text is returned and one when it is declined, and one to `torgny-magasin@auctum.se` for each time the text was submitted. No more than three of those are sent in 24 hours, so a fourth submission gives none. If an e-mail comes only within the hour, the database does not ask `mail` at once: look at `select * from net._http_response order by created desc limit 5;` and at the log of `mail`.
 4. Sign out, press **Glömt lösenordet?**, and choose a new password with the link in the e-mail. Check that the new one works and the old one does not.
-5. Take the person away with this in the SQL editor, with the right address in the first statement. Then delete the account under **Authentication → Users** in the Supabase dashboard. Use it only for the test person.
+5. Let the test person submit another text. Publish it, take it down, let the test person change it and submit it again, and publish it again. Check that the test person gets an e-mail each time you decide. Readers can see the text meanwhile, so say in it that it is a test.
+6. Take that text down again, and let an administrator delete it in the tool with **Radera permanent**. A text that has been public cannot be taken away with the statements below.
+7. Remove the test person's access in **Skribenter → Tillgång** while they are signed in, and read the question first: the numbers must be right. Check that the next thing they do is refused. Give the access back, check that they can sign in and see their texts, and remove it again.
+8. Ask what the night 31 days from now would delete, with "What the night will delete" under "People who leave". It must be only the test person's.
+9. Open `/integritetspolicy`, and check that it says version 3 at the end and the day of the release. The monitor looks only at whether the page is there.
+10. Take the person away with this in the SQL editor, with the right address in the first statement. Then delete the account under **Authentication → Users** in the Supabase dashboard. Use it only for the test person. If you gave the person a profile that was there before, leave out the last `delete`.
 
 ```sql
 begin;
@@ -365,14 +377,197 @@ delete from editorial.contributor_texts where contributor_id in (select id from 
 delete from editorial.terms_acceptances where contributor_id in (select id from test_person);
 delete from editorial.access_links where contributor_id in (select id from test_person);
 delete from editorial.contributors where id in (select id from test_person);
--- Only a profile that was written for the test person, which readers have never seen.
-delete from public.contributors where id in (select profile_id from test_person) and visible_from is null;
+-- The profile that was written for the test person, and only if no article has it.
+delete from public.contributors p
+where p.id in (select profile_id from test_person)
+  and not exists (select 1 from editorial.articles w where w.contributor_id = p.id)
+  and not exists (select 1 from public.articles a where a.contributor_id = p.id);
 commit;
 ```
 
 The test person's pictures are deleted by the cleaning within two nights.
 
 Invite real contributors only after that, and when the new privacy policy and the terms for contributors are in place.
+
+### People who leave
+
+An editor removes somebody's access, or an invitation, in **Skribenter → Tillgång**, and can give it back there (US-0201). It works at the person's next request. No e-mail is sent. The rest happens at night, and the privacy policy promises the times:
+
+| What | When it goes |
+|---|---|
+| Texts that wait for a decision | They are the contributor's drafts again when the access is removed |
+| Texts that were never accepted | 30 days after the removal. A declined one 12 months after the decision, if that is earlier |
+| Changes that the contributor made in a text that was public or accepted, and had not submitted | 30 days after the removal. The text is then the editors' draft, as it was last public or accepted |
+| Published and scheduled texts, and all that have been public | Never by themselves. Only an administrator deletes them |
+| Name, address, decisions and comments, and a profile that readers have never seen | 12 months after the removal. For an invitation that nobody used, 12 months after it was last sent |
+| The account | The same night, if Torgny made it and nobody else uses it: not Fulcrum, not an editor, and nobody who is invited to its address |
+| A profile that nobody has and readers have never seen | 12 months after its last change |
+
+What is left of a person is a row in `editorial.contributors` with an id and times, for the published texts and the accepted terms. The limits are 200 texts and 50 people in one night, and 20 accounts. The rest are taken the next night.
+
+| Job | UTC | Does |
+|---|---|---|
+| `texts-clean` | 02:41 | Unused invitations, and texts |
+| `people-clean` | 02:51 | People, old links and unused profiles |
+| `accounts-clean` | 03:01 | Asks the function `access` to delete accounts, with `{ "action": "clean" }`. Anybody can ask, but it only does what is due, and at most once an hour |
+
+`{ "action": "status" }` answers `{ "late": true \| false, "uncertain_account": true \| false }`, which the monitor asks for. Each step leaves a row in `editorial.cleaning_runs` for 90 days, with how many it deleted and never which.
+
+**What the night will delete.** It shows the names, so do not copy it anywhere. Change the time to look further ahead:
+
+```sql
+-- What the night will delete
+select due.kind, coalesce(t.headline, c.name, p.name) as what, owner.name as whose,
+  editorial.text_fate(t, owner.removed_at, moment.at) as text_goes
+from (select now() + interval '1 day' as at) as moment
+cross join lateral (
+  select * from editorial.due('texts', moment.at) union all select * from editorial.due('people', moment.at)
+) as due
+left join editorial.contributor_texts t on t.id = due.id
+left join editorial.contributors owner on owner.id = t.contributor_id
+left join editorial.contributors c on c.id = due.id
+left join public.contributors p on p.id = due.id;
+```
+
+**When something fails:**
+
+| What you see | What to do |
+|---|---|
+| The monitor says "a deletion of personal data is late" | Something should have been deleted more than 26 hours ago. Look at `select * from editorial.cleaning_runs order by began_at desc limit 10;`. A row without `succeeded_at` has a line in the database's log, `cleaning … failed`, with the id and a code. Correct the cause the same day; the next night tries again |
+| There are no new rows | The jobs do not run. Look at them in the Supabase dashboard, under **Integrations → Cron**, and do the night's work by hand, as below |
+| Texts and people are deleted, but it is still late | Accounts are left. Look at the log of `access`: one line for each account, with the person's id and `deleted`, `kept` or a code |
+| The monitor says "it is uncertain whether an account is used in Fulcrum" | Fulcrum's tables have changed. Look at them, as below, and correct `editorial.account_use` in a new migration within a week. No account is deleted until then, and nothing is lost |
+| Access was removed by mistake | **Ge tillbaka tillgång** in the list. After 30 days the unpublished texts are gone |
+
+**Stop the nights,** when something must not be deleted. `true` instead of `false` starts them again. The monitor says that deletions are late after about a day:
+
+```sql
+-- Stop the nights
+select cron.alter_job(jobid, active := false)
+from cron.job
+where jobname in ('texts-clean', 'people-clean', 'accounts-clean');
+```
+
+**Do the night's work now.** It takes only what is due, and it can be run again:
+
+```sql
+-- Do the night's work now
+select due.kind, due.id, editorial.clean_one(due.kind, due.id) from editorial.due('texts', now()) as due;
+select due.kind, due.id, editorial.clean_one(due.kind, due.id) from editorial.due('people', now()) as due;
+select editorial.start_account_cleaning();
+```
+
+**Fulcrum's tables.** Torgny only reads them, and only in `editorial.account_use`: `fulcrum.readers.user_id`, which is the account, and `fulcrum.invitations.email`. If one of them is missing, no account is deleted. But if Fulcrum gets **another** table that uses accounts, nobody notices, and an account that is in use there could be deleted. So look before the merge, and whenever Fulcrum changes. The questions read only names, never anybody's data:
+
+```sql
+-- Fulcrum's tables: what has to do with accounts and addresses
+select table_name, column_name, data_type
+from information_schema.columns
+where table_schema = 'fulcrum' and (column_name ilike any (array['%user%', '%account%', '%mail%']) or data_type = 'uuid')
+order by 1, 2;
+-- Everything that points to an account, in every schema
+select conrelid::regclass as table_name, pg_get_constraintdef(oid) as points_to
+from pg_constraint
+where contype = 'f' and confrelid = 'auth.users'::regclass
+order by 1;
+```
+
+If more than those two show who uses Fulcrum, stop the nights and correct the function first.
+
+**Every month,** delete the e-mails about contributors' texts that are older than 11 months from Torgny's mailbox, also from the bin. Then none is there for more than 12 months, which the policy promises. Nothing reminds you of it.
+
+### Requests about personal data
+
+Anybody can ask what Torgny has about them, and have it corrected, deleted or handed over (US6.4). Answer within one month from the day when the request came. The product owner, or somebody with administrator access to Supabase, does this.
+
+**1. Check who is asking.** The request must come from the address that Torgny has, or be confirmed from it: write to that address and ask. Never send anything to a new address before that. Do not ask for a copy of an identity card.
+
+**2. Find it.** This gives one file with everything in the database about a contributor. Change only the address:
+
+```sql
+-- Hand over what there is about a contributor
+with person as (
+  select * from editorial.contributors where email = lower('namn@example.org')
+), account as (
+  select u.id, u.email, u.created_at, u.last_sign_in_at
+  from auth.users u
+  where lower(u.email) = lower('namn@example.org') or u.id in (select account_id from person)
+)
+select jsonb_pretty(jsonb_build_object(
+  'person', (select jsonb_agg(jsonb_build_object('name', name, 'email', email, 'language', message_language,
+    'invited_at', invited_at, 'accepted_at', accepted_at, 'removed_at', removed_at)) from person),
+  'account', (select jsonb_agg(to_jsonb(account)) from account),
+  'is_or_was_editor', (select jsonb_agg(jsonb_build_object('name', e.name, 'added_at', e.added_at, 'removed_at', e.removed_at))
+    from editorial.editors e where e.user_id in (select id from account)),
+  'profile', (select jsonb_agg(to_jsonb(p)) from public.contributors p where p.id in (select profile_id from person)),
+  'terms', (select jsonb_agg(jsonb_build_object('version', a.version, 'accepted_at', a.accepted_at))
+    from editorial.terms_acceptances a where a.contributor_id in (select id from person)),
+  'texts', (select jsonb_agg(to_jsonb(t) - 'contributor_id')
+    from editorial.contributor_texts t where t.contributor_id in (select id from person)),
+  'decisions', (select jsonb_agg(jsonb_build_object('text', r.text_id, 'what', r.kind, 'at', r.at, 'headline', r.headline,
+      'comment', r.comment) order by r.id)
+    from editorial.review_records r
+    join editorial.contributor_texts t on t.id = r.text_id
+    where t.contributor_id in (select id from person)),
+  'links', (select jsonb_agg(jsonb_build_object('purpose', l.purpose, 'made_at', l.made_at, 'sent_at', l.sent_at, 'used_at', l.used_at))
+    from editorial.access_links l
+    where l.contributor_id in (select id from person) or l.account_id in (select id from account)),
+  'waiting_emails', (select jsonb_agg(jsonb_build_object('what', m.kind, 'created_at', m.created_at, 'headline', m.headline))
+    from editorial.outgoing_mail m
+    where m.contributor_id in (select id from person) and m.sent_at is null and m.given_up_at is null)
+)) as everything;
+```
+
+If `person` is empty, the person is no contributor, or has been erased. Look also at:
+
+- **The contact form:** "Find and delete a person's messages" under "Messages from the contact form".
+- **The mailbox:** search for the address and the name.
+- **The pictures:** they are in the storage `contributor-pictures`, in a folder for each text's id. Download them if the person wants a file.
+- **Articles that mention the person:** search on the site. They are journalism, and an editor decides about them, see below.
+- **Logs:** Netlify's, Supabase's and Resend's logs are deleted by them after the times in the policy. They have addresses on the internet and not names, so say so instead of searching.
+
+**3. Hand it over.** Send the answer as a file to the address in the database, with the pictures if they were asked for. Read it first: a comment can mention somebody else. Take those words out.
+
+**4. Correct it.** The name and the presentation that readers see are changed in the tool, in **Skribenter**. The name and the address that Torgny writes to are changed here:
+
+```sql
+update editorial.contributors set name = 'Rätt Namn' where email = 'namn@example.org';
+update editorial.contributors set email = lower('ny@example.org') where email = 'namn@example.org';
+```
+
+The address that the person signs in with belongs to the account, which Fulcrum shares. Change it under **Authentication → Users** only if the person asks for that, and say that it then applies in Fulcrum too.
+
+**5. Delete it earlier than the night would.** First remove the access in **Skribenter → Tillgång**, and read the question there: it says which texts go and which stay. Hand over the texts first if the person wants them. Then this moves the person's times back, so that everything is due, and does the night's work. It cannot be undone:
+
+```sql
+-- Delete a person's data now
+begin;
+create temporary table leaving on commit drop as
+  select id from editorial.contributors where email = lower('namn@example.org') and removed_at is not null;
+update editorial.contributors
+set removed_at = now() - interval '13 months', invited_at = now() - interval '13 months'
+where id in (select id from leaving);
+update editorial.access_links set sent_at = now() - interval '13 months'
+where contributor_id in (select id from leaving) and sent_at is not null;
+-- A text that was accepted once, and declined before it was public, counts from the decision.
+update editorial.review_records set at = now() - interval '13 months'
+where kind = 'declined'
+  and text_id in (select t.id from editorial.contributor_texts t where t.contributor_id in (select id from leaving));
+select due.kind, due.id, editorial.clean_one(due.kind, due.id) from editorial.due('texts', now()) as due;
+select due.kind, due.id, editorial.clean_one(due.kind, due.id) from editorial.due('people', now()) as due;
+commit;
+```
+
+Then run `select editorial.start_account_cleaning();`, or wait for the night, and run the question in step 2 again: `person` must be empty. The pictures go within two nights. Delete the e-mails in the mailbox, but keep the request and the answer for 12 months, to be able to show what was done. Tell the person that backups are kept for at most 7 days.
+
+**What is never touched.** If `account` is still there after that, the person uses it in Fulcrum, or is or was an editor. Leave the account and everything in the schema `fulcrum` alone, and tell the person where to ask about Fulcrum. An editor's own data is kept for as long as they are an editor, and afterwards for the record of who decided what; the product owner decides about that.
+
+**6. A published text.** An editor decides, since the texts are part of the magazine and the terms say that they can stay:
+
+- **Yes:** take it down with **Avpublicera**. An administrator can then delete it for good with **Radera permanent**, and writes the reason there. Without names: the reason is kept.
+- **No:** answer by e-mail with the reason, and that the person can complain to Integritetsskyddsmyndigheten.
+
+Keep the request and the answer in Torgny's mailbox for as long as the text is on the site, and otherwise for 12 months.
 
 ### E-mails about contributors' texts
 
@@ -470,6 +665,7 @@ The job `pictures-clean` asks the same function every night, at 03:41 UTC, to de
 - `20261231110000_contributor_decisions.sql`: what editors decide about contributors' texts, and contributors' profiles. It adds columns to `editorial.contributor_texts`, `editorial.review_records`, `editorial.articles` and `editorial.contributors`, and seven functions. It also adds `contributors.visible_from`, and changes the public read rule for contributors so that a profile is hidden until that time. Every profile that exists, and every one that the older tool adds, is visible at once, so the site and functions that are live before the release keep working. It is released together with the two before it. Leave it in place after a rollback.
 - `20261231120000_contributor_pictures.sql`: contributors' own pictures, and deleting a draft. It adds the closed storage `contributor-pictures` with its rules, the table `editorial.picture_cleanings`, the job `pictures-clean`, two functions for contributors and four for the function `pictures`, and changes functions of the three before it, which it is released together with. It also adds rules that keep wide storage rules, such as another product's, away from these files. Existing files, articles and rules are not changed, so the site and functions that are live before the release keep working. Leave it in place after a rollback: the job goes on deleting files that nothing uses.
 - `20261231130000_after_the_decision.sql`: e-mails about contributors' texts, and what happens when a text is taken down, archived or deleted. It adds the table `editorial.outgoing_mail`, one column in `editorial.contributor_texts`, two kinds in `editorial.review_records`, the jobs `mail-retry` and `mail-delete`, one function for contributors and three for the function `mail`, and changes functions of the four before it, which it is released together with. `editorial.article_removals` and `editorial.image_deletions` may now have rows without an editor. Torgny's own articles work as before. Leave it in place after a rollback.
+- `20261231140000_leaving.sql`: removing a contributor's access and giving it back, and deleting for good what is not needed any more. It adds two columns in `editorial.contributors`, one in `editorial.outgoing_mail`, one kind in `editorial.review_records`, the table `editorial.cleaning_runs`, the jobs `texts-clean`, `people-clean` and `accounts-clean`, four functions for editors and four for the function `access`, and changes functions of the five before it, which it is released together with. `editorial_delete` gets a last parameter that can be left out. Torgny's own articles work as before, and Fulcrum's tables are only read. Leave it in place after a rollback: the nights go on deleting what the policy says.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -512,6 +708,6 @@ A release applies the migrations, then deploys the function, then the site, so e
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. `contributor_writing.test.sql` tries who can call each function for contributors, the links, the limit for invitations, saving and submitting, and that no function that editors had before can reach a contributor's article. `contributor_entry.test.sql` tries the terms, whose account an invitation belongs to, links for a forgotten password, and that earlier sign-ins end when a new one is chosen. `after_the_decision.test.sql` tries which decision gives which e-mail, the three limits, the new attempts, taking down, going on with a text and deleting it, and who can call each function. No test calls the AI service, Wikimedia or Resend. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. `contributor_writing.test.sql` tries who can call each function for contributors, the links, the limit for invitations, saving and submitting, and that no function that editors had before can reach a contributor's article. `contributor_entry.test.sql` tries the terms, whose account an invitation belongs to, links for a forgotten password, and that earlier sign-ins end when a new one is chosen. `after_the_decision.test.sql` tries which decision gives which e-mail, the three limits, the new attempts, taking down, going on with a text and deleting it, and who can call each function. `leaving.test.sql` tries what happens to a text in every state when its writer loses access, that nothing goes a day too early or after access was given back, which accounts are kept, and who can call each function. No test calls the AI service, Wikimedia or Resend. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.

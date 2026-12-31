@@ -6,6 +6,7 @@
 // can keep the e-mails. The last tests call the real function as well, which has no key for e-mail in CI.
 import { execFileSync, spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_TEXT, type TextContent } from '../../src/editorial/contributorModel';
@@ -3012,6 +3013,101 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
           }
           expect(working).toHaveLength(1);
         }
+      });
+
+      it('does what the instructions say about requests, with the statements that are written there (BR5.5, BR5.6)', async () => {
+        const blocks = readFileSync('supabase/README.md', 'utf8')
+          .split('```sql\n')
+          .map((part) => part.split('```')[0] ?? '');
+        const written = (mark: string, email = '') => {
+          const found = blocks.filter((block) => block.includes(mark));
+          expect(found, mark).toHaveLength(1);
+          return (found[0] ?? '').replaceAll('namn@example.org', email);
+        };
+        const word = `kvarnsten${run}`;
+        const writer = await leaver(`Vera ${word}`);
+        const { email } = writer.account;
+        const published = await publishedText(writer, `Publicerad ${run}`);
+        const declined = randomUUID();
+        const draft = randomUUID();
+        await as(writer.account, async () => {
+          await sendIn(writer, declined, `Avböjd ${word}`);
+          await saveDraft(writer, draft, `Utkast ${word}`);
+        });
+        await as(editor, async () => {
+          // Accepted once and never public, so it counts from the decision.
+          await accept(declined, tomorrow());
+          expect(await takeDown(declined)).toMatchObject({ outcome: 'done' });
+        });
+        await as(writer.account, () => sendIn(writer, declined, `Avböjd ${word}`));
+        await as(editor, async () => {
+          const { revision } = await articleOf(declined);
+          expect(data(await decideOnText('decline', declined, revision, `Nej ${word}`))).toEqual({
+            outcome: 'done',
+          });
+        });
+        const seen = readers();
+
+        const handOver = () =>
+          JSON.parse(sql(written('-- Hand over what there is', email))) as Record<
+            string,
+            unknown[]
+          >;
+        const everything = handOver();
+        expect(everything.person).toMatchObject([{ name: `Vera ${word}`, email }]);
+        expect(everything.account).toMatchObject([{ email }]);
+        expect(everything.is_or_was_editor).toBeNull();
+        expect(everything.profile).toHaveLength(1);
+        expect(everything.terms).toHaveLength(1);
+        expect(everything.texts).toHaveLength(3);
+        expect(JSON.stringify(everything.decisions)).toContain(`Nej ${word}`);
+
+        const active = () =>
+          count(
+            `cron.job where active and jobname in ('texts-clean', 'people-clean', 'accounts-clean')`,
+          );
+        const stop = written('-- Stop the nights');
+        sql(stop);
+        expect(active()).toBe(0);
+        sql(stop.replace('active := false', 'active := true'));
+        expect(active()).toBe(3);
+
+        // Nothing is deleted for somebody who still has access.
+        sql(written("-- Delete a person's data now", email));
+        expect([isThere(draft), isThere(declined), isErased(writer.id)]).toEqual([
+          true,
+          true,
+          false,
+        ]);
+
+        await take(writer.id);
+        const ahead = written('-- What the night will delete').replace('1 day', '31 days');
+        expect(sql(ahead)).toContain(`text|Utkast ${word}|Vera ${word}|delete`);
+        expect(sql(ahead)).not.toContain(`Publicerad ${run}`);
+        sql(written("-- Delete a person's data now", email));
+        expect([isThere(draft), isThere(declined), isErased(writer.id)]).toEqual([
+          false,
+          false,
+          true,
+        ]);
+        await cleanAccounts();
+        expect(handOver()).toMatchObject({ person: null, account: null, links: null });
+        expect(readers()).toBe(seen);
+        expect(isThere(published.id)).toBe(true);
+        sql(written("-- Do the night's work now"));
+        expect(sql(written("-- Fulcrum's tables"))).toContain('readers|user_id|uuid');
+
+        // The test person after the release.
+        const tester = await leaver('Den som provar');
+        await as(tester.account, () => sendIn(tester, randomUUID(), 'Ett prov'));
+        drafts(tester.id, 1);
+        const profile = sql(
+          `select profile_id from editorial.contributors where id = '${tester.id}'`,
+        );
+        sql(written('create temporary table test_person', tester.account.email));
+        expect(count(`editorial.contributors where id = '${tester.id}'`)).toBe(0);
+        expect(count(`editorial.contributor_texts where contributor_id = '${tester.id}'`)).toBe(0);
+        expect(count(`public.contributors where id = '${profile}'`)).toBe(0);
       });
 
       it('lets an administrator delete a text that has been public, whoever has it (BR4.1)', async () => {
