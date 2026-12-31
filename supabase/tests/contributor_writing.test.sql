@@ -1,6 +1,6 @@
 -- pgTAP tests for contributors who write in the tool (US-0201): who may do what, invitations and links,
--- drafts, submitting, and that a contributor's article is closed to what editors had before. Ids such as
--- BR2.4 are those of that work's rules.
+-- drafts, submitting, and that a contributor's article is closed to editors while the contributor holds it. What
+-- editors decide is in contributor_decisions.test.sql. Ids such as BR2.4 are those of that work's rules.
 -- Run with: npx supabase start && npx supabase test db supabase/tests/contributor_writing.test.sql
 -- Everything runs in one transaction that is rolled back, where now() stands still. Time is made to pass by
 -- moving rows back.
@@ -153,7 +153,7 @@ select results_eq(
 select results_eq(
   $$ select who, string_agg(split_part(pg_temp.attempt(who, call), ' ', 1), ' ' order by place)
      from unnest(array['visitor', 'nobody', 'gone', 'karin', 'anna', 'both']) with ordinality as people (who, nr)
-     cross join unnest(array['select public.editorial_waiting()', format('select public.editorial_submission(%L)', pg_temp.id(1)),
+     cross join unnest(array['select public.editorial_waiting()', format('select public.editorial_records(%L)', pg_temp.id(1)),
        'select public.editorial_access()']) with ordinality as calls (call, place)
      group by who, nr order by nr $$,
   $$ values ('visitor', '42501 42501 42501'), ('nobody', '42501 42501 42501'), ('gone', '42501 42501 42501'),
@@ -345,7 +345,8 @@ select results_eq(
 
 select is(
   pg_temp.save('karin', 1, null, '{"headline": " Därför\nbehövs byn ", "standfirst": "", "body": "Ett.\r\n\r\nTvå."}') #- '{text,saved_at}',
-  jsonb_build_object('outcome', 'saved', 'text', jsonb_build_object('id', pg_temp.id(1), 'revision', 1, 'state', 'draft', 'content',
+  jsonb_build_object('outcome', 'saved', 'text', jsonb_build_object('id', pg_temp.id(1), 'revision', 1, 'state', 'draft',
+    'changed_by_editor', false, 'publish_at', null, 'record', null, 'content',
     '{"language": "sv", "headline": "Därför behövs byn", "standfirst": null, "body": "Ett.\n\nTvå.", "suggested_format": null,
       "suggested_section": null, "lead_image_url": null, "lead_image_alt": null, "lead_image_credit": null}'::jsonb)),
   'BR4.3: a draft is saved, however little is written, with tidy lines'
@@ -456,24 +457,24 @@ select results_eq(
   $$ select answer ->> 'count', answer -> 'texts' -> 0, jsonb_array_length(answer -> 'texts')
      from pg_temp.does('anna', 'select public.editorial_waiting()') as answer $$,
   $$ values ('3', jsonb_build_object('id', pg_temp.id(6), 'contributor_name', 'Karin Testskribent', 'headline', 'Привет', 'language', 'en',
-       'submitted_at', now() - interval '1 hour'), 3) $$,
+       'submitted_at', now() - interval '1 hour', 'submitted_before', false, 'profile_missing', true), 3) $$,
   'BR6.1: editors see what waits, the oldest first'
 );
 select is(
-  pg_temp.does('anna', format('select public.editorial_submission(%L)', pg_temp.id(5))),
-  jsonb_build_object('outcome', 'done', 'text', jsonb_build_object('id', pg_temp.id(5), 'contributor_name', 'Karin Testskribent',
-    'submitted_at', now(), 'language', 'sv', 'headline', 'Därför behövs byn', 'standfirst', 'En ingress', 'body', 'Första stycket.',
-    'suggested_format', 'interview', 'suggested_section', 'eu')),
-  'BR6.2: and read a whole text'
+  (select jsonb_build_array(answer -> 'headline', answer -> 'body', answer -> 'submission' -> 'contributor_name',
+     answer -> 'submission' -> 'suggested_format', answer -> 'submission' -> 'suggested_section')
+   from pg_temp.does('anna', format('select public.editorial_get(%L)', pg_temp.id(5))) as answer),
+  '["Därför behövs byn", "Första stycket.", "Karin Testskribent", "interview", "eu"]'::jsonb,
+  'BR6.2: and read a whole text, on the page for an article'
 );
 select results_eq(
-  $$ select pg_temp.does('anna', format('select public.editorial_submission(%L)', pg_temp.id(n))) from unnest(array[4, 50]) as n $$,
-  $$ values ('{"outcome": "not_found"}'::jsonb), ('{"outcome": "not_found"}') $$, 'BR6.2: but no draft, and no article of their own there'
+  $$ select pg_temp.does('anna', format('select public.editorial_get(%L)', pg_temp.id(n))) -> 'submission' from unnest(array[4, 50]) as n $$,
+  $$ values (null::jsonb), ('null') $$, 'BR6.2: but no draft, and an article of their own is nobody''s submission'
 );
 
 -- Closed articles (BR6.3, NFR1.5) ---------------------------------------------------------------------------------------
--- Every function in the open schema is called twice: with an ordinary article, where it has to work, and with a
--- contributor's. $A is the article, $R its version and $W its headline.
+-- Every function in the open schema is called twice: with an ordinary article, where it has to work, and with one
+-- that its contributor holds, since an editor has returned it. $A is the article, $R its version and $W its headline.
 
 create temp table made (name text primary key, id uuid);
 insert into public.contributors (id, slug, name, role, bio)
@@ -523,7 +524,10 @@ from made where name = 'run sv';
 -- The contributor's article, with words that are nowhere else, and an ordinary draft of Nils.
 select pg_temp.save('karin', 20, null, '{"headline": "Hemligrubrik", "standfirst": "Hemligingress", "body": "Hemligbrodtext"}');
 select pg_temp.submit('karin', 20, 1);
+select pg_temp.does('anna', format('select public.editorial_return(%L, 1, ''Skriv om'')', pg_temp.id(20)));
 select pg_temp.save('nils', 21, null, '{"headline": "Vanligt av Nils"}');
+select pg_temp.save('nils', 22, null, '{"headline": "Inskickat av Nils"}');
+select pg_temp.submit('nils', 22, 1);
 insert into editorial.contributors (id, name, email, message_language, invited_by)
 values (pg_temp.writer('left'), 'Inbjuden Skribent', 'writing-left@example.org', 'sv', pg_temp.person('anna'));
 insert into editorial.access_links (fingerprint, purpose, contributor_id, valid_until, sent_at)
@@ -580,6 +584,13 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('editorial_save_contributor', 'anna', 'gen_random_uuid(), null, ''{"name": "Ny", "slug": "ny-i-testet", "role": "Krönikör",
     "language": "sv", "bio": "Text", "topics": []}''', null, '"saved"'),
   ('editorial_access', 'anna', '', null, 'Karin Testskribent'),
+  ('editorial_waiting', 'anna', '', null, 'Inskickat av Nils'),
+  ('editorial_return', 'anna', '$A, $R, ''Skäl''', pg_temp.id(22), '"done"'),
+  ('editorial_decline', 'anna', '$A, $R, ''Skäl''', pg_temp.id(22), '"done"'),
+  ('editorial_connect_profile', 'anna', 'pg_temp.writer(''nils''), ''c9000000-0000-4000-8000-000000000001''', null, '"done"'),
+  ('editorial_save_profile', 'anna', 'pg_temp.writer(''nils''), gen_random_uuid(), null, ''{"name": "Nils", "slug": "nils-i-testet",
+    "role": "Krönikör", "language": "sv", "bio": "Text", "topics": []}''', null, '"saved"'),
+  ('contributor_take_back', 'nils', 'pg_temp.writer(''nils''), $A', pg_temp.id(22), '"taken_back"'),
   ('tool_me', 'nils', '', null, '"contributor"'),
   ('contributor_texts', 'nils', '', null, 'Vanligt av Nils'),
   ('contributor_text', 'nils', '$A', pg_temp.id(21), 'Vanligt av Nils'),
@@ -625,8 +636,8 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('search_contributors', 'visitor', '$W || '' skribent''', pg_temp.id(12), default),
   ('search_words', 'visitor', '''ord''', null, default);
 insert into calls (name, who, arguments, ordinary, works, shows) values
-  ('editorial_waiting', 'anna', '', null, 'Hemligrubrik', true),
-  ('editorial_submission', 'anna', '$A', pg_temp.id(20), 'Hemligbrodtext', true);
+  ('editorial_records', 'anna', '$A', pg_temp.id(20), 'Hemligrubrik', true),
+  ('editorial_past_submissions', 'anna', 'null, null', null, 'Hemligrubrik', true);
 
 -- Everything that is kept about an article.
 create function pg_temp.kept(p_id uuid) returns jsonb language sql as $$
@@ -680,9 +691,9 @@ select is_empty(
 );
 select is_empty(
   $$ select c.name, left(a.answer, 300) from calls c cross join lateral pg_temp.about(c.name, c.who, c.arguments, pg_temp.id(20)) as a
-     where not c.shows and (a.answer ~* 'hemlig(rubrik|ingress|brodtext)'
-       or (c.arguments !~ '\$A' and strpos(a.answer, pg_temp.id(20)::text) > 0)) $$,
-  'BR6.3, NFR2.1: none of them tells anything about a contributor''s article'
+     where a.answer ~* 'hemlig(ingress|brodtext)' or (not c.shows and (a.answer ~* 'hemligrubrik'
+       or (c.arguments !~ '\$A' and strpos(a.answer, pg_temp.id(20)::text) > 0))) $$,
+  'BR6.3, NFR2.1: none of them tells what is in a text that its contributor holds, and only the decisions name it'
 );
 select is_empty(
   $$ select c.name from calls c cross join lateral pg_temp.about(c.name, c.who, c.arguments, pg_temp.id(20)) as a where a.changed $$,
@@ -691,8 +702,8 @@ select is_empty(
 select is_empty(
   $$ select c.name, left(a.answer, 300) from calls c cross join lateral pg_temp.about(c.name, c.who, c.arguments, pg_temp.id(20)) as a
      where c.who = 'anna' and c.arguments ~ '\$A' and c.works ~ '"(done|saved)"' and c.name <> 'editorial_prepare_analysis'
-       and a.answer !~ '"not_found"' $$,
-  'BR6.3: for the editors'' functions there is no such article'
+       and a.answer !~ '"(not_found|state_changed|not_yet)"' $$,
+  'BR6.3: for the editors'' functions there is no such article any more'
 );
 select is(
   (select count(*)::integer from public.articles where id = pg_temp.id(20) or headline like 'Hemlig%'), 0, 'NFR2.1: readers have nothing of it'
@@ -733,8 +744,8 @@ select results_eq(
        'insert into editorial.article_translations (translation_id, original_id, mark, marked_by, translation_text, original_text)
           values ($A, $B, ''reviewed'', pg_temp.person(''anna''), ''x'', ''x'')'
      ]) with ordinality as writes (statement, nr) $$,
-  $$ select nr, '22023 This article belongs to a contributor and waits for a decision.' from generate_series(1::bigint, 7) as nr $$,
-  'BR6.3: a contributor''s article cannot be changed, deleted, published or linked, whoever tries'
+  $$ select nr, '22023 A contributor''s article cannot be changed like this: ' || pg_temp.id(20) from generate_series(1::bigint, 7) as nr $$,
+  'BR6.3: an article that its contributor holds cannot be changed, deleted, published or linked, whoever tries'
 );
 
 -- Long lists (NFR7.4) ---------------------------------------------------------------------------------------------------
@@ -778,7 +789,7 @@ select is(
 select is(
   pg_temp.write(format('delete from editorial.articles where id = %L', pg_temp.id(60))) || ' '
     || (select state from editorial.contributor_texts where id = pg_temp.id(60)),
-  '22023 This article belongs to a contributor and waits for a decision. waiting',
+  '22023 A contributor''s article cannot be changed like this: ' || pg_temp.id(60) || ' waiting',
   'README: and everybody else''s texts are still there, and still protected'
 );
 
