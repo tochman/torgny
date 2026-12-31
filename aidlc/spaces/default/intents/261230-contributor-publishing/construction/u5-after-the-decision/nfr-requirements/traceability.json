@@ -1,0 +1,62 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u5-after-the-decision",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.48, NFR1.49, NFR1.50, NFR1.51, NFR1.52, NFR1.53, NFR1.54, NFR1.55"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.13, NFR2.14, NFR2.15"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "NFR3.7"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.18, NFR4.19, NFR4.20, NFR4.21, NFR4.22"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "NFR5.8, NFR5.9"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "NFR6.7"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "NFR7.67, NFR7.68, NFR7.69, NFR7.70, NFR7.71, NFR7.72, NFR7.73, NFR7.74, NFR7.75, NFR7.76, NFR7.77, NFR7.78, NFR7.79, NFR7.80, NFR7.81, NFR7.82, NFR7.83, NFR7.84, NFR7.85, NFR7.86, NFR7.87, NFR7.88, NFR7.89, NFR7.90, NFR7.91, NFR7.92"
+    },
+    {
+      "id": "NFR8",
+      "status": "OK",
+      "target": "NFR8.8"
+    },
+    {
+      "id": "NFR9",
+      "status": "OK",
+      "target": "NFR9.8, NFR9.9, NFR9.10"
+    }
+  ]
+}

@@ -1,0 +1,178 @@
+{
+  "stage": "functional-design",
+  "unit": "u6-leaving-and-personal-data",
+  "upstream_ids": [
+    "AC6.1.1",
+    "AC6.1.2",
+    "AC6.1.3",
+    "AC6.1.4",
+    "AC6.1.5",
+    "AC6.1.6",
+    "AC6.1.7",
+    "AC6.1.8",
+    "AC6.1.9",
+    "AC6.2.1",
+    "AC6.2.2",
+    "AC6.2.3",
+    "AC6.2.4",
+    "AC6.2.5",
+    "AC6.2.6",
+    "AC6.2.7",
+    "AC6.3.1",
+    "AC6.3.2",
+    "AC6.3.3",
+    "AC6.3.4",
+    "AC6.4.1",
+    "AC6.4.2",
+    "AC6.4.3"
+  ],
+  "coverage": [
+    {
+      "id": "AC6.1.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.2, BR1.4"
+    },
+    {
+      "id": "AC6.1.2",
+      "status": "OK",
+      "target": "BR1.3, BR1.5"
+    },
+    {
+      "id": "AC6.1.3",
+      "status": "OK",
+      "target": "BR2.1, BR2.3"
+    },
+    {
+      "id": "AC6.1.4",
+      "status": "OK",
+      "target": "BR2.1, BR2.3"
+    },
+    {
+      "id": "AC6.1.5",
+      "status": "OK",
+      "target": "BR1.7"
+    },
+    {
+      "id": "AC6.1.6",
+      "status": "OK",
+      "target": "BR2.6"
+    },
+    {
+      "id": "AC6.1.7",
+      "status": "OK",
+      "target": "BR1.3, BR1.6"
+    },
+    {
+      "id": "AC6.1.8",
+      "status": "OK",
+      "target": "BR2.2"
+    },
+    {
+      "id": "AC6.1.9",
+      "status": "OK",
+      "target": "BR1.8"
+    },
+    {
+      "id": "AC6.2.1",
+      "status": "OK",
+      "target": "BR3.1"
+    },
+    {
+      "id": "AC6.2.2",
+      "status": "OK",
+      "target": "BR3.2, BR3.3"
+    },
+    {
+      "id": "AC6.2.3",
+      "status": "OK",
+      "target": "BR3.5, BR3.7, BR3.8"
+    },
+    {
+      "id": "AC6.2.4",
+      "status": "OK",
+      "target": "BR3.6, BR3.7, BR3.8"
+    },
+    {
+      "id": "AC6.2.5",
+      "status": "OK",
+      "target": "BR3.10, BR3.11"
+    },
+    {
+      "id": "AC6.2.6",
+      "status": "OK",
+      "target": "BR3.3, BR4.1, BR4.2, BR4.3"
+    },
+    {
+      "id": "AC6.2.7",
+      "status": "OK",
+      "target": "BR3.4, BR4.4"
+    },
+    {
+      "id": "AC6.3.1",
+      "status": "OK",
+      "target": "BR5.1"
+    },
+    {
+      "id": "AC6.3.2",
+      "status": "OK",
+      "target": "BR5.2"
+    },
+    {
+      "id": "AC6.3.3",
+      "status": "OK",
+      "target": "BR5.3"
+    },
+    {
+      "id": "AC6.3.4",
+      "status": "OK",
+      "target": "BR5.4"
+    },
+    {
+      "id": "AC6.4.1",
+      "status": "OK",
+      "target": "BR5.5"
+    },
+    {
+      "id": "AC6.4.2",
+      "status": "OK",
+      "target": "BR5.6"
+    },
+    {
+      "id": "AC6.4.3",
+      "status": "OK",
+      "target": "BR5.7"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR1.9",
+      "status": "N/A",
+      "target": "FR1.8: the same removal twice, not named by a criterion"
+    },
+    {
+      "id": "BR2.4",
+      "status": "N/A",
+      "target": "FR1.5 and FR1.8: the answer for a known address, from the approved screens"
+    },
+    {
+      "id": "BR2.5",
+      "status": "N/A",
+      "target": "FR1.7: an editor is not a contributor"
+    },
+    {
+      "id": "BR3.9",
+      "status": "N/A",
+      "target": "NFR4: old links are not kept"
+    },
+    {
+      "id": "BR6.1",
+      "status": "N/A",
+      "target": "FR2.2: a fault in an earlier part"
+    },
+    {
+      "id": "BR6.2",
+      "status": "N/A",
+      "target": "NFR9: a fault in an earlier part"
+    }
+  ]
+}

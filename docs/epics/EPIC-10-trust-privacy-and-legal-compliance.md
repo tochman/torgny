@@ -6,7 +6,7 @@
 
 > Establish the public rules, transparency information and operational safeguards required to run Torgny as a public digital publication and community. This epic covers terms of use, privacy information, cookies and consent, user rights, legal contact information and the internal processes needed to keep these commitments accurate. It does not replace legal review by qualified counsel.
 
-**Stories:** US-1001, US-1002, US-1003, US-1004, US-1005, US-1006, US-1007, US-1008, US-1009, US-1010, US-1011, US-1012, US-1013
+**Stories:** US-1001, US-1002, US-1003, US-1004, US-1005, US-1006, US-1007, US-1008, US-1009, US-1010, US-1011, US-1012, US-1013, US-1014
 
 **Status:** Working draft — product and legal review required. Stories are draft requirements, not approved implementation scope.
 
@@ -259,6 +259,28 @@
 - **Changes earlier decisions:** Torgny stores no messages today, and US-1007 uses e-mail links. The link for reporting an error under each article (US-0607) stays an e-mail link.
 - **Dependencies:** US-0213, US-0607, US-1002, US-1005, US-1006, US-1007
 
+**US-1014: Measure visits with Google Analytics, after consent** 📋 Planned
+
+- As a **Torgny product owner**, in order to **see how many people read Torgny, how they find it and what they read**, I would like to **measure visits with Google Analytics, but only for visitors who have said yes**.
+
+- **Epic:** EPIC-10
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **User experience:** The visitor is asked, in Swedish and English, before anything is measured. Yes and no are equally easy to choose, and the choice can be changed later (US-1004).
+  - [ ] **Technical/product behaviour:** Nothing is loaded from Google, and no analytics cookie is set, before the visitor has said yes. After a no, everything on the site works as before.
+  - [ ] **Technical/product behaviour:** When a yes is withdrawn, measuring stops and the analytics cookies are deleted.
+  - [ ] **Technical/product behaviour:** After a yes, each page that is opened is counted once, also when the visitor moves between pages without a reload.
+  - [ ] **Technical/product behaviour:** The editor tool, the pages where contributors write and the links in invitations and password e-mails are never measured. No names, e-mail addresses, search words or text from forms are sent to Google.
+  - [ ] **Technical/product behaviour:** What Google Analytics measures automatically (such as scrolling, outbound links, site search and forms) is gone through, and what is not needed is turned off.
+  - [ ] **Business:** Before it goes live, a new version of the privacy policy (US-1002) and the cookie information (US-1003) say what is measured, why, for how long, and that Google receives the data. Today the policy says that Torgny sets no cookies of its own.
+  - [ ] **Business:** Google's data processing terms, transfers outside the EU/EEA and how long Google keeps the data are checked and recorded (US-1006, US-1010).
+  - [ ] **Technical/product behaviour:** Pages still meet the limits for loading time and layout shift, with and without consent.
+- **Prepared 2026-12-31:** the property Torgnymagasin.se exists in Google Analytics, with measurement ID G-DNQFCLXFF2. The site has no Google tag, so nothing is collected.
+- **Policy text, decided 2026-12-31:** the privacy policy and cookie information are written after good practice in the EU and Sweden (GDPR, the Swedish Electronic Communications Act, and guidance from IMY, PTS and the EDPB). They are published first and reviewed in late January 2027. The product owner accepts that risk.
+- **Dependencies:** US-1002, US-1003, US-1004, US-1006, US-1010
+
 ## Outstanding product and legal decisions
 
 - [x] Which legal entity will operate Torgny and act as data controller? Auctum Solutions AB, decided 2026-12-29 (US-1002).
@@ -278,6 +300,7 @@
 - [x] US-1013: How long are saved messages kept? 12 months, decided 2026-12-30. That is the limit that the privacy policy sets for e-mail that does not lead to a published text.
 - [x] US-1013: Are messages read only in the mailbox, or also in the editor tool? Only in the mailbox at first, decided 2026-12-30.
 - [x] US-1013: Which address does Resend send from? torgny-magasin@inbox.auctum.se. Fulcrum already sends from inbox.auctum.se with Resend, and Torgny uses the same set-up, decided 2026-12-30.
+- [ ] US-1014: Which figures does Torgny need, and would a tool without cookies give them without a consent question?
 
 ## Scope boundaries
 

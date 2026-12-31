@@ -1,0 +1,19 @@
+## Review
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-31T10:43:43Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u6-leaving-and-personal-data/infrastructure-design/infrastructure-specification.md > "When the times begin", paragraph "An invitation that nobody has used for 12 months", with "What the Database Keeps" | The night is to take back waiting texts and write a record that names no editor. The database does not allow that: every record of a text must have a person (`editorial.review_records.actor uuid not null`, `supabase/migrations/20261231090000_contributor_writing.sql`, never relaxed later). For a person invited again who has a waiting text, the removal would fail every night. The text is never deleted and the person never erased, and the monitor says "late" for good. The test of the whole chain does not try this case: step 7 is an invitation with no texts. | Let the record have no person for this one kind (the new migration changes the column and says so), and let the editors' pages show such a record without a name. Add to the tests: invited again, one waiting text, 12 months pass, the night runs. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u6-leaving-and-personal-data/infrastructure-design/cicd-pipeline.md > "The Release" and "Before the merge"; infrastructure-specification.md > "Assumptions & Open Questions" | Whether an account is used in Fulcrum is judged from two tables whose names were read once, when the contracts were written. Tests in CI use copies made from the same names, so they cannot show that the live names are still right. A wrong name would show only when the first account is due, about a year later. A new Fulcrum table that uses accounts would not show at all, and that account could be deleted. | Add a step for a person before the merge: in the live database, read only the names of Fulcrum's tables and what links to accounts, and compare with the two that the function asks. Write the same question in `supabase/README.md` for later. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u6-leaving-and-personal-data/infrastructure-design/cicd-pipeline.md > "Going Back" | Going back takes the site back first, and the whole work is one merge. The older site brings back the older privacy policy, which says nothing about contributors, while their data is still stored and the nightly deletions go on. A revert also needs the policy's approval and version handled. | Say that the revert keeps the new privacy policy (and the terms page), as it keeps the six database files. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u6-leaving-and-personal-data/infrastructure-design/monitoring-design.md > "Metrics & KPIs", row "The policy is there, in the new version" | "As for the terms" only checks the page's title (`.github/workflows/monitor.yml`, `check_preview`). The old policy has the same title, so nothing in the monitor or the release check would show that the old version is still live. | Either check something that only the new version has, or drop "in the new version" and add one look at the live page to what a person does after the release. | New |
+
+### Summary
+
+The corrections hold against the code for what the guard lets be deleted, when the times begin, finding accounts and profiles that move, and I found no path that deletes too early or changes what readers see. One path to erasure would fail every night, because a record without an editor is not allowed by the database today; settle it in the code plan.

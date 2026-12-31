@@ -13,7 +13,9 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 | Administrator in the tool | An editor with the administrator right (US-0612). Can also delete an archived article permanently. |
 | Administrator of Supabase | Add and remove editors, give and take away the administrator right and the right to change the attitudes, enter ads, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
 
-Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet.
+A visitor can also write to the editors with the form on the About page (US-1013), without an account.
+
+Contributors, moderators, members and advertisers appear in the epics but have nothing to use yet. A person who writes for Torgny today sends an idea or a text by e-mail, and an editor enters it. What exists that contributor publishing (US-0201, in progress since 2026-12-30) would touch is under "Contributor publishing" below.
 
 ## What works today
 
@@ -25,7 +27,7 @@ Contributors, moderators, members and advertisers appear in the epics but have n
 - On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, a link to the same analysis in the other language when that is published, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
 - An invitation to write for Torgny at `/skribenter`, with an e-mail link (US-0213), and a profile page for each contributor. No page lists all contributors.
 - A reading list of saved articles, kept in the reader's own browser (US-0106).
-- An About page with Torgny's outlook, an explanation of the labels, and a contact section with the company, one e-mail address and seven reasons to write (US-1007); there is no form. It links to the page with the editorial line, `/redaktionell-linje`.
+- An About page with Torgny's outlook, an explanation of the labels, and a contact section with the company, one e-mail address (US-1007) and a form for writing to the editors (US-1013). It links to the page with the editorial line, `/redaktionell-linje`.
 - A site in Swedish or English. The reader's choice is remembered on the device. Without a choice it is English when the browser asks for English and not Swedish, and otherwise Swedish; search engines always get Swedish. Articles keep the language they were written in, and of two language versions the one in the reader's language is shown.
 - Going between an article and its translation, with a line that says how the translation was made, and one search hit for the two (US-0103).
 - Corrections: a line by an article's date and the correction below the text, and a link on every article to report an error by e-mail (US-0607).
@@ -78,6 +80,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Budget | The highest cost of drafts and image help in a calendar month, 10 US dollars when last checked |
 | Contributor | A writer or a desk, with one language for the profile text. Editorial pieces belong to the desk "Torgnys redaktion". A contributor is not a user account. |
 | Editor | A person with an account who has been added by an administrator. An account alone gives no access. |
+| Contribution | A text by a contributor. Today it is an ordinary article with the origin "contributor", entered by an editor. |
 | Opposing pair | Two opinion pieces that answer the same question differently |
 | Working version | The text that editors see and change. Readers see the published version until the changes are published. |
 | Draft, scheduled, published | The states of an article. A published article can also have changes that are not published. Unpublishing means going back to draft. |
@@ -107,7 +110,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 - Only analyses with a text in Swedish or English are received.
 - What a source did not give is shown as not given. Nothing is filled in.
 - A received analysis is never deleted, and neither are its earlier versions.
-- Nothing in the database is deleted because of its age. The only rule for how long something is kept is about e-mail, in the privacy policy: at most 12 months after the last contact, or as long as a text that came of it is on the site. Following it is manual work in the mailbox.
+- Messages from the contact form are deleted from the database 12 months after they came. Nothing else in the database is deleted because of its age. E-mail is, according to the privacy policy, kept at most 12 months after the last contact, or as long as a text that came of it is on the site. Following that is manual work in the mailbox.
 
 For perspective pieces:
 
@@ -127,14 +130,14 @@ An article that an editor has written can build on any analysis, also one that i
 
 ## Privacy policy (US-1002)
 
-Deployed 2026-12-29 (pull request #41): a short policy at `/integritetspolicy`, in Swedish and English, about how Torgny handles personal data today, including the e-mails from people who want to write. It is version 1 and applies from 2026-12-29. The wording is approved and a legal commitment by the company, so it changes only with the product owner's approval, and it must change when something it says is no longer true (`src/domain/privacyPolicy.ts:3-9`). How the facts in the code were found is in `architecture.md` under "Personal Data Today".
+Deployed 2026-12-29 (pull request #41): a short policy at `/integritetspolicy`, in Swedish and English, about how Torgny handles personal data today, including the e-mails from people who want to write. Version 2 applies from 2026-12-30 and came with the contact form. The wording is approved and a legal commitment by the company, so it changes only with the product owner's approval, and it must change when something it says is no longer true (`src/domain/privacyPolicy.ts:3-9`). How the facts in the code were found is in `architecture.md` under "Personal Data Today".
 
 What the code shows:
 
-- Readers have no accounts, and the database holds nothing about them. There is no analytics, tracking, outside advertising network, embed or outside font, and the code sets no cookies.
+- Readers have no accounts, and the database holds nothing about them, except a message that somebody has sent with the contact form. There is no analytics, tracking, outside advertising network, embed or outside font, and the code sets no cookies.
 - Two things are stored in the reader's own browser: the language, when the reader has chosen it, and the articles in the reading list. They stay until the reader removes them.
 - To answer a request, Torgny's function gets search words, filters, the reader's language and the addresses in the reading list. Torgny does not store them.
-- E-mail about errors, contact and writing for Torgny goes from the reader's own mail program to one address, `torgny-magasin@auctum.se`, and does not pass through the site or the database.
+- E-mail about errors in an article and about writing for Torgny goes from the reader's own mail program to one address, `torgny-magasin@auctum.se`, and does not pass through the site or the database. A message from the contact form is saved in the database and sent to the same address.
 - Contributors' names, texts and portraits are public. Editors' names, and who did what in the tool, are kept for the editors only.
 - The site is served by Netlify, and content comes from Supabase, whose database the documents place in Stockholm. Editors' AI help uses Anthropic.
 
@@ -145,7 +148,9 @@ What the policy settles:
 | Data controller | Auctum Solutions AB publishes Torgny and is the controller. Organisation number, address and the e-mail address are given. |
 | Legal basis | Legitimate interest, for running the site and for answering e-mail. Journalism has special exemptions. |
 | E-mail | Read by the person at the company who is responsible for Torgny; the mailbox is at one.com; deleted at most 12 months after the last contact, or kept while a text that came of it is on the site. No source protection is promised. |
-| Recipients | Netlify, Supabase, one.com and Anthropic, with what the transfers outside the EU rest on |
+| Contact form | Saved at Supabase and sent with Resend. The saved copy goes after 12 months. |
+| Writing for Torgny | Name, text and, "if you wish", a presentation and a picture are shown and remain until Torgny removes them. Anthropic may be used for images and drafts. |
+| Recipients | Netlify, Supabase, Resend, one.com and Anthropic, with what the transfers outside the EU rest on |
 | Rights | Requests go to the same e-mail address and are answered within one month. Complaints go to Integritetsskyddsmyndigheten. |
 
 Not settled: how long editors' names and kept versions are kept, who in future approves policy texts and gives legal review, and which language version applies if they differ (open in EPIC-10).
@@ -154,14 +159,8 @@ Profiling and automated decisions: none exist for readers. The story depended on
 
 ## Provider details and contact (US-1007)
 
-Deployed 2026-12-30 (pull request #42). The contact section on the About page names the company with its organisation number and address, shows the one e-mail address, and lists seven reasons to write. The product owner approved the wording.
+Deployed 2026-12-30 (pull request #42). The contact section on the About page names the company with its organisation number and address and shows the one e-mail address. The product owner approved the wording. The list of reasons to write, each with an e-mail link, was replaced the same day by the contact form (US-1013, below). A person who wants to write an article is still sent to the invitation at `/skribenter`.
 
-| Reason | Where it leads |
-|---|---|
-| General question, news tip, error in an article, your personal data, complaint, illegal content | An e-mail to `torgny-magasin@auctum.se` with a subject of its own |
-| Write an article | The invitation at `/skribenter` |
-
-- "Your personal data" also links to the privacy policy. The section says once that source protection cannot be promised.
 - One address is used for everything, read by the person at Auctum Solutions AB who is responsible for Torgny (decided 2026-12-29, EPIC-10).
 - VAT number, telephone, a named person and a responsible publisher are not shown, and a test keeps it so. The publisher and a publishing certificate are US-1012, planned.
 - The menu has no contact entry. Address and texts are code, so they change only with a release.
@@ -173,31 +172,68 @@ The privacy policy describes one address, one mailbox and one reader of it. Anot
 
 ## Contact form (US-1013)
 
-In progress since 2026-12-30 (`EPIC-10:238-260`, decisions at `:277-280`). A visitor writes and sends a message in the contact section. A server function saves it in Supabase and then sends it with Resend.
+Deployed 2026-12-30 (pull request #43, `EPIC-10:238-260`), together with version 2 of the privacy policy. A visitor writes and sends a message in the contact section. A server function saves it in Supabase, answers, and then sends it to Torgny's mailbox with Resend.
 
-Decided 2026-12-30:
+- The visitor chooses one of six reasons (question, news tip, error in an article, personal data, complaint, illegal content) and writes a message. Name and e-mail address are optional.
+- Messages are kept for 12 months in the database and then deleted automatically.
+- They are read only in the mailbox, not in the editor tool.
+- Resend sends from `torgny-magasin@inbox.auctum.se` to `torgny-magasin@auctum.se`, and a reply goes to the visitor if an address was given. The sending domain, the key and the daily limit are shared with Fulcrum.
+- A message that could not be sent is tried again every hour for three days. The monitor raises an alert when one has waited more than two hours.
+- At most 20 messages an hour and 50 a day are accepted, for everybody together. No IP address is used.
+- The link on each article (US-0607) is still an e-mail link, and article ideas still lead to the invitation.
 
-- The form replaces the e-mail links in the contact section. The address stays as text. The link on each article (US-0607) stays an e-mail link, and article ideas still lead to the invitation.
-- Messages are kept for 12 months and then deleted automatically.
-- They are read only in the mailbox at first, not in the editor tool.
-- Resend sends from and to `torgny-magasin@auctum.se`, and a reply goes to the visitor.
+EPIC-10 names a data processing agreement with Resend as needed; the repository does not show whether it is in place.
 
-Needed before it can go live, outside the code: a Resend account with a data processing agreement, auctum.se verified in Resend through DNS, the Resend key as a secret in Supabase, and a new approved version of the privacy policy.
+US-1005 (requests about personal data) and US-1006 (records of processing) are only planned. A person's message is found and deleted by an administrator in the SQL editor, as `supabase/README.md:229-236` describes.
 
-**What the policy says today that the form would make untrue or incomplete** (`src/domain/privacyPolicy.ts`, Swedish and English line)
+How it is built is in `architecture.md` under "A Message From a Visitor".
 
-| Statement | Lines | Why |
+## Contributor publishing (US-0201, with parts of US-0202, US-0210, US-0401 and US-0601)
+
+In progress since 2026-12-30. Nothing is built. This section says what is decided and what the product has today.
+
+Decided by the product owner on 2026-12-30:
+
+- An editor approves every contribution before it is public. Contributors never publish directly.
+- Only invited people can write. There is no open registration.
+- Contributors use their real names for now.
+- A change to a published contribution goes through an editor.
+- The first version covers sign-in for invited people, writing in Swedish or English, drafts, preview and submission, and an editor who publishes, returns with a comment or declines.
+- A new version of the privacy policy and terms for contributors are needed before it goes live.
+
+**What the product has today**
+
+| Subject | Today |
+|---|---|
+| Accounts | Only editors use accounts. An administrator makes each one by hand in Supabase and then adds the person as an editor. A person with an account who is not an editor sees only a page that says so. |
+| Invitation, forgotten password | No page for either. A forgotten password is reset by an administrator in Supabase. |
+| Contributor | A public profile that an editor writes: name, role, language and presentation are all required, a portrait is optional. It is visible to everybody as soon as it is saved. It has no link to an account and no e-mail address. |
+| Whose text it is | An editor chooses the contributor and the label "contributor" on an article. The tool records which editor created and saved it. |
+| States | Draft, scheduled and published, and archived. Nothing is submitted, returned or declined, and there is nowhere to write a comment to the author. |
+| Similar decisions | Editors already decide about received analyses, with a note that is required for a rejection, and every decision is kept. |
+| Writing tool | The editor tool has the text field, images, preview and saving that a writer would need. There is no automatic saving; it warns about unsaved text. |
+| History | Only published versions are kept, not earlier drafts. |
+| Messages to people | Torgny sends e-mail only to its own mailbox, never to an editor or a contributor. |
+| Changes to published texts | Already possible for editors: saved changes wait until an editor publishes them. |
+
+**What readers and writers are told today that this work would touch**
+
+| Text | What it says | Why it matters |
 |---|---|---|
-| "När du mejlar oss" is the only way described | 54-61, 116-123 | A message through the form is stored in Supabase and sent by Resend |
-| Deleted at most 12 months after the last contact, or kept while a published text is on the site | 58, 120 | The saved copy goes 12 months after it came, whatever happens later. The copy in the mailbox follows the present rule. |
-| No source protection "för det du mejlar" | 60, 122 | Says nothing about the form |
-| Supabase "driver databasen" and keeps logs for 7 days | 39, 101 | It would also keep messages |
-| The list of recipients and the grounds for transfers | 76, 138 | Resend is not there. Where Resend handles data is not stated in the repository. |
-| What providers receive when a page is opened | 39, 101 | Incomplete if the form uses or stores the IP address, or a value made from it, against spam |
-| "Torgny använder inga egna kakor" | 50, 112 | Stays true only without a cookie |
-| "Vi fattar inga automatiska beslut om dig" | 80, 142 | To be judged if messages are stopped automatically |
+| Privacy policy, "När du skriver för Torgny" (`privacyPolicy.ts:65-70`, `:128-133`) | Name, text and, if the person wishes, a presentation and picture are shown until Torgny removes them | Says nothing about accounts, sign-in data, drafts, texts that are returned or declined, or comments. A presentation is said to be optional, but the database requires one. |
+| "Du behöver inget konto" (`:38`, `:101`) | Under "När du läser Torgny" | Still true for readers |
+| "Det som sparas i din webbläsare" (`:45-51`, `:108-114`) | Language and reading list | Does not name the sign-in session, which exists for editors already |
+| "Vi får det du skriver…" and 12 months (`:54-62`, `:117-125`) | About e-mail and the form | Says that a text that is not published is removed 12 months after the last contact. A text submitted in a tool would need a rule of its own. |
+| The invitation at `/skribenter` | Send an idea or a finished text by e-mail; the editors read everything and decide; Torgny cannot pay for texts today | Leads to e-mail, not to a tool. The wording is approved by the product owner. |
+| About page | Contributors' pieces are by independent writers, and the opinions are their own | Stays true |
 
-US-1005 (requests about personal data) and US-1006 (records of processing) are only planned, so nothing helps anyone find or delete a person's message today.
+There are no terms for contributors, and no page for them.
+
+`docs/legal/ansvarig-utgivare.md` notes that a responsible publisher must be able to decide over everything that is published. Approval by an editor agrees with that; direct publication would not. Who the publisher is remains open (US-1012).
+
+**Open in the documents** (`docs/epics/OPEN-QUESTIONS.md`, EPIC-02, EPIC-04): what happens to a person's texts and name when the account closes, how long drafts and declined texts are kept, whether a contribution can be withdrawn or have several authors, which verification of a person is needed, and who approves legal texts.
+
+How it looks in the code is in `architecture.md` under "What Contributor Publishing Meets".
 
 ## Language versions (US-0103)
 
@@ -232,7 +268,7 @@ How it is built is in `architecture.md` under "What a Reader's Language Affects"
 
 Deployed 2026-12-23. Decided the same day (EPIC-06), and built:
 
-- Readers report an error by e-mail, with a link on every article that fills in its headline and address. There is no form, and Torgny stores nothing about the person who reports.
+- Readers report an error by e-mail, with a link on every article that fills in its headline and address. Torgny stores nothing about the person who reports that way. Since 2026-12-30 an error can also be reported with the contact form, whose messages are stored for 12 months (US-1013).
 - An editor enters the report in the tool and closes it with an outcome: corrected, no error, or other. It can be opened again. A report never leads to a correction by itself.
 - Factual errors that affect understanding are corrected visibly. Spelling mistakes and polished wording are not. The editor decides, and the tool shows this guideline.
 - Readers see a line by the date of publication and the correction below the text, with what was changed and why. The date of publication and the place in lists stay.
@@ -242,7 +278,7 @@ Deployed 2026-12-23. Decided the same day (EPIC-06), and built:
 
 How it is built is in `architecture.md` under "Updates, Corrections and Contact Today".
 
-"Torgny stores nothing about the person who reports" is about the tool and the database. The e-mail itself stays in the mailbox, for as long as the privacy policy says. The summary in the tool is free text, so it is up to the editor to leave the person out.
+The report in the tool never says who reported. The e-mail itself stays in the mailbox, for as long as the privacy policy says. The summary in the tool is free text, so it is up to the editor to leave the person out.
 
 Related, and not built:
 
@@ -295,7 +331,7 @@ Deployed 2026-12-29. `/skribenter` invites people who miss social-liberal debate
 
 - No page lists all contributors. A profile is reached from bylines, the author box, the homepage card, related contributors and search.
 - US-0110 decided on 2026-12-15 that the About page presents nobody by name and links to the contributors page. That link stays, with the title of the invitation as its text.
-- Contributors still have nothing to use themselves (US-0201 is planned), so the invitation promises only that the editors read everything that comes in and decide what is published.
+- Contributors still have nothing to use themselves (US-0201 is in progress, not built), so the invitation promises only that the editors read everything that comes in and decide what is published.
 - The link opens an e-mail to `torgny-magasin@auctum.se` with the subject "Jag vill skriva för Torgny" or "I would like to write for Torgny" and no text. The page asks for ideas or finished texts. Since US-1002 it links to the privacy policy beside the address, "Så hanterar vi dina uppgifter".
 
 Where it touches the code is in `code-structure.md` under "Where the contributors page is named and used".
@@ -326,10 +362,10 @@ How it is built is in `architecture.md` under "Article Versions".
 
 `docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions.
 
-| Status on 2026-12-29, from `docs/FEATURES.md` | Stories |
+| Status on 2026-12-30, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0213, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002, US-1007 |
-| In progress or partly live | US-0106 (saving an article; released since, but still marked in progress on 2026-12-29), US-0401 (accounts and sign-in), US-0605 (roles), US-1013 (contact form, started 2026-12-30) |
+| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0205, US-0213, US-0403, US-0501, US-0502, US-0506, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002, US-1007, US-1013 |
+| In progress or partly live | US-0106 (saving an article; released since, but still marked in progress on 2026-12-30), US-0201 (contributor publishing, started 2026-12-30), US-0401 (accounts and sign-in), US-0605 (roles) |
 
 Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms and records of personal data (US-1001, US-1006) are also only planned. The only accounts are those of editors.
 

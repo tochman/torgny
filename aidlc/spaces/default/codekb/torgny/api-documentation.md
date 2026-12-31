@@ -1,6 +1,6 @@
 # API Documentation
 
-There are five APIs: the content API for readers, the database functions of the editor tool, the function that receives analyses from other sites, the function that has drafts written, and the function that finds images on Wikimedia Commons.
+There are six APIs: the content API for readers, the database functions of the editor tool, the function that receives analyses from other sites, the function that has drafts written, the function that finds images on Wikimedia Commons, and the function behind the contact form. None of them is for contributors.
 
 ## Content API
 
@@ -149,6 +149,7 @@ About the attitudes to the parties (`20261222090000_party_attitudes.sql`):
 - Publishing an external analysis is refused with a problem in the field `analysis`: `not_selected`, `new_version`, `withdrawn` or `no_schedule`.
 - A conflict has `changed_at` and `changed_by`. An article is compared by its `revision`, a contributor by its `updated_at`, the attitudes by their `version`.
 - A save that is sent again with the same content after a lost answer gives `saved`.
+- `editorial_save` accepts any contributor and either of the origins `editorial` and `contributor`, and records the caller as `created_by` and `saved_by`. `editorial_save_contributor` requires name, role, language and presentation, gives the profile its address when it is created, and makes it public at once.
 - The results of a change are in a field `outcome`, with status 200. Problems name the `field` and the `reason`.
 - Lists are one JSON value and not rows, because the API cuts off long lists of rows (`max_rows` is 1000).
 - `state` is `draft`, `scheduled` or `published`, computed by `editorial.state_of` from the public row. An archived article is a `draft` with `archived` true. Changing it raises 22023.
@@ -262,22 +263,38 @@ Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `no
 
 What leaves Torgny: the search words or the file's title to Wikimedia Commons, from the function and not from the editor's browser. To Anthropic, for `suggest`, the article's headline and standfirst; for `pick`, the image with its title and description. The editor's name is not sent.
 
+## Sending a contact message
+
+`POST {VITE_SUPABASE_URL}/functions/v1/contact`, since 2026-12-30 (US-1013). Anybody may call it. The logic is in `supabase/functions/_shared/contactHandler.ts`, and the check of the fields in `contactMessage.ts`, which the form uses too.
+
+| Body | Answer |
+|---|---|
+| `{ "action": "send", "reason", "message", "name"?, "email"?, "language", "website", "elapsed" }` | `received`, also for a message that is already saved, or `limit`. 400 `invalid` for a wrong field, 400 `refused` when `website` is filled in or `elapsed` is under 3,000 milliseconds. |
+| `{ "action": "retry" }` | `started`. Sends at most 20 messages that are due. Called by the job `contact-retry`; harmless for others to call. |
+| `{ "action": "status" }` | `{ "waiting": true or false }`: whether a message has waited more than two hours |
+
+- `reason`: `question`, `tip`, `error`, `privacy`, `complaint` or `illegal`. A message is at most 5,000 characters, a name 100 and an address 254. A request is at most 40,000 bytes.
+- 405 for another method, 500 `internal` for a failure. An answer never holds the message.
+- Through Resend: `POST https://api.resend.com/emails`, with an `Idempotency-Key`. Failures are recorded as `no_key`, `unreachable` or `http_<status>`.
+- The site calls it with `sendContactMessage` in `contactResource.ts` and a limit of 15 seconds. Everything but `received` and `limit` becomes `failed`.
+
 ## What the functions have in common
 
-From the scan for US-1013 on 2026-12-30. No function is both public and writing: `articles` is public and only reads, and the three that write check a signature, a key or an editor's sign-in.
+From the scan for US-1013 on 2026-12-30, updated after the contact form was built. `contact` is the only function that anybody may call and that stores something. `articles` is public and only reads, and the other three check a signature, a key or an editor's sign-in.
 
-| | `articles` | `feed` | `write-draft` | `commons-images` |
-|---|---|---|---|---|
-| Platform's key check (`config.jsonc:470-487`) | On, by default | Off | Off | Off |
-| Database key | anon | service role | service role | service role |
-| Largest request | No limit: `req.json()` (`articles/index.ts:284-309`) | 2,000 bytes | 1,000 bytes | 2,000 bytes |
-| Work after the answer | No | Yes, `EdgeRuntime.waitUntil` | Yes (`write-draft/index.ts:60`) | No |
-| A missing secret | None needed | The notification is refused | 200 with `not_set_up` (`draftHandler.ts:160-161`) | 200 with `no_help` |
+| | `articles` | `feed` | `write-draft` | `commons-images` | `contact` |
+|---|---|---|---|---|---|
+| Platform's key check (`config.jsonc:470-492`) | On, by default | Off | Off | Off | Off |
+| Database key | anon | service role | service role | service role | service role |
+| Largest request | No limit: `req.json()` (`articles/index.ts:284-309`) | 2,000 bytes | 1,000 bytes | 2,000 bytes | 40,000 bytes |
+| Work after the answer | No | Yes, `EdgeRuntime.waitUntil` | Yes (`write-draft/index.ts:60`) | No | Yes |
+| A missing secret | None needed | The notification is refused | 200 with `not_set_up` (`draftHandler.ts:160-161`) | 200 with `no_help` | The message is saved, and tried again for three days |
 
-- CORS is the same block, copied in the three functions that browsers call: any origin, the headers `authorization, x-client-info, apikey, content-type`, and `POST, OPTIONS`.
+- `write-draft` and `commons-images` check the sign-in with Supabase Auth and get the account's id. Each then asks a database function that takes the id, `draft_material` or `commons_caller`, and answers 403 when the person is not an editor.
+- CORS is the same block, copied in the functions that browsers call: any origin, the headers `authorization, x-client-info, apikey, content-type`, and `POST, OPTIONS`.
 - The anon key is in the site's code, so the platform's key check stops nobody who has read it. It is no protection against spam.
 - A result that is not an error is 200 with `outcome`. An error is `{ "error": "<word>" }` with 400, 401, 403, 405 or 500, and never says more.
-- None reads the caller's IP address or limits how often somebody calls. None answers 429.
+- None reads the caller's IP address, and none answers 429. Only `contact` limits how often it is used, for everybody together and in the database.
 - Supabase stops a function after 400 seconds, according to `20261219090000_perspective_drafts.sql:117-126`.
 
 ## Browser addresses
@@ -293,7 +310,7 @@ From the scan for US-1013 on 2026-12-30. No function is both public and writing:
 | `/skribenter` | The invitation to write for Torgny (US-0213), with a `mailto:` link. Lists nobody. |
 | `/skribenter/:slug` | Contributor profile |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
-| `/om-torgny` | About Torgny; `#kontakt` is the contact section, with the company, the address, six `mailto:` links with a subject each, a link to the invitation, and no form (US-1007) |
+| `/om-torgny` | About Torgny; `#kontakt` is the contact section, with the company, the address, a link to the invitation (US-1007) and the contact form (US-1013) |
 | `/integritetspolicy` | The privacy policy, with its version and date (US-1002) |
 | `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=`, `?status=` (`draft`, `scheduled`, `published`, `changes`, `archived`), `?lang=`, `?format=`, `?by=` (contributor) and `?attention=1`. Archived articles are shown only when chosen. |
 | `/redaktion/artiklar/:id` | Editor tool: one article; `ny` instead of the id starts a new one |
@@ -367,6 +384,15 @@ And those that `commons-images` uses, in `20261224090000_commons_images.sql`:
 | `image_help_start` | `p_editor`, `p_kind`, `p_model`, `p_max_cost` | Checks the person and the budget, and records the request with its highest cost |
 | `image_help_finish` | `p_run`, `p_input`, `p_output`, `p_cost` | Records what it cost |
 
+And those that `contact` uses, in `20261230090000_contact_messages.sql`:
+
+| Function | Arguments | Does |
+|---|---|---|
+| `contact_save` | `p_reason`, `p_message`, `p_name`, `p_email`, `p_language` | `saved` with the message, `repeated` for the same reason, message and address within 24 hours, or `limit` (20 in an hour, 50 in 24 hours, for everybody together) |
+| `contact_due` | none | Takes at most 20 messages to try again, each at most once an hour, for three days |
+| `contact_result` | `p_id`, `p_failure` | Records that a message was sent, or a code for why not |
+| `contact_waiting` | none | Whether a message has waited more than two hours |
+
 ### The private schema
 
 `editorial` is not exposed by the API, and no role, `service_role` included, can read or write its tables. Only functions that run with the owner's rights reach them.
@@ -393,6 +419,7 @@ And those that `commons-images` uses, in `20261224090000_commons_images.sql`:
 | `draft_runs` | Every attempt to write a draft: analysis, version, language, versions of the line and the attitudes, state, who asked, model, cost, claims, the article it became, and who has reviewed a newer version. A row with an article is the proof that AI wrote it. After a permanent delete, `deleted_article_id` holds the id and the claims are gone. |
 | `draft_budget` | One row with the highest cost in US dollars for a calendar month. Changed in the SQL editor. |
 | `party_attitudes` | Every version of the attitudes: `version`, all eight parties with a step, who saved and when. Rows are only added. |
+| `contact_messages` | Messages from the contact form: reason, message, name and address if given, language, when it came, was last tried and was sent, and a code for the last failure. Deleted after 12 months by the job `contact-delete`. |
 
 An administrator runs `editorial.add_editor`, `editorial.remove_editor`, `editorial.allow_attitudes`, `editorial.allow_admin` and `editorial.import_articles` in the SQL editor. The last one gives articles that were entered directly in the database a working version and a first copy. `remove_editor` also takes away both rights. The deploy runs `editorial.set_feed_address`.
 
@@ -404,14 +431,15 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 
 For a function that only the backend may call, `20261224090000_commons_images.sql:535-551` is the short model: revoke from `public`, `anon` and `authenticated` by name, then grant to `service_role`. Since `service_role` has no access to the tables in `editorial`, such a function is also the only way for an edge function to write there.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, `article_translations.test.sql` the links between translations, `article_corrections.test.sql` reports and corrections, and `commons_images.test.sql` the image functions.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, `article_translations.test.sql` the links between translations, `article_corrections.test.sql` reports and corrections, `commons_images.test.sql` the image functions, and `contact_messages.test.sql` the `contact_*` functions. A new `public` function with another prefix is not covered by any of them.
 
 ### Personal data in the database
 
-No table holds anything about readers or an e-mail that has come in (still so on 2026-12-30). A saved message from a visitor, as US-1013 asks for, would be the first.
+Only `editorial.contact_messages` holds anything about readers. A contributor's row has no e-mail address and no link to an account.
 
 | Table | Personal data | Who can read it |
 |---|---|---|
+| `editorial.contact_messages` | `message`, `name`, `email`, `language` and times | Nobody through the API; the function `contact`, and an administrator of the project in the SQL editor |
 | `public.contributors` | `name`, `role`, `bio`, `portrait_url`, `portrait_alt`, `topics`, `language` | Everybody, every row, also a contributor without published articles |
 | `public.articles` | `contributor_id`, the deprecated `author_name`, `lead_image_credit` and `lead_image_source_url` (the photographer), and people named in the text or in `provenance` | Everybody, once published and due |
 | `public.ads` | `sponsor_name`, which can be a person | Everybody, while published and within its period |
@@ -422,7 +450,7 @@ No table holds anything about readers or an e-mail that has come in (still so on
 | `editorial.analysis_versions.content` | Received analyses, which can name politicians | Editors |
 | `auth.users` (Supabase's own) | E-mail address and a hash of the password of each account. Common with Fulcrum. | The service; an administrator of the project |
 
-How long: until somebody deletes it. No migration deletes by age. `editorial_delete` is the only function that removes an article's data, and no function deletes a contributor, an editor or an analysis. See "Personal Data Today" in `architecture.md`.
+How long: contact messages 12 months, everything else until somebody deletes it. `editorial_delete` is the only function that removes an article's data, and no function deletes a contributor, an editor or an analysis. See "Personal Data Today" in `architecture.md`.
 
 ### What the database requires of an article
 

@@ -58,11 +58,19 @@
 <!-- Format: - NEVER [behavior] (affirmed [date]) -->
 <!-- Example: - NEVER throw exceptions across service layer boundaries (affirmed 2026-05-17) -->
 
+- NEVER let a component talk directly to Supabase; it goes through the resource layer in `src/resources/`. (affirmed 2026-12-30)
+
+- NEVER start a production deploy that the change does not need. (affirmed 2026-12-30)
+
 ## Mandated
 
 <!-- Populated by practices-discovery affirmation gate. -->
 <!-- Format: - ALWAYS [behavior] (affirmed [date]) -->
 <!-- Example: - ALWAYS use Result<T,E> for fallible operations in service layer (affirmed 2026-05-17) -->
+
+- ALWAYS keep at least 80% of the lines in `src/` covered by tests. (affirmed 2026-12-30)
+
+- ALWAYS write access tests for every new database function. (affirmed 2026-12-30)
 
 ## Corrections
 
@@ -70,3 +78,4 @@
 <!-- Format: NEVER/ALWAYS [behavior] (learned [date]) -->
 - ALWAYS keep user stories current as the work happens: add a new story the person describes to the right epic file in `docs/epics/` right away; when work on a story starts, set it to 🚧 In progress in three places: its status marker, the epic's **Status (…)** line and its row in `docs/FEATURES.md`; when it is built and approved, set it to ✅ Done in the same three places and tick its met acceptance criteria; when it is deployed, set it to 🚀 Deployed in the same three places. NEVER leave a delivered story in progress. (story-lifecycle: continuous v1) (learned 2026-12-15) <!-- cid:261215-finish-partial-stories:code-generation:ccd7afb8aae3bc80952451220ca43c24bac18f5105075897c0d418c76e3d51a5 -->
 - NEVER run Docker-based commands (supabase start, supabase test db, supabase db reset) on this machine: there is no Docker. ALWAYS run Supabase and pgTAP database tests in CI on a pull request. (learned 2026-12-18) <!-- cid:261218-article-archive-delete:code-generation:c33d309bed6b9af20dfba86c1b90be815a583d085bd5441e88a26a903868ccf5 -->
+- ALWAYS explain a limit to the user in the interface, in Swedish and English, when it affects what they do. (learned 2026-12-31) <!-- cid:261230-contributor-publishing:code-generation:5b02809cb4f10dd2ce841256fbe6aed19760e02a2ecb28621b4bdc96755a682b -->

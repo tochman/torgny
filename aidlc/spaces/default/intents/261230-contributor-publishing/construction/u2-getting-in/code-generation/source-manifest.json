@@ -1,0 +1,154 @@
+{
+  "stage": "code-generation",
+  "unit": "u2-getting-in",
+  "version": 1,
+  "writes": [
+    {
+      "path": ".github/workflows/ci.yml"
+    },
+    {
+      "path": ".github/workflows/monitor.yml"
+    },
+    {
+      "path": "cypress/e2e/contributor-entry.cy.ts"
+    },
+    {
+      "path": "cypress/e2e/shell.cy.ts"
+    },
+    {
+      "path": "cypress/support/editorialStub.ts"
+    },
+    {
+      "path": "src/app/App.test.tsx"
+    },
+    {
+      "path": "src/app/App.tsx"
+    },
+    {
+      "path": "src/app/navigation.ts"
+    },
+    {
+      "path": "src/architecture.test.ts"
+    },
+    {
+      "path": "src/components/TextPage.tsx"
+    },
+    {
+      "path": "src/domain/contributorTerms.ts"
+    },
+    {
+      "path": "src/editorial/AskForPassword.tsx"
+    },
+    {
+      "path": "src/editorial/ContributorPages.tsx"
+    },
+    {
+      "path": "src/editorial/Dialog.tsx"
+    },
+    {
+      "path": "src/editorial/PasswordPage.test.tsx"
+    },
+    {
+      "path": "src/editorial/PasswordPage.tsx"
+    },
+    {
+      "path": "src/editorial/SignInForm.tsx"
+    },
+    {
+      "path": "src/editorial/TermsToAccept.test.tsx"
+    },
+    {
+      "path": "src/editorial/TermsToAccept.tsx"
+    },
+    {
+      "path": "src/editorial/WriteTextPage.test.tsx"
+    },
+    {
+      "path": "src/editorial/WriteTextPage.tsx"
+    },
+    {
+      "path": "src/editorial/contributorModel.ts"
+    },
+    {
+      "path": "src/editorial/session.test.tsx"
+    },
+    {
+      "path": "src/editorial/session.tsx"
+    },
+    {
+      "path": "src/editorial/sessionContext.ts"
+    },
+    {
+      "path": "src/editorial/texts.ts"
+    },
+    {
+      "path": "src/i18n/dictionaries.ts"
+    },
+    {
+      "path": "src/pages/ContributorTermsPage.test.tsx"
+    },
+    {
+      "path": "src/pages/ContributorTermsPage.tsx"
+    },
+    {
+      "path": "src/preview/linkPreview.test.ts"
+    },
+    {
+      "path": "src/preview/linkPreview.ts"
+    },
+    {
+      "path": "src/resources/accessResource.test.ts"
+    },
+    {
+      "path": "src/resources/accessResource.ts"
+    },
+    {
+      "path": "src/resources/contributorResource.test.ts"
+    },
+    {
+      "path": "src/resources/editorialResource.test.ts"
+    },
+    {
+      "path": "src/resources/editorialResource.ts"
+    },
+    {
+      "path": "src/test/editorialRender.tsx"
+    },
+    {
+      "path": "supabase/README.md"
+    },
+    {
+      "path": "supabase/functions/_shared/accessHandler.test.ts"
+    },
+    {
+      "path": "supabase/functions/_shared/accessHandler.ts"
+    },
+    {
+      "path": "supabase/functions/_shared/accessMail.test.ts"
+    },
+    {
+      "path": "supabase/functions/_shared/accessMail.ts"
+    },
+    {
+      "path": "supabase/functions/_shared/accessRepository.test.ts"
+    },
+    {
+      "path": "supabase/functions/_shared/accessRepository.ts"
+    },
+    {
+      "path": "supabase/functions/access/index.ts"
+    },
+    {
+      "path": "supabase/migrations/20261231100000_contributor_entry.sql"
+    },
+    {
+      "path": "supabase/tests/contributorWriting.integration.test.ts"
+    },
+    {
+      "path": "supabase/tests/contributor_entry.test.sql"
+    },
+    {
+      "path": "supabase/tests/contributor_writing.test.sql"
+    }
+  ]
+}

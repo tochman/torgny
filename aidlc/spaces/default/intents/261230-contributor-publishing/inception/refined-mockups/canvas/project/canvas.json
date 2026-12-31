@@ -1,0 +1,222 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-30T17:00:00Z"
+ },
+ "title": "Torgny – contributor publishing mockups",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 860,
+   "title": "Mina texter",
+   "expand": "fill"
+  },
+  "Write.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 1280,
+   "h": 1390,
+   "title": "Skriv: en returnerad text",
+   "expand": "fill"
+  },
+  "MobileWaiting.dc.html": {
+   "x": 2720,
+   "y": 0,
+   "w": 390,
+   "h": 1240,
+   "title": "Mobil: texten väntar"
+  },
+  "MobileProblems.dc.html": {
+   "x": 3190,
+   "y": 0,
+   "w": 390,
+   "h": 1240,
+   "title": "Mobil: något saknas"
+  },
+  "MobilePassword.dc.html": {
+   "x": 0,
+   "y": 1810,
+   "w": 390,
+   "h": 730,
+   "title": "Mobil: välj lösenord"
+  },
+  "MobileLink.dc.html": {
+   "x": 470,
+   "y": 1810,
+   "w": 390,
+   "h": 730,
+   "title": "Mobil: länken fungerar inte"
+  },
+  "MobileForgot.dc.html": {
+   "x": 940,
+   "y": 1810,
+   "w": 390,
+   "h": 730,
+   "title": "Mobil: glömt lösenordet"
+  },
+  "TermsEnglish.dc.html": {
+   "x": 1410,
+   "y": 1810,
+   "w": 1280,
+   "h": 820,
+   "title": "Villkoren vid första inloggningen (engelska)",
+   "expand": "fill"
+  },
+  "Inbox.dc.html": {
+   "x": 0,
+   "y": 3050,
+   "w": 1280,
+   "h": 900,
+   "title": "Redaktör: Inkommet",
+   "expand": "fill"
+  },
+  "Decide.dc.html": {
+   "x": 1360,
+   "y": 3050,
+   "w": 1280,
+   "h": 1220,
+   "title": "Redaktör: läs, ändra och bestäm",
+   "expand": "fill"
+  },
+  "ReturnDialog.dc.html": {
+   "x": 2720,
+   "y": 3050,
+   "w": 640,
+   "h": 620,
+   "title": "Dialog: returnera"
+  },
+  "DeclineDialog.dc.html": {
+   "x": 3440,
+   "y": 3050,
+   "w": 640,
+   "h": 620,
+   "title": "Dialog: avböj"
+  },
+  "LateDialog.dc.html": {
+   "x": 4160,
+   "y": 3050,
+   "w": 640,
+   "h": 620,
+   "title": "Någon hann före"
+  },
+  "TakenDown.dc.html": {
+   "x": 4880,
+   "y": 3050,
+   "w": 1280,
+   "h": 680,
+   "title": "Redaktör: avpublicerad text",
+   "expand": "fill"
+  },
+  "CancelTime.dc.html": {
+   "x": 6240,
+   "y": 3050,
+   "w": 640,
+   "h": 400,
+   "title": "Dialog: ta bort tiden"
+  },
+  "Contributors.dc.html": {
+   "x": 0,
+   "y": 4690,
+   "w": 1280,
+   "h": 960,
+   "title": "Redaktör: Skribenter",
+   "expand": "fill"
+  },
+  "InviteDialog.dc.html": {
+   "x": 1360,
+   "y": 4690,
+   "w": 640,
+   "h": 720,
+   "title": "Dialog: bjud in"
+  },
+  "InviteBack.dc.html": {
+   "x": 2080,
+   "y": 4690,
+   "w": 640,
+   "h": 720,
+   "title": "Dialog: adressen är känd"
+  },
+  "RemoveDialog.dc.html": {
+   "x": 2800,
+   "y": 4690,
+   "w": 640,
+   "h": 720,
+   "title": "Dialog: ta bort tillgång"
+  },
+  "ProfileDialog.dc.html": {
+   "x": 3520,
+   "y": 4690,
+   "w": 640,
+   "h": 760,
+   "title": "Dialog: profil som inte syns än"
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Write.dc.html",
+  "MobileWaiting.dc.html",
+  "MobileProblems.dc.html",
+  "MobilePassword.dc.html",
+  "MobileLink.dc.html",
+  "MobileForgot.dc.html",
+  "TermsEnglish.dc.html",
+  "Inbox.dc.html",
+  "Decide.dc.html",
+  "ReturnDialog.dc.html",
+  "DeclineDialog.dc.html",
+  "LateDialog.dc.html",
+  "TakenDown.dc.html",
+  "CancelTime.dc.html",
+  "Contributors.dc.html",
+  "InviteDialog.dc.html",
+  "InviteBack.dc.html",
+  "RemoveDialog.dc.html",
+  "ProfileDialog.dc.html"
+ ],
+ "notes": {
+  "t0": {
+   "x": 0,
+   "y": -240,
+   "text": "Skribenten: texter",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "t1": {
+   "x": 0,
+   "y": 1570,
+   "text": "Skribenten: komma in",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "t2": {
+   "x": 0,
+   "y": 2810,
+   "text": "Redaktören: inkomna texter",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "t3": {
+   "x": 0,
+   "y": 4450,
+   "text": "Redaktören: skribenter",
+   "kind": "title1",
+   "maxW": 2000
+  },
+  "about": {
+   "x": -460,
+   "y": 0,
+   "w": 380,
+   "fill": "orange",
+   "size": "m",
+   "text": "Alla namn, adresser och texter är påhittade. Villkorstexten är ett utkast."
+  }
+ },
+ "designSystems": []
+}

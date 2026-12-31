@@ -12,23 +12,40 @@
 
 ## User Stories
 
-**US-0201: Create and publish a contribution** 📋 Planned
+**US-0201: Create and publish a contribution** ✅ Done
 
 - As a **registered contributor**, in order to **ensure that I can share my ideas with readers on Torgny**, I would like to **write and publish an article or opinion piece**.
 
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-31, not yet released (PR #44). 11 quality targets can only be checked on the live site. Before the release, the terms for contributors and the privacy policy must be approved.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Contribution formats and publishing rules are clearly defined.
-  - [ ] **User experience:** A contributor can create, edit, preview and submit or publish a contribution according to their publishing permissions.
-  - [ ] **User experience:** The contribution displays the contributor's byline and profile.
-  - [ ] **Technical/product behaviour:** The contribution is classified as contributor content and is not misrepresented as Torgny editorial content.
-  - [ ] **Technical/product behaviour:** Published contributions have stable public URLs.
-  - [ ] **Technical/product behaviour:** The system records publication and update information.
-  - [ ] A submission requiring review is not publicly accessible before approval. A direct-publication action is available only when the contributor's permission explicitly allows it.
-- **Dependencies:** TBD
+  - [x] **Business:** Contribution formats and publishing rules are clearly defined.
+  - [x] **User experience:** A contributor can create, edit, preview and submit or publish a contribution according to their publishing permissions.
+  - [x] **User experience:** The contribution displays the contributor's byline and profile.
+  - [x] **Technical/product behaviour:** The contribution is classified as contributor content and is not misrepresented as Torgny editorial content.
+  - [x] **Technical/product behaviour:** Published contributions have stable public URLs.
+  - [x] **Technical/product behaviour:** The system records publication and update information.
+  - [x] A submission requiring review is not publicly accessible before approval. A direct-publication action is available only when the contributor's permission explicitly allows it.
+- **Decided 2026-12-30:**
+  - An editor approves every contribution before it is public. No contributor has permission to publish directly.
+  - Only people whom Torgny invites can write. There is no open registration.
+  - Contributors write under their real names for now. Pseudonyms come later (US-0404).
+  - Changes to a published contribution go through an editor (US-0211).
+  - The first version covers invited sign-in, writing in Swedish or English, drafts, preview, submission, and an editor who publishes, returns with a comment or declines. It takes in parts of US-0202, US-0210, US-0401 and US-0601.
+  - Every editor can invite contributors and remove their access. Contributors sign in with a password they choose from a link by e-mail, and accept the terms before they write.
+  - Contributors can add their own pictures. A picture is not public before its text is.
+  - A contributor can take back a text until an editor has decided. An editor may change anything without asking. A text that goes back carries the editor's saved changes.
+  - A published text that an editor takes down becomes the contributor's draft again. The contributor is told by e-mail. An editor can publish it again until the contributor has saved a change.
+  - Contributors write inside the editor tool, at the same address as editors, and see only their own pages. Editors find submitted texts under a menu item of their own.
+  - An editor writes the profile, and it is shown first with the contributor's first published text.
+  - When somebody stops writing, published texts stay with name and profile. Unpublished texts are deleted after 30 days, and the e-mail address and the record of decisions after 12 months. Declined texts are deleted after 12 months.
+  - A text that has once been public is never deleted automatically. Only an administrator can delete it, after it has been taken down.
+  - An invitation is valid for 7 days, and a link for a forgotten password for one hour. An editor can stop an invitation.
+  - A former contributor's sign-in account is deleted together with the e-mail address, unless it is used in Fulcrum or belongs to an editor.
+- **Needed before it can go live:** a new version of the privacy policy (US-1002) and short terms for contributors. **Changed 2026-12-31:** both are written after good practice in the EU and Sweden and go live without a lawyer's check. They are reviewed in late January 2027. The product owner accepts that risk.
+- **Dependencies:** US-0205, US-0401, US-0601, US-0603, US-1002
 
 **US-0202: Publish in my chosen language** 📋 Planned
 
@@ -239,7 +256,7 @@
 
 ## Outstanding product decisions
 
-  - [ ] Which contributor categories, if any, receive direct-publication permission?
-  - [ ] Which edits to a published contribution require editorial review before the revised version is public?
+  - [x] Which contributor categories, if any, receive direct-publication permission? None: an editor approves every contribution, decided 2026-12-30.
+  - [x] Which edits to a published contribution require editorial review before the revised version is public? All of them, decided 2026-12-30.
   - [ ] Can a contributor transfer, co-author or withdraw a contribution, and under what policy?
   - [ ] What is the policy for pseudonymous contributors and profile verification?

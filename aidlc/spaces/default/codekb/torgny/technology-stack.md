@@ -27,18 +27,19 @@ Versions are those locked in `package-lock.json` unless noted. They come from th
 
 No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The editor's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library.
 
-There is also no library or service for analytics, tracking, advertising, cookie consent, captcha or sending e-mail (checked 2026-12-30, also in `supabase/`). US-1013 has chosen Resend for sending; nothing of it is in the code. The only call that carries a time limit from the browser is the tool's.
+There is also no library or service for analytics, tracking, advertising, cookie consent or captcha (checked 2026-12-30, also in `supabase/`). E-mail is sent with Resend's HTTP API and `fetch`, without a library. From the browser, the tool's calls (60 seconds) and the contact form's (15 seconds) have a time limit; the public pages' reads have none.
 
 ## Backend
 
 | Technology | Version | Used for |
 |---|---|---|
 | Supabase | CLI 3.6.0, pinned in CI | Database, edge functions, local stack |
-| Supabase Auth | | Sign-in for editors, with e-mail and password |
+| Supabase Auth | | Sign-in for editors, with e-mail and password. Accounts and passwords are handled by hand in the dashboard; its functions for invitation and recovery are not used. One Auth for the whole project, shared with Fulcrum. |
+| Resend | HTTP API | Sends contact messages to Torgny's mailbox, from `inbox.auctum.se`. Key and daily limit shared with Fulcrum. |
 | Supabase Storage | | The public bucket `images` for article images: JPEG and WebP, at most 5 MB. Editors may add. An administrator may delete a file that a permanent delete has listed. There is no policy to replace. |
 | `@supabase/supabase-js` | major version 2, from each function's `deno.json` | Database queries in the functions |
-| `pg_cron` | from Supabase | The job `feed-read`, at 17 minutes past every hour. The only scheduled job. |
-| `pg_net` | from Supabase | The database's call to the function `feed` |
+| `pg_cron` | from Supabase | Three jobs: `feed-read` at 17 and `contact-retry` at 37 minutes past every hour, and `contact-delete` at 02:23 UTC |
+| `pg_net` | from Supabase | The database's calls to the functions `feed` and `contact` |
 | Supabase Vault | from Supabase | The key and address of that call |
 | Web Crypto | in Deno | Checking HMAC-SHA256 signatures |
 | `@anthropic-ai/sdk` | 1.21.0 locked for tests; major version 1 in `write-draft/deno.json` | Having drafts written |
@@ -86,7 +87,8 @@ Values are never in the repository.
 |---|---|
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, link preview bundle, sign-up check, smoke test, monitor |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function `articles` by Supabase |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the functions `feed` and `write-draft` by Supabase |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the functions `feed`, `write-draft`, `commons-images` and `contact` by Supabase |
+| `RESEND_API_KEY` | Read by `contact`. Set by hand in Supabase, under Edge Functions, Secrets. The same key as Fulcrum's. Without it messages are saved but not sent. |
 | `ANTHROPIC_API_KEY` | Read by `write-draft` and `commons-images`. Set by hand in Supabase, under Edge Functions, Secrets. Without it no draft can be asked for, and the image search gives no AI help. |
 | `FEED_SECRET_<SOURCE ID>`, such as `FEED_SECRET_RIKSDAGSMONITOR` | The secret shared with a source, at least 32 characters. Set by hand in Supabase, under Edge Functions, Secrets. |
 | `feed_read_key`, `feed_address` | In Vault. A migration makes the key, and the deploy sets the address. |
@@ -104,13 +106,13 @@ From `supabase/config.jsonc`. CI does not push this file, so the hosted project 
 |---|---|
 | Schemas open to the API | `public` and `graphql_public`, not `editorial` |
 | Most rows in one API answer | 1000 |
-| JWT check per function | Off for `feed`, `write-draft` and `commons-images`, which check the caller themselves. Not set for `articles`, so the platform's default applies. |
+| JWT check per function | Off for `feed`, `write-draft` and `commons-images`, which check the caller themselves, and for `contact`, which anybody may call. Not set for `articles`, so the platform's default applies. |
 | Function secrets and Vault | Commented-out examples only |
 | Sign-up | Closed. The deploy also checks that it is closed in the hosted project. |
 | E-mail confirmation | Off |
 | Minimum password | 12 characters, no other requirement |
 | Anonymous and external sign-in, two-step verification | Off |
 | Token lifetime | One hour, with rotating refresh tokens |
-| E-mail | No SMTP; two messages an hour |
+| E-mail from Auth | No SMTP; two messages an hour; the template for invitations is commented out. A link is valid for one hour. |
 | Site address | `http://127.0.0.1:3000`, though the development server uses 5173. One redirect address, `https://127.0.0.1:3000`. |
 | Limits per address and five minutes | 30 sign-ins and sign-ups, 30 verifications. No captcha. |

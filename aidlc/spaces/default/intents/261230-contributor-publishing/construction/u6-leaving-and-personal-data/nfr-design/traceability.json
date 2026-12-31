@@ -1,0 +1,314 @@
+{
+  "stage": "nfr-design",
+  "unit": "u6-leaving-and-personal-data",
+  "upstream_ids": [
+    "NFR7.109",
+    "NFR7.110",
+    "NFR7.111",
+    "NFR7.112",
+    "NFR8.9",
+    "NFR1.56",
+    "NFR1.57",
+    "NFR1.58",
+    "NFR1.59",
+    "NFR1.60",
+    "NFR1.61",
+    "NFR1.62",
+    "NFR2.16",
+    "NFR2.17",
+    "NFR3.8",
+    "NFR3.9",
+    "NFR3.10",
+    "NFR3.11",
+    "NFR4.23",
+    "NFR4.24",
+    "NFR4.25",
+    "NFR4.26",
+    "NFR4.27",
+    "NFR4.28",
+    "NFR4.29",
+    "NFR4.30",
+    "NFR4.31",
+    "NFR7.113",
+    "NFR7.114",
+    "NFR7.115",
+    "NFR7.93",
+    "NFR7.94",
+    "NFR7.95",
+    "NFR7.96",
+    "NFR7.97",
+    "NFR7.98",
+    "NFR7.99",
+    "NFR7.100",
+    "NFR7.101",
+    "NFR7.102",
+    "NFR7.103",
+    "NFR7.104",
+    "NFR7.105",
+    "NFR7.106",
+    "NFR7.107",
+    "NFR5.10",
+    "NFR5.11",
+    "NFR6.8",
+    "NFR7.108",
+    "NFR9.11",
+    "NFR9.12"
+  ],
+  "coverage": [
+    {
+      "id": "NFR7.109",
+      "status": "OK",
+      "target": "performance-design.md: The person's texts are found by an index on whose they are. Taking 20 back is 20 small changes in one step"
+    },
+    {
+      "id": "NFR7.110",
+      "status": "OK",
+      "target": "performance-design.md: One text or person for each saved step. The test of the whole chain saves a text while a night's run of 100 goes on, and fails if any save takes more than 1 second (NR R-02)"
+    },
+    {
+      "id": "NFR7.111",
+      "status": "OK",
+      "target": "performance-design.md: Two a second is enough, and each is a few changes by key"
+    },
+    {
+      "id": "NFR7.112",
+      "status": "OK",
+      "target": "performance-design.md: The new state is worked out from rows that the lists already read"
+    },
+    {
+      "id": "NFR8.9",
+      "status": "OK",
+      "target": "performance-design.md: The page for the policy is loaded when it is opened (NR R-08). The new parts of the tool are in the tool's own code"
+    },
+    {
+      "id": "NFR1.56",
+      "status": "OK",
+      "target": "security-design.md: Today's check of the editor is first in each new function"
+    },
+    {
+      "id": "NFR1.57",
+      "status": "OK",
+      "target": "security-design.md: The date is written while the person is locked. Functions that change something lock the person too and ask again. Links are stopped in the same step"
+    },
+    {
+      "id": "NFR1.58",
+      "status": "OK",
+      "target": "security-design.md: The deleting function asks for an administrator first, as today. \"Must be archived\" is skipped for a contributor's text that has once been public and is not published or scheduled"
+    },
+    {
+      "id": "NFR1.59",
+      "status": "OK",
+      "target": "security-design.md: The answer that opens the page says whether the text can be deleted for good. The page shows the button after that, and the database checks again"
+    },
+    {
+      "id": "NFR1.60",
+      "status": "OK",
+      "target": "security-design.md: One more way in the rule for opening a picture: the text is declined, was accepted once, and the picture is in the article's own version. It does not look at the contributor's copy or at older versions"
+    },
+    {
+      "id": "NFR1.61",
+      "status": "OK",
+      "target": "security-design.md: The jobs are procedures in the closed schema that nobody may run but the database's owner. The functions that `access` calls can be run with the server's key only"
+    },
+    {
+      "id": "NFR1.62",
+      "status": "OK",
+      "target": "security-design.md: `access_sent` takes the lock that counts these e-mails before it changes any link. Two calls then never wait for each other's links, and the one with the newest link stops all older ones"
+    },
+    {
+      "id": "NFR2.16",
+      "status": "OK",
+      "target": "security-design.md: No step writes in the public tables, but for a profile that nobody has seen. The guard still refuses it for articles"
+    },
+    {
+      "id": "NFR2.17",
+      "status": "OK",
+      "target": "security-design.md: The night copies the version in the public row to both the editors' version and the contributor's copy, in one step"
+    },
+    {
+      "id": "NFR3.8",
+      "status": "OK",
+      "target": "security-design.md: One function answers `delete`, `keep` or `uncertain`, and is used in steps 2 and 4"
+    },
+    {
+      "id": "NFR3.9",
+      "status": "OK",
+      "target": "security-design.md: It looks in the database's catalogue for the schema, the two tables and the two columns before it asks them. A missing schema means \"not used\", and anything else that is missing means `uncertain`"
+    },
+    {
+      "id": "NFR3.10",
+      "status": "OK",
+      "target": "security-design.md: It only reads. A test looks for Fulcrum's name in the migrations, beside anything that writes"
+    },
+    {
+      "id": "NFR3.11",
+      "status": "OK",
+      "target": "security-design.md: The same function looks for another person with the account or the address"
+    },
+    {
+      "id": "NFR4.23",
+      "status": "OK",
+      "target": "security-design.md: One function for a person, which empties and deletes in the order of the locks. A rule on the table refuses an erased row that still has a name, an address or a language, and one that is not erased without them"
+    },
+    {
+      "id": "NFR4.24",
+      "status": "OK",
+      "target": "security-design.md: The order above"
+    },
+    {
+      "id": "NFR4.25",
+      "status": "OK",
+      "target": "security-design.md: Looking somebody up by address or account leaves out erased rows. The address is emptied, so it is free. If somebody else gets the account, the erased row lets go of it in the same step. That it was made for Torgny is seen on the account itself"
+    },
+    {
+      "id": "NFR4.26",
+      "status": "OK",
+      "target": "security-design.md: \"Never accepted\" is asked in one function, which looks at the accepted versions"
+    },
+    {
+      "id": "NFR4.27",
+      "status": "OK",
+      "target": "security-design.md: See \"When the 12 Months Begin\""
+    },
+    {
+      "id": "NFR4.28",
+      "status": "OK",
+      "target": "security-design.md: The function that lists pictures only a deleted text used is called here too, before the text goes. The nightly job for pictures looks a second time, as today"
+    },
+    {
+      "id": "NFR4.29",
+      "status": "OK",
+      "target": "security-design.md: Old links are deleted, but never the newest invitation and never the newest that was sent"
+    },
+    {
+      "id": "NFR4.30",
+      "status": "OK",
+      "target": "security-design.md: The functions return numbers and codes only. Errors are logged with the database's code and the id"
+    },
+    {
+      "id": "NFR4.31",
+      "status": "OK",
+      "target": "security-design.md: The times stand in one place in the database, and once in the policy. A test reads both"
+    },
+    {
+      "id": "NFR7.113",
+      "status": "OK",
+      "target": "scalability-design.md: The order above"
+    },
+    {
+      "id": "NFR7.114",
+      "status": "OK",
+      "target": "scalability-design.md: Submitting, saving, accepting and using a link all lock the contributor and ask again whether there is access"
+    },
+    {
+      "id": "NFR7.115",
+      "status": "OK",
+      "target": "scalability-design.md: A second run finds the row locked, waits, looks again and has nothing to do"
+    },
+    {
+      "id": "NFR7.93",
+      "status": "OK",
+      "target": "reliability-design.md: The erased row keeps the profile, and choosing it moves it in one step"
+    },
+    {
+      "id": "NFR7.94",
+      "status": "OK",
+      "target": "reliability-design.md: The new question in the guard: the byline from before, or the editors' version's own"
+    },
+    {
+      "id": "NFR7.95",
+      "status": "OK",
+      "target": "reliability-design.md: The time a profile became visible is never changed once it has passed"
+    },
+    {
+      "id": "NFR7.96",
+      "status": "OK",
+      "target": "reliability-design.md: As above. The function for one is tested in the database tests. The procedure saves along the way and cannot run there, so it is tested in the test of the whole chain, with one in the middle that fails"
+    },
+    {
+      "id": "NFR7.97",
+      "status": "OK",
+      "target": "reliability-design.md: The function for one does not trust the list. It works out from the locked rows whether it is time"
+    },
+    {
+      "id": "NFR7.98",
+      "status": "OK",
+      "target": "reliability-design.md: Times are compared with \"30 days\" and \"12 months\" added to the start, as the database counts them. The page shows the Swedish day of that time, and the night after it is never earlier"
+    },
+    {
+      "id": "NFR7.99",
+      "status": "OK",
+      "target": "reliability-design.md: The list is everything that is due, the oldest first, however long ago"
+    },
+    {
+      "id": "NFR7.100",
+      "status": "OK",
+      "target": "reliability-design.md: The account stays on the list until the database has noted that it is dealt with. If one fails, the others are still tried"
+    },
+    {
+      "id": "NFR7.101",
+      "status": "OK",
+      "target": "reliability-design.md: One function answers what is to happen to a text: nothing, delete, or give to the editors. The table \"A text when its writer loses access\" in the functional design is its test, line by line"
+    },
+    {
+      "id": "NFR7.102",
+      "status": "OK",
+      "target": "reliability-design.md: One function in the database. Each waiting text goes back with the function that exists for returning, with the new kind of record"
+    },
+    {
+      "id": "NFR7.103",
+      "status": "OK",
+      "target": "reliability-design.md: The question asks the same function as the night what would happen to each text, and counts. The question and the night can therefore not disagree"
+    },
+    {
+      "id": "NFR7.104",
+      "status": "OK",
+      "target": "reliability-design.md: The page reads the list and looks at the person's state, as for sending again"
+    },
+    {
+      "id": "NFR7.105",
+      "status": "OK",
+      "target": "reliability-design.md: Today's part for \"Någon hann före\", with the new kind of record"
+    },
+    {
+      "id": "NFR7.106",
+      "status": "OK",
+      "target": "reliability-design.md: The answer has two new fields: whether the terms have been accepted, and the day"
+    },
+    {
+      "id": "NFR7.107",
+      "status": "OK",
+      "target": "reliability-design.md: One function gives the name for editors' pages: the person's, or the profile's, or nothing. The page writes \"Tidigare skribent\" for nothing"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "OK",
+      "target": "reliability-design.md: Today's parts for dialogs, lists and messages"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "reliability-design.md: Today's part that reads a message aloud and takes the focus"
+    },
+    {
+      "id": "NFR6.8",
+      "status": "OK",
+      "target": "reliability-design.md: Today's file of words, and today's form for the policy with both languages"
+    },
+    {
+      "id": "NFR7.108",
+      "status": "OK",
+      "target": "reliability-design.md: Functions keep their names and what they take. A test gives today's pages the new state and the new kind of record"
+    },
+    {
+      "id": "NFR9.11",
+      "status": "OK",
+      "target": "security-design.md: The row remembers when an attempt last went without an answer. It is written when the next attempt begins, and counts for 24 hours"
+    },
+    {
+      "id": "NFR9.12",
+      "status": "OK",
+      "target": "security-design.md: Giving access back only makes the person invited. The page then sends the invitation with today's button, which counts"
+    }
+  ]
+}

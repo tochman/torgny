@@ -198,5 +198,13 @@
     "scope": "express",
     "status": "complete",
     "request": "7d1b4d96"
+  },
+  {
+    "uuid": "01a2c6fa-b769-7582-ac2d-64a1685adbb8",
+    "slug": "contributor-publishing",
+    "dirName": "261230-contributor-publishing",
+    "scope": "classic",
+    "status": "complete",
+    "request": "057c03fd"
   }
 ]

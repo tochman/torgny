@@ -39,7 +39,7 @@ Cross-epic unresolved decisions and capabilities that still need scope ownership
 | EPIC-07 | [Political intelligence and analysis](EPIC-07-political-intelligence-and-analysis.md) | Riksdagsmonitor and EU Parliament Monitor analysis. | 12 |
 | EPIC-08 | [Membership and subscriptions](EPIC-08-membership-and-subscriptions.md) | Membership, subscriptions, billing and entitlements. | 10 |
 | EPIC-09 | [Advertising and sponsorship](EPIC-09-advertising-and-sponsorship.md) | Advertising, sponsorships and campaigns. | 10 |
-| EPIC-10 | [Trust, privacy and legal compliance](EPIC-10-trust-privacy-and-legal-compliance.md) | Public terms, privacy, cookies, consent, user rights and legal compliance. | 12 |
+| EPIC-10 | [Trust, privacy and legal compliance](EPIC-10-trust-privacy-and-legal-compliance.md) | Public terms, privacy, cookies, consent, user rights and legal compliance. | 14 |
 
 ## Cross-cutting product principles
 

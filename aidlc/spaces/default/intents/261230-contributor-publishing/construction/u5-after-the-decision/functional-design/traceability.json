@@ -1,0 +1,149 @@
+{
+  "stage": "functional-design",
+  "unit": "u5-after-the-decision",
+  "upstream_ids": [
+    "AC4.5.1",
+    "AC4.5.2",
+    "AC4.5.3",
+    "AC5.3.1",
+    "AC5.3.2",
+    "AC5.3.3",
+    "AC5.3.4",
+    "AC5.3.5",
+    "AC5.4.1",
+    "AC5.4.2",
+    "AC5.4.3",
+    "AC5.4.4",
+    "AC5.4.5",
+    "AC5.4.6"
+  ],
+  "coverage": [
+    {
+      "id": "AC4.5.1",
+      "status": "OK",
+      "target": "BR1.1, BR1.3"
+    },
+    {
+      "id": "AC4.5.2",
+      "status": "OK",
+      "target": "BR2.1, BR2.2, BR2.3"
+    },
+    {
+      "id": "AC4.5.3",
+      "status": "OK",
+      "target": "BR2.9"
+    },
+    {
+      "id": "AC5.3.1",
+      "status": "OK",
+      "target": "BR1.2, BR1.3"
+    },
+    {
+      "id": "AC5.3.2",
+      "status": "OK",
+      "target": "BR1.2, BR1.3"
+    },
+    {
+      "id": "AC5.3.3",
+      "status": "OK",
+      "target": "BR1.3"
+    },
+    {
+      "id": "AC5.3.4",
+      "status": "OK",
+      "target": "BR2.1, BR2.2, BR2.3"
+    },
+    {
+      "id": "AC5.3.5",
+      "status": "OK",
+      "target": "BR1.2"
+    },
+    {
+      "id": "AC5.4.1",
+      "status": "OK",
+      "target": "BR3.1, BR3.4, BR3.5, BR3.6, BR4.4"
+    },
+    {
+      "id": "AC5.4.2",
+      "status": "OK",
+      "target": "BR3.2, BR3.4, BR3.6"
+    },
+    {
+      "id": "AC5.4.3",
+      "status": "OK",
+      "target": "BR4.6"
+    },
+    {
+      "id": "AC5.4.4",
+      "status": "OK",
+      "target": "BR5.1"
+    },
+    {
+      "id": "AC5.4.5",
+      "status": "OK",
+      "target": "BR1.5, BR3.7"
+    },
+    {
+      "id": "AC5.4.6",
+      "status": "OK",
+      "target": "BR3.4, BR4.1, BR4.3, BR4.4, BR4.5, BR4.7, BR4.8"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR1.4",
+      "status": "N/A",
+      "target": "FR9.1 and FR9.2: which e-mails there are"
+    },
+    {
+      "id": "BR2.4",
+      "status": "N/A",
+      "target": "FR9.4: attempts without copies"
+    },
+    {
+      "id": "BR2.5",
+      "status": "N/A",
+      "target": "FR9.1 and FR9.4: no e-mail that is no longer true"
+    },
+    {
+      "id": "BR2.6",
+      "status": "N/A",
+      "target": "NFR9: the e-mail limit"
+    },
+    {
+      "id": "BR2.7",
+      "status": "N/A",
+      "target": "NFR4: private information"
+    },
+    {
+      "id": "BR2.8",
+      "status": "N/A",
+      "target": "FR4.9 and NFR4: a deleted text leaves nothing"
+    },
+    {
+      "id": "BR3.3",
+      "status": "N/A",
+      "target": "FR8.4 and FR11.7: whether a text has been public"
+    },
+    {
+      "id": "BR4.2",
+      "status": "N/A",
+      "target": "FR7.6 and FR8.4: an editor's changes reach the contributor"
+    },
+    {
+      "id": "BR5.2",
+      "status": "N/A",
+      "target": "FR4.9 and FR11.7: a draft that was never public"
+    },
+    {
+      "id": "BR5.3",
+      "status": "N/A",
+      "target": "FR5.5, and a finding from the code review of the part before"
+    },
+    {
+      "id": "BR5.4",
+      "status": "N/A",
+      "target": "FR11.1 and FR11.7, and a finding from the decisions part"
+    }
+  ]
+}

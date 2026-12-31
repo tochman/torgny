@@ -1,0 +1,266 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u4-writing-and-pictures",
+  "upstream_ids": [
+    "NFR7.48",
+    "NFR7.49",
+    "NFR7.50",
+    "NFR7.51",
+    "NFR7.52",
+    "NFR8.7",
+    "NFR1.37",
+    "NFR1.38",
+    "NFR1.39",
+    "NFR1.40",
+    "NFR1.41",
+    "NFR1.42",
+    "NFR1.43",
+    "NFR1.44",
+    "NFR3.6",
+    "NFR2.8",
+    "NFR2.9",
+    "NFR2.10",
+    "NFR2.11",
+    "NFR2.12",
+    "NFR1.45",
+    "NFR1.46",
+    "NFR1.47",
+    "NFR4.13",
+    "NFR4.14",
+    "NFR4.15",
+    "NFR4.16",
+    "NFR2.5",
+    "NFR4.17",
+    "NFR7.53",
+    "NFR7.54",
+    "NFR7.55",
+    "NFR7.56",
+    "NFR7.57",
+    "NFR7.58",
+    "NFR7.59",
+    "NFR7.60",
+    "NFR7.61",
+    "NFR7.62",
+    "NFR7.63",
+    "NFR5.6",
+    "NFR5.7",
+    "NFR6.6"
+  ],
+  "coverage": [
+    {
+      "id": "NFR7.48",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.49",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.50",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Function `pictures`"
+    },
+    {
+      "id": "NFR7.51",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.52",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR8.7",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR1.37",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Rules for the Storage"
+    },
+    {
+      "id": "NFR1.38",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Rules for the Storage"
+    },
+    {
+      "id": "NFR1.39",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Rules for the Storage"
+    },
+    {
+      "id": "NFR1.40",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR1.41",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Function `pictures`"
+    },
+    {
+      "id": "NFR1.42",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Function `pictures`"
+    },
+    {
+      "id": "NFR1.43",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Function `pictures`"
+    },
+    {
+      "id": "NFR1.44",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR3.6",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Rules for the Storage"
+    },
+    {
+      "id": "NFR2.8",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR2.9",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Function `pictures`"
+    },
+    {
+      "id": "NFR2.10",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Function `pictures`"
+    },
+    {
+      "id": "NFR2.11",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR2.12",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR1.45",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Shared Infrastructure"
+    },
+    {
+      "id": "NFR1.46",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR1.47",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR4.13",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR4.14",
+      "status": "OK",
+      "target": "monitoring-design.md > Logs & Tracing"
+    },
+    {
+      "id": "NFR4.15",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR4.16",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR2.5",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR4.17",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.53",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.54",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.55",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The Function `pictures`"
+    },
+    {
+      "id": "NFR7.56",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.57",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.58",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.59",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.60",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.61",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.62",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.63",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR5.6",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR5.7",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR6.6",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    }
+  ]
+}

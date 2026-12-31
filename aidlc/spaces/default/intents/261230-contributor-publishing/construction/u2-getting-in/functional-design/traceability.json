@@ -1,0 +1,171 @@
+{
+  "stage": "functional-design",
+  "unit": "u2-getting-in",
+  "upstream_ids": [
+    "AC1.1.1",
+    "AC1.1.2",
+    "AC1.1.3",
+    "AC1.1.4",
+    "AC1.1.5",
+    "AC1.1.6",
+    "AC1.3.1",
+    "AC1.3.2",
+    "AC1.3.3",
+    "AC1.3.4",
+    "AC1.5.1",
+    "AC1.5.2",
+    "AC1.5.3",
+    "AC1.5.4",
+    "AC1.5.5",
+    "AC1.6.1",
+    "AC1.6.2",
+    "AC1.6.3",
+    "AC1.6.4",
+    "AC1.6.5",
+    "AC1.6.6"
+  ],
+  "coverage": [
+    {
+      "id": "AC1.1.1",
+      "status": "N/A",
+      "target": "First slice (u1-first-slice), which is built"
+    },
+    {
+      "id": "AC1.1.2",
+      "status": "N/A",
+      "target": "First slice (u1-first-slice), which is built"
+    },
+    {
+      "id": "AC1.1.3",
+      "status": "N/A",
+      "target": "First slice (u1-first-slice), which is built"
+    },
+    {
+      "id": "AC1.1.4",
+      "status": "OK",
+      "target": "BR2.2. The rest is in the first slice"
+    },
+    {
+      "id": "AC1.1.5",
+      "status": "N/A",
+      "target": "First slice (u1-first-slice), which is built"
+    },
+    {
+      "id": "AC1.1.6",
+      "status": "N/A",
+      "target": "First slice (u1-first-slice), which is built"
+    },
+    {
+      "id": "AC1.3.1",
+      "status": "OK",
+      "target": "BR2.2, BR2.3"
+    },
+    {
+      "id": "AC1.3.2",
+      "status": "OK",
+      "target": "BR2.1"
+    },
+    {
+      "id": "AC1.3.3",
+      "status": "OK",
+      "target": "BR2.3, BR2.5"
+    },
+    {
+      "id": "AC1.3.4",
+      "status": "OK",
+      "target": "BR2.4"
+    },
+    {
+      "id": "AC1.5.1",
+      "status": "OK",
+      "target": "BR3.2, BR3.3, BR3.4"
+    },
+    {
+      "id": "AC1.5.2",
+      "status": "OK",
+      "target": "BR3.1"
+    },
+    {
+      "id": "AC1.5.3",
+      "status": "OK",
+      "target": "BR3.7"
+    },
+    {
+      "id": "AC1.5.4",
+      "status": "OK",
+      "target": "BR3.3, frontend-components.md > Words"
+    },
+    {
+      "id": "AC1.5.5",
+      "status": "OK",
+      "target": "BR3.7"
+    },
+    {
+      "id": "AC1.6.1",
+      "status": "OK",
+      "target": "BR1.2, BR1.6"
+    },
+    {
+      "id": "AC1.6.2",
+      "status": "OK",
+      "target": "BR1.3, BR1.4"
+    },
+    {
+      "id": "AC1.6.3",
+      "status": "OK",
+      "target": "BR1.8"
+    },
+    {
+      "id": "AC1.6.4",
+      "status": "OK",
+      "target": "BR1.2, BR1.7"
+    },
+    {
+      "id": "AC1.6.5",
+      "status": "OK",
+      "target": "BR1.9"
+    },
+    {
+      "id": "AC1.6.6",
+      "status": "OK",
+      "target": "BR1.10"
+    }
+  ],
+  "reverse": [
+    {
+      "id": "BR1.1",
+      "status": "N/A",
+      "target": "FR3.3 and FR3.4: versions"
+    },
+    {
+      "id": "BR1.5",
+      "status": "N/A",
+      "target": "FR1.4: invited until the terms are accepted"
+    },
+    {
+      "id": "BR3.5",
+      "status": "N/A",
+      "target": "NFR1 and NFR3: a password that may have leaked"
+    },
+    {
+      "id": "BR3.6",
+      "status": "N/A",
+      "target": "NFR9: the e-mail limit"
+    },
+    {
+      "id": "BR4.1",
+      "status": "N/A",
+      "target": "FR4.5, and R-01 in the review of the first slice"
+    },
+    {
+      "id": "BR4.2",
+      "status": "N/A",
+      "target": "FR4.6, and R-02 in the review of the first slice"
+    },
+    {
+      "id": "BR5.1",
+      "status": "N/A",
+      "target": "NFR4: logs"
+    }
+  ]
+}

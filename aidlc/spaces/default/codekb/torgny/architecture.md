@@ -4,13 +4,14 @@
 
 ### System Overview
 
-Torgny is a single-page React application on Netlify with a Supabase backend. It has five parts that share a database:
+Torgny is a single-page React application on Netlify with a Supabase backend. It has six parts that share a database:
 
 - The public site reads all its content through one Supabase edge function, `articles`.
 - The editor tool at `/redaktion` signs editors in with Supabase Auth and calls database functions directly. It is the only way to write content, apart from direct database access and migrations.
 - A second edge function, `feed`, receives analyses from other sites and stores them where only the editor tool can show them. The database starts an hourly read of each source.
 - A third edge function, `write-draft`, is called from the editor tool. It has Claude write a draft from a selected analysis and stores it as an unpublished article.
 - A fourth edge function, `commons-images`, is called from the editor tool. It searches Wikimedia Commons, copies a chosen file to the image storage, and asks Claude for search words and alt text (US-0614).
+- A fifth edge function, `contact`, takes messages from the form on the About page, saves them in the private schema and sends them to Torgny's mailbox with Resend (US-1013).
 
 A received analysis never becomes an article by itself. An editor must select that version, prepare an article from it and publish it.
 
@@ -18,7 +19,7 @@ The database itself is shared with another project, Fulcrum, which has its own s
 
 ### Architectural Style
 
-Serverless client and API: static files, four Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
+Serverless client and API: static files, five Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
 
 ### Component Relationships
 
@@ -54,12 +55,18 @@ flowchart LR
   Commons --> Img
   Commons --> HelpRpc[Database functions commons_caller and image_help_*]
   HelpRpc --> Work
+  Pages -->|contact form| Contact[Contact edge function]
+  ContactJob[Hourly contact-retry job] --> Contact
+  Contact --> ContactRpc[Database functions contact_*]
+  ContactRpc --> Work
+  Contact --> Resend[Resend]
+  Resend --> Mailbox[Torgny's mailbox]
   Stub[Cypress and Lighthouse stubs] --> Handler
   Admin[Administrator] -->|SQL editor and migrations| Db
   Admin -->|adds and removes editors, gives rights| Work
 ```
 
-Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The link preview edge function at Netlify calls the same articles function. The editor's browser runs the editor tool, which uses the editorial resource. That signs in with Supabase Auth, uploads images to storage, and calls the `editorial_*` database functions. These keep working versions, kept copies, decisions, links and the attitudes to the parties in the private schema `editorial` and write to the public tables when something is published. Riksdagsmonitor sends signed notifications to the feed edge function, and an hourly job in the database calls the same function. The function fetches from the source and stores through the `feed_*` database functions, in the private schema. When an editor asks for a draft, the editorial resource calls the write-draft edge function. It gets the analysis and the attitudes through the `draft_*` database functions, sends them to Anthropic's API, and stores the answer as an article in the private schema. When an editor looks for an image, the resource calls the commons-images edge function, which searches Wikimedia Commons, copies the chosen file to storage, asks Claude for help with words, and records the cost through its own database functions. The Cypress and Lighthouse stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations, adds and removes editors there, and gives or takes away rights.
+Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The link preview edge function at Netlify calls the same articles function. The editor's browser runs the editor tool, which uses the editorial resource. That signs in with Supabase Auth, uploads images to storage, and calls the `editorial_*` database functions. These keep working versions, kept copies, decisions, links and the attitudes to the parties in the private schema `editorial` and write to the public tables when something is published. Riksdagsmonitor sends signed notifications to the feed edge function, and an hourly job in the database calls the same function. The function fetches from the source and stores through the `feed_*` database functions, in the private schema. When an editor asks for a draft, the editorial resource calls the write-draft edge function. It gets the analysis and the attitudes through the `draft_*` database functions, sends them to Anthropic's API, and stores the answer as an article in the private schema. When an editor looks for an image, the resource calls the commons-images edge function, which searches Wikimedia Commons, copies the chosen file to storage, asks Claude for help with words, and records the cost through its own database functions. The contact form on the About page calls the contact edge function, which saves the message in the private schema through the `contact_*` database functions and sends it with Resend to Torgny's mailbox; an hourly job in the database asks it to try again with what was not sent. The Cypress and Lighthouse stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations, adds and removes editors there, and gives or takes away rights.
 
 ### Data Flow
 
@@ -119,25 +126,29 @@ flowchart LR
   B -->|image address| S[(Image storage at Supabase)]
   N -->|article or contributor address only| F
   F -->|query| D[(Database)]
-  B -.->|only through the reader's own mail program| M[The mailbox for contact]
+  B -->|message, and name and e-mail if given| C[Contact function at Supabase]
+  C -->|saved for 12 months| D
+  C -->|e-mail| R[Resend]
+  R --> M[The mailbox for contact]
+  B -.->|or through the reader's own mail program| M
 ```
 
-Text fallback: a reader's browser gets pages, scripts and fonts from Netlify, and the address of a search page holds the search words. It sends search words, filters, language and the addresses in the reading list to the articles function at Supabase, which queries the database and stores nothing about the reader. Images come from the storage at Supabase or from the site. Netlify's link preview function asks the articles function for an article or a contributor by address only. E-mail goes from the reader's own mail program to the mailbox and never through the site.
+Text fallback: a reader's browser gets pages, scripts and fonts from Netlify, and the address of a search page holds the search words. It sends search words, filters, language and the addresses in the reading list to the articles function at Supabase, which queries the database and stores nothing about the reader. Images come from the storage at Supabase or from the site. Netlify's link preview function asks the articles function for an article or a contributor by address only. A message from the contact form goes to the contact function at Supabase, which saves it in the database for 12 months and sends it with Resend to the mailbox. The e-mail links on articles, the invitation and the policy open the reader's own mail program instead, and that mail never passes the site.
 
 There is no analytics, tracking, advertising network, embed, outside script or outside font. Ads are rows in Torgny's own table with a plain link. An editor can enter an image address on another https host, and readers' browsers would then contact it; images from Wikimedia Commons are copied instead.
 
 **On the server**
 
-- The database holds nothing about readers. Which tables hold data about contributors, editors, photographers and people named in texts is in `api-documentation.md` under "Personal data in the database".
-- No function of Torgny's reads or logs an IP address. `articles` logs the action and the database's error; for `saved`, and for a request with search words, only the error's code. `feed` logs source, id and reason, `write-draft` and `commons-images` ids. `link-preview` logs the kind of error.
+- The database holds nothing about readers except messages from the contact form, in `editorial.contact_messages`. Which tables hold data about contributors, editors, photographers and people named in texts is in `api-documentation.md` under "Personal data in the database".
+- No function of Torgny's reads or logs an IP address. `articles` logs the action and the database's error; for `saved`, and for a request with search words, only the error's code. `feed` logs source, id and reason, `write-draft` and `commons-images` ids, and `contact` a message's id and a code, never what was written, a name or an address. `link-preview` logs the kind of error.
 - Search words never reach the function's log. An error can quote the request, so since US-1002 only its code is logged when a search fails (`articleHandler.ts:880-887`). The privacy policy depends on this.
 - Claude gets analyses, the line and the attitudes for a draft, and an article's headline and standfirst or an image for image help. Nothing about a reader or an editor is sent, but texts can name people.
 
-**How long.** No migration deletes by age, and `feed-read` is the only scheduled job. An article's data goes with a permanent delete by an administrator, except the record of who deleted it, reports and corrections. An editor who is removed loses access, but the name and the account stay. A contributor cannot be deleted in the tool.
+**How long.** The job `contact-delete` deletes contact messages 12 months after they came. Nothing else is deleted by age. An article's data goes with a permanent delete by an administrator, except the record of who deleted it, reports and corrections. An editor who is removed loses access, but the name and the account stay. A contributor cannot be deleted in the tool.
 
 **Where.** The database is in Stockholm, according to `linkPreview.ts:24-30` and `docs/legal/ansvarig-utgivare.md:92`. The preview's call runs in `eu-central-1`; readers' calls are not pinned to a region.
 
-**What the privacy policy states, and the code cannot show** (`src/domain/privacyPolicy.ts`): the controller is Auctum Solutions AB; one person there reads the mailbox, which is at one.com; e-mail is deleted at most 12 months after the last contact unless a text came of it; how long Netlify and Supabase keep their logs; that Supabase's server can set a security cookie from Cloudflare; and what transfers outside the EU rest on. What is said of each service is in `dependencies.md` under "Services that can handle personal data".
+**What the privacy policy states, and the code cannot show** (`src/domain/privacyPolicy.ts`): the controller is Auctum Solutions AB; one person there reads the mailbox, which is at one.com; e-mail is deleted at most 12 months after the last contact unless a text came of it; Resend keeps an e-mail for up to 30 days; how long Netlify and Supabase keep their logs; that Supabase's server can set a security cookie from Cloudflare; and what transfers outside the EU rest on. What is said of each service is in `dependencies.md` under "Services that can handle personal data".
 
 **Not known from the repository**: backups; whether measurement is turned on in a dashboard; the agreements themselves; anything about GitHub.
 
@@ -324,29 +335,33 @@ An update and a correction from the same day, Swedish time, show only the correc
 
 **Language versions.** Each is an article of its own with its own dates, events and corrections. The answer about the other version has only its address, headline and language, so nothing about its changes can be shown by mistake.
 
-**What comes in from readers.** Nothing is stored. There are four places with e-mail links, all to the one address in `contact.ts`: on every article, with its headline and address filled in; in the contact section of the About page, which the footer links to, once without a subject and six times with one (US-1007); on the invitation to write, with a subject (US-0213); and in the privacy policy, twice, without a subject (US-1002). How a reader gets to them is under "Finding contact information", and what the backend has for a message from a visitor under "A Message From a Visitor".
+**What comes in from readers.** Messages from the form in the contact section of the About page, which the footer links to, are stored and sent (US-1013); see "A Message From a Visitor". Three places have e-mail links, all to the one address in `contact.ts`: every article, with its headline and address filled in; the invitation to write, with a subject (US-0213); and the privacy policy, twice, without a subject (US-1002). How a reader gets to them is under "Finding contact information". A message about an error does not become a report in the tool by itself; an editor enters it.
 
 **External analyses.** Their text cannot be changed in the tool, so an error in one can only be put right by a new version from the source. A correction can be published on one, since nothing checks the origin.
 
 ### A Message From a Visitor
 
-From the focused scan for US-1013 on 2026-12-30. Nothing of this kind exists. This is what the code has that comes closest, and what it lacks.
+Built in US-1013, live since 2026-12-30, in `20261230090000_contact_messages.sql` and `supabase/functions/contact/`.
 
-| Part | What exists | What is missing |
-|---|---|---|
-| Call from a public page | `getSupabaseClient().functions.invoke`, typed results (`articleResource.ts:78-112`) | A public call that writes. The public client has no time limit (`supabaseClient.ts:39-43`; the tool's has 60 seconds, `editorialClient.ts:11-15`), and every error but 404 becomes `network`. |
-| Function | `write-draft` without its sign-in check: limited body, strict reading, key from the surroundings, `not_set_up`, work after the answer, recorded failure (`draftHandler.ts:107-230`) | A function that anybody may call and that writes |
-| Storage | The closed schema `editorial`, written through `public.*` functions for `service_role` only | A table for visitors' data |
-| Sending | `fetch` with a 10-second limit and no redirects (`feedHandler.ts:236-261`) | Any mail provider or key |
-| Limit on use | A month's budget under a row lock (`20261219090000_perspective_drafts.sql:81-141, 223-266`) and advisory locks (`:349`) | A limit for each caller, an answer 429, a captcha, use of the IP address |
-| Deleting by age | `pg_cron` with one job, `feed-read` (`20261217090000_source_analyses.sql:345`), which calls a function in `editorial` | A job that deletes |
-| Telling a person | The monitor opens a GitHub issue twice a day at most (`monitor.yml`); the tool shows failed fetches and drafts | Anything that reports a failure from a visitor's request |
+| Part | How it works |
+|---|---|
+| Form | `ContactForm.tsx` in the contact section. It checks with `checkContact` from `_shared/contactMessage.ts`, the same code as the function. |
+| Call | `contactResource.ts`, with a limit of 15 seconds. The result is `received`, `limit` or `failed`. |
+| Against robots | A hidden field that only a robot fills in, and at least 3 seconds from when the form was shown (`contactHandler.ts:177-186`). A request is at most 40 KB. No IP address, captcha or cookie. |
+| Limits | 20 messages an hour and 50 in 24 hours, for everybody together, counted under an advisory lock (`contact_save`). The same message from the same address within 24 hours is saved once. |
+| Order | Saved first, then answered, then sent with `EdgeRuntime.waitUntil`. A mail service that is down loses nothing. |
+| Sending | `fetch` to Resend with 10 seconds, no redirects, and an `Idempotency-Key` made from the message's id. From, to and the Swedish text are constants in `contactHandler.ts:16-30, 105-128`. The key is the secret `RESEND_API_KEY`. |
+| Trying again | The job `contact-retry`, 37 minutes past every hour, asks the function for `retry` when something is due, for three days (`:197-222`) |
+| Telling a person | The action `status` says only whether a message has waited more than two hours. The monitor asks and opens an issue. |
+| Deleting | The job `contact-delete`, at 02:23 UTC, after 12 months (`:225-229`) |
+
+**For another e-mail than this one.** The recipient, the sender, the subject and the language are fixed, and the retry reads only `contact_messages`. Nothing sends to an address that belongs to an editor, a contributor or an account. The Resend key and its daily limit are shared with Fulcrum (`supabase/README.md:201`).
 
 **What holds for such a path**
 
 - Database errors can quote content. The repositories therefore throw only `database error <code>` (`draftRepository.ts:9-14`, `feedRepository.ts:14-19`), and logs get ids and reasons. In the browser `articleResource.ts:87` logs the whole error object, which does not hold the request's body.
-- The answer can go before the work is done, but then the page cannot say how the work went. The tool learns it by asking the database afterwards, which a visitor cannot.
-- If a function is ended between storing and sending, nothing notices by itself. For drafts, an attempt that is not finished in 8 minutes counts as failed when it is next read (`20261219090000:117-126`).
+- The answer goes before the work is done, so the page says that the message is received, not that it is sent. For drafts, the tool learns the result by asking the database afterwards.
+- If a function is ended between storing and sending, only the stored row tells. A contact message is therefore tried again when its last attempt began more than 50 minutes ago, and a draft attempt that is not finished in 8 minutes counts as failed when it is next read (`20261219090000:117-126`).
 - The migrations, tests and handlers are in a public repository (`supabase/README.md:128`), so any rule against spam can be read there.
 
 ### Texts That Need a Release
@@ -378,21 +393,24 @@ What that would cost: today the text pages fetch nothing and work when Supabase 
 | Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It uses the service role key. |
 | Function `write-draft` | The platform's key check is off. The function itself checks the editor's sign-in, and the database that the person is an editor. It uses the service role key and the key to Anthropic. |
 | Function `commons-images` | The platform's key check is off. The function itself checks the editor's sign-in and asks the database whether the person is an editor right now, like `write-draft`. |
+| Function `contact` | The platform's key check is off. Anybody may send, ask for a retry or ask for the status; the checks and limits are above. It uses the service role key and the key to Resend. |
 | Public tables | Row level security on `articles`, `contributors` and `ads`. Select policies are the same for `anon` and `authenticated`, and the grant covers every column. No write policy exists. |
 | Schema `editorial` | Not exposed by the API. No role has rights on its tables, not even `service_role`, and row level security is on without policies. Two of its functions can be run by a signed-in person, for the storage rules: `is_editor` and `may_remove_image`. |
 | Database functions `editorial_*` | Run with the owner's rights. Only `authenticated` may call them, and each checks the caller against `editorial.editors` and `auth.users` at every request. |
 | Kept versions | `editorial_versions` gives them to editors, without the sources that readers saw |
 | Rights within the tool | Two, both columns on `editorial.editors`, given and taken in the SQL editor: `may_change_attitudes` with `editorial.allow_attitudes`, and `is_admin` with `editorial.allow_admin`. A function that needs one answers `not_allowed` to an editor without it, rather than refusing the call, so the tool does not say "no access". `remove_editor` clears both. |
-| Database functions `feed_*`, `draft_*`, `commons_caller`, `image_help_*` | Run with the owner's rights. Only `service_role` may call them. Those behind a person's request also check that the person is an editor. |
+| Database functions `feed_*`, `draft_*`, `contact_*`, `commons_caller`, `image_help_*` | Run with the owner's rights. Only `service_role` may call them. Those behind an editor's request also check that the person is an editor. |
 | Image storage | Anyone can open an image by its address. Only editors can add one. Only an administrator can delete one, and only a file that a permanent delete has listed. Nobody can list or replace through the API. |
 
 There is one role, editor, with two extra rights. An account that is not an editor sees what every reader sees. A removed editor is refused at the next request, although the token is valid for up to an hour. Accounts are created by an administrator, and a release stops if public sign-up is open. `editorial_me` returns only the editor's name, so the tool learns about a right only from the answer of the page that needs it (`may_change` in `editorial_attitudes`, and a field in `editorial_get` for deleting).
 
 ### Accounts Today
 
-From the focused scan for US-0106 on 2026-12-25. Only editors have accounts. Since US-0106 readers can save articles, but only in their own browser (`src/lib/readingList.ts`); nothing about them is stored on the server.
+From the focused scan for US-0106 on 2026-12-25, read again and extended for US-0201 on 2026-12-30. Only editors have accounts. Since US-0106 readers can save articles, but only in their own browser (`src/lib/readingList.ts`); nothing about them is stored on the server.
 
-**Sign-in.** E-mail and password only (`signInWithPassword` in `editorialResource.ts:161`). The session is kept in localStorage as `torgny.editorial`, and `detectSessionInUrl: false` (`editorialClient.ts:30`) means that a link from a confirmation, recovery or magic-link message, or an answer from an outside provider, is not picked up. There is no code for registration, confirmation, a forgotten or changed password, or closing an account.
+**Sign-in.** E-mail and password only (`signInWithPassword` in `editorialResource.ts:161`). The session is kept in localStorage as `torgny.editorial`, and `detectSessionInUrl: false` (`editorialClient.ts:30`) means that a link from a confirmation, recovery or magic-link message, or an answer from an outside provider, is not picked up. There is no code for registration, invitation, confirmation, a forgotten or changed password, or closing an account. When the session ends while somebody is writing, the sign-in form is laid over the page, and the text stays.
+
+**How an account is made.** An administrator adds the person in the Supabase dashboard with a password and a confirmed address, and then runs `select editorial.add_editor(email, name)` in the SQL editor. A forgotten password is reset in the dashboard (`supabase/README.md:241-262`). No code of Torgny's calls Supabase's functions for inviting or creating users.
 
 **Who a person is.** An account is a row in `auth.users`. An editor is also a row in `editorial.editors`, whose `user_id` has no key to it. There is no profile, reader or role table, and no place for a reader's settings.
 
@@ -411,6 +429,52 @@ From the focused scan for US-0106 on 2026-12-25. Only editors have accounts. Sin
 No policy, grant or function of Torgny's treats `authenticated` alone as trusted, and `editor_tool.test.sql` calls every `editorial_*` as such a person. Fulcrum shares the database and Supabase Auth, so an account made for Torgny is also `authenticated` there. Its rules are not in this repository.
 
 **What closed sign-up protects.** `editorial.add_editor` finds a person by e-mail address and refuses only an address that is not confirmed (`20261216090000_editor_tool.sql:142-168`). If sign-up were open and confirmation off, a stranger could register an editor's address first and keep the password. Therefore the deploy stops when sign-up is open (`ci.yml:147-162`), and `supabase/README.md:180-184` tells the administrator to delete an account that is already there. With readers' accounts, both rules would have to change. Whether the hosted project requires confirmation cannot be seen here; the local setting is off.
+
+### What Contributor Publishing Meets
+
+From the focused scan for US-0201 on 2026-12-30. Nothing of it is built. These are the facts that hold today, not a design.
+
+**Where "signed in" and "editor" are the same thing**
+
+| Place | What it assumes |
+|---|---|
+| `SessionProvider`, `src/editorial/session.tsx:42-56, 133-157` | `editorial_me` gives a name or the person has no access. There is no third case. |
+| `Session`, `src/editorial/sessionContext.ts:5-14` | Holds a name, `signOut` and `run`. No role, account id or contributor. |
+| `editorialResource.ts:102-106` | Any 403 means `no_access`, and `run` then replaces the whole tool with that page |
+| `EditorialApp.tsx:193-202` | One menu and one set of routes for everybody who is let in |
+| `uploadImage`, `editorialResource.ts:595-616` | Asks `editorial_me` to explain a refused upload |
+
+In the database nothing assumes it: each `editorial_*` function asks for a row in `editorial.editors`.
+
+**What a person who is not an editor cannot do, and what stops it**
+
+| Action | Stopped by |
+|---|---|
+| Read or save a working version | `require_editor()` in every `editorial_*`; no role has rights on the tables |
+| Be recorded as the one who created, saved or did something | 20 columns refer to `editorial.editors(user_id)`, such as `created_by` and `saved_by` (`20261216090000:69-71`) and `actor` (`:88`). The names that the tool shows come from the same table. |
+| Upload an image | The storage policy asks `editorial.is_editor()` (`20261216090000:1158-1166`) |
+| Search Wikimedia Commons | `commons-images` answers 403 |
+
+**What the article model lacks**
+
+- `public.articles.status` is `draft` or `published`; `editorial.state_of` adds `scheduled`; archived is a mark. There is no submitted, returned or declined.
+- No field or table holds a comment to a writer. The nearest are `editorial.analysis_decisions` (`20261218090000:20-38`) and `editorial.article_report_decisions` (`20261228090000:42-56`): rows that are only added, with a decision, a note, a person and a time.
+- `article_events` has a closed list of actions, all about publication, and `editorial.last_change` reports the newest of them.
+- An older open tool refuses an unknown state or origin. See "Releasing a change".
+- A save overwrites the text without a copy, so what was submitted cannot be compared with what an editor made of it.
+- `editorial_list` gives every article to every caller (`20261223090000:278-322`). There is no list of one person's articles.
+
+**Contributors and accounts**
+
+- `public.contributors` has no account id and no e-mail. Everybody can read every row at once, through the policy `using (true)` (`20261215090000:32-38`). Any new column there is public too.
+- `editorial_save_contributor` requires name, role, language and presentation (`20261216090000:994-1093`), and the public mapper refuses a contributor without role or presentation.
+- `contributor_id` on an article is chosen freely by the editor. So is the origin, between `editorial` and `contributor` (`20261224090000:416-424`); a new article starts as `editorial`, with the format `editorial` too.
+
+**Images.** The bucket is public. A picture in a draft can be opened by anybody who has its address, before the text is approved. Only an administrator can delete one, and only after a permanent delete.
+
+**What is ready to be used.** `ArticleView` and `ArticlePreview` draw unsaved text. The body field, the text fields, the dialogs, the checks before publication, the address helper and the guard for unsaved text are listed in `code-structure.md` under "What a writer's view could share".
+
+**What the platform shares.** Supabase has one Auth for the whole project, and the project is shared with Fulcrum. Accounts, closed sign-up, the length of passwords, e-mail templates, the sender and the allowed redirect addresses are therefore common to both. This is platform knowledge; what the live project has must be looked up there. `supabase/config.jsonc` describes a local stack only: no SMTP, two e-mails an hour, invite template commented out.
 
 ### What a Reference to an Article Meets
 
@@ -483,7 +547,8 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 | A link between languages stands beside the articles, not in them | It applies at once, and no version, save or publication can change it by accident |
 | A correction stands beside the article, without a key to it | It reaches readers without publishing the text, no save or earlier version can change it, and it outlives a permanent delete. Nothing ties it to the publication that changed the text. |
 | The reading list and the language are kept in the reader's browser only | Torgny holds nothing about a reader, but a list cannot follow the reader to another device |
-| Contact is an e-mail link, not a form | Nothing from readers passes through Torgny's systems, and nothing in the code can say how an e-mail is handled afterwards. US-1013, started 2026-12-30, changes this for the contact section; the link on articles stays. |
+| A contact message is saved before it is sent | A mail service that is down loses nothing, but Torgny then holds personal data, with a job that deletes it after 12 months. The link on articles is still an e-mail link. |
+| The limits on the contact form are common to everybody | No IP address is needed, but one person can use up the hour for all |
 | The company's details and the address are constants in `contact.ts` | The contact section and the policy cannot come apart, but a change there also changes the policy's published text |
 
 ### Improvement Opportunities
@@ -497,8 +562,9 @@ Built in US-0612, in `20261223090000_article_archive.sql`.
 - Formats and sections are defined separately in two tables, the function and the site. Tests check that they agree.
 - Ads can only be entered directly in the database.
 - Secrets for functions are set by hand, and there is no staging environment to try a new source or service in.
-- Nothing decides how long personal data in the database is kept, and no test guards what the privacy policy says about storage and requests, except that search words are not logged.
-- Nothing public can store or send anything, so a first form needs its own answers to misuse, time limits, failed sending and deletion by age. See "A Message From a Visitor".
+- Nothing decides how long personal data in the database is kept, except contact messages, and no test guards what the privacy policy says about storage and requests, except that search words are not logged.
+- There is one role. A second kind of signed-in person has no place in the session, the record of who did what, the storage policy or the states of an article. See "What Contributor Publishing Meets".
+- The only e-mail that Torgny sends goes to its own mailbox.
 
 Details and locations are in `code-quality-assessment.md`.
 
@@ -569,6 +635,63 @@ sequenceDiagram
 
 Text fallback: a person enters an e-mail address and a password at `/redaktion`. Supabase Auth refuses a wrong address and a wrong password alike, and the tool says the same for both. When they are correct, the session is kept on the device and the tool asks the database for the editor's name. The database looks in the table of editors and in `auth.users`. An editor gets the tool. Any other account gets a page that says there is no access, and can sign out. Readers have no sign-in of their own.
 
+### How a contributor's text is published today
+
+```mermaid
+sequenceDiagram
+  participant W as Writer
+  participant M as Mailbox
+  participant E as Editor
+  participant T as Editor tool
+  participant D as Database
+  W->>M: Idea or text by e-mail, from the invitation
+  E->>M: Reads and answers by e-mail
+  opt The writer is new
+    E->>T: Adds a contributor with name, role and presentation
+    T->>D: editorial_save_contributor
+    Note over D: The profile is public at once
+  end
+  E->>T: Enters the text, chooses contributor and origin
+  T->>D: editorial_save
+  E->>T: Publishes
+  T->>D: editorial_publish
+  Note over D: The record names the editor, not the writer
+```
+
+Text fallback: a writer sends an idea or a text by e-mail, from the link on the invitation. An editor reads it in the mailbox and answers there. For a new writer the editor adds a contributor in the tool, and the profile is public at once. The editor enters the text as an article, chooses the contributor and the origin "contributor", saves and publishes. The writer never signs in, and the record of who created, saved and published names the editor.
+
+### Sending a message with the contact form
+
+```mermaid
+sequenceDiagram
+  participant V as Visitor
+  participant F as Contact form
+  participant C as Contact function
+  participant D as Database
+  participant R as Resend
+  V->>F: Reason and message, perhaps name and e-mail
+  F->>C: send, with the hidden field and the time spent
+  alt Looks like a robot, or a wrong field
+    C-->>F: 400
+    F-->>V: It failed, with the address to write to
+  else Accepted
+    C->>D: contact_save
+    alt Limit reached
+      D-->>C: limit
+      C-->>F: limit
+    else Saved, or already saved
+      D-->>C: The message
+      C-->>F: received
+      F-->>V: Thank you
+      C->>R: E-mail to the mailbox
+      C->>D: contact_result, sent or a code
+    end
+  end
+  Note over C,D: Every hour contact-retry asks for what was not sent
+```
+
+Text fallback: a visitor chooses a reason and writes a message, perhaps with name and e-mail address. The form calls the contact function with the hidden field and the time spent. If it looks like a robot or a field is wrong, the function answers 400 and the form shows the address to write to. Otherwise the database saves the message, unless the limit is reached or the same message is already saved. The visitor gets the answer, and the function then sends the e-mail with Resend and records that it was sent, or a code for why not. Every hour a job asks the function to try again with what was not sent, for three days.
+
 ### A shared link
 
 ```mermaid
@@ -632,13 +755,13 @@ flowchart LR
   About -->|company| Company
   About -->|Skriv en artikel| Invite
   About -->|integritetspolicy| Policy
-  About -->|empty, or one of six subjects| Mail[One mailbox]
+  About -->|contact form, saved and sent with Resend| Mail[One mailbox]
   Invite -->|subject filled in| Mail
   Report -->|subject, headline and address filled in| Mail
   Policy -->|empty e-mail| Mail
 ```
 
-Text fallback: the footer on every public page links to the contact section of the About page, to the top of that page and to the privacy policy. The menu links to the About page and the privacy policy but has no entry for contact. "Skribenter" in the header and menu, and a link on the About page, lead to the invitation to write, which also links to the privacy policy. Every article has a link for reporting an error. All four, the contact section, the invitation, the article's link and the privacy policy, open the reader's own mail program with the same address. The invitation fills in a subject, and the article's link a subject, headline and address. The contact section and the privacy policy both say which company is behind Torgny, from one constant. Since US-1007 the contact section also links to the invitation and the policy, and six of its links open an e-mail with a subject of their own.
+Text fallback: the footer on every public page links to the contact section of the About page, to the top of that page and to the privacy policy. The menu links to the About page and the privacy policy but has no entry for contact. "Skribenter" in the header and menu, and a link on the About page, lead to the invitation to write, which also links to the privacy policy. Every article has a link for reporting an error. The invitation, the article's link and the privacy policy open the reader's own mail program with the same address. The invitation fills in a subject, and the article's link a subject, headline and address. The contact section has a form instead, which ends in the same mailbox (US-1013), and shows the address. It and the privacy policy both say which company is behind Torgny, from one constant. The contact section also links to the invitation, and the form to the policy.
 
 The footer's link carries the section in the address, `/om-torgny#kontakt`. `useScrollToNewPage` scrolls to the section and gives it focus, also when the link is followed on the page itself or opened from outside.
 
@@ -863,14 +986,14 @@ flowchart TD
   DBT --> Guard
   Guard --> Accept[Accept Fulcrum's migrations]
   Accept --> Mig[Apply migrations]
-  Mig --> Func[Deploy functions articles, feed, write-draft and commons-images]
+  Mig --> Func[Deploy functions articles, feed, write-draft, commons-images and contact]
   Func --> Addr[Tell the database where the feed function is]
   Addr --> Site[Build and deploy site]
   Site --> Smoke[Smoke test]
   Monitor[Monitor twice a day] --> Live[Live site, editor sign-in form and functions]
 ```
 
-Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then makes an empty file for each migration of Fulcrum, applies Torgny's migrations, deploys the four functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in, that the feed function refuses an unsigned notification, and that the write-draft function refuses a call without a sign-in. Separately, a monitor probes the live site, the editor tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
+Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address and an open public sign-up. It then makes an empty file for each migration of Fulcrum, applies Torgny's migrations, deploys the five functions, tells the database the address that the hourly read calls, deploys the site, and runs a smoke test. The smoke test also checks that the editorial list is refused without sign-in, that the feed function refuses an unsigned notification, that the write-draft function refuses a call without a sign-in, and that the contact function says whether a message waits. Separately, a monitor probes the live site, the editor tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
 
 **The shared database.** Fulcrum's migrations are in the same list as Torgny's, and `supabase db push` refuses migrations that it has no file for. The deploy therefore reads the applied migrations whose names begin with `fulcrum` and writes an empty file for each (`ci.yml:169-189`). Any other unknown migration still stops the deploy. The files exist only in that run. The dates of Fulcrum's migrations are not visible in this repository. Since the push also expects new files to sort last (platform knowledge), a later date there could stop one of Torgny's.
 
