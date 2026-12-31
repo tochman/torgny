@@ -42,7 +42,7 @@ const APPROVED = {
       'En redaktör bjuder in dig och skriver in ditt namn, din mejladress, språket för mejlen och din profil. Utan namn och mejladress kan du inte skriva för Torgny.',
       'När din första text publiceras visar vi ditt namn och en profil som presenterar dig. En bild av dig är frivillig.',
       'Rättslig grund: avtalet med dig, alltså villkoren för skribenter. Innan du har godkänt dem, och för att spara besluten om dina texter, är grunden vårt berättigade intresse av att ge ut magasinet.',
-      'Utkast och texter som du har fått tillbaka: tills du tar bort dem, eller 30 dagar efter att din tillgång har tagits bort.',
+      'Utkast och texter som du har fått tillbaka, och som aldrig har godkänts eller varit publicerade: tills du tar bort dem, eller 30 dagar efter att din tillgång har tagits bort. Du kan också ta bort en text som du har fått tillbaka efter att den har godkänts, om den aldrig har varit publicerad.',
       'Texter som vi har tackat nej till och som aldrig har varit publicerade: 12 månader efter beslutet, eller 30 dagar efter att din tillgång har tagits bort om det är tidigare. Hade vi först godkänt texten gäller alltid 12 månader.',
       'Andra texter som har godkänts, och alla som har varit publicerade, tas inte bort av sig själva. De finns kvar tills en administratör tar bort dem. Ändringar som du inte har skickat in tas bort 30 dagar efter att din tillgång har tagits bort.',
       'Bilder: högst två dygn efter att texten har tagits bort eller bilden inte längre används.',
@@ -83,7 +83,7 @@ const APPROVED = {
       'Please do not send sensitive details that we do not need. We cannot promise source protection for what you send us.',
       'Your sign-in, if you write for Torgny or work as an editor, until you sign out.',
       'Legal basis: the agreement with you, that is, the terms for contributors. Before you have accepted them, and for storing the decisions about your texts, the basis is our legitimate interest in publishing the magazine.',
-      'Drafts and texts that have been returned to you: until you delete them, or 30 days after your access has been removed.',
+      'Drafts and texts that have been returned to you, and that have never been accepted or published: until you delete them, or 30 days after your access has been removed. You can also delete a text that has been returned to you after it was accepted, if it has never been published.',
       'Texts that we have declined and that have never been published: 12 months after the decision, or 30 days after your access has been removed if that is earlier. If we had first accepted the text, it is always 12 months.',
       'Other texts that have been accepted, and all that have been published, are not deleted automatically. They remain until an administrator deletes them. Changes that you have not submitted are deleted 30 days after your access has been removed.',
       'Pictures: at most two days after the text has been deleted or the picture is no longer used.',
@@ -174,6 +174,10 @@ it('promises the times that the database keeps (leaving NFR4.31)', () => {
   );
   for (const [drafts, declined, kept, , person, invitation, link] of points) {
     expect(drafts).toMatch(new RegExp(`\\b${days} (?:dagar|days)`));
+    // One that has been accepted or published goes back to the editors after a removal, so the point leaves it out.
+    expect(drafts).toMatch(
+      /^[^:]*(?:som aldrig har godkänts eller varit publicerade|that have never been accepted or published):/,
+    );
     expect(declined).toMatch(
       new RegExp(`\\b${months} (?:månader|months).*\\b${days} (?:dagar|days)`),
     );

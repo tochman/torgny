@@ -87,7 +87,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         {
           heading: 'Så länge sparar vi det du skriver',
           points: [
-            'Utkast och texter som du har fått tillbaka: tills du tar bort dem, eller 30 dagar efter att din tillgång har tagits bort.',
+            'Utkast och texter som du har fått tillbaka, och som aldrig har godkänts eller varit publicerade: tills du tar bort dem, eller 30 dagar efter att din tillgång har tagits bort. Du kan också ta bort en text som du har fått tillbaka efter att den har godkänts, om den aldrig har varit publicerad.',
             'Texter som vi har tackat nej till och som aldrig har varit publicerade: 12 månader efter beslutet, eller 30 dagar efter att din tillgång har tagits bort om det är tidigare. Hade vi först godkänt texten gäller alltid 12 månader.',
             'Andra texter som har godkänts, och alla som har varit publicerade, tas inte bort av sig själva. De finns kvar tills en administratör tar bort dem. Ändringar som du inte har skickat in tas bort 30 dagar efter att din tillgång har tagits bort.',
             'Bilder: högst två dygn efter att texten har tagits bort eller bilden inte längre används.',
@@ -172,7 +172,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         {
           heading: 'How long we keep what you write',
           points: [
-            'Drafts and texts that have been returned to you: until you delete them, or 30 days after your access has been removed.',
+            'Drafts and texts that have been returned to you, and that have never been accepted or published: until you delete them, or 30 days after your access has been removed. You can also delete a text that has been returned to you after it was accepted, if it has never been published.',
             'Texts that we have declined and that have never been published: 12 months after the decision, or 30 days after your access has been removed if that is earlier. If we had first accepted the text, it is always 12 months.',
             'Other texts that have been accepted, and all that have been published, are not deleted automatically. They remain until an administrator deletes them. Changes that you have not submitted are deleted 30 days after your access has been removed.',
             'Pictures: at most two days after the text has been deleted or the picture is no longer used.',
