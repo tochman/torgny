@@ -619,7 +619,7 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('editorial_remove_access', 'anna', 'pg_temp.writer(''nils'')', null, '"removed"'),
   ('editorial_restore_access', 'anna', 'pg_temp.writer(''nils'')', null, '"state_changed"'),
   ('editorial_declined_text', 'anna', '$A', pg_temp.id(22), '"not_found"'),
-  ('access_accounts_to_delete', 'service', '', null, '^answered \[\]'),
+  ('access_accounts_to_delete', 'service', '', null, '^answered \[\[\]\]$'),
   ('access_account_check', 'service', 'pg_temp.writer(''nils'')', null, '"keep"'),
   ('access_account_done', 'service', 'pg_temp.writer(''nils'')', null, '^answered'),
   ('access_status', 'service', '', null, '"late": false'),
