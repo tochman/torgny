@@ -83,6 +83,13 @@ describe('somebody was first (decisions BR1.3)', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
 
+  it('says that the contributor has gone on with a text that was taken down (after BR4.3)', () => {
+    renderAsEditor(<SomebodyWasFirst record={null} contributorName="Nils Prov" unsaved={null} />);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Nils Prov har sparat en ändring i texten. Den kan publiceras först när den har skickats in igen.',
+    );
+  });
+
   it('copies what was not saved', async () => {
     const user = userEvent.setup();
     const unsaved = makeContent({ headline: 'Ny rubrik', body: 'Ny text.' });

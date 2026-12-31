@@ -467,6 +467,7 @@ describe('writing an article (FR3)', () => {
     resource.getEditorialArticle.mockImplementationOnce(() => failed('network'));
     renderAsEditor(<ArticleEditPage id="a-1" isNew={false} />);
     resource.getEditorialArticle.mockImplementation(() => answered(null));
+    access.getRecords.mockImplementation(() => answered(null));
     await userEvent.click(await screen.findByTestId('load-retry'));
     expect(await screen.findByTestId('article-not-found')).toHaveTextContent(
       'Artikeln finns inte.',
@@ -1056,7 +1057,7 @@ describe("a contributor's text (US-0201)", () => {
     expect(resource.listArticleAnalyses).not.toHaveBeenCalled();
   });
 
-  it('can be translated and corrected when it is accepted, but not taken down (decisions BR2.10)', async () => {
+  it('can be translated, corrected, taken down and archived when it is accepted (after BR3)', async () => {
     await open(
       text(
         { state: 'accepted' },
@@ -1065,13 +1066,134 @@ describe("a contributor's text (US-0201)", () => {
     );
     expect(screen.getByTestId('section-translation')).toBeInTheDocument();
     expect(screen.getByTestId('section-corrections')).toBeInTheDocument();
-    for (const hidden of [
-      'section-sources',
-      'archive-section',
-      'publish-unpublish',
-      'submission-return',
-    ])
+    expect(screen.getByTestId('archive-section')).toBeInTheDocument();
+    expect(screen.getByTestId('publish-unpublish')).toBeInTheDocument();
+    for (const hidden of ['section-sources', 'submission-return', 'held-note'])
       expect(screen.queryByTestId(hidden)).not.toBeInTheDocument();
+  });
+
+  describe('after it has been taken down (US5.4)', () => {
+    const at = '2026-12-30T10:00:00Z';
+    const accepted = () =>
+      text({ state: 'accepted' }, { state: 'published', publishedAt: at, slugLocked: true });
+    const held = (
+      kind: 'taken_down' | 'time_cancelled' = 'taken_down',
+      overrides: Partial<EditorialArticle> = {},
+    ) =>
+      text(
+        {
+          state: 'draft',
+          contributorState: 'unchanged',
+          records: [makeRecord(), makeRecord({ id: 3, kind, by: 'Anna', own: true, at })],
+        },
+        { revision: 2, ...overrides },
+      );
+    const working = { outcome: 'state_changed', contributorState: 'working' };
+
+    it('shows the public text, and says who has it, where the keyboard is (after NFR5.9)', async () => {
+      resource.unpublishArticle.mockImplementation(() =>
+        answered({ outcome: 'done', article: held(), wasPublic: true }),
+      );
+      await open(accepted());
+      await type(' som inte publicerades');
+      await press('publish-unpublish');
+      expect(screen.getByTestId('confirm-dialog')).toHaveTextContent('tas bort');
+      await press('confirm-ok');
+      const note = await screen.findByTestId('held-note');
+      expect(note).toHaveTextContent('Texten är avpublicerad och ligger som utkast hos Nils Prov.');
+      expect(note).toHaveTextContent('tills Nils Prov har sparat en ändring');
+      expect(note).toHaveTextContent('Nils Prov ser det du sparar.');
+      expect(note).toHaveFocus();
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik');
+      expect(screen.getByLabelText('Rubrik')).toBeEnabled();
+      expect(screen.getByTestId('publish-now')).toHaveTextContent('Publicera igen');
+      expect(screen.queryByTestId('submission-return')).not.toBeInTheDocument();
+    });
+
+    it('says that a time was removed, and does not take the keyboard when the page opens', async () => {
+      await open(held('time_cancelled'));
+      const note = screen.getByTestId('held-note');
+      expect(note).toHaveTextContent('Tiden är borttagen, och texten ligger som utkast');
+      expect(note).not.toHaveFocus();
+    });
+
+    it('shows its own taking down whose answer was lost, without what was not published', async () => {
+      resource.unpublishArticle.mockImplementation(() => failed('network'));
+      await open(accepted());
+      await type(' till');
+      resource.getEditorialArticle.mockImplementation(() => answered(held()));
+      await press('publish-unpublish');
+      await press('confirm-ok');
+      expect(await screen.findByTestId('own-decision')).toHaveTextContent(
+        'Anna avpublicerade texten',
+      );
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik');
+    });
+
+    it('says when the contributor has gone on with it, and keeps what is written (after BR4.3)', async () => {
+      await open(held());
+      resource.saveArticle.mockImplementation(() => answered(working));
+      await type(' till');
+      await press('save');
+      const notice = await screen.findByTestId('somebody-first');
+      expect(notice).toHaveTextContent('Ditt beslut gäller inte');
+      expect(notice).toHaveTextContent('Nils Prov har sparat en ändring i texten.');
+      expect(within(notice).getByText('Kopiera det som inte sparades')).toBeInTheDocument();
+      expect(screen.queryByTestId('first-load')).not.toBeInTheDocument();
+      expect(screen.getByLabelText('Rubrik')).toHaveValue('En rubrik till');
+    });
+
+    it.each(['taken_down', 'time_cancelled'] as const)(
+      'offers the newer version when another editor did it: %s',
+      async (kind) => {
+        await open(accepted());
+        const record = makeRecord({ id: 3, kind, by: 'Bo', at });
+        resource.saveArticle.mockImplementation(() =>
+          answered({ outcome: 'state_changed', contributorState: 'unchanged', record }),
+        );
+        await type(' till');
+        await press('save');
+        expect(await screen.findByTestId('somebody-first')).toHaveTextContent('Bo ');
+        expect(screen.getByTestId('first-load')).toBeInTheDocument();
+      },
+    );
+
+    it('leaves the archive when the contributor goes on with it (after BR4.4)', async () => {
+      resource.restoreArticle.mockImplementation(() => answered(working));
+      await open(held('taken_down', { archived: true, mayDelete: true }));
+      expect(screen.getByTestId('held-note')).not.toHaveTextContent('Du kan ändra');
+      await press('article-restore');
+      await press('confirm-ok');
+      expect(await screen.findByTestId('somebody-first')).toHaveTextContent('har sparat');
+    });
+
+    it('says that deleting also takes it from the contributor (after BR5.1)', async () => {
+      resource.deleteArticle.mockImplementation(() => answered(working));
+      await open(held('taken_down', { archived: true, mayDelete: true }));
+      await press('article-delete');
+      expect(screen.getByTestId('confirm-dialog')).toHaveTextContent(
+        'Texten försvinner också för Nils Prov, med ändringar som inte har skickats in.',
+      );
+      await press('confirm-ok');
+      expect(await screen.findByTestId('somebody-first')).toHaveTextContent('har sparat');
+    });
+
+    it('shows who has it when the editors do not, without the text (after BR4.8)', async () => {
+      resource.getEditorialArticle.mockImplementation(() => answered(null));
+      access.getRecords.mockImplementation(() =>
+        answered({
+          headline: 'En rubrik',
+          contributorName: 'Nils Prov',
+          contributorState: 'working',
+          records: [makeRecord()],
+        }),
+      );
+      renderAsEditor(<ArticleEditPage id="a-1" isNew={false} />);
+      expect(await screen.findByTestId('held-text')).toHaveTextContent(
+        'Nils Prov arbetar med texten.',
+      );
+      expect(screen.queryByLabelText('Rubrik')).not.toBeInTheDocument();
+    });
   });
 
   it("leaves everything there for Torgny's own articles (ID R-03)", async () => {
@@ -1281,7 +1403,9 @@ describe("a contributor's text (US-0201)", () => {
   it('says that the text is gone, and shows what was decided', async () => {
     resource.getEditorialArticle.mockImplementation(() => answered(null));
     access.getRecords.mockImplementation(() =>
-      answered([makeRecord(), makeRecord({ id: 2, kind: 'declined', by: 'Bo', comment: 'Nej.' })]),
+      answered({
+        records: [makeRecord(), makeRecord({ id: 2, kind: 'declined', by: 'Bo', comment: 'Nej.' })],
+      }),
     );
     renderAsEditor(<ArticleEditPage id="a-1" isNew={false} fromInbox />);
     expect(await screen.findByTestId('submission-gone')).toHaveTextContent('väntar inte längre');

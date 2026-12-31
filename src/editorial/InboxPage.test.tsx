@@ -1,6 +1,7 @@
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import { makeRecord } from '../test/editorialFactories';
 import { answered, failed, renderAsEditor } from '../test/editorialRender';
 import type { PastSubmission, Waiting } from './contributorModel';
@@ -131,7 +132,12 @@ describe('what waits for a decision (US4.1)', () => {
       }),
     );
     resource.getRecords.mockImplementation(() =>
-      answered([makeRecord(), makeRecord({ id: 9, kind: 'returned', by: 'Bo', comment: 'Kort.' })]),
+      answered({
+        records: [
+          makeRecord(),
+          makeRecord({ id: 9, kind: 'returned', by: 'Bo', comment: 'Kort.' }),
+        ],
+      }),
     );
     renderAsEditor(<Inbox />);
     const rows = await screen.findAllByTestId('past-row');
@@ -144,6 +150,24 @@ describe('what waits for a decision (US4.1)', () => {
     expect(await screen.findByText('Kort.')).toBeInTheDocument();
     await userEvent.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'Visa besluten: Den gamla' })).toHaveFocus();
+  });
+
+  it.each([
+    [
+      'sv',
+      'Torgnys brevlåda får ett mejl när en text skickas in, men högst tre per dygn om samma skribents texter. Alla texter som väntar finns här.',
+    ],
+    [
+      'en',
+      "Torgny's mailbox gets an e-mail when a text is submitted, but at most three in 24 hours about the same contributor's texts. All texts that are waiting are here.",
+    ],
+  ])('says how many e-mails are sent, also when nothing waits: %s', async (language, words) => {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    resource.listWaiting.mockImplementation(() => answered({ count: 0, texts: [] }));
+    renderAsEditor(<Inbox />);
+    window.localStorage.clear();
+    await screen.findByTestId('inbox-empty');
+    expect(screen.getByTestId('inbox-mail-limit').textContent).toBe(words);
   });
 
   it('is without the second list when nothing has left the first', async () => {

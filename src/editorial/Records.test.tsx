@@ -28,6 +28,9 @@ describe('what was decided about a text (decisions BR3.1)', () => {
     [{ kind: 'time_changed', by: 'Bo', publishAt: later }, 'Bo ändrade tiden'],
     [{ kind: 'time_changed', by: 'Bo', publishAt: at }, 'Bo publicerade texten'],
     [{ kind: 'returned', by: undefined }, 'Någon returnerade texten'],
+    [{ kind: 'taken_down', by: 'Bo' }, 'Bo avpublicerade texten 30 december 2026 kl. 11:00.'],
+    // The time that was removed had passed, which does not make it a publication.
+    [{ kind: 'time_cancelled', by: 'Bo', publishAt: at }, 'Bo tog bort tiden 30 december 2026'],
   ] as const)('says who, what and when: %j', (record, words) => {
     renderAsEditor(<Records records={[makeRecord({ at, ...record })]} />);
     expect(screen.getByTestId('record')).toHaveTextContent(words);
@@ -36,7 +39,7 @@ describe('what was decided about a text (decisions BR3.1)', () => {
   it('shows a comment as it was written, never as code', async () => {
     const comment = 'Rad ett\n<b>två</b>';
     resource.getRecords.mockImplementation(() =>
-      answered([makeRecord(), makeRecord({ id: 2, kind: 'returned', comment })]),
+      answered({ records: [makeRecord(), makeRecord({ id: 2, kind: 'returned', comment })] }),
     );
     show();
     expect((await screen.findByTestId('record-comment')).textContent).toBe(comment);
@@ -46,7 +49,7 @@ describe('what was decided about a text (decisions BR3.1)', () => {
 
   it('offers another try when they cannot be loaded', async () => {
     resource.getRecords.mockImplementationOnce(() => failed('network'));
-    resource.getRecords.mockImplementation(() => answered([makeRecord()]));
+    resource.getRecords.mockImplementation(() => answered({ records: [makeRecord()] }));
     show();
     await userEvent.click(await screen.findByTestId('load-retry'));
     expect(await screen.findByTestId('record')).toBeInTheDocument();

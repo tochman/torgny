@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeEditorialArticle } from '../test/editorialFactories';
-import { answered, renderAsEditor } from '../test/editorialRender';
+import { makeEditorialArticle, makeSubmission } from '../test/editorialFactories';
+import { answered, failed, renderAsEditor } from '../test/editorialRender';
 import type { ArchiveSectionProps } from './ArchiveSection';
 
 const resource = vi.hoisted(() => ({
@@ -35,6 +35,10 @@ function show(props: Partial<ArchiveSectionProps> = {}) {
   return all;
 }
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+const archive = async () => {
+  await press('Arkivera');
+  await userEvent.click(screen.getByTestId('confirm-ok'));
+};
 
 describe('archiving, apart at the bottom (US-0612 FR1, US-0613 FR3.6)', () => {
   beforeEach(() => vi.resetAllMocks());
@@ -102,17 +106,73 @@ describe('archiving, apart at the bottom (US-0612 FR1, US-0613 FR3.6)', () => {
     expect(onChanged).toHaveBeenCalledWith(archived);
   });
 
-  it('says so when the archive fails', async () => {
-    resource.archiveArticle.mockImplementation(() =>
-      Promise.resolve({ ok: false, error: 'network' }),
-    );
+  it.each([
+    ['refused', 'failed', undefined, 'Artikeln arkiverades inte.'],
+    ['not done', 'network', () => answered(draft), 'Artikeln arkiverades inte.'],
+    ['unknown', 'network', () => failed('network'), 'osäkert om ändringen gick fram'],
+  ] as const)('says so when the archive fails: %s', async (_, error, now, words) => {
+    resource.archiveArticle.mockImplementation(() => failed(error));
+    if (now) resource.getEditorialArticle.mockImplementation(now);
     show();
-    await press('Arkivera');
-    await userEvent.click(
-      within(screen.getByTestId('confirm-dialog')).getByRole('button', { name: 'Arkivera' }),
-    );
-    expect(await screen.findByTestId('archive-message')).toHaveTextContent(
-      'Artikeln arkiverades inte.',
-    );
+    await archive();
+    expect(await screen.findByTestId('archive-message')).toHaveTextContent(words);
+  });
+
+  it('looks after a lost answer, and shows it as archived when it was (after NFR7.78)', async () => {
+    const archived = makeEditorialArticle({ revision: 4, archived: true });
+    resource.archiveArticle.mockImplementation(() => failed('network'));
+    resource.getEditorialArticle.mockImplementation(() => answered(archived));
+    const { onChanged } = show();
+    await archive();
+    await waitFor(() => expect(onChanged).toHaveBeenCalledWith(archived));
+    expect(screen.queryByTestId('archive-message')).not.toBeInTheDocument();
+  });
+
+  describe("a contributor's text (after BR3.5)", () => {
+    const text = (article: typeof draft, hasAccess = true) => ({
+      ...article,
+      submission: makeSubmission({ state: 'accepted', hasAccess }),
+    });
+    const says = 'Texten blir skribentens utkast igen, och Nils Prov får ett mejl.';
+    const changes = 'Ändringar som inte är publicerade tas bort.';
+
+    it('says that it is also taken down, and that changes go', async () => {
+      show({ article: text({ ...published, hasChanges: true }) });
+      await press('Arkivera');
+      const dialog = screen.getByTestId('confirm-dialog');
+      expect(dialog).toHaveTextContent('Den tas bort från webbplatsen direkt');
+      expect(dialog).toHaveTextContent(says);
+      expect(dialog).toHaveTextContent(changes);
+    });
+
+    it.each([
+      ['it is a draft', text(draft)],
+      ['the contributor has no access', text(published, false)],
+    ])('says nothing about an e-mail when %s', async (_, article) => {
+      show({ article });
+      await press('Arkivera');
+      expect(screen.getByTestId('confirm-dialog')).not.toHaveTextContent('Nils Prov');
+    });
+
+    it('hands over that the contributor has gone on with it', async () => {
+      const answer = { outcome: 'state_changed', contributorState: 'working' };
+      resource.archiveArticle.mockImplementation(() => answered(answer));
+      const { onConflict } = show({ article: text(draft) });
+      await archive();
+      await waitFor(() => expect(onConflict).toHaveBeenCalledWith(answer));
+    });
+
+    it('says the same when the answer was lost and editors do not have it', async () => {
+      resource.archiveArticle.mockImplementation(() => failed('network'));
+      resource.getEditorialArticle.mockImplementation(() => answered(null));
+      const { onConflict } = show({ article: text(draft) });
+      await archive();
+      await waitFor(() =>
+        expect(onConflict).toHaveBeenCalledWith({
+          outcome: 'state_changed',
+          contributorState: 'working',
+        }),
+      );
+    });
   });
 });

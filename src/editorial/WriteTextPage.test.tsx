@@ -1,13 +1,15 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import { makeOwnText } from '../test/editorialFactories';
 import { answered, failed, renderAsContributor } from '../test/editorialRender';
 import type { OwnText, TextContent } from './contributorModel';
 
 const resource = vi.hoisted(() => ({
   getOwnText: vi.fn(),
+  markOpened: vi.fn(),
   saveOwnText: vi.fn(),
   submitOwnText: vi.fn(),
   takeBackText: vi.fn(),
@@ -636,6 +638,74 @@ describe('after a text is submitted (US3.2, US4.3, US4.4)', () => {
     expect(resource.saveOwnText.mock.calls[0]?.[0]).toMatchObject({ revision: 5 });
     expect(resource.submitOwnText).toHaveBeenCalledWith('c-9', 't-1', 6);
   });
+
+  describe('a text that was taken down (US5.4)', () => {
+    const down = makeOwnText({
+      revision: 4,
+      record: { kind: 'taken_down', at },
+      takenDownAt: at,
+      takeDownUnseen: true,
+    });
+
+    it.each([
+      ['taken_down', 'Texten avpublicerades 31 december 2026 kl. 09:00.'],
+      ['time_cancelled', 'Tiden för texten togs bort 31 december 2026 kl. 09:00.'],
+    ] as const)('says so above the form, and that it was read: %s', async (kind, words) => {
+      // Nothing is said when that is not noted: Mina texter then says it once more.
+      resource.markOpened.mockImplementation(() => failed('network'));
+      await open({ ...down, record: { kind, at } });
+      expect(screen.getByTestId('was-taken-down')).toHaveTextContent(words);
+      expect(screen.getByTestId('was-taken-down')).toHaveTextContent('skicka in den igen');
+      expect(headline()).toBeEnabled();
+      await waitFor(() => expect(resource.markOpened).toHaveBeenCalledWith('c-9', 't-1'));
+      expect(resource.markOpened).toHaveBeenCalledOnce();
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    });
+
+    it('notes nothing when it was opened before, or was never taken down', async () => {
+      await open({ ...down, takeDownUnseen: false });
+      expect(screen.getByTestId('was-taken-down')).toBeInTheDocument();
+      cleanup();
+      await open(makeOwnText());
+      expect(screen.queryByTestId('was-taken-down')).not.toBeInTheDocument();
+      expect(resource.markOpened).not.toHaveBeenCalled();
+    });
+
+    it('says when an editor has published it again, and keeps what was written to copy (after BR4.1)', async () => {
+      const published = makeOwnText({ state: 'published', revision: 5, publishAt: at });
+      resource.saveOwnText.mockImplementation(() =>
+        answered({ outcome: 'state_changed', text: published }),
+      );
+      await open({ ...down, takeDownUnseen: false });
+      await userEvent.type(headline(), ' nu');
+      await save();
+      expect(await screen.findByTestId('text-notice')).toHaveTextContent(
+        'Texten är publicerad igen och kan inte ändras här.',
+      );
+      expect(screen.queryByLabelText('Rubrik')).not.toBeInTheDocument();
+      expect(screen.getByTestId('state-changed')).toHaveTextContent('Det du skrev');
+      expect(screen.getByTestId('state-changed')).not.toHaveTextContent('inte ett utkast');
+    });
+  });
+
+  it.each([
+    [
+      'sv',
+      'Redaktionen får ett mejl när du skickar in en text, men högst tre per dygn om just dina texter. Skickar du in fler gånger kommer texten ändå fram och syns i redaktionens verktyg.',
+    ],
+    [
+      'en',
+      "The editors get an e-mail when you submit a text, but at most three in 24 hours about your texts in particular. If you submit more often, your text still arrives and is shown in the editors' tool.",
+    ],
+  ])(
+    'says how many e-mails are sent, before the text is submitted: %s',
+    async (language, words) => {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      await open(makeOwnText());
+      window.localStorage.clear();
+      expect(screen.getByTestId('mail-limit').textContent).toBe(words);
+    },
+  );
 
   it('shows a declined text to read only, with the comment', async () => {
     await open(

@@ -62,6 +62,33 @@ describe('the article list (FR2)', () => {
     );
   });
 
+  it('says who has a text that was accepted before, and leads to it (after BR4.8)', async () => {
+    const states = [
+      ['unchanged', 'Hos skribenten, inte ändrad'],
+      ['working', 'Skribenten arbetar med texten'],
+      ['returned', 'Returnerad'],
+      ['declined', 'Avböjd'],
+      ['waiting', 'Väntar på beslut'],
+    ] as const;
+    listEditorialArticles.mockImplementation(() =>
+      answered([
+        ...states.map(([contributorState]) =>
+          makeListItem({ id: contributorState, headline: contributorState, contributorState }),
+        ),
+        makeListItem({ id: 'own', headline: 'Torgnys egen' }),
+      ]),
+    );
+    renderAsEditor(<ArticleListPage />);
+    await screen.findAllByTestId('article-row');
+    for (const [state, words] of states) {
+      const link = screen.getByRole('link', { name: state });
+      expect(link).toHaveAttribute('href', `/redaktion/artiklar/${state}`);
+      const row = link.closest<HTMLElement>('[data-testid="article-row"]')!;
+      expect(within(row).getByTestId('article-row-held')).toHaveTextContent(words);
+    }
+    expect(screen.getAllByTestId('article-row-held')).toHaveLength(states.length);
+  });
+
   it('puts the most recently changed first (US-0613 FR2.4)', async () => {
     listEditorialArticles.mockImplementation(() =>
       answered([

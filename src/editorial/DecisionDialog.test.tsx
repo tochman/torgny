@@ -13,21 +13,29 @@ const { DecisionDialog } = await import('./DecisionDialog');
 const onDone = vi.fn();
 const onRefused = vi.fn();
 const onClose = vi.fn();
-function Dialog({ kind, changed }: { kind: Decision; changed: boolean }) {
+function Dialog({
+  kind,
+  changed,
+  oncePublic,
+}: {
+  kind: Decision;
+  changed: boolean;
+  oncePublic: boolean;
+}) {
   const [comment, setComment] = useState('');
   return (
     <DecisionDialog
       kind={kind}
       article={makeEditorialArticle({ revision: 3 })}
-      submission={makeSubmission({ changed })}
+      submission={makeSubmission({ changed, oncePublic })}
       comment={comment}
       onComment={setComment}
       {...{ onDone, onRefused, onClose }}
     />
   );
 }
-const show = (kind: Decision = 'return', changed = false) =>
-  renderAsEditor(<Dialog kind={kind} changed={changed} />);
+const show = (kind: Decision = 'return', changed = false, oncePublic = false) =>
+  renderAsEditor(<Dialog {...{ kind, changed, oncePublic }} />);
 const field = () => screen.getByLabelText('Kommentar till Nils Prov');
 const write = (comment: string) => fireEvent.change(field(), { target: { value: comment } });
 const send = () => userEvent.click(screen.getByTestId('decision-send'));
@@ -45,6 +53,13 @@ describe('returning and declining (US4.3, US4.4)', () => {
     expect(dialog).toHaveTextContent('Texten tas bort efter 12 månader.');
     expect(field()).toHaveAccessibleDescription(/Nils Prov läser kommentaren/);
     expect(screen.queryByTestId('decision-changes')).not.toBeInTheDocument();
+  });
+
+  it('says that a text that has been published is kept (after BR5.4)', () => {
+    show('decline', false, true);
+    const dialog = screen.getByRole('dialog', { name: 'Avböj texten?' });
+    expect(dialog).toHaveTextContent('Texten sparas, eftersom den har varit publicerad.');
+    expect(dialog).not.toHaveTextContent('12 månader');
   });
 
   it('says that saved changes go along, only when there are any', () => {

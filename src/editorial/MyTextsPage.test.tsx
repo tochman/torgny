@@ -50,6 +50,48 @@ describe('a contributor’s own texts (US2.1)', () => {
     rows.forEach(([, words], index) => expect(shown[index]).toHaveTextContent(words));
   });
 
+  it('says which texts are drafts again, until each is opened (after BR3.6)', async () => {
+    const at = '2026-12-31T08:00:00Z';
+    const publishAt = '2027-01-02T07:00:00Z';
+    const takenDown = { ...text, record: { kind: 'taken_down', at }, takenDownAt: at };
+    resource.listOwnTexts.mockImplementation(() =>
+      answered([
+        { ...takenDown, takeDownUnseen: true },
+        {
+          ...takenDown,
+          id: 't-2',
+          headline: 'Why',
+          language: 'en',
+          record: { kind: 'time_cancelled', at, publishAt },
+          takeDownUnseen: true,
+        },
+        { ...takenDown, id: 't-3', headline: 'Sedd', takeDownUnseen: false },
+      ]),
+    );
+    renderAsContributor(<MyTextsPage />);
+    const section = await screen.findByRole('region', { name: 'Texter som är dina utkast igen' });
+    expect(section).toHaveTextContent(
+      '"Därför behövs byn" är inte längre publicerad. Den är ditt utkast igen.',
+    );
+    expect(section).toHaveTextContent(
+      '"Why" publiceras inte 2 januari 2027 kl. 08:00. Den är ditt utkast igen.',
+    );
+    expect(section).not.toHaveTextContent('Sedd');
+    const link = within(section).getByRole('link', { name: 'Why' });
+    expect(link).toHaveAttribute('href', '/redaktion/texter/t-2');
+    expect(link).toHaveAttribute('lang', 'en');
+    const rows = screen.getAllByTestId('text-row');
+    expect(rows[0]).toHaveTextContent(/Avpublicerad 31 december.*Utkast/);
+    expect(rows[1]).toHaveTextContent(/Tiden borttagen 31 december.*Utkast/);
+  });
+
+  it('has no such message when nothing was taken down', async () => {
+    resource.listOwnTexts.mockImplementation(() => answered([text]));
+    renderAsContributor(<MyTextsPage />);
+    await screen.findByTestId('text-row');
+    expect(screen.queryByTestId('taken-down')).not.toBeInTheDocument();
+  });
+
   it('has words for a text without a headline or a language', async () => {
     resource.listOwnTexts.mockImplementation(() =>
       answered([{ ...text, headline: '', language: '' }]),
