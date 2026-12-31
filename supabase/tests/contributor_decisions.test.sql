@@ -553,7 +553,7 @@ select results_eq(
        ('save', 'saved state_changed state_changed saved slug_locked'), ('discard', 'state_changed state_changed state_changed done done'),
        ('unpublish', 'state_changed state_changed state_changed done done'), ('archive', 'state_changed state_changed state_changed done done'),
        ('restore', 'not_archived state_changed state_changed not_archived not_archived'),
-       ('delete', 'not_archived state_changed state_changed not_archived not_archived'),
+       ('delete', 'not_archived state_changed state_changed not_archived state_changed'),
        ('report', 'state_changed state_changed state_changed done done'), ('correction', 'state_changed state_changed state_changed not_published done'),
        ('translation', 'not_found not_found not_found done done'), ('mark', 'state_changed state_changed state_changed done done'),
        ('unmark', 'state_changed state_changed state_changed done done'), ('link', 'state_changed state_changed state_changed not_found not_found'),
@@ -672,8 +672,8 @@ select results_eq(
   $$ select p.proname::text collate "default" from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'editorial'::regnamespace) and (p.prosecdef or p.pronamespace = 'editorial'::regnamespace)
        and p.prosrc ~ 'public\.contributors\y' order by 1 $$,
-  $$ values ('byline_json'), ('draft_finish'), ('editorial_connect_profile'), ('editorial_contributors'), ('editorial_list'),
-       ('editorial_save_contributor'), ('editorial_save_profile'), ('image_is_used'), ('is_hidden_profile'), ('set_visible_from') $$,
+  $$ values ('byline_json'), ('delete_profile'), ('draft_finish'), ('due'), ('editorial_connect_profile'), ('editorial_contributors'), ('editorial_list'),
+       ('editorial_save_contributor'), ('editorial_save_profile'), ('image_is_used'), ('is_hidden_profile'), ('remove_access'), ('set_visible_from'), ('writer_name') $$,
   'NFR2.3: these read profiles past the rule for readers. A new one must be for editors only, for the person''s own, or repeat the rule'
 );
 

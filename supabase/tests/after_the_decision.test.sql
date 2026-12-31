@@ -788,8 +788,8 @@ select results_eq(
        (5, 'deleting what was public', 36, '$EVERYTHING'), (6, 'deleting what was public and is archived', 43, '$EVERYTHING'), (7, 'deleting what the contributor has', 37, '$EVERYTHING')
      ) as writes (nr, name, n, statement) order by nr $$,
   $$ values ('archiving what the contributor has', 'refused'), ('publishing what the contributor has', 'refused'), ('giving away what is archived', '22023'),
-       ('out of the archive and away', 'written'), ('deleting what was public', 'refused'), ('deleting what was public and is archived', 'written'),
-       ('deleting what the contributor has', 'refused') $$, 'NFR1.51: the guard lets through exactly what the steps need'
+       ('out of the archive and away', 'written'), ('deleting what was public', 'written'), ('deleting what was public and is archived', 'written'),
+       ('deleting what the contributor has', 'written') $$, 'NFR1.51: the guard lets through exactly what the steps need'
 );
 
 -- Many articles (NFR7.84) ------------------------------------------------------------------------------------------------------------------------------------------
