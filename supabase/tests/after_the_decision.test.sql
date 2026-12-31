@@ -737,7 +737,8 @@ select pg_temp.image(n), pg_temp.id(42), now() - case when n = 19 then interval 
 insert into storage.objects (bucket_id, name) select 'images', pg_temp.image(n) from generate_series(11, 19) as n where n <> 18;
 select pg_temp.does('anna', format('select public.editorial_save(%L, null, %L)', pg_temp.id(50),
   jsonb_build_object('headline', 'Vår egen', 'slug', 'efter-var-egen', 'body', 'Text ' || pg_temp.image_address(11), 'language', 'sv', 'sections', '["politik"]'::jsonb)));
-insert into public.articles (id, slug, language, headline, body, status) values (pg_temp.id(51), 'efter-publik', 'sv', 'x', 'Text ' || pg_temp.image_address(12), 'draft');
+insert into public.articles (id, slug, language, headline, body, status, contributor_id)
+values (pg_temp.id(51), 'efter-publik', 'sv', 'x', 'Text ' || pg_temp.image_address(12), 'draft', pg_temp.profile('nils'));
 insert into editorial.article_events (article_id, action, actor, content)
 values (pg_temp.id(50), 'published', pg_temp.person('anna'), jsonb_build_object('body', pg_temp.image_address(13)));
 update editorial.contributor_texts set body = 'Text ' || pg_temp.image_address(14) where id = pg_temp.id(37);
