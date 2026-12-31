@@ -2377,7 +2377,8 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
         };
         const picture = await as(writer.account, async () => {
           await saveDraft(writer, text.draft);
-          const added = data(await addPicture(writer.id, text.draft, new Blob(['En bild'])));
+          const file = new Blob(['En bild'], { type: 'image/webp' });
+          const added = data(await addPicture(writer.id, text.draft, file));
           if (added.outcome !== 'stored') throw new Error(added.outcome);
           for (const state of ['waiting', 'returned', 'declined', 'scheduled'] as const) {
             await sendIn(writer, text[state], `Läge ${state} ${run}`);
@@ -2553,8 +2554,10 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
           expect(old.submission.contributorName).toBe(name);
           const content = { ...old.content, standfirst: 'Rättad ingress.' };
           const request = { id, revision: old.revision, content, slugProposed: false };
-          expect(data(await saveArticle(request))).toMatchObject({ outcome: 'saved' });
-          await accept(id);
+          const saved = data(await saveArticle(request));
+          if (saved.outcome !== 'saved') throw new Error(saved.outcome);
+          const updated = await publishArticle(id, saved.article.revision, 'update');
+          expect(data(updated)).toMatchObject({ outcome: 'done' });
           expect(await takeDown(id)).toMatchObject({ outcome: 'done' });
           await accept(id);
         });
@@ -2762,9 +2765,9 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       it('forgets 20 people in one night within a minute (NFR7.111)', async () => {
         const people = writersWithProfiles(20).map(({ id }) => id);
         const list = `'{${people.join(',')}}'::uuid[]`;
-        sql(
-          `update editorial.contributors set removed_at = now() - interval '13 months' where id = any (${list})`,
-        );
+        // They have not accepted any terms, so the 12 months count from the invitation.
+        sql(`update editorial.contributors set removed_at = now() - interval '13 months',
+               invited_at = now() - interval '13 months' where id = any (${list})`);
         await timed('a night with 20 people', 60_000, nightBeside('people'));
         expect(people.every(isErased)).toBe(true);
       });
@@ -2793,9 +2796,11 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
 
       describe('at the same moment as something else, 20 times (NFR7.113, NFR7.114)', () => {
         let writer: Writer;
+        let profile: string;
         let editors: SupabaseClient[];
         beforeAll(async () => {
           writer = await leaver('Den som tas bort mitt i något');
+          profile = sql(`select profile_id from editorial.contributors where id = '${writer.id}'`);
           editors = [
             await signedInElsewhere(await anotherEditor()),
             await signedInElsewhere(await anotherEditor()),
@@ -2804,9 +2809,10 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
         type Call = () => PromiseLike<{ data: unknown; error: { code?: string } | null }>;
         const own = () => ({ p_contributor: writer.id });
         const remove: Call = () => editors[0]!.rpc('editorial_remove_access', own());
+        /** With the profile, which a removal takes from somebody who has not accepted any terms. */
         const back = () => {
-          sql(`update editorial.contributors set removed_at = null, accepted_at = coalesce(accepted_at, now())
-               where id = '${writer.id}'`);
+          sql(`update editorial.contributors set removed_at = null, accepted_at = coalesce(accepted_at, now()),
+                 profile_id = '${profile}' where id = '${writer.id}'`);
         };
         /** One of the two is turned around every other time. Refused is an answer, a deadlock is not. */
         async function together(round: number, one: Call, other: Call) {
@@ -2822,9 +2828,13 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
                    where c.removed_at is not null and t.state = 'waiting'`),
           ).toBe(0);
 
-        it.each<[string, () => Call]>([
+        const outcomeOf = (answer?: { data: unknown }) =>
+          (answer?.data as { outcome?: string } | null)?.outcome;
+        // What each may answer. None: it was refused, since the access was gone.
+        it.each<[string, (string | undefined)[], () => Call]>([
           [
             'a submission',
+            ['submitted', undefined],
             () => {
               const [id] = drafts(writer.id, 1);
               sql(
@@ -2836,6 +2846,7 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
           ],
           [
             'a save',
+            ['saved', undefined],
             () => {
               const [id] = drafts(writer.id, 1);
               const args = { ...own(), p_id: id, p_revision: 1, p_content: wholeText };
@@ -2844,20 +2855,25 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
           ],
           [
             'a publication',
+            ['done', 'state_changed'],
             () => {
               const [id] = waitingTexts(writer.id, 1);
               const args = { p_id: id, p_revision: 1, p_action: 'publish' };
               return () => editors[1]!.rpc('editorial_publish', args);
             },
           ],
-          ['another removal', () => () => editors[1]!.rpc('editorial_remove_access', own())],
-        ])('removes access together with %s', async (_what, prepare) => {
+          [
+            'another removal',
+            ['removed', 'state_changed'],
+            () => () => editors[1]!.rpc('editorial_remove_access', own()),
+          ],
+        ])('removes access together with %s', async (_what, allowed, prepare) => {
           for (let round = 0; round < 20; round += 1) {
             back();
-            const [removing] = await together(round, remove, prepare());
-            expect(['removed', 'state_changed']).toContain(
-              (removing?.data as { outcome: string }).outcome,
-            );
+            const [removing, other] = await together(round, remove, prepare());
+            expect(allowed).toContain(outcomeOf(other));
+            const removed = [removing, other].filter((answer) => outcomeOf(answer) === 'removed');
+            expect(removed).toHaveLength(1);
             expect(
               count(`editorial.contributors where id = '${writer.id}' and removed_at is not null`),
             ).toBe(1);
@@ -2919,7 +2935,11 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
               await nightBeside('texts');
               return { data: null, error: null };
             };
-            const restore: Call = () => editors[1]!.rpc('editorial_restore_access', own());
+            // The night needs a moment to start, so this comes a little later in every round.
+            const restore: Call = async () => {
+              await new Promise((resolve) => setTimeout(resolve, round * 5));
+              return await editors[1]!.rpc('editorial_restore_access', own());
+            };
             const [restored] = await together(round, restore, night);
             expect(restored?.data).toEqual({
               outcome: wasAccepted === 't' ? 'active' : 'must_be_invited',
