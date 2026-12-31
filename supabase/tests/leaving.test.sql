@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(70);
+select plan(72);
 
 -- People and helpers -----------------------------------------------------------------------------------
 
@@ -288,6 +288,15 @@ select results_eq(
   'BR3.1: a declined text goes 12 months after the decision, also for somebody with access, but never one that has been public'
 );
 
+select results_eq(
+  $$ select editorial.a_year_after('2028-02-29 12:00+00'), editorial.a_year_after('2027-02-28 12:00+00'),
+       editorial.texts_end('2026-03-01 22:30+00'), editorial.swedish_day(editorial.texts_end('2026-03-01 22:30+00')),
+       editorial.texts_end('2026-10-01 22:30+00'), editorial.swedish_day(editorial.texts_end('2026-10-01 22:30+00')) $$,
+  $$ values ('2029-02-28 12:00+00'::timestamptz, '2028-02-28 12:00+00'::timestamptz,
+       '2026-03-31 22:30+00'::timestamptz, '2026-04-01'::date, '2026-10-31 22:30+00'::timestamptz, '2026-10-31'::date) $$,
+  'NFR7.98: 29 February, and the changes to summer time and back. The day that is shown is the Swedish day of the exact time'
+);
+
 create temp table question as select pg_temp.preview('karin') as answer;
 select is(
   (select answer from question),
@@ -353,6 +362,18 @@ select results_eq(
   $$ values (null::text, true, true, true) $$, 'BR3.2: a minute too early nothing is deleted, also when it is asked for each text'
 );
 
+-- Two pictures that an editor added to a text that goes, one of them also in a text that stays. Written past the guard.
+create function pg_temp.image(p_nr integer) returns text language sql as $$
+  select 'e8000000-0000-4000-8000-' || lpad(p_nr::text, 12, '0') || '.webp';
+$$;
+create function pg_temp.with_images(p_number integer, p_images integer[]) returns void language sql as $$
+  update editorial.articles set body = (select string_agg('![Bild](https://x.supabase.co/storage/v1/object/public/images/' || pg_temp.image(nr) || ')', E'\n\n') from unnest(p_images) as nr)
+  where id = pg_temp.id(p_number);
+$$;
+alter table editorial.articles disable trigger user;
+select pg_temp.with_images(2, '{71,72}'), pg_temp.with_images(7, '{72}');
+alter table editorial.articles enable trigger user;
+
 select pg_temp.removed('karin', interval '30 days');
 create temp table due_then as select pg_temp.due('texts') as list, pg_temp.due('texts', now() - interval '26 hours') as late;
 create temp table first_night as select pg_temp.night('texts') as deleted;
@@ -366,6 +387,10 @@ select results_eq(
        (select count(*)::integer from editorial.review_records where text_id = any (array[pg_temp.id(1), pg_temp.id(2), pg_temp.id(3), pg_temp.id(4)])),
        (select count(*)::integer from editorial.articles where id = any (array[pg_temp.id(1), pg_temp.id(2), pg_temp.id(3), pg_temp.id(4)])) $$,
   $$ values ('5 6 7 8 9 10 11 12 13', 0, 0) $$, 'BR3.2: a deleted text takes its article and its records with it'
+);
+select results_eq(
+  $$ select name, article_id, requested_by from editorial.image_deletions where name in (pg_temp.image(71), pg_temp.image(72)) $$,
+  $$ values (pg_temp.image(71), pg_temp.id(2), null::uuid) $$, 'NFR4.28: a picture that editors added goes too, but not one that another text uses'
 );
 select results_eq(
   $$ select n, w.held_by, t.state, w.headline, t.headline, w.standfirst, w.archived_at is null, pg_temp.held(n), editorial.content_of(to_jsonb(w)) = editorial.content_of(to_jsonb(p))

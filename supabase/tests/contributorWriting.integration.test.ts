@@ -2773,8 +2773,8 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
         expect(people.every(isErased)).toBe(true);
       });
 
-      it('answers within a second about somebody with 100 texts, of which 20 wait (NFR7.109)', async () => {
-        const [writer] = writersWithProfiles(1);
+      it('answers within a second about somebody with 100 texts, of which 20 wait, and lists 100 people (NFR7.109, NFR7.112)', async () => {
+        const [writer] = writersWithProfiles(100);
         const id = writer?.id ?? '';
         const waiting = waitingTexts(id, 20);
         drafts(id, 80);
@@ -2785,7 +2785,8 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
           const asked = data(await quick('the question before a removal', previewRemoval(id)));
           expect(asked).toMatchObject({ toTakeBack: 20, toDelete: 100 });
           expect(data(await quick('remove access', removeAccess(id)))).toBe('removed');
-          expect(data(await quick('the list of people', listAccess())).length).toBeGreaterThan(20);
+          const listed = data(await quick('the list of over 100 people', listAccess()));
+          expect(listed.length).toBeGreaterThanOrEqual(100);
         });
         expect(waiting.every((text) => textState(text) === 'draft')).toBe(true);
         const colleague = await signedInElsewhere(await anotherEditor());
