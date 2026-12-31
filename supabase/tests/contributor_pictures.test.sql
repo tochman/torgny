@@ -178,6 +178,14 @@ select pg_temp.does('anna', format('select public.editorial_save_profile(%L, %L,
   jsonb_build_object('name', 'Profil ' || who, 'slug', 'profil-' || who, 'role', 'Krönikör', 'language', 'sv', 'bio', 'En text.', 'topics', '[]'::jsonb)))
 from unnest(array['karin', 'nils']) as who;
 
+-- Saves a text of Karin's and then submits it.
+create function pg_temp.send(p_number integer, p_changes jsonb) returns jsonb language plpgsql as $$
+begin
+  perform pg_temp.act('karin', 'save', p_number, p_changes::text);
+  return pg_temp.act('karin', 'submit', p_number);
+end;
+$$;
+
 create temp table states (nr integer, name text);
 insert into states values (1, 'draft'), (2, 'waiting'), (3, 'returned'), (4, 'declined'), (5, 'scheduled'), (6, 'published');
 select results_eq(
@@ -381,9 +389,8 @@ select results_eq(
        from jsonb_array_elements(answer -> 'problems') with ordinality as p (problem, nr))
      from (values (1, 'another text''s', pg_temp.address(1, 1)), (2, 'another site', 'https://example.org/bild.jpg'), (3, 'not there', pg_temp.address(10, 77)),
        (4, 'not https', 'http://example.org/bild.jpg')) as pictures (place, name, address)
-     cross join lateral pg_temp.act('karin', 'save', 10,
-       jsonb_build_object('lead_image_url', address, 'lead_image_alt', 'En by', 'body', format('![En by](%s)', address))::text) as saved
-     cross join lateral pg_temp.act('karin', 'submit', 10) as answer order by place $$,
+     cross join lateral pg_temp.send(10,
+       jsonb_build_object('lead_image_url', address, 'lead_image_alt', 'En by', 'body', format('![En by](%s)', address))) as answer order by place $$,
   $$ select name, 'body image_not_allowed, lead_image_url image_not_allowed' from unnest(array['another text''s', 'another site', 'not there', 'not https']) as name $$,
   'BR3.2, NFR1.44: no other picture can be used'
 );
@@ -399,9 +406,10 @@ select pg_temp.act('anna', 'edit', 10, '{"lead_image_url": "https://exempel.org/
 select pg_temp.act('anna', 'return', 10);
 select pg_temp.act('karin', 'save', 10, jsonb_build_object('lead_image_url', 'https://exempel.org/torgny.jpg', 'lead_image_alt', 'Torgnys',
   'body', format(E'![En by](%s)\n\n![En ny](%s)', pg_temp.address(10, 2), pg_temp.address(10, 3)))::text);
+create temp table sent as select pg_temp.act('karin', 'submit', 10) ->> 'outcome' as outcome;
 select results_eq(
-  $$ select pg_temp.act('karin', 'submit', 10) ->> 'outcome', (select body like '%' || pg_temp.address(10, 3) || '%' and lead_image_url like '%torgny.jpg'
-       from editorial.articles where id = pg_temp.id(10)) $$,
+  $$ select outcome, (select body like '%' || pg_temp.address(10, 3) || '%' and lead_image_url like '%torgny.jpg'
+       from editorial.articles where id = pg_temp.id(10)) from sent $$,
   $$ values ('submitted', true) $$, 'BR3.2, BR3.3: a picture from the editors and the text''s own follow it to the article'
 );
 
@@ -466,7 +474,8 @@ select pg_temp.act('anna', 'return', 14, 'Kvasterord i kommentaren');
 alter table editorial.articles disable trigger articles_contributor_guard;
 alter table public.articles disable trigger public_articles_contributor_guard;
 alter table editorial.article_translations disable trigger article_translations_contributor_guard;
-insert into public.articles (id, slug, language, headline, body, origin, status) values (pg_temp.id(14), 'kvasterord', 'sv', 'Kvasterord', 'Kvasterord', 'contributor', 'draft');
+insert into public.articles (id, slug, language, headline, body, origin, status, contributor_id)
+values (pg_temp.id(14), 'kvasterord', 'sv', 'Kvasterord', 'Kvasterord', 'contributor', 'draft', pg_temp.profile('karin'));
 insert into editorial.article_events (article_id, action, actor, content) values (pg_temp.id(14), 'scheduled', pg_temp.person('anna'), '{"headline": "Kvasterord"}');
 insert into editorial.article_translations (translation_id, original_id, mark, marked_by, translation_text, original_text)
 values (pg_temp.id(50), pg_temp.id(14), 'reviewed', pg_temp.person('anna'), 'x', 'Kvasterord');

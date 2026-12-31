@@ -22,6 +22,14 @@
   status = 301
   force = true
 
+# The pictures in contributors' texts (US-0201). The function asks the database at every request whether the
+# picture is public. In the region that link previews use too (src/preview/linkPreview.ts), near the
+# database. ci.yml writes the project's id before the deploy.
+[[redirects]]
+  from = "/bilder/*"
+  to = "https://SUPABASE_PROJECT_REF.supabase.co/functions/v1/pictures/:splat?forceFunctionRegion=eu-central-1"
+  status = 200
+
 # Single-page app: every route is served by index.html (unknown slugs render
 # the in-app not-found page with a noindex tag).
 [[redirects]]

@@ -51,6 +51,18 @@ describe('the tags in the page (FR1)', () => {
       tag.getAttribute('content'),
     );
 
+  it("links to a contributor's picture as it is, without size and kind (US-0201 NFR2.9)", async () => {
+    const address =
+      '/bilder/b9000000-0000-4000-8000-000000000001/e9000000-0000-4000-8000-000000000001.webp';
+    const page = read(insertPreview(PAGE, await articlePreview({ lead_image_url: address })));
+    expect(contents(page, 'og:image')).toEqual([ORIGIN + address]);
+    expect(contents(page, 'twitter:image')).toEqual([ORIGIN + address]);
+    expect(contents(page, 'og:image:alt')).toEqual(['Vindkraftverk']);
+    for (const name of ['type', 'width', 'height']) {
+      expect(contents(page, `og:image:${name}`)).toEqual([]);
+    }
+  });
+
   it('has every piece of information exactly once (FR1.1, FR1.3)', async () => {
     const page = read(insertPreview(PAGE, await articlePreview({ origin: 'editorial' })));
     const headline = 'Europas energipolitik kräver nya prioriteringar';

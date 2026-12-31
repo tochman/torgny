@@ -29,6 +29,11 @@ const TIME_LIMIT_MS = 1500;
  */
 const FUNCTION_REGION = 'eu-central-1';
 const STORED_IMAGES = '/storage/v1/object/public/images/';
+/**
+ * Contributors' pictures (US-0201). They are linked to as they are: the image service would keep its copy
+ * after the text is taken down. The preview then says nothing about their size and kind.
+ */
+const PICTURES = '/bilder/';
 
 export interface LinkPreview {
   /** The title in the preview, without the site's name. */
@@ -129,7 +134,7 @@ function generalPreview(origin: string): LinkPreview {
   };
 }
 
-/** The image as a JPEG in the preview's size, or nothing when it is not stored at Torgny (NFR2). */
+/** The image, as a JPEG in the preview's size when it can be, or nothing when it is not stored at Torgny (NFR2). */
 function ownImage(
   address: string | undefined,
   alt: string | undefined,
@@ -141,6 +146,9 @@ function ownImage(
   const url = new URL(address, origin);
   const onSite = url.origin === origin;
   if (!onSite && !url.href.startsWith(new URL(STORED_IMAGES, supabaseUrl).href)) return undefined;
+  if (onSite && url.pathname.startsWith(PICTURES)) {
+    return { imageUrl: origin + url.pathname, imageAlt: alt };
+  }
   const query = new URLSearchParams({
     url: onSite ? url.pathname : url.href,
     w: String(IMAGE_WIDTH),
@@ -284,9 +292,13 @@ export function insertPreview(html: string, preview: LinkPreview): string {
     ...meta('property', 'og:locale', OG_LOCALES[preview.language]),
     ...meta('property', 'og:url', canonicalUrl),
     ...meta('property', 'og:image', preview.imageUrl),
-    ...meta('property', 'og:image:type', 'image/jpeg'),
-    ...meta('property', 'og:image:width', String(IMAGE_WIDTH)),
-    ...meta('property', 'og:image:height', String(IMAGE_HEIGHT)),
+    ...(new URL(preview.imageUrl).pathname.startsWith(PICTURES)
+      ? []
+      : [
+          ...meta('property', 'og:image:type', 'image/jpeg'),
+          ...meta('property', 'og:image:width', String(IMAGE_WIDTH)),
+          ...meta('property', 'og:image:height', String(IMAGE_HEIGHT)),
+        ]),
     ...meta('property', 'og:image:alt', preview.imageAlt),
     // X reads the title and the description from the Open Graph tags.
     ...meta('name', 'twitter:card', 'summary_large_image'),

@@ -123,10 +123,20 @@ describe('the edge function', () => {
         '/redaktion/*',
         '/assets/*',
         '/images/*',
+        '/bilder/*',
         '/torgny-wordmark.svg',
       ]),
     );
     expect(config.onError).toBe('bypass');
+  });
+
+  it("sends contributors' pictures to their function before everything else goes to the page (US-0201)", () => {
+    const rule = netlifyToml.indexOf('from = "/bilder/*"');
+    expect(rule).toBeGreaterThan(0);
+    expect(rule).toBeLessThan(netlifyToml.indexOf('from = "/*"'));
+    expect(netlifyToml).toContain(
+      'to = "https://SUPABASE_PROJECT_REF.supabase.co/functions/v1/pictures/:splat?forceFunctionRegion=eu-central-1"',
+    );
   });
 
   it('gives the reader the page when the article cannot be fetched (FR5.3)', async () => {

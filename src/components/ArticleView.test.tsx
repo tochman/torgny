@@ -92,6 +92,28 @@ describe('ArticleView (FR7)', () => {
     expect(shown.querySelector('img, script, a')).toBeNull();
   });
 
+  it("shows a contributor's text with name, link, label and language (US-0201 AC5.1.1, AC5.1.2)", () => {
+    renderWithProviders(
+      <ArticleView article={makeArticle({ origin: 'contributor', language: 'en' })} />,
+    );
+    expect(screen.getByTestId('origin-label')).toHaveTextContent('Skribent');
+    expect(screen.getByTestId('article-contributor-link')).toHaveAttribute(
+      'href',
+      '/skribenter/bart-ketling',
+    );
+    expect(screen.getByTestId('article-contributor-link')).toHaveTextContent('Bart Ketling');
+    expect(screen.getByTestId('article-language')).toHaveTextContent('Engelska');
+    expect(screen.getByRole('article')).toHaveAttribute('lang', 'en');
+  });
+
+  it('shows a writer without an address as plain text (US-0201 NFR7.61)', () => {
+    const contributor = { name: 'Karin Testskribent' };
+    renderWithProviders(<ArticleView article={{ ...makeArticle(), contributor }} />);
+    expect(screen.getByTestId('article-byline')).toHaveTextContent('Karin Testskribent');
+    expect(screen.queryByTestId('article-contributor-link')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('author-box')).not.toBeInTheDocument();
+  });
+
   it('leaves out a missing author, date and language, for the preview (editor tool FR6.1)', () => {
     const article = makeArticle();
     const draft = { ...article, contributor: undefined, publishedAt: undefined, language: undefined };

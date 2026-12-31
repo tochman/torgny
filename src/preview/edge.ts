@@ -66,6 +66,7 @@ export const config = {
     '/redaktion/*',
     '/assets/*',
     '/images/*',
+    '/bilder/*',
     '/.netlify/*',
     '/torgny-wordmark.svg',
   ],
