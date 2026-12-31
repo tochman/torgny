@@ -47,20 +47,20 @@
 - **Needed before it can go live:** a new version of the privacy policy (US-1002) and short terms for contributors. **Changed 2026-12-31:** both are written after good practice in the EU and Sweden and go live without a lawyer's check. They are reviewed in late January 2027. The product owner accepts that risk.
 - **Dependencies:** US-0205, US-0401, US-0601, US-0603, US-1002
 
-**US-0202: Publish in my chosen language** 📋 Planned
+**US-0202: Publish in my chosen language** ✅ Done
 
 - As a **contributor**, in order to **ensure that I can contribute in the language in which I express myself best**, I would like to **write in Swedish or English**.
 
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Both languages are available to contributors.
-  - [ ] **User experience:** The contributor selects the language of a contribution.
-  - [ ] **Technical/product behaviour:** The selected language is stored with the contribution and used in discovery and metadata.
-  - [ ] **Technical/product behaviour:** A contributor may publish in one language without providing a translation.
-  - [ ] Changing the interface language does not change the contribution's selected publication language. A language value is required before submission and is visible in the preview.
+  - [x] **Business:** Both languages are available to contributors.
+  - [x] **User experience:** The contributor selects the language of a contribution.
+  - [x] **Technical/product behaviour:** The selected language is stored with the contribution and used in discovery and metadata.
+  - [x] **Technical/product behaviour:** A contributor may publish in one language without providing a translation.
+  - [x] Changing the interface language does not change the contribution's selected publication language. A language value is required before submission and is visible in the preview.
 - **Dependencies:** TBD
 
 **US-0203: Provide a translation** 📋 Planned
@@ -180,20 +180,20 @@
   - [ ] A series contains only contributions the owner is authorized to associate with it. Removing an article from a series does not delete the article or change its authorship.
 - **Dependencies:** TBD
 
-**US-0210: Save and manage contribution drafts** 📋 Planned
+**US-0210: Save and manage contribution drafts** ✅ Done
 
 - As a **contributor**, in order to **work on an article over time**, I would like to **save, reopen and manage unpublished drafts**.
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] A contributor can create a draft without making it publicly accessible.
-  - [ ] A contributor can reopen and continue editing a draft they own or are authorized to edit.
-  - [ ] The contributor can distinguish drafts, submitted contributions, scheduled contributions and published contributions.
-  - [ ] A draft remains associated with its author, selected language and content format.
-  - [ ] A failed save is clearly reported and does not silently replace the last successfully saved version.
-  - [ ] Drafts are not included in public search, feeds, author profiles or share previews.
+  - [x] A contributor can create a draft without making it publicly accessible.
+  - [x] A contributor can reopen and continue editing a draft they own or are authorized to edit.
+  - [x] The contributor can distinguish drafts, submitted contributions, scheduled contributions and published contributions.
+  - [x] A draft remains associated with its author, selected language and content format.
+  - [x] A failed save is clearly reported and does not silently replace the last successfully saved version.
+  - [x] Drafts are not included in public search, feeds, author profiles or share previews.
 - **Dependencies:** US-0201, US-0202, US-0401
 
 **US-0211: Edit a published contribution** 📋 Planned
