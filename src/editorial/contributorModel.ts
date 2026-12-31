@@ -450,6 +450,8 @@ export interface TextRecords {
   canDelete: boolean;
   /** Only when somebody without access has it: the day when it becomes the editors' (leaving BR4.4). */
   editorsFrom?: string;
+  /** The same, for a text that was never accepted: the day when it is deleted (leaving BR3.2). */
+  deletedOn?: string;
 }
 
 /** Null when no such text has been submitted. */
@@ -467,6 +469,7 @@ export function toTextRecords(value: unknown): TextRecords | null {
     oncePublic: row.once_public === true,
     canDelete: row.can_delete === true,
     editorsFrom: optional(row, 'editors_from'),
+    deletedOn: optional(row, 'deleted_on'),
   };
 }
 

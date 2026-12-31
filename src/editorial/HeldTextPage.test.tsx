@@ -79,6 +79,16 @@ describe('a text that its contributor has (after BR4.8)', () => {
     },
   );
 
+  it('says when it is deleted, if it was never accepted (leaving BR3.2)', async () => {
+    resource.getRecords.mockImplementation(() =>
+      answered(held('left', { oncePublic: false, deletedOn: '2027-01-30' })),
+    );
+    show();
+    const page = await screen.findByTestId('held-text');
+    expect(page).toHaveTextContent('Texten har aldrig godkänts. Den raderas 30 januari 2027');
+    expect(page).not.toHaveTextContent('blir redaktionens');
+  });
+
   it('shows a declined text to read (leaving BR4.3)', async () => {
     resource.getRecords.mockImplementation(() => answered(held('declined')));
     resource.getDeclinedText.mockImplementation(() =>

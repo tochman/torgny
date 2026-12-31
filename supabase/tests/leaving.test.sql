@@ -344,11 +344,13 @@ select results_eq(
 );
 select is(pg_temp.public_rows(), (select rows from readers), 'BR1.6: nothing that readers see has changed');
 select results_eq(
-  $$ select n, pg_temp.held(n), pg_temp.act('bo', 'records', n) ->> 'has_access', pg_temp.act('bo', 'records', n) ->> 'editors_from'
-     from unnest(array[7, 8, 11, 12, 13]) as n $$,
-  $$ values (7, null, 'false', null), (8, 'left', 'false', (select answer ->> 'delete_on' from question)), (11, 'declined', 'false', null),
-       (12, 'declined', 'false', null), (13, 'left', 'false', (select answer ->> 'delete_on' from question)) $$,
-  'BR4.4: editors see that the writer has left, and from which day the text is theirs. An unchanged one is theirs already'
+  $$ select n, pg_temp.held(n), pg_temp.act('bo', 'records', n) ->> 'has_access', pg_temp.act('bo', 'records', n) ->> 'editors_from',
+       pg_temp.act('bo', 'records', n) ->> 'deleted_on'
+     from unnest(array[2, 3, 7, 8, 9, 10, 11, 12, 13]) as n $$,
+  $$ select n, held, 'false', case when fate = 'to_editors' then answer ->> 'delete_on' end, case when fate = 'delete' then answer ->> 'delete_on' end
+     from question, (values (2, 'left', 'delete'), (3, 'left', 'delete'), (7, null, null), (8, 'left', 'to_editors'), (9, 'left', 'to_editors'),
+       (10, 'left', 'to_editors'), (11, 'declined', null), (12, 'declined', null), (13, 'left', 'to_editors')) as expected (n, held, fate) order by n $$,
+  'BR3.2, BR4.4: editors see that the writer has left, and from which day the text is theirs or deleted. An unchanged one is theirs already'
 );
 
 -- The first 30 days are not over: the whole night does nothing.

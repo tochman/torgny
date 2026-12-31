@@ -735,7 +735,7 @@ Cypress.Commands.add('stubEditorial', () => {
         ...{ outcome: 'done', headline: (text.content as Row).headline, records },
         ...{ contributor_name: CONTRIBUTOR.name, contributor_state: heldState(args.p_id) },
         ...{ has_access: hasAccess(), revision: 1, once_public: text.once_public === true },
-        ...{ can_delete: canDelete(text), editors_from: null },
+        ...{ can_delete: canDelete(text), editors_from: null, deleted_on: null },
       };
     },
     editorial_declined_text: (args) => {

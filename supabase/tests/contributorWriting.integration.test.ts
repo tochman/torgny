@@ -2523,6 +2523,51 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
         expect(await status()).toEqual(settled);
       });
 
+      it('deletes the account of somebody whose picture is in a published text, and keeps the picture (BR3.8)', async () => {
+        const writer = await leaver('Den som har en publicerad bild');
+        const id = randomUUID();
+        const address = await as(writer.account, async () => {
+          await saveDraft(writer, id);
+          const file = new Blob(['En bild'], { type: 'image/webp' });
+          const added = data(await addPicture(writer.id, id, file));
+          if (added.outcome !== 'stored') throw new Error(added.outcome);
+          const content: TextContent = {
+            ...EMPTY_TEXT,
+            language: 'sv',
+            headline: `Med bild ${run}`,
+            standfirst: 'Kort.',
+            body: 'Ett ord.',
+            leadImageUrl: added.address,
+            leadImageAlt: 'En skola',
+            suggestedSection: 'eu',
+          };
+          const revision = textRevision(id);
+          const saved = data(
+            await saveOwnText({ contributorId: writer.id, id, revision, content }),
+          );
+          if (saved.outcome !== 'saved') throw new Error(saved.outcome);
+          expect(data(await submitOwnText(writer.id, id, saved.text.revision))).toMatchObject({
+            outcome: 'submitted',
+          });
+          return added.address;
+        });
+        await as(editor, () => accept(id));
+        const picture = address.slice('/bilder/'.length);
+        const account = accountOf(writer.account.email);
+        expect(count(`storage.objects where name = '${picture}' and owner_id = '${account}'`)).toBe(
+          1,
+        );
+
+        await take(writer.id);
+        leftAgo(writer.id, '12 months 2 days');
+        night();
+        await cleanAccounts();
+        expect(isErased(writer.id)).toBe(true);
+        expect(accountOf(writer.account.email)).toBe('');
+        expect((await askPictures(picture)).status).toBe(200);
+        expect(await status()).toEqual(settled);
+      });
+
       it('gives the same address the old profile, and editors go on with the old articles (NFR7.94)', async () => {
         const name = `Åter ${run}`;
         const writer = await leaver(name);

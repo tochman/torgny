@@ -409,7 +409,7 @@ What is left of a person is a row in `editorial.contributors` with an id and tim
 |---|---|---|
 | `texts-clean` | 02:41 | Unused invitations, and texts |
 | `people-clean` | 02:51 | People, old links and unused profiles |
-| `accounts-clean` | 03:01 | Asks the function `access` to delete accounts, with `{ "action": "clean" }`. Anybody can ask, but it only does what is due, and at most once an hour |
+| `accounts-clean` | 03:01 | Asks the function `access` to delete accounts, with `{ "action": "clean" }`. Anybody can ask, as often as they like, but it only does what is due, and deletes at most 20 accounts each time |
 
 `{ "action": "status" }` answers `{ "late": true \| false, "uncertain_account": true \| false }`, which the monitor asks for. Each step leaves a row in `editorial.cleaning_runs` for 90 days, with how many it deleted and never which.
 

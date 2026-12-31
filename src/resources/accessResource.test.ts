@@ -340,6 +340,7 @@ describe('invitations, links and what waits', () => {
         has_access: true,
         records: [record],
         editors_from: null,
+        deleted_on: null,
       }),
     );
     expect(await resource.getRecords('t-1')).toEqual({
@@ -372,6 +373,7 @@ describe('invitations, links and what waits', () => {
         contributor_state: 'left',
         has_access: false,
         editors_from: '2027-01-30',
+        deleted_on: null,
         revision: 6,
         once_public: true,
         can_delete: true,
@@ -388,6 +390,21 @@ describe('invitations, links and what waits', () => {
         canDelete: true,
         records: [{ kind: 'access_removed', by: undefined }],
       },
+    });
+    // One that was never accepted is deleted instead.
+    rpc.mockResolvedValueOnce(
+      answer({
+        outcome: 'done',
+        headline: 'Därför behövs byn',
+        contributor_name: 'Nils Prov',
+        contributor_state: 'left',
+        editors_from: null,
+        deleted_on: '2027-01-30',
+        records: [],
+      }),
+    );
+    expect(await resource.getRecords('t-1')).toMatchObject({
+      data: { editorsFrom: undefined, deletedOn: '2027-01-30' },
     });
     rpc.mockResolvedValueOnce(answer({ outcome: 'not_found' }));
     expect(await resource.getRecords('t-1')).toEqual({ ok: true, data: null });

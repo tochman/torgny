@@ -1193,6 +1193,8 @@ const sv = {
   'held.leftTitle': '{name} har inte längre tillgång.',
   'held.leftPublic': 'Texten blir redaktionens {date}, som den senast var publicerad.',
   'held.leftAccepted': 'Texten blir redaktionens {date}, som den senast var godkänd.',
+  'held.leftDeleted':
+    'Texten har aldrig godkänts. Den raderas {date}, om skribenten inte får tillbaka sin tillgång före dess.',
   'declined.readOnly': 'Texten är avböjd. Den kan läsas men inte ändras.',
   'person.former': 'Tidigare skribent',
   'record.access_removed':
@@ -2399,6 +2401,8 @@ const en: Record<TextKey, string> = {
   'held.leftTitle': '{name} no longer has access.',
   'held.leftPublic': "The text becomes the editors' on {date}, as it was last published.",
   'held.leftAccepted': "The text becomes the editors' on {date}, as it was last accepted.",
+  'held.leftDeleted':
+    'The text has never been accepted. It is deleted on {date}, unless the contributor is given access again before then.',
   'declined.readOnly': 'The text is declined. It can be read but not changed.',
   'person.former': 'Former contributor',
   'record.access_removed':

@@ -42,7 +42,8 @@ export function HeldTextPage({
     );
   }
 
-  const { headline, contributorState, records, revision, oncePublic, editorsFrom } = data.held;
+  const { headline, contributorState, records, revision, oncePublic, editorsFrom, deletedOn } =
+    data.held;
   const name = data.held.contributorName || text('person.former');
   if (
     contributorState !== 'working' &&
@@ -70,11 +71,11 @@ export function HeldTextPage({
       {headline}
     </p>
   );
+  const day = deletedOn ?? editorsFrom;
+  const kept = oncePublic ? 'held.leftPublic' : 'held.leftAccepted';
   const later =
     contributorState === 'left'
-      ? text(oncePublic ? 'held.leftPublic' : 'held.leftAccepted', {
-          date: editorsFrom ? formatDate(editorsFrom) : '–',
-        })
+      ? text(deletedOn ? 'held.leftDeleted' : kept, { date: day ? formatDate(day) : '–' })
       : text('held.later');
   return (
     <div className="flex max-w-200 flex-col gap-6" data-testid="held-text">

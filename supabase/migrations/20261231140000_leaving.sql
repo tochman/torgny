@@ -1126,7 +1126,7 @@ as $$
 $$;
 
 -- As before, with one more state (leaving BR4.4):
---   left  somebody without access holds it, until it becomes the editors' (editorial.editors_from)
+--   left  somebody without access holds it, until it becomes the editors' or is deleted (public.editorial_records)
 create or replace function editorial.held_state(p_article editorial.articles)
 returns text
 language sql
@@ -1201,7 +1201,7 @@ $$;
 
 comment on function public.editorial_declined_text(uuid) is 'Editor tool: a declined text that is in the list of articles, to read (leaving BR4.3).';
 
--- The page for a text that editors do not have: from which day they get it, and what a deletion needs. An accepted text is also found
+-- The page for a text that editors do not have: from which day they get it or it is deleted, and what a deletion needs. An accepted text is also found
 -- when its writer has been erased, and its records with them.
 select pg_temp.change('public.editorial_records(uuid)', words, new_words)
 from (values
@@ -1210,7 +1210,11 @@ from (values
         'revision', w.revision,
         'once_public', editorial.once_public(w.id),
         'can_delete', editorial.can_delete(w),
-        'editors_from', case when editorial.held_state(w) = 'left' then
+        'editors_from', case when editorial.held_state(w) = 'left'
+          and editorial.text_fate(t, c.removed_at, editorial.texts_end(c.removed_at)) = 'to_editors' then
+          editorial.swedish_day(editorial.texts_end(c.removed_at)) end,
+        'deleted_on', case when editorial.held_state(w) = 'left'
+          and editorial.text_fate(t, c.removed_at, editorial.texts_end(c.removed_at)) = 'delete' then
           editorial.swedish_day(editorial.texts_end(c.removed_at)) end,$w$),
   ('newest.id is not null', '(newest.id is not null or w.accepted_at is not null)')
 ) as changed (words, new_words);
