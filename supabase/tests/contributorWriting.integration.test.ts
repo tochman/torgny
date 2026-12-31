@@ -959,6 +959,30 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     });
     const [one, other] = [() => editors[0]!, () => editors[1]!];
 
+    /** Holds the article until every call waits for it, each after the one before. Then they go on in that order. */
+    async function queued<T>(id: string, steps: (() => Promise<T>)[]): Promise<T[]> {
+      const holder = spawn('psql', [
+        local.database,
+        '-c',
+        `begin; select 1 from editorial.articles where id = '${id}' for update; select pg_sleep(30); commit;`,
+      ]);
+      const count = (query: string) => Number(sql(`select count(*) from ${query}`));
+      const until = (query: string, number: number) =>
+        vi.waitFor(() => expect(count(query)).toBe(number), { timeout: 10_000 });
+      try {
+        await until(`pg_stat_activity where wait_event = 'PgSleep'`, 1);
+        const going: Promise<T>[] = [];
+        for (const step of steps) {
+          going.push(step());
+          await until('pg_locks where not granted', going.length);
+        }
+        sql(`select pg_terminate_backend(pid) from pg_stat_activity where wait_event = 'PgSleep'`);
+        return await Promise.all(going);
+      } finally {
+        holder.kill();
+      }
+    }
+
     it.each([
       ['return', 'publish'],
       ['return', 'decline'],
@@ -970,43 +994,48 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
     ] as const)(
       'lets one of them decide, and tells the other: %s and %s',
       async (first, second) => {
+        const start = {
+          first: async (id: string) =>
+            first === 'take_back'
+              ? await writer.client.rpc('contributor_take_back', {
+                  p_contributor: writer.id,
+                  p_id: id,
+                })
+              : await calls[first](one(), id),
+          second: async (id: string) => await calls[second](other(), id),
+        };
         const won: string[] = [];
-        for (const [round, id] of waitingTexts(writer.id, 8).entries()) {
-          const start = {
-            first: async () =>
-              first === 'take_back'
-                ? await writer.client.rpc('contributor_take_back', {
-                    p_contributor: writer.id,
-                    p_id: id,
-                  })
-                : await calls[first](one(), id),
-            second: async () => await calls[second](other(), id),
-          };
-          // Every other time the second call is sent before the first.
-          const [a, b] =
-            round % 2 === 0
-              ? await Promise.all([start.first(), start.second()])
-              : (await Promise.all([start.second(), start.first()])).reverse();
-          expect([a?.error, b?.error]).toEqual([null, null]);
+        // Twice in a known order, where both have to wait. The rest at the same moment, in whatever order.
+        for (const [round, id] of waitingTexts(writer.id, 6).entries()) {
+          const isTurned = round % 2 === 1;
+          const steps = [() => start.first(id), () => start.second(id)];
+          const inOrder = isTurned ? steps.reverse() : steps;
+          const results =
+            round < 2
+              ? await queued(id, inOrder)
+              : await Promise.all(inOrder.map((step) => step()));
+          if (isTurned) results.reverse();
+          expect(results.map(({ error }) => error)).toEqual([null, null]);
           const answers = [
-            { kind: kinds[first], answer: a?.data },
-            { kind: kinds[second], answer: b?.data },
+            { kind: kinds[first], answer: results[0]?.data },
+            { kind: kinds[second], answer: results[1]?.data },
           ];
           const isDone = ({ answer }: (typeof answers)[number]) =>
             ['done', 'taken_back'].includes(answer.outcome);
           expect(answers.filter(isDone)).toHaveLength(1);
-          const winner = answers.find(isDone);
-          const loser = answers.find((answer) => !isDone(answer));
-          expect(['state_changed', 'conflict']).toContain(loser?.answer.outcome);
-          // The contributor gets the text, and an editor the record of what was done (ID R-01).
-          const told = loser?.answer.record ?? loser?.answer.text?.record;
-          if (loser?.answer.record) expect(told).toMatchObject({ kind: winner?.kind });
-          else expect(loser?.answer.text.state).not.toBe('waiting');
+          const place = answers.findIndex(isDone);
+          if (round < 2) expect(place).toBe(isTurned ? 1 : 0);
+          const winner = answers[place];
+          const loser = answers[1 - place]?.answer;
+          expect(['state_changed', 'conflict']).toContain(loser.outcome);
+          // An editor gets the record of what was done, and the contributor the text (ID R-01).
+          if (loser.text) expect(loser.text.state).not.toBe('waiting');
+          else expect(loser.record).toMatchObject({ kind: winner?.kind });
           expect(
             sql(`select string_agg(kind, ',' order by id) from editorial.review_records
                where text_id = '${id}'`),
           ).toBe(`submitted,${winner?.kind}`);
-          won.push(answers.findIndex(isDone) === 0 ? first : second);
+          won.push(place === 0 ? 'the first' : 'the second');
         }
         times.push(`${first} and ${second} at once, who was first: ${won.join(', ')}`);
       },
@@ -1030,16 +1059,25 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
 
     it('publishes under the profile that the person has, also while it is exchanged (NFR7.36)', async () => {
       let exchanged = 0;
-      for (const { id } of writersWithProfiles(20)) {
+      for (const [round, { id }] of writersWithProfiles(20).entries()) {
         const [text = ''] = waitingTexts(id, 1);
         const next = profileOf('En från förr', true);
-        const [connecting, publishing] = await Promise.all([
-          one().rpc('editorial_connect_profile', { p_contributor: id, p_profile: next }),
-          calls.publish(other(), text),
-        ]);
+        const connect = async () =>
+          await one().rpc('editorial_connect_profile', { p_contributor: id, p_profile: next });
+        const publish = async () => await calls.publish(other(), text);
+        // Twice in a known order, where both have to wait. The rest at the same moment.
+        let results = await (round === 0
+          ? queued(text, [connect, publish])
+          : round === 1
+            ? queued(text, [publish, connect])
+            : Promise.all([connect(), publish()]));
+        if (round === 1) results = results.reverse();
+        const [connecting, publishing] = results;
+        if (!connecting || !publishing) throw new Error('A call is missing.');
         expect([connecting.error, publishing.error]).toEqual([null, null]);
         expect(publishing.data).toMatchObject({ outcome: 'done' });
         expect(['done', 'has_texts']).toContain(connecting.data.outcome);
+        if (round < 2) expect(connecting.data.outcome).toBe(round === 0 ? 'done' : 'has_texts');
         if (connecting.data.outcome === 'done') exchanged += 1;
         expect(
           sql(`select p.contributor_id = c.profile_id and w.contributor_id = c.profile_id

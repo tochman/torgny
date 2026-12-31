@@ -769,8 +769,11 @@ select results_eq(
 select pg_temp.save('nils', 60, null), pg_temp.submit('nils', 60, 1);
 select pg_temp.does('service', format('select public.access_forgot(%L, ''sv'', %L)', 'writing-karin@example.org', pg_temp.fingerprint('q')));
 -- Taking away the test person after the release: the statements in supabase/README.md, "Invitations and sign-in".
+insert into public.contributors (id, slug, name, role, bio, language, visible_from)
+values (pg_temp.id(61), 'en-provprofil', 'Provprofil', 'Prov', 'Prov.', 'sv', null);
+update editorial.contributors set profile_id = pg_temp.id(61) where id = pg_temp.writer('karin');
 create temporary table test_person on commit drop as
-  select id from editorial.contributors where email = 'writing-karin@example.org';
+  select id, profile_id from editorial.contributors where email = 'writing-karin@example.org';
 alter table editorial.articles disable trigger articles_contributor_guard;
 delete from editorial.articles where from_contributor in (select id from test_person);
 alter table editorial.articles enable trigger articles_contributor_guard;
@@ -780,10 +783,12 @@ delete from editorial.contributor_texts where contributor_id in (select id from 
 delete from editorial.access_links where contributor_id in (select id from test_person);
 delete from editorial.terms_acceptances where contributor_id in (select id from test_person);
 delete from editorial.contributors where id in (select id from test_person);
+delete from public.contributors where id in (select profile_id from test_person) and visible_from is null;
 select is(
   (select count(*)::integer from editorial.contributors where email = 'writing-karin@example.org')
     + (select count(*)::integer from editorial.articles where from_contributor = pg_temp.writer('karin'))
-    + (select count(*)::integer from editorial.contributor_texts where contributor_id = pg_temp.writer('karin')), 0,
+    + (select count(*)::integer from editorial.contributor_texts where contributor_id = pg_temp.writer('karin'))
+    + (select count(*)::integer from public.contributors where id = pg_temp.id(61)), 0,
   'README: a test person can be taken away with everything they wrote'
 );
 select is(

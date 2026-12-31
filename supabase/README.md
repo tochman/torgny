@@ -301,7 +301,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 
 ### Invitations and sign-in
 
-People who write for Torgny sign in at `/redaktion` too, and get pages of their own there (US-0201). An editor invites them in **Skribenter → Tillgång**. The person gets an e-mail with a link that works for seven days, chooses a password, accepts the terms, and is let in. Somebody who already has an account with that address, for example in Fulcrum, is asked in the e-mail to sign in with the password they have. Who may write is in `editorial.contributors`, and what they write is in `editorial.contributor_texts`. A submitted text also becomes an article, which no other function for editors can read, change or publish.
+People who write for Torgny sign in at `/redaktion` too, and get pages of their own there (US-0201). An editor invites them in **Skribenter → Tillgång**. The person gets an e-mail with a link that works for seven days, chooses a password, accepts the terms, and is let in. Somebody who already has an account with that address, for example in Fulcrum, is asked in the e-mail to sign in with the password they have. Who may write is in `editorial.contributors`, and what they write is in `editorial.contributor_texts`. A submitted text also becomes an article, which editors open from **Inkommet**, change, publish, set a time for, return or decline. The contributor can take it back until then. While the contributor has it, no function for editors can read or change it. What was decided is in `editorial.review_records`. A contributor's profile is hidden from readers until their first text is public: `contributors.visible_from` says from when it is shown.
 
 The function `access` sends the invitations and makes the accounts. It takes a `POST` with one of five actions: `invite` and `resend`, with an editor's sign-in, `open` and `use`, with the code of a link, and `forgot`, with an e-mail address, which anybody can send. It never gives out a sign-in. An invitation never changes an account that Torgny did not make for the same person.
 
@@ -323,6 +323,9 @@ The log of `access` has one line for each call, and two for `forgot`: when it ha
 | `limit` for `forgot` more than once in a week | Raise the numbers in `public.access_forgot`, in a new migration, or somebody is misusing the page |
 | Somebody is asked for the terms again and again, or the page says that they have changed again | The site and the database have different versions. The latest release did not finish |
 | The monitor says "the terms failed" | Open `/skribentvillkor`. If the latest release caused it, go back as described below |
+| A published text shows no writer, or a profile is missing on the site | Look at `visible_from` for the profile in `public.contributors`. It must have passed. It can be worked out again with `select editorial.set_visible_from('...')`, with the id in `editorial.contributors` |
+| An editor is told "Ditt beslut gäller inte" | It is as it should be: somebody was first. The page, and **Visa besluten** in Inkommet, say who decided |
+| "A contributor's article cannot be changed like this" in the database's log | A function tried something that is not allowed, and nothing was changed. See which function it was, and the rules in `editorial.refuse_contributor_change` |
 
 **The terms.** They are in `src/domain/contributorTerms.ts`, in Swedish and English, and are both the public page `/skribentvillkor` and what contributors accept. They are an agreement, so only the product owner approves a change. Until `TERMS_APPROVED` there is `true`, every release stops before anything is changed. To change them:
 
@@ -334,20 +337,22 @@ The versions that somebody has accepted are kept, with the time, in `editorial.t
 
 If a release with new terms is taken back, contributors cannot save: the database asks for a version that the site does not have. So mark it as not needed, in a new migration in the same pull request: `update editorial.terms_versions set must_be_accepted = false where version = '2027-01-31';`. Those who have accepted an earlier version that is needed can then write. Somebody who has never accepted any cannot get in until the site has the newest version again.
 
-**The way back.** Make a revert of the merge **that keeps both migration files** (`20261231090000_contributor_writing.sql` and `20261231100000_contributor_entry.sql`), on a pull request. If a file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost.
+**The way back.** Make a revert of the merge **that keeps all three migration files** (`20261231090000_contributor_writing.sql`, `20261231100000_contributor_entry.sql` and `20261231110000_contributor_decisions.sql`), on a pull request. If a file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost. The older tool cannot decide about texts that wait, so they wait. It shows contributors' published texts in its list and can save them, and the database still keeps the name and the label right.
+
+**Before the merge,** `TERMS_APPROVED` must be `true`. Merge nothing to `main` from this work before that: the release would stop, and so would every release after it.
 
 **After the release,** the product owner tries it with one test person, who has an address that has no account. Do it in a private window: following a link signs out whoever is signed in, and text that is not saved in another tab is lost.
 
 1. Invite the person in **Skribenter → Tillgång**, and check that the e-mail arrives and not among the junk mail.
 2. Choose a password with the link, and accept the terms. Write and submit a text.
-3. Check that an editor sees the text in **Inkommet**.
+3. Check that an editor sees the text in **Inkommet**. Return it with a comment, and check that the test person sees the comment. Submit it again, and then decline it. Do not publish it: a text that has been public cannot be taken away with the statements below.
 4. Sign out, press **Glömt lösenordet?**, and choose a new password with the link in the e-mail. Check that the new one works and the old one does not.
 5. Take the person away with this in the SQL editor, with the right address in the first statement. Then delete the account under **Authentication → Users** in the Supabase dashboard. Use it only for the test person.
 
 ```sql
 begin;
 create temporary table test_person on commit drop as
-  select id from editorial.contributors where email = 'namn@example.org';
+  select id, profile_id from editorial.contributors where email = 'namn@example.org';
 alter table editorial.articles disable trigger articles_contributor_guard;
 delete from editorial.articles where from_contributor in (select id from test_person);
 alter table editorial.articles enable trigger articles_contributor_guard;
@@ -357,6 +362,8 @@ delete from editorial.contributor_texts where contributor_id in (select id from 
 delete from editorial.terms_acceptances where contributor_id in (select id from test_person);
 delete from editorial.access_links where contributor_id in (select id from test_person);
 delete from editorial.contributors where id in (select id from test_person);
+-- Only a profile that was written for the test person, which readers have never seen.
+delete from public.contributors where id in (select profile_id from test_person) and visible_from is null;
 commit;
 ```
 
@@ -383,6 +390,7 @@ Invite real contributors only after that, and when the new privacy policy and th
 - `20261229090000_article_dates.sql`: when an article was first published and last updated. It adds only the function `article_dates`, which reads the times from `editorial.articles` and from the event `changes_published` in `editorial.article_events`, and answers only for articles that are public right now. The function `articles` and the preview in the tool both call it. It also applies to changes published before the release. No table, row or existing function is changed, so the site and function that are live before the release keep working, and it can stay in place after a rollback.
 - `20261230090000_contact_messages.sql`: messages from the contact form. It adds the table `editorial.contact_messages`, which is empty from the start, four functions for `contact`, and the jobs `contact-retry` and `contact-delete`. No existing table, row or function is changed, so the site and functions that are live before the release keep working. Leave it in place after a rollback: messages that wait are still sent, and old ones still deleted.
 - `20261231100000_contributor_entry.sql`: the terms for contributors, and links for a forgotten password. It adds the tables `editorial.terms_versions` and `editorial.terms_acceptances`, three columns, and the functions `access_forgot` and `contributor_accept_terms`, and changes the functions of `20261231090000_contributor_writing.sql`, which it is released together with. It stops with an error if the database may not end sign-ins. Leave both in place after a rollback.
+- `20261231110000_contributor_decisions.sql`: what editors decide about contributors' texts, and contributors' profiles. It adds columns to `editorial.contributor_texts`, `editorial.review_records`, `editorial.articles` and `editorial.contributors`, and seven functions. It also adds `contributors.visible_from`, and changes the public read rule for contributors so that a profile is hidden until that time. Every profile that exists, and every one that the older tool adds, is visible at once, so the site and functions that are live before the release keep working. It is released together with the two before it. Leave it in place after a rollback.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 

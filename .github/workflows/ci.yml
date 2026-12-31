@@ -449,7 +449,18 @@ jobs:
           }
           refused contributor_texts '{}'
           refused tool_me '{}'
-          refused contributor_accept_terms '{"p_contributor":"00000000-0000-4000-8000-000000000000","p_version":"2000-01-01"}'
+          nobody=00000000-0000-4000-8000-000000000000
+          refused contributor_accept_terms "{\"p_contributor\":\"$nobody\",\"p_version\":\"2000-01-01\"}"
+          # Decisions about contributors' texts, and their profiles. With every argument, since PostgREST
+          # otherwise answers 404. Nothing has this id, so nothing would be changed.
+          refused editorial_past_submissions '{}'
+          refused editorial_records "{\"p_id\":\"$nobody\"}"
+          refused editorial_return "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_comment\":\"x\"}"
+          refused editorial_decline "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_comment\":\"x\"}"
+          refused editorial_publish "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_action\":\"publish\"}"
+          refused contributor_take_back "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\"}"
+          refused editorial_connect_profile "{\"p_contributor\":\"$nobody\",\"p_profile\":\"$nobody\"}"
+          refused editorial_save_profile "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_updated_at\":null,\"p_profile\":{}}"
 
           # The headers in netlify.toml. A warning only: the page itself also asks not to be indexed.
           headers=$(curl --silent --head --max-time 15 "$SITE_URL/redaktion") || headers=""
