@@ -19,6 +19,7 @@ import {
   type MotifName,
 } from '../lib/imageTreatment';
 import { detectImageStyle } from '../lib/imageStyle';
+import { PictureAddress } from './pictureAddress';
 import { TreatedImage } from './TreatedImage';
 
 vi.mock('../lib/imageStyle', async (importOriginal) => ({
@@ -70,6 +71,36 @@ describe('TreatedImage (FR3.1–FR3.3)', () => {
     expect(image).not.toHaveClass('grayscale');
     expect(wrapper.querySelectorAll('[aria-hidden="true"]')).toHaveLength(0);
     expect(wrapper).not.toHaveAttribute('data-motif');
+  });
+
+  it("shows another file for the same address, with the address's own shape (US-0201)", () => {
+    const show = (address: string, answer?: { src?: string; message?: string }) => {
+      const picture = <TreatedImage src={address} alt="Gatan" />;
+      const { unmount } = render(
+        answer ? (
+          <PictureAddress.Provider value={() => answer}>{picture}</PictureAddress.Provider>
+        ) : (
+          picture
+        ),
+      );
+      const image = screen.getByRole('img', { name: 'Gatan' });
+      const src = image.getAttribute('src');
+      fireEvent.load(image);
+      const box = screen.getByTestId('treated-image');
+      const seen = { src, motif: box.getAttribute('data-motif'), text: box.textContent };
+      const remembered = vi.mocked(detectImageStyle).mock.lastCall?.[1];
+      unmount();
+      return { ...seen, remembered };
+    };
+    const address = '/bilder/text/picture.jpg';
+    const usual = show(address);
+    expect(usual.src).toBe(address);
+    expect(show(address, { src: 'blob:copy' })).toEqual({ ...usual, src: 'blob:copy' });
+    expect(show(address, {}).src).toBeNull();
+    expect(show(address, { message: 'Bilden kunde inte hämtas.' })).toMatchObject({
+      src: null,
+      text: 'Bilden kunde inte hämtas.',
+    });
   });
 
   it('asks another origin for CORS so it can be checked, and retries plainly if refused', () => {
@@ -235,6 +266,20 @@ describe('ArticleCard (FR6.5)', () => {
     expect(screen.getByTestId('article-meta')).toHaveTextContent('8 min');
     expect(screen.getByTestId('article-meta')).toHaveTextContent('Engelska');
     expect(link.className).toMatch(/hover:-translate-y-1\.5/);
+  });
+
+  it("lists a contributor's text with name, label and language, as other articles (US-0201 AC5.1.1, AC5.1.2)", () => {
+    stubReducedMotion(false);
+    renderWithProviders(
+      <ArticleCard
+        article={makeSummary({ origin: 'contributor', language: 'en', headline: 'The village' })}
+      />,
+    );
+    const link = screen.getByRole('link');
+    expect(link).toHaveAttribute('lang', 'en');
+    expect(screen.getByTestId('origin-label')).toHaveTextContent('Skribent');
+    expect(screen.getByTestId('article-meta')).toHaveTextContent('Bart Ketling');
+    expect(screen.getByTestId('article-meta')).toHaveTextContent('Engelska');
   });
 
   it.each([

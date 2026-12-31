@@ -1,0 +1,272 @@
+{
+  "stage": "nfr-design",
+  "unit": "u1-first-slice",
+  "upstream_ids": [
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR8.1",
+    "NFR8.2",
+    "NFR8.3",
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.5",
+    "NFR1.6",
+    "NFR2.1",
+    "NFR1.7",
+    "NFR1.8",
+    "NFR1.9",
+    "NFR1.10",
+    "NFR1.11",
+    "NFR1.12",
+    "NFR1.13",
+    "NFR1.14",
+    "NFR1.15",
+    "NFR3.1",
+    "NFR3.2",
+    "NFR4.1",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR9.3",
+    "NFR7.7",
+    "NFR7.8",
+    "NFR7.9",
+    "NFR7.10",
+    "NFR7.11",
+    "NFR7.12",
+    "NFR7.13",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR6.1"
+  ],
+  "coverage": [
+    {
+      "id": "NFR7.1",
+      "status": "OK",
+      "target": "A shared time limit in the resource layer"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "A stop signal on each call"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "A goal, followed in the log"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "Lists without the body, and two indexes"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "Three parts loaded when needed"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "Nothing added to public pages"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "Three parts loaded when needed"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "require_contributor and require_editor, with one test file for every kind of person"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "require_contributor and require_editor, with one test file for every kind of person"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "Closed schema, row security, grants by name"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "Granted to the server role only"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "One helper, and a test that calls every function"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "OK",
+      "target": "Id checked at the first save and at submission"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "One helper, and a test that calls every function"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "OK",
+      "target": "Web Crypto, only the fingerprint reaches the database"
+    },
+    {
+      "id": "NFR1.8",
+      "status": "OK",
+      "target": "One shared password check"
+    },
+    {
+      "id": "NFR1.9",
+      "status": "OK",
+      "target": "One answer for every reason"
+    },
+    {
+      "id": "NFR1.10",
+      "status": "OK",
+      "target": "Code in memory only, removed from the address"
+    },
+    {
+      "id": "NFR1.11",
+      "status": "OK",
+      "target": "A random mark on each reservation"
+    },
+    {
+      "id": "NFR1.12",
+      "status": "OK",
+      "target": "Deletion decided by access_finish under a lock"
+    },
+    {
+      "id": "NFR1.13",
+      "status": "OK",
+      "target": "The page compares the account at every change"
+    },
+    {
+      "id": "NFR1.14",
+      "status": "OK",
+      "target": "p_contributor in save and submit"
+    },
+    {
+      "id": "NFR1.15",
+      "status": "OK",
+      "target": "A question before the password form"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "No step changes a shared setting"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "Deletion decided by access_finish under a lock"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "A log that only takes codes and ids"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "OK",
+      "target": "Errors replaced before they are logged"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "The headers of the tool today"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "OK",
+      "target": "A full list for the privacy policy"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "Counted under one lock"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "Counted under one lock"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "Locks on the person's own rows only"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "OK",
+      "target": "The shared lock is taken by submission only"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "One lock while counting"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "OK",
+      "target": "The page keeps the text until a save is confirmed"
+    },
+    {
+      "id": "NFR7.8",
+      "status": "OK",
+      "target": "One transaction for each call"
+    },
+    {
+      "id": "NFR7.9",
+      "status": "OK",
+      "target": "Ids from the page, and comparison with what is stored"
+    },
+    {
+      "id": "NFR7.10",
+      "status": "OK",
+      "target": "Limit first, in one transaction"
+    },
+    {
+      "id": "NFR7.11",
+      "status": "OK",
+      "target": "sent_at on the link"
+    },
+    {
+      "id": "NFR7.12",
+      "status": "OK",
+      "target": "Always save a new text first"
+    },
+    {
+      "id": "NFR7.13",
+      "status": "OK",
+      "target": "A database function tested with the same examples as toSlug"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "Today's accessible parts, and axe on every page"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "OK",
+      "target": "Today's accessible parts, and axe on every page"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "OK",
+      "target": "Missing translations stop the build"
+    }
+  ]
+}

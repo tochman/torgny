@@ -1,0 +1,236 @@
+{
+  "stage": "nfr-design",
+  "unit": "u2-getting-in",
+  "upstream_ids": [
+    "NFR7.17",
+    "NFR7.18",
+    "NFR7.19",
+    "NFR8.4",
+    "NFR8.5",
+    "NFR1.16",
+    "NFR1.17",
+    "NFR1.18",
+    "NFR1.19",
+    "NFR1.20",
+    "NFR1.21",
+    "NFR1.22",
+    "NFR1.23",
+    "NFR1.24",
+    "NFR3.3",
+    "NFR3.4",
+    "NFR3.5",
+    "NFR1.25",
+    "NFR1.26",
+    "NFR1.27",
+    "NFR2.2",
+    "NFR4.6",
+    "NFR4.7",
+    "NFR4.8",
+    "NFR9.4",
+    "NFR9.5",
+    "NFR9.6",
+    "NFR7.20",
+    "NFR9.7",
+    "NFR7.21",
+    "NFR7.22",
+    "NFR7.23",
+    "NFR7.24",
+    "NFR7.25",
+    "NFR7.26",
+    "NFR5.3",
+    "NFR6.2",
+    "NFR6.3"
+  ],
+  "coverage": [
+    {
+      "id": "NFR7.17",
+      "status": "OK",
+      "target": "`access` answers `forgot` when the form of the request has been checked. The rest is done afterwards. Nothing is waited for before the answer"
+    },
+    {
+      "id": "NFR7.18",
+      "status": "OK",
+      "target": "One call to the database that reads two small tables"
+    },
+    {
+      "id": "NFR7.19",
+      "status": "OK",
+      "target": "`tool_me` also says whether the terms are missing. No new call when somebody signs in"
+    },
+    {
+      "id": "NFR8.4",
+      "status": "OK",
+      "target": "The page has its own part of the code, which is loaded when it is opened. It has no pictures"
+    },
+    {
+      "id": "NFR8.5",
+      "status": "OK",
+      "target": "The text is in that part, and in the part of the tool that shows the terms. The architecture test follows what the front page loads"
+    },
+    {
+      "id": "NFR1.16",
+      "status": "OK",
+      "target": "`access_forgot` looks for the address among the accounts, takes only a confirmed one, and goes on from the id of the account. The address in the answer is the account's own"
+    },
+    {
+      "id": "NFR1.17",
+      "status": "OK",
+      "target": "The account must be an editor's now, or be tied to a contributor who is not removed. Everything else is `no_access`"
+    },
+    {
+      "id": "NFR1.18",
+      "status": "OK",
+      "target": "The link stores the id of the account and a fingerprint of the address that the e-mail went to. Opening, reserving and finishing compare it with the address the account has then (NR R-02). A fingerprint is enough to compare, and shows no address"
+    },
+    {
+      "id": "NFR1.19",
+      "status": "OK",
+      "target": "Reserving and finishing first take a lock in the database on the id of the account. Another link for the same account that is reserved gives `busy`. The lock comes after the contributor and before the link in the agreed order"
+    },
+    {
+      "id": "NFR1.20",
+      "status": "OK",
+      "target": "Finishing a link for a password writes only to links"
+    },
+    {
+      "id": "NFR1.21",
+      "status": "OK",
+      "target": "A test against the real account service shows whether earlier sign-ins end when the server sets a password. If they do not, `access_finish` removes the account's sign-ins in the same step as it uses up the link (NR R-07). In both cases it is done on the server"
+    },
+    {
+      "id": "NFR1.22",
+      "status": "OK",
+      "target": "The words \"inom en timme\" on the page and in the e-mail. One hour is the time in our own settings. The live time is looked up before the release"
+    },
+    {
+      "id": "NFR1.23",
+      "status": "OK",
+      "target": "The second rule above. It is asked again in the same step as the account is tied, with the contributor locked. A contributor can have only one account and an account only one contributor, which the table enforces"
+    },
+    {
+      "id": "NFR1.24",
+      "status": "OK",
+      "target": "When the account is tied, \"made for Torgny\" is true if the account carries this contributor's mark, and false otherwise"
+    },
+    {
+      "id": "NFR3.3",
+      "status": "OK",
+      "target": "Accepting writes only in our own tables. An invitation to an account that exists never calls the account service"
+    },
+    {
+      "id": "NFR3.4",
+      "status": "OK",
+      "target": "The database decides which of the two e-mails to send in the step that saves the link. Both kinds save a link, count one e-mail and send one e-mail. The log line has no kind"
+    },
+    {
+      "id": "NFR3.5",
+      "status": "OK",
+      "target": "A list of live settings under \"Before the Release\""
+    },
+    {
+      "id": "NFR1.25",
+      "status": "OK",
+      "target": "One function answers whether the terms are missing for a contributor. Saving and submitting ask it right after the contributor has been locked, and answer `terms_required` before anything about the text is said"
+    },
+    {
+      "id": "NFR1.26",
+      "status": "OK",
+      "target": "Reading asks for an active contributor, as today. An invited person is not active, so nothing is read. The page shows only the terms to everybody who must accept when they sign in"
+    },
+    {
+      "id": "NFR1.27",
+      "status": "OK",
+      "target": "Rows are added by `contributor_accept_terms` alone. No function changes or removes them"
+    },
+    {
+      "id": "NFR2.2",
+      "status": "OK",
+      "target": "A name is public only through a profile, and an invitation makes none. The test with rare words gets one for the name"
+    },
+    {
+      "id": "NFR4.6",
+      "status": "OK",
+      "target": "The log is given fixed words, codes and ids only. The address never reaches it"
+    },
+    {
+      "id": "NFR4.7",
+      "status": "OK",
+      "target": "Three columns: the contributor, the version and the time"
+    },
+    {
+      "id": "NFR4.8",
+      "status": "OK",
+      "target": "A call with a body, as for the other actions"
+    },
+    {
+      "id": "NFR9.4",
+      "status": "OK",
+      "target": "The links for a password that were made for the account in the last 24 hours are counted, and so are all e-mails for passwords. Both under the lock that counts e-mails today"
+    },
+    {
+      "id": "NFR9.5",
+      "status": "OK",
+      "target": "Each counted e-mail has a purpose. The limit of 20 counts invitations only (NR R-04). Together at most 30 e-mails with a link are sent in 24 hours"
+    },
+    {
+      "id": "NFR9.6",
+      "status": "OK",
+      "target": "The page has had its answer already. The log has `limit` as an error"
+    },
+    {
+      "id": "NFR7.20",
+      "status": "OK",
+      "target": "The contributor is locked, and the table allows one row for each person and version. The second call finds the row and answers `accepted`"
+    },
+    {
+      "id": "NFR9.7",
+      "status": "OK",
+      "target": "Counting takes the one lock that e-mails already have. Links get their time from the clock when the lock is held, so they always have an order. An e-mail that has been sent stops only links that are older, so the newest link that was sent always works"
+    },
+    {
+      "id": "NFR7.21",
+      "status": "OK",
+      "target": "The page remembers the text and the revision of a save that got no answer. Before the next save it reads what is stored and compares, in the order the requirement gives"
+    },
+    {
+      "id": "NFR7.22",
+      "status": "OK",
+      "target": "The dialog lies over the pages, which stay in place. It has its own message for a failed try"
+    },
+    {
+      "id": "NFR7.23",
+      "status": "OK",
+      "target": "`access` gives the platform the work that remains, in the same way as the contact form does today"
+    },
+    {
+      "id": "NFR7.24",
+      "status": "OK",
+      "target": "Older links are stopped by `access_sent` when the e-mail has been taken, and not before"
+    },
+    {
+      "id": "NFR7.25",
+      "status": "OK",
+      "target": "The link is used up last. A call that stops leaves it reserved for at most 60 seconds, and then it works again"
+    },
+    {
+      "id": "NFR7.26",
+      "status": "OK",
+      "target": "The page compares the version in its own code with the one in the database before it shows the button. If they differ, it shows \"Ladda sidan igen\" instead. If they still differ after that, it also shows where to write"
+    },
+    {
+      "id": "NFR5.3",
+      "status": "OK",
+      "target": "Today's parts for pages, dialogs, fields and messages. Cypress runs axe on each in both languages"
+    },
+    {
+      "id": "NFR6.2",
+      "status": "OK",
+      "target": "The two languages have the same type and the same number of sections. A list in the test names the section for each point of FR3.5"
+    },
+    {
+      "id": "NFR6.3",
+      "status": "OK",
+      "target": "Fixed words, as for the invitation. A test looks for what each e-mail must say"
+    }
+  ]
+}

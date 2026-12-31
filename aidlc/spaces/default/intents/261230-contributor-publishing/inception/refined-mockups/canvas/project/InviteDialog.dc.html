@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Dialog: bjud in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}
+</style>
+</helmet>
+<div style="min-height:720px;width:640px;box-sizing:border-box;background:#ffffff;color:#111111;font-family:Archivo,system-ui,sans-serif;font-size:16px;font-weight:500;line-height:1.4;display:flex;flex-direction:column">
+<div style="flex:1;background:rgb(17 17 17 / 60%);display:flex;align-items:center;justify-content:center;padding:16px"><div role="dialog" aria-modal="true" aria-label="Bjud in skribent" style="box-sizing:border-box;width:100%;max-width:560px;background:#ffffff;border:2px solid #111111;padding:28px;display:flex;flex-direction:column;gap:18px"><h2 style="margin:0;font-size:26px;line-height:1.1;font-weight:900">Bjud in skribent</h2><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="f26" style="font-size:16px;font-weight:800">Namn</label><input id="f26" type="text" value="Sam Dahl" style="width:100%;box-sizing:border-box;border:2px solid #111111;background:#ffffff;color:#111111;font-family:inherit;font-size:16px;font-weight:500;padding:9px 12px;height:44px"><span style="font-size:15px;color:#595959">Visas som byline.</span></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="f27" style="font-size:16px;font-weight:800">E-post</label><input id="f27" type="email" value="sam@example.org" style="width:100%;box-sizing:border-box;border:2px solid #111111;background:#ffffff;color:#111111;font-family:inherit;font-size:16px;font-weight:500;padding:9px 12px;height:44px"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="f28" style="font-size:16px;font-weight:800">Språk i mejlen</label><select id="f28" style="width:100%;box-sizing:border-box;border:2px solid #111111;background:#ffffff;color:#111111;font-family:inherit;font-size:16px;font-weight:500;padding:9px 12px;height:44px"><option>Svenska</option><option>Engelska</option></select></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><label for="f29" style="font-size:16px;font-weight:800">Profil</label><select id="f29" style="width:100%;box-sizing:border-box;border:2px solid #111111;background:#ffffff;color:#111111;font-family:inherit;font-size:16px;font-weight:500;padding:9px 12px;height:44px"><option>Ny profil, skrivs senare</option><option>Koppla till en profil som finns</option></select></div><p style="margin:0;font-size:15px;line-height:1.4;color:#595959">Sam får ett mejl med en länk för att komma in. Adressen visas aldrig för läsarna.</p><div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;"><button type="button" style="min-height:44px;padding:6px 16px;border:2px solid #111111;font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;background:#ffffff;color:#111111;">Avbryt</button><button type="button" style="min-height:44px;padding:6px 16px;border:2px solid #111111;font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;background:#111111;color:#ffffff;">Skicka inbjudan</button></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

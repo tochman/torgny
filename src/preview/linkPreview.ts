@@ -29,6 +29,11 @@ const TIME_LIMIT_MS = 1500;
  */
 const FUNCTION_REGION = 'eu-central-1';
 const STORED_IMAGES = '/storage/v1/object/public/images/';
+/**
+ * Contributors' pictures (US-0201). They are linked to as they are: the image service would keep its copy
+ * after the text is taken down. The preview then says nothing about their size and kind.
+ */
+const PICTURES = '/bilder/';
 
 export interface LinkPreview {
   /** The title in the preview, without the site's name. */
@@ -66,10 +71,18 @@ function shorten(source: string): string {
   return `${cut}…`;
 }
 
-/** The standfirst, or else the beginning of the text without its marks (FR2.1). */
+/**
+ * The standfirst, or else the beginning of the text without its marks (FR2.1). First who wrote it, when it is a
+ * contributor's: the title says only that it is one (US-0206).
+ */
 export function articleDescription(article: Article): string {
   const words = article.provenance?.analysis ? plainAnalysisText : plainText;
-  return shorten(article.standfirst ?? words(article.body));
+  const summary = article.standfirst ?? words(article.body);
+  const { origin, language, contributor } = article;
+  if (origin !== 'contributor' || !contributor || !summary.trim()) return shorten(summary);
+  return shorten(
+    `${DICTIONARIES[language]['article.by'].replace('{name}', () => contributor.name)}. ${summary}`,
+  );
 }
 
 /** The headline, after the label of everything that is not Torgny's own editorial work (FR2.2). */
@@ -112,6 +125,7 @@ const PAGES: Record<string, { title: string; description: string }> = {
   '/sok': { title: sv['search.title'], description: sv['search.description'] },
   '/om-torgny': { title: sv['about.title'], description: sv['about.description'] },
   '/integritetspolicy': { title: sv['privacy.title'], description: sv['privacy.description'] },
+  '/skribentvillkor': { title: sv['terms.title'], description: sv['terms.description'] },
 };
 
 const withSiteName = (title: string) => `${title} – ${SITE_NAME}`;
@@ -128,7 +142,7 @@ function generalPreview(origin: string): LinkPreview {
   };
 }
 
-/** The image as a JPEG in the preview's size, or nothing when it is not stored at Torgny (NFR2). */
+/** The image, as a JPEG in the preview's size when it can be, or nothing when it is not stored at Torgny (NFR2). */
 function ownImage(
   address: string | undefined,
   alt: string | undefined,
@@ -140,6 +154,9 @@ function ownImage(
   const url = new URL(address, origin);
   const onSite = url.origin === origin;
   if (!onSite && !url.href.startsWith(new URL(STORED_IMAGES, supabaseUrl).href)) return undefined;
+  if (onSite && url.pathname.startsWith(PICTURES)) {
+    return { imageUrl: origin + url.pathname, imageAlt: alt };
+  }
   const query = new URLSearchParams({
     url: onSite ? url.pathname : url.href,
     w: String(IMAGE_WIDTH),
@@ -283,9 +300,13 @@ export function insertPreview(html: string, preview: LinkPreview): string {
     ...meta('property', 'og:locale', OG_LOCALES[preview.language]),
     ...meta('property', 'og:url', canonicalUrl),
     ...meta('property', 'og:image', preview.imageUrl),
-    ...meta('property', 'og:image:type', 'image/jpeg'),
-    ...meta('property', 'og:image:width', String(IMAGE_WIDTH)),
-    ...meta('property', 'og:image:height', String(IMAGE_HEIGHT)),
+    ...(new URL(preview.imageUrl).pathname.startsWith(PICTURES)
+      ? []
+      : [
+          ...meta('property', 'og:image:type', 'image/jpeg'),
+          ...meta('property', 'og:image:width', String(IMAGE_WIDTH)),
+          ...meta('property', 'og:image:height', String(IMAGE_HEIGHT)),
+        ]),
     ...meta('property', 'og:image:alt', preview.imageAlt),
     // X reads the title and the description from the Open Graph tags.
     ...meta('name', 'twitter:card', 'summary_large_image'),

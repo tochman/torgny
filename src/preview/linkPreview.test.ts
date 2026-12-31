@@ -51,6 +51,18 @@ describe('the tags in the page (FR1)', () => {
       tag.getAttribute('content'),
     );
 
+  it("links to a contributor's picture as it is, without size and kind (US-0201 NFR2.9)", async () => {
+    const address =
+      '/bilder/b9000000-0000-4000-8000-000000000001/e9000000-0000-4000-8000-000000000001.webp';
+    const page = read(insertPreview(PAGE, await articlePreview({ lead_image_url: address })));
+    expect(contents(page, 'og:image')).toEqual([ORIGIN + address]);
+    expect(contents(page, 'twitter:image')).toEqual([ORIGIN + address]);
+    expect(contents(page, 'og:image:alt')).toEqual(['Vindkraftverk']);
+    for (const name of ['type', 'width', 'height']) {
+      expect(contents(page, `og:image:${name}`)).toEqual([]);
+    }
+  });
+
   it('has every piece of information exactly once (FR1.1, FR1.3)', async () => {
     const page = read(insertPreview(PAGE, await articlePreview({ origin: 'editorial' })));
     const headline = 'Europas energipolitik kräver nya prioriteringar';
@@ -130,13 +142,31 @@ describe('an article (FR2)', () => {
   });
 
   it('uses the beginning of the text without marks when the standfirst is missing (FR2.1)', async () => {
-    const short = await articlePreview({ standfirst: null, body: '## Rubrik\n\n**Fet** text.' });
+    const short = await articlePreview({
+      origin: 'editorial',
+      standfirst: null,
+      body: '## Rubrik\n\n**Fet** text.',
+    });
     expect(short.description).toBe('Rubrik Fet text.');
     const long = await articlePreview({ standfirst: null, body: 'Långt ord '.repeat(50) });
     expect(long.description.length).toBeLessThanOrEqual(160);
     expect(long.description).toMatch(/(Långt|ord)…$/);
     const onlyImage = await articlePreview({ standfirst: null, body: '![Bild](/images/a.webp)' });
     expect(onlyImage.description).toBe(general.description);
+  });
+
+  it.each([
+    ['contributor', 'sv', 'Av Anna $& Berg. Ingressen.'],
+    ['contributor', 'en', 'By Anna $& Berg. Ingressen.'],
+    ['editorial', 'sv', 'Ingressen.'],
+    ['sponsored', 'sv', 'Ingressen.'],
+  ])('says who wrote it when it is %s in %s: %s (US-0206)', async (origin, language, expected) => {
+    const contributor = makeContributorRow({ name: 'Anna $& Berg' });
+    const standfirst = 'Ingressen.';
+    const result = await articlePreview({ origin, language, contributor, standfirst });
+    expect(result.description).toBe(expected);
+    const long = await articlePreview({ origin, contributor, standfirst: 'ord '.repeat(60) });
+    expect(long.description.length).toBeLessThanOrEqual(160);
   });
 
   it('reads the text of an external analysis as the page does (FR2.1)', async () => {
@@ -154,7 +184,7 @@ describe('an article (FR2)', () => {
 
   it('never cuts a character in half (FR2.1)', async () => {
     for (const standfirst of [`${'a'.repeat(156)} 🇸🇪🇸🇪`, `${'a'.repeat(158)}🎉🎉`]) {
-      const { description } = await articlePreview({ standfirst });
+      const { description } = await articlePreview({ origin: 'editorial', standfirst });
       expect(description).toBe(`${standfirst.replace(/[^a]/gu, '')}…`);
     }
   });
@@ -226,6 +256,13 @@ describe('the other pages (FR3)', () => {
       'Integritetspolicy – Torgny',
       sv['privacy.description'],
       '/integritetspolicy',
+    ],
+    [
+      '/skribentvillkor',
+      'Villkor för skribenter',
+      'Villkor för skribenter – Torgny',
+      sv['terms.description'],
+      '/skribentvillkor',
     ],
   ])(
     '%s has its own texts and asks for nothing (FR3.1)',

@@ -1,0 +1,21 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-31T09:09:09Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u5-after-the-decision/infrastructure-design/cicd-pipeline.md > The Test of the Whole Chain | Nothing checks that a decision sends its e-mail at once. The test runs the code of `mail` itself, and a developer's computer and CI have no address for the database to call. The checks after the release only ask `mail` for its status. If the call from the database is wrong, every e-mail waits for the hourly job, and the monitor stays quiet because it only reacts after two hours. The goals of sending within a minute (NFR7.82) and only noting the request during the decision (NFR7.83) have no test in this plan. | Add a database test that gives the database a made-up address and checks that a decision notes a call to `mail` there. Say that the test person checks that the e-mail arrives within a few minutes, not only that it arrives. | New |
+| R-02 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u5-after-the-decision/infrastructure-design/cicd-pipeline.md > The Test of the Whole Chain | The second earlier finding (ND R-02) is answered in words, but no listed test tries it: the daily limit while a new attempt is on its way, or after attempts that got no answer. Test 8 has two callers at once, and test 10 has a silent Resend, but neither is combined with the limit in that way. | Add a case with 20 e-mails of which some are being tried again or got no answer, and show that no further one is given. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u5-after-the-decision/infrastructure-design/infrastructure-specification.md > What Happens While It Is Released | The nightly cleaning now covers two storages, but the design does not say how the database tells the function which file is in which. Today it gets one list of names and deletes them all in the contributors' storage. The new database is live before the new function, and stays if the function is taken back. If the new names are mixed into the old list, the older function looks in the wrong storage. | Say that the names from `images` come in a new field of their own, which the older function ignores, and that they stay on the list until the newer function has removed them. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u5-after-the-decision/infrastructure-design/cicd-pipeline.md > Going Back | The way back does not agree with the quality design. `reliability-design.md` says that if `mail` is taken away the monitor says so, while this document says the older monitor does not ask. It also does not say what "taking back `mail`" means: undoing the merge does not remove a function that is already deployed, so it goes on sending until somebody removes it. If it is removed, e-mails are lost after three days with no alert. | State that this document applies instead of that sentence. Say whether `mail` is left running on the way back (the simplest choice) or removed by hand, and if removed, that somebody looks at the waiting e-mails. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u5-after-the-decision/infrastructure-design/traceability.json > upstream_ids | Four requirements about watching are missing from the list: NFR7.88, NFR7.89, NFR7.91 and NFR7.92. The documents do cover them (the monitor, the check after the release, the cleaning), but the list does not show it. | Add the four with where each is covered. | New |
+
+### Summary
+
+The design can be built and released on what exists: one migration added after the others, `mail` deployed like the other functions, and no new secret. ND R-01 and ND R-03 are settled, and ND R-02 is settled in words but not yet by a test. The one point worth fixing before the build is that the immediate sending of e-mails is never checked. This was judged by reading the documents and the existing code; no tests or tools were run.

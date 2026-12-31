@@ -95,8 +95,8 @@ $$;
 
 select is(
   (select count(*)::integer from pg_proc where pronamespace = 'public'::regnamespace and proname like 'editorial\_%'),
-  33,
-  'NFR1: the tool has thirty-three functions; a new one needs tests here'
+  45,
+  'NFR1: the tool has forty-five functions; a new one needs tests here'
 );
 
 select pg_temp.become('visitor');
@@ -154,8 +154,8 @@ select results_eq(
      where p.pronamespace = 'editorial'::regnamespace
        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))
      order by 1 $$,
-  $$ values ('is_editor'), ('may_remove_image') $$,
-  'NFR1, FR1.5: is_editor and may_remove_image (for the storage rules) are the only functions there that anybody can run, so nobody can add themselves'
+  $$ values ('is_editor'), ('may_add_picture'), ('may_open_picture'), ('may_remove_image') $$,
+  'NFR1, FR1.5: is_editor and the three for the storage rules are the only functions there that anybody can run, so nobody can add themselves'
 );
 select is_empty(
   $$ select p.proname from pg_proc p

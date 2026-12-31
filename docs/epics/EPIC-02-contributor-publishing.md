@@ -12,38 +12,55 @@
 
 ## User Stories
 
-**US-0201: Create and publish a contribution** 📋 Planned
+**US-0201: Create and publish a contribution** ✅ Done
 
 - As a **registered contributor**, in order to **ensure that I can share my ideas with readers on Torgny**, I would like to **write and publish an article or opinion piece**.
 
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-31, not yet released (PR #44). 11 quality targets can only be checked on the live site. The product owner approved the terms for contributors and the privacy policy on 2026-12-31.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Contribution formats and publishing rules are clearly defined.
-  - [ ] **User experience:** A contributor can create, edit, preview and submit or publish a contribution according to their publishing permissions.
-  - [ ] **User experience:** The contribution displays the contributor's byline and profile.
-  - [ ] **Technical/product behaviour:** The contribution is classified as contributor content and is not misrepresented as Torgny editorial content.
-  - [ ] **Technical/product behaviour:** Published contributions have stable public URLs.
-  - [ ] **Technical/product behaviour:** The system records publication and update information.
-  - [ ] A submission requiring review is not publicly accessible before approval. A direct-publication action is available only when the contributor's permission explicitly allows it.
-- **Dependencies:** TBD
+  - [x] **Business:** Contribution formats and publishing rules are clearly defined.
+  - [x] **User experience:** A contributor can create, edit, preview and submit or publish a contribution according to their publishing permissions.
+  - [x] **User experience:** The contribution displays the contributor's byline and profile.
+  - [x] **Technical/product behaviour:** The contribution is classified as contributor content and is not misrepresented as Torgny editorial content.
+  - [x] **Technical/product behaviour:** Published contributions have stable public URLs.
+  - [x] **Technical/product behaviour:** The system records publication and update information.
+  - [x] A submission requiring review is not publicly accessible before approval. A direct-publication action is available only when the contributor's permission explicitly allows it.
+- **Decided 2026-12-30:**
+  - An editor approves every contribution before it is public. No contributor has permission to publish directly.
+  - Only people whom Torgny invites can write. There is no open registration.
+  - Contributors write under their real names for now. Pseudonyms come later (US-0404).
+  - Changes to a published contribution go through an editor (US-0211).
+  - The first version covers invited sign-in, writing in Swedish or English, drafts, preview, submission, and an editor who publishes, returns with a comment or declines. It takes in parts of US-0202, US-0210, US-0401 and US-0601.
+  - Every editor can invite contributors and remove their access. Contributors sign in with a password they choose from a link by e-mail, and accept the terms before they write.
+  - Contributors can add their own pictures. A picture is not public before its text is.
+  - A contributor can take back a text until an editor has decided. An editor may change anything without asking. A text that goes back carries the editor's saved changes.
+  - A published text that an editor takes down becomes the contributor's draft again. The contributor is told by e-mail. An editor can publish it again until the contributor has saved a change.
+  - Contributors write inside the editor tool, at the same address as editors, and see only their own pages. Editors find submitted texts under a menu item of their own.
+  - An editor writes the profile, and it is shown first with the contributor's first published text.
+  - When somebody stops writing, published texts stay with name and profile. Unpublished texts are deleted after 30 days, and the e-mail address and the record of decisions after 12 months. Declined texts are deleted after 12 months.
+  - A text that has once been public is never deleted automatically. Only an administrator can delete it, after it has been taken down.
+  - An invitation is valid for 7 days, and a link for a forgotten password for one hour. An editor can stop an invitation.
+  - A former contributor's sign-in account is deleted together with the e-mail address, unless it is used in Fulcrum or belongs to an editor.
+- **Needed before it can go live:** a new version of the privacy policy (US-1002) and short terms for contributors. **Changed 2026-12-31:** both are written after good practice in the EU and Sweden and go live without a lawyer's check. They are reviewed in late January 2027. The product owner accepts that risk.
+- **Dependencies:** US-0205, US-0401, US-0601, US-0603, US-1002
 
-**US-0202: Publish in my chosen language** 📋 Planned
+**US-0202: Publish in my chosen language** ✅ Done
 
 - As a **contributor**, in order to **ensure that I can contribute in the language in which I express myself best**, I would like to **write in Swedish or English**.
 
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Business:** Both languages are available to contributors.
-  - [ ] **User experience:** The contributor selects the language of a contribution.
-  - [ ] **Technical/product behaviour:** The selected language is stored with the contribution and used in discovery and metadata.
-  - [ ] **Technical/product behaviour:** A contributor may publish in one language without providing a translation.
-  - [ ] Changing the interface language does not change the contribution's selected publication language. A language value is required before submission and is visible in the preview.
+  - [x] **Business:** Both languages are available to contributors.
+  - [x] **User experience:** The contributor selects the language of a contribution.
+  - [x] **Technical/product behaviour:** The selected language is stored with the contribution and used in discovery and metadata.
+  - [x] **Technical/product behaviour:** A contributor may publish in one language without providing a translation.
+  - [x] Changing the interface language does not change the contribution's selected publication language. A language value is required before submission and is visible in the preview.
 - **Dependencies:** TBD
 
 **US-0203: Provide a translation** 📋 Planned
@@ -97,21 +114,21 @@
 - **Moved:** the contributor editing permitted fields and controlling optional ones, to US-0212.
 - **Dependencies:** TBD
 
-**US-0206: Share my published work** 📋 Planned
+**US-0206: Share my published work** ✅ Done
 
 - As a **contributor**, in order to **ensure that I can bring readers from my own networks to Torgny**, I would like to **share a public link to my article**.
 
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-31, not yet released (PR #44). Live since US-0111: stable addresses, and previews with title, summary and image. New: the preview of a contributor's text says who wrote it, and contributors can copy the link in Mina texter. The site has no sitemap.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Each published article has a copyable and shareable URL.
-  - [ ] **User experience:** Shared links produce an appropriate title, summary and image preview where available.
-  - [ ] **Business:** Shared pages identify Torgny and the author without obscuring authorship.
-  - [ ] **Technical/product behaviour:** URLs remain stable and language-specific versions resolve correctly.
-  - [ ] **Technical/product behaviour:** Public articles can be indexed by search engines unless a legitimate editorial or legal restriction applies.
-  - [ ] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.
+  - [x] **User experience:** Each published article has a copyable and shareable URL.
+  - [x] **User experience:** Shared links produce an appropriate title, summary and image preview where available.
+  - [x] **Business:** Shared pages identify Torgny and the author without obscuring authorship.
+  - [x] **Technical/product behaviour:** URLs remain stable and language-specific versions resolve correctly.
+  - [x] **Technical/product behaviour:** Public articles can be indexed by search engines unless a legitimate editorial or legal restriction applies.
+  - [x] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.
 - **Dependencies:** TBD
 
 **US-0207: Follow a contributor** 📋 Planned
@@ -163,20 +180,20 @@
   - [ ] A series contains only contributions the owner is authorized to associate with it. Removing an article from a series does not delete the article or change its authorship.
 - **Dependencies:** TBD
 
-**US-0210: Save and manage contribution drafts** 📋 Planned
+**US-0210: Save and manage contribution drafts** ✅ Done
 
 - As a **contributor**, in order to **work on an article over time**, I would like to **save, reopen and manage unpublished drafts**.
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] A contributor can create a draft without making it publicly accessible.
-  - [ ] A contributor can reopen and continue editing a draft they own or are authorized to edit.
-  - [ ] The contributor can distinguish drafts, submitted contributions, scheduled contributions and published contributions.
-  - [ ] A draft remains associated with its author, selected language and content format.
-  - [ ] A failed save is clearly reported and does not silently replace the last successfully saved version.
-  - [ ] Drafts are not included in public search, feeds, author profiles or share previews.
+  - [x] A contributor can create a draft without making it publicly accessible.
+  - [x] A contributor can reopen and continue editing a draft they own or are authorized to edit.
+  - [x] The contributor can distinguish drafts, submitted contributions, scheduled contributions and published contributions.
+  - [x] A draft remains associated with its author, selected language and content format.
+  - [x] A failed save is clearly reported and does not silently replace the last successfully saved version.
+  - [x] Drafts are not included in public search, feeds, author profiles or share previews.
 - **Dependencies:** US-0201, US-0202, US-0401
 
 **US-0211: Edit a published contribution** 📋 Planned
@@ -239,7 +256,7 @@
 
 ## Outstanding product decisions
 
-  - [ ] Which contributor categories, if any, receive direct-publication permission?
-  - [ ] Which edits to a published contribution require editorial review before the revised version is public?
+  - [x] Which contributor categories, if any, receive direct-publication permission? None: an editor approves every contribution, decided 2026-12-30.
+  - [x] Which edits to a published contribution require editorial review before the revised version is public? All of them, decided 2026-12-30.
   - [ ] Can a contributor transfer, co-author or withdraw a contribution, and under what policy?
   - [ ] What is the policy for pseudonymous contributors and profile verification?

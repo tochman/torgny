@@ -1,0 +1,278 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u1-first-slice",
+  "upstream_ids": [
+    "NFR7.1",
+    "NFR7.2",
+    "NFR7.3",
+    "NFR7.4",
+    "NFR8.1",
+    "NFR8.3",
+    "NFR8.2",
+    "NFR1.1",
+    "NFR1.2",
+    "NFR1.3",
+    "NFR1.4",
+    "NFR1.6",
+    "NFR1.7",
+    "NFR1.8",
+    "NFR1.9",
+    "NFR1.10",
+    "NFR1.11",
+    "NFR1.12",
+    "NFR3.2",
+    "NFR1.13",
+    "NFR1.14",
+    "NFR1.15",
+    "NFR1.5",
+    "NFR2.1",
+    "NFR3.1",
+    "NFR4.1",
+    "NFR4.5",
+    "NFR4.2",
+    "NFR4.3",
+    "NFR4.4",
+    "NFR9.1",
+    "NFR9.2",
+    "NFR7.5",
+    "NFR7.6",
+    "NFR9.3",
+    "NFR7.7",
+    "NFR7.8",
+    "NFR7.9",
+    "NFR7.10",
+    "NFR7.11",
+    "NFR7.12",
+    "NFR7.13",
+    "NFR5.1",
+    "NFR5.2",
+    "NFR6.1"
+  ],
+  "coverage": [
+    {
+      "id": "NFR7.1",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR7.2",
+      "status": "OK",
+      "target": "A shared limit of 10 seconds in edge function access"
+    },
+    {
+      "id": "NFR7.3",
+      "status": "OK",
+      "target": "The log of access, followed after the release"
+    },
+    {
+      "id": "NFR7.4",
+      "status": "OK",
+      "target": "Two indexes in the migration"
+    },
+    {
+      "id": "NFR8.1",
+      "status": "OK",
+      "target": "The job Lint, types, unit tests, build"
+    },
+    {
+      "id": "NFR8.3",
+      "status": "OK",
+      "target": "The job Lint, types, unit tests, build"
+    },
+    {
+      "id": "NFR8.2",
+      "status": "OK",
+      "target": "The job Lighthouse"
+    },
+    {
+      "id": "NFR1.1",
+      "status": "OK",
+      "target": "The migration and the pgTAP file in the job Database tests"
+    },
+    {
+      "id": "NFR1.2",
+      "status": "OK",
+      "target": "The pgTAP file in the job Database tests"
+    },
+    {
+      "id": "NFR1.3",
+      "status": "OK",
+      "target": "The migration, schema editorial"
+    },
+    {
+      "id": "NFR1.4",
+      "status": "OK",
+      "target": "The migration, grants to the server role"
+    },
+    {
+      "id": "NFR1.6",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR1.7",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR1.8",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR1.9",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR1.10",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR1.11",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR1.12",
+      "status": "OK",
+      "target": "Edge function access, and the test of the whole chain"
+    },
+    {
+      "id": "NFR3.2",
+      "status": "OK",
+      "target": "The test of the whole chain in the job Database tests"
+    },
+    {
+      "id": "NFR1.13",
+      "status": "OK",
+      "target": "Cypress with two tabs"
+    },
+    {
+      "id": "NFR1.14",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR1.15",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR1.5",
+      "status": "OK",
+      "target": "The test that articles are closed, and the trigger"
+    },
+    {
+      "id": "NFR2.1",
+      "status": "OK",
+      "target": "The test that articles are closed"
+    },
+    {
+      "id": "NFR3.1",
+      "status": "OK",
+      "target": "No setting is changed in Supabase Auth; live rules looked up before the merge"
+    },
+    {
+      "id": "NFR4.1",
+      "status": "OK",
+      "target": "The log of access in Supabase"
+    },
+    {
+      "id": "NFR4.5",
+      "status": "OK",
+      "target": "The log of access in Supabase"
+    },
+    {
+      "id": "NFR4.2",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR4.3",
+      "status": "OK",
+      "target": "The headers for /redaktion/* in netlify.toml"
+    },
+    {
+      "id": "NFR4.4",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR9.1",
+      "status": "OK",
+      "target": "The migration, one line with the number 20"
+    },
+    {
+      "id": "NFR9.2",
+      "status": "OK",
+      "target": "verify_jwt off, and the check after the release that access refuses"
+    },
+    {
+      "id": "NFR7.5",
+      "status": "OK",
+      "target": "The job Database tests"
+    },
+    {
+      "id": "NFR7.6",
+      "status": "OK",
+      "target": "The existing lock editorial.slug"
+    },
+    {
+      "id": "NFR9.3",
+      "status": "OK",
+      "target": "One lock in the database"
+    },
+    {
+      "id": "NFR7.7",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR7.8",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR7.9",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR7.10",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR7.11",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR7.12",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR7.13",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR5.1",
+      "status": "OK",
+      "target": "The job Cypress"
+    },
+    {
+      "id": "NFR5.2",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    },
+    {
+      "id": "NFR6.1",
+      "status": "N/A",
+      "target": "Solved in the code; needs no service, setting or step in the pipeline"
+    }
+  ]
+}

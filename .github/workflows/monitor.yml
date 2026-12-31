@@ -87,6 +87,8 @@ jobs:
           check_preview /skribenter 'Skriv för Torgny' || { ok=false; detail="$detail the invitation page failed;"; }
           # The privacy policy (US-1002).
           check_preview /integritetspolicy 'Integritetspolicy' || { ok=false; detail="$detail the privacy policy failed;"; }
+          # The terms for contributors (US-0201).
+          check_preview /skribentvillkor 'Villkor för skribenter' || { ok=false; detail="$detail the terms failed;"; }
 
           # The app must render, not just serve its shell: a build without the backend
           # address returns 200 with an empty page (incident 2026-12-14). Headless Chrome
@@ -186,6 +188,46 @@ jobs:
           done
           $refused || { ok=false; detail="$detail function write-draft did not refuse a call without a sign-in;"; }
 
+          # Invitations and sign-in for contributors (US-0201): a link that does not exist is invalid. This
+          # shows that the function reaches the database, without an account or an e-mail. The goal is an
+          # answer within a second, and a slower one is only noted. What to do is in supabase/README.md,
+          # "Invitations and sign-in".
+          unknown=false
+          for attempt in 1 2 3; do
+            out=$(curl --silent --output access.json --max-time 15 --write-out '%{http_code} %{time_total}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/access" -H 'Content-Type: application/json' \
+              --data "{\"action\":\"open\",\"code\":\"$(printf 'A%.0s' {1..43})\"}") || out="000 15"
+            code=${out%% *}
+            access_ms=$(awk -v t="${out##* }" 'BEGIN { printf "%d", t * 1000 }')
+            echo "function access: HTTP $code in ${access_ms} ms (attempt $attempt)"
+            if [ "$code" = "200" ] && [ "$(jq -r '.outcome? // empty' access.json)" = "invalid" ]; then
+              unknown=true; break
+            fi
+            sleep 10
+          done
+          $unknown || { ok=false; detail="$detail function access failed;"; }
+
+          # Personal data is deleted at night, as the privacy policy promises (US-0201 leaving BR3.11). Late:
+          # something should have been deleted more than 26 hours ago. Uncertain: Fulcrum's tables have
+          # changed, so no account is deleted. What to do is in supabase/README.md, "People who leave".
+          asked=false
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output leaving.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/access" \
+              -H 'Content-Type: application/json' --data '{"action":"status"}') || code="000"
+            if [ "$code" = "200" ] &&
+              [ "$(jq -r '"\(.late? | type) \(.uncertain_account? | type)"' leaving.json)" = "boolean boolean" ]; then
+              echo "function access: $(jq -c . leaving.json) (attempt $attempt)"; asked=true; break
+            fi
+            echo "function access, status: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          if $asked; then
+            [ "$(jq -r '.late' leaving.json)" = "false" ] || { ok=false; detail="$detail a deletion of personal data is late;"; }
+            [ "$(jq -r '.uncertain_account' leaving.json)" = "false" ] || { ok=false; detail="$detail it is uncertain whether an account is used in Fulcrum;"; }
+          elif $unknown; then
+            ok=false; detail="$detail function access failed;"
+          fi
+
           # Messages from the contact form are read only in the mailbox, so somebody must be told when one
           # has not got there (US-1013 FR3.5). The answer is only yes or no. What to do is in
           # supabase/README.md, "Messages from the contact form".
@@ -206,6 +248,58 @@ jobs:
             *) ok=false; detail="$detail function contact did not answer;" ;;
           esac
 
+          # Contributors' pictures (US-0201). The address must lead to the function, which says no to a
+          # made-up name. Without that the site answers with a page, and every picture is missing. What to
+          # do is in supabase/README.md, "Contributors' pictures".
+          nobody=00000000-0000-4000-8000-000000000000
+          led=false
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output /dev/null --dump-header pictures.txt --max-time 15 \
+              --write-out '%{http_code}' "$SITE_URL/bilder/$nobody/$nobody.webp") || code="000"
+            if [ "$code" = "404" ] && grep -qi '^x-torgny-pictures: none' pictures.txt; then
+              echo "address for pictures: ok (attempt $attempt)"; led=true; break
+            fi
+            echo "address for pictures: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          $led || { ok=false; detail="$detail address for pictures failed;"; }
+
+          # Files that nothing uses are deleted every night. Late: no night has succeeded for three days.
+          late=""
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output late.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/pictures" \
+              -H 'Content-Type: application/json' --data '{"action":"late"}') || code="000"
+            if [ "$code" = "200" ] && [ "$(jq -r '.late? | type' late.json)" = "boolean" ]; then
+              late=$(jq -r '.late' late.json)
+              echo "function pictures: cleaning late: $late (attempt $attempt)"; break
+            fi
+            echo "function pictures: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          case "$late" in
+            false) ;;
+            true) ok=false; detail="$detail cleaning of pictures is late;" ;;
+            *) ok=false; detail="$detail function pictures did not answer;" ;;
+          esac
+
+          # E-mails about contributors' texts (US-0201), as for the contact form. What to do is in
+          # supabase/README.md, "E-mails about contributors' texts".
+          waiting=""
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output mail.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/mail" \
+              -H 'Content-Type: application/json' --data '{"action":"status"}') || code="000"
+            if [ "$code" = "200" ] && [ "$(jq -r '.waiting? | type' mail.json)" = "boolean" ]; then
+              waiting=$(jq -r '.waiting' mail.json)
+              echo "function mail: e-mail waiting: $waiting (attempt $attempt)"; break
+            fi
+            echo "function mail: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          case "$waiting" in
+            false) ;;
+            true) ok=false; detail="$detail an e-mail about a text has waited more than two hours;" ;;
+            *) ok=false; detail="$detail function mail did not answer;" ;;
+          esac
+
           echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
           echo "latency_ms=$latency_ms" >> "$GITHUB_OUTPUT"
           echo "detail=${detail:-all checks passed}" >> "$GITHUB_OUTPUT"
@@ -213,6 +307,7 @@ jobs:
             echo "### Production probe"
             echo "- availability: $($ok && echo up || echo down)"
             echo "- articles function latency (home): ${latency_ms} ms (budget ${LATENCY_BUDGET_MS} ms)"
+            echo "- access function latency: ${access_ms} ms (goal 1000 ms)"
             echo "- detail: ${detail:-all checks passed}"
           } >> "$GITHUB_STEP_SUMMARY"
 

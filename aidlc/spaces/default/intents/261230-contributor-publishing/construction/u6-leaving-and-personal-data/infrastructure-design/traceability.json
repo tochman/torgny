@@ -1,0 +1,314 @@
+{
+  "stage": "infrastructure-design",
+  "unit": "u6-leaving-and-personal-data",
+  "upstream_ids": [
+    "NFR7.109",
+    "NFR7.110",
+    "NFR7.111",
+    "NFR7.112",
+    "NFR8.9",
+    "NFR1.56",
+    "NFR1.57",
+    "NFR1.58",
+    "NFR1.59",
+    "NFR1.60",
+    "NFR1.61",
+    "NFR1.62",
+    "NFR3.8",
+    "NFR3.9",
+    "NFR3.10",
+    "NFR3.11",
+    "NFR4.24",
+    "NFR4.25",
+    "NFR4.23",
+    "NFR4.26",
+    "NFR4.27",
+    "NFR4.28",
+    "NFR4.29",
+    "NFR4.30",
+    "NFR4.31",
+    "NFR2.17",
+    "NFR2.16",
+    "NFR9.11",
+    "NFR9.12",
+    "NFR7.103",
+    "NFR7.113",
+    "NFR7.114",
+    "NFR7.115",
+    "NFR7.96",
+    "NFR7.97",
+    "NFR7.98",
+    "NFR7.99",
+    "NFR7.100",
+    "NFR7.101",
+    "NFR7.93",
+    "NFR7.94",
+    "NFR7.95",
+    "NFR7.102",
+    "NFR7.104",
+    "NFR7.105",
+    "NFR7.106",
+    "NFR7.107",
+    "NFR5.10",
+    "NFR5.11",
+    "NFR6.8",
+    "NFR7.108"
+  ],
+  "coverage": [
+    {
+      "id": "NFR7.109",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.110",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.111",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Infrastructure Services (pg_cron)"
+    },
+    {
+      "id": "NFR7.112",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR8.9",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Infrastructure Services (Site)"
+    },
+    {
+      "id": "NFR1.56",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR1.57",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR1.58",
+      "status": "OK",
+      "target": "infrastructure-specification.md > What the guard lets be deleted"
+    },
+    {
+      "id": "NFR1.59",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR1.60",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR1.61",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The nightly procedures"
+    },
+    {
+      "id": "NFR1.62",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR3.8",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Which accounts are found"
+    },
+    {
+      "id": "NFR3.9",
+      "status": "OK",
+      "target": "infrastructure-specification.md > When Fulcrum's tables are not there"
+    },
+    {
+      "id": "NFR3.10",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Shared Infrastructure"
+    },
+    {
+      "id": "NFR3.11",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Which accounts are found"
+    },
+    {
+      "id": "NFR4.24",
+      "status": "OK",
+      "target": "infrastructure-specification.md > What the Database Keeps"
+    },
+    {
+      "id": "NFR4.25",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Which accounts are found"
+    },
+    {
+      "id": "NFR4.23",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR4.26",
+      "status": "OK",
+      "target": "infrastructure-specification.md > When the times begin"
+    },
+    {
+      "id": "NFR4.27",
+      "status": "OK",
+      "target": "infrastructure-specification.md > When the times begin"
+    },
+    {
+      "id": "NFR4.28",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR4.29",
+      "status": "OK",
+      "target": "infrastructure-specification.md > When the times begin"
+    },
+    {
+      "id": "NFR4.30",
+      "status": "OK",
+      "target": "monitoring-design.md > Logs & Tracing"
+    },
+    {
+      "id": "NFR4.31",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Release"
+    },
+    {
+      "id": "NFR2.17",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR2.16",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR9.11",
+      "status": "OK",
+      "target": "infrastructure-specification.md > What the Database Keeps"
+    },
+    {
+      "id": "NFR9.12",
+      "status": "OK",
+      "target": "infrastructure-specification.md > What the Database Keeps"
+    },
+    {
+      "id": "NFR7.103",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.113",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.114",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.115",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.96",
+      "status": "OK",
+      "target": "infrastructure-specification.md > The nightly procedures"
+    },
+    {
+      "id": "NFR7.97",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.98",
+      "status": "OK",
+      "target": "infrastructure-specification.md > When the times begin"
+    },
+    {
+      "id": "NFR7.99",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Infrastructure Services (pg_cron)"
+    },
+    {
+      "id": "NFR7.100",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Infrastructure Services (pg_cron)"
+    },
+    {
+      "id": "NFR7.101",
+      "status": "OK",
+      "target": "infrastructure-specification.md > What the guard lets be deleted"
+    },
+    {
+      "id": "NFR7.93",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Profiles that move"
+    },
+    {
+      "id": "NFR7.94",
+      "status": "OK",
+      "target": "cicd-pipeline.md > The Test of the Whole Chain"
+    },
+    {
+      "id": "NFR7.95",
+      "status": "OK",
+      "target": "infrastructure-specification.md > Profiles that move"
+    },
+    {
+      "id": "NFR7.102",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.104",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.105",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.106",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.107",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR5.10",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR5.11",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR6.8",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    },
+    {
+      "id": "NFR7.108",
+      "status": "OK",
+      "target": "cicd-pipeline.md > What Is Added to the Jobs"
+    }
+  ]
+}

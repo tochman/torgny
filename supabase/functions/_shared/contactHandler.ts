@@ -6,17 +6,12 @@
 // check and within the database's limits, and it never gives a message back. The message is saved
 // first and sent after the answer, so a mail service that is down loses nothing (FR3.2, FR3.4).
 import { type ContactMessage, type ContactReason, checkContact } from './contactMessage.ts';
+import { MAILBOX, MAIL_FROM, type Mail, type MailSurroundings, sendMail } from './mailer.ts';
 
 /** Room for a message of 5,000 characters, however many bytes each of them takes. */
 const MAX_REQUEST_BYTES = 40_000;
 /** Nobody reads the form and writes a message faster than this (FR4.1). */
 const MIN_ELAPSED_MS = 3_000;
-const SEND_TIMEOUT_MS = 10_000;
-
-const MAIL_SERVICE = 'https://api.resend.com/emails';
-const FROM = 'Torgny <torgny-magasin@inbox.auctum.se>';
-/** The mailbox that the site also shows (src/app/contact.ts). */
-const TO = 'torgny-magasin@auctum.se';
 
 /** What the e-mail to Torgny says that it is about (FR3.3). */
 const REASONS: Record<ContactReason, string> = {
@@ -52,11 +47,8 @@ export interface ContactLog {
   error(message: string): void;
 }
 
-export interface ContactSurroundings {
+export interface ContactSurroundings extends MailSurroundings {
   repository: ContactRepository;
-  /** The key to the mail service, when one is set. */
-  key: () => string | undefined;
-  fetch: typeof fetch;
   log: ContactLog;
 }
 
@@ -73,7 +65,10 @@ const answer = (status: number, body: Record<string, unknown>): ContactAnswer =>
 const describe = (error: unknown) => (error instanceof Error ? error.message : 'unknown error');
 
 /** Reads a request's body, but never more than the limit, whatever its headers say. */
-async function readText(body: ReadableStream<Uint8Array> | null): Promise<string | null> {
+async function readText(
+  body: ReadableStream<Uint8Array> | null,
+  maxBytes: number,
+): Promise<string | null> {
   if (!body) return null;
   const decoder = new TextDecoder();
   const reader = body.getReader();
@@ -81,7 +76,7 @@ async function readText(body: ReadableStream<Uint8Array> | null): Promise<string
   let size = 0;
   for (let part = await reader.read(); !part.done; part = await reader.read()) {
     size += part.value.byteLength;
-    if (size > MAX_REQUEST_BYTES) {
+    if (size > maxBytes) {
       await reader.cancel().catch(() => undefined);
       return null;
     }
@@ -90,9 +85,14 @@ async function readText(body: ReadableStream<Uint8Array> | null): Promise<string
   return text;
 }
 
-function readContent(body: string | null): Record<string, unknown> {
+/** What a request asks for: the fields of its JSON, and none when it is too large or not JSON. */
+export async function readContent(
+  request: Request,
+  maxBytes: number,
+): Promise<Record<string, unknown>> {
+  const text = await readText(request.body, maxBytes);
   try {
-    return (JSON.parse(body ?? '') as Record<string, unknown> | null) ?? {};
+    return (JSON.parse(text ?? '') as Record<string, unknown> | null) ?? {};
   } catch {
     return {};
   }
@@ -102,15 +102,15 @@ function readContent(body: string | null): Record<string, unknown> {
  * The e-mail to Torgny (FR3.3), made only from what is saved: a new attempt must be the same request,
  * or the mail service would not see that it already has the message (FR3.4).
  */
-function toMail({ reason, message, name, email, language, receivedAt }: SavedMessage) {
+function toMail({ reason, message, name, email, language, receivedAt }: SavedMessage): Mail {
   const time = new Intl.DateTimeFormat('sv-SE', {
     dateStyle: 'short',
     timeStyle: 'short',
     timeZone: 'Europe/Stockholm',
   }).format(new Date(receivedAt));
   return {
-    from: FROM,
-    to: [TO],
+    from: MAIL_FROM,
+    to: [MAILBOX],
     subject: `Kontaktformulär: ${REASONS[reason]}`,
     text: [
       `Vad det gäller: ${REASONS[reason]}`,
@@ -127,39 +127,11 @@ function toMail({ reason, message, name, email, language, receivedAt }: SavedMes
   };
 }
 
-/** Gives the message to the mail service: null when it has taken it, and otherwise a code. */
-async function post(
-  message: SavedMessage,
-  key: string,
-  { fetch }: ContactSurroundings,
-): Promise<string | null> {
-  try {
-    const response = await fetch(MAIL_SERVICE, {
-      method: 'POST',
-      // A redirect comes back as its own status, and is then a failure.
-      redirect: 'manual',
-      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
-      headers: {
-        Authorization: `Bearer ${key}`,
-        'Content-Type': 'application/json',
-        // The same message is sent only once within 24 hours, whatever went wrong afterwards (FR3.4).
-        'Idempotency-Key': `contact-${message.id}`,
-      },
-      body: JSON.stringify(toMail(message)),
-    });
-    // Never read: the service's own words can quote the message (NFR2).
-    await response.body?.cancel().catch(() => undefined);
-    return response.ok ? null : `http_${response.status}`;
-  } catch {
-    return 'unreachable';
-  }
-}
-
 /** Sends one message. However it goes, that is recorded, or the message is tried again in an hour. */
 async function send(message: SavedMessage, around: ContactSurroundings): Promise<void> {
   const { repository, log } = around;
-  const key = around.key()?.trim();
-  const failure = key ? await post(message, key, around) : 'no_key';
+  // The same message always has the same mark, so that no attempt sends it twice (FR3.4).
+  const failure = await sendMail(toMail(message), `contact-${message.id}`, around);
   if (failure) log.error(`${message.id} was not sent: ${failure}`);
   else log.info(`${message.id} was sent`);
   try {
@@ -199,7 +171,7 @@ async function receive(
 
 async function ask(request: Request, around: ContactSurroundings): Promise<ContactAnswer> {
   if (request.method !== 'POST') return answer(405, { error: 'method' });
-  const content = readContent(await readText(request.body));
+  const content = await readContent(request, MAX_REQUEST_BYTES);
   switch (content.action) {
     case 'send':
       return receive(content, around);

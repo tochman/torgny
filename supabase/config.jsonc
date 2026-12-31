@@ -488,6 +488,23 @@
     // call it: it checks and limits what it saves (functions/_shared/contactHandler.ts).
     "contact": {
       "verify_jwt": false
+    },
+    // Readers' browsers fetch contributors' published pictures from this one, without a key, and so does the
+    // database every night when files that nothing uses are to be deleted
+    // (functions/_shared/picturesHandler.ts).
+    "pictures": {
+      "verify_jwt": false
+    },
+    // The database calls this one without a key, when a decision is made and every hour. Anybody may call it: it
+    // only sends what already waits, within the database's limits (functions/_shared/mailHandler.ts).
+    "mail": {
+      "verify_jwt": false
+    },
+    // Whoever has the link in an invitation calls this one without a sign-in. For inviting, the function
+    // asks Supabase Auth who the caller is, and the database whether the caller is an editor
+    // (functions/_shared/accessHandler.ts).
+    "access": {
+      "verify_jwt": false
     }
   },
 

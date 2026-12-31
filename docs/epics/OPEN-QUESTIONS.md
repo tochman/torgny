@@ -8,11 +8,11 @@ Do not treat an unanswered item as permission for an implementation agent to inv
 
 ## Contributor publishing and editorial control
 
-- [ ] Which contributor categories, if any, receive direct-publication permission?
-- [ ] Which contribution types require editorial review before publication?
-- [ ] Which edits to published contributions require renewed editorial approval?
-- [ ] Can contributors submit co-authored work, transfer ownership or withdraw an article?
-- [ ] What happens to published contributions and attribution when a contributor closes or deletes their account?
+- [x] Which contributor categories, if any, receive direct-publication permission? None: an editor approves every contribution, decided 2026-12-30.
+- [x] Which contribution types require editorial review before publication? All of them, decided 2026-12-30.
+- [x] Which edits to published contributions require renewed editorial approval? All of them, decided 2026-12-30.
+- [ ] Can contributors submit co-authored work, transfer ownership or withdraw an article? **Partly decided 2026-12-30:** a submitted text can be taken back until an editor has decided, and an editor decides on a request to remove a published text (US-0201). Still open: co-authored work and transfer.
+- [x] What happens to published contributions and attribution when a contributor closes or deletes their account? They stay, with name and profile, decided 2026-12-30 (US-0201).
 - [ ] What verification is required for pseudonymous contributors, and what information is kept private?
 
 ## Community and moderation

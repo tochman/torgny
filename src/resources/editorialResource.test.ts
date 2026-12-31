@@ -12,8 +12,10 @@ const auth = {
 };
 const upload = vi.fn();
 const remove = vi.fn();
+const download = vi.fn();
 const bucket = {
   upload,
+  download,
   remove,
   getPublicUrl: (name: string) => ({
     data: { publicUrl: `https://storage.example.org/images/${name}` },
@@ -122,6 +124,161 @@ describe('editorialResource', () => {
     ]);
   });
 
+  it("reads a contributor's article, and what happened to it meanwhile (US-0201)", async () => {
+    const record = {
+      id: 3,
+      kind: 'taken_back',
+      at: '2026-12-30T10:00:00Z',
+      by: 'Karin Holm',
+      own: false,
+      comment: null,
+      publish_at: null,
+    };
+    const submission = {
+      contributor_id: 'w-1',
+      contributor_name: 'Karin Holm',
+      state: 'waiting',
+      submitted_at: '2026-12-30T09:00:00Z',
+      suggested_format: 'column',
+      suggested_section: null,
+      profile_missing: true,
+      changed: false,
+      records: [{ ...record, kind: 'submitted' }],
+    };
+    rpc.mockResolvedValueOnce(answer(makeEditorialRow({ contributor_id: null, submission })));
+    expect(await resource.getEditorialArticle('a-1')).toMatchObject({
+      data: {
+        submission: {
+          contributorName: 'Karin Holm',
+          suggestedFormat: 'column',
+          suggestedSection: '',
+          profileMissing: true,
+          records: [{ kind: 'submitted' }],
+        },
+      },
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'state_changed', record }));
+    expect(
+      await resource.saveArticle({
+        id: 'a-1',
+        revision: 1,
+        content: EMPTY_CONTENT,
+        slugProposed: false,
+      }),
+    ).toMatchObject({
+      data: { outcome: 'state_changed', record: { kind: 'taken_back', by: 'Karin Holm' } },
+    });
+    rpc.mockResolvedValueOnce(
+      answer({ outcome: 'conflict', changed_at: 'x', changed_by: null, record }),
+    );
+    expect(await resource.publishArticle('a-1', 1, 'publish')).toMatchObject({
+      data: { outcome: 'conflict', record: { id: 3 } },
+    });
+  });
+
+  describe("a contributor's text that is taken down (US-0201, US5.4)", () => {
+    const record = {
+      id: 9,
+      kind: 'taken_down',
+      at: '2026-12-31T10:00:00Z',
+      by: 'Anna',
+      own: true,
+      comment: null,
+      publish_at: '2026-12-30T10:00:00Z',
+    };
+    const submission = {
+      contributor_id: 'w-1',
+      contributor_name: 'Karin Holm',
+      state: 'draft',
+      contributor_state: 'unchanged',
+      has_access: true,
+      once_public: true,
+      submitted_at: '2026-12-30T09:00:00Z',
+      suggested_format: null,
+      suggested_section: null,
+      profile_missing: false,
+      changed: false,
+      records: [record],
+    };
+
+    it('says whether it had been public, and who has it now (after BR3.3, BR4.7)', async () => {
+      const article = makeEditorialRow({ submission });
+      rpc.mockResolvedValueOnce(answer({ outcome: 'done', was_public: true, article }));
+      expect(await resource.unpublishArticle('a-1', 1)).toMatchObject({
+        data: {
+          outcome: 'done',
+          wasPublic: true,
+          article: {
+            submission: {
+              state: 'draft',
+              contributorState: 'unchanged',
+              hasAccess: true,
+              oncePublic: true,
+              records: [{ kind: 'taken_down', publishAt: '2026-12-30T10:00:00Z' }],
+            },
+          },
+        },
+      });
+      rpc.mockResolvedValueOnce(answer({ outcome: 'done', was_public: false, article }));
+      expect(await resource.unpublishArticle('a-1', 1)).toMatchObject({
+        data: { wasPublic: false },
+      });
+    });
+
+    const request = { id: 'a-1', revision: 1, content: EMPTY_CONTENT, slugProposed: false };
+    it.each([
+      ['save', () => resource.saveArticle(request)],
+      ['publish', () => resource.publishArticle('a-1', 1, 'publish')],
+      ['unpublish', () => resource.unpublishArticle('a-1', 1)],
+      ['archive', () => resource.archiveArticle('a-1', 1)],
+      ['restore', () => resource.restoreArticle('a-1', 1)],
+      ['delete', () => resource.deleteArticle('a-1', 1)],
+    ])('says that the contributor works with it: %s', async (_, send) => {
+      rpc.mockResolvedValue(
+        answer({ outcome: 'state_changed', record, contributor_state: 'working' }),
+      );
+      expect(await send()).toMatchObject({
+        ok: true,
+        data: {
+          outcome: 'state_changed',
+          contributorState: 'working',
+          record: { kind: 'taken_down' },
+        },
+      });
+      expect(remove).not.toHaveBeenCalled();
+    });
+
+    it('gives the list who has each text, and nothing for the others', async () => {
+      const row = {
+        id: 'a-1',
+        slug: 'x',
+        headline: 'x',
+        language: 'sv',
+        format: 'column',
+        contributor_name: 'Karin Holm',
+        state: 'draft',
+        has_changes: false,
+        published_at: null,
+        changed_at: '2026-12-31T10:00:00Z',
+      };
+      rpc.mockResolvedValueOnce(
+        answer([
+          { ...row, contributor_state: 'working' },
+          { ...row, contributor_state: null },
+          row,
+        ]),
+      );
+      const list = await resource.listEditorialArticles();
+      expect(list.ok && list.data.map(({ contributorState }) => contributorState)).toEqual([
+        'working',
+        undefined,
+        undefined,
+      ]);
+      rpc.mockResolvedValueOnce(answer([{ ...row, contributor_state: 'something' }]));
+      expect(await resource.listEditorialArticles()).toEqual({ ok: false, error: 'invalid_data' });
+    });
+  });
+
   describe('archive, restore and permanent delete (US-0612)', () => {
     it('archives and restores with the revision and an optional reason, and reads the article (FR1, FR2.3)', async () => {
       rpc.mockResolvedValue(
@@ -167,9 +324,23 @@ describe('editorialResource', () => {
         p_id: 'a-1',
         p_revision: 4,
         p_reason: 'Felpublicerad',
+        p_contributor_state: null,
       });
       expect(from).toHaveBeenCalledWith('images');
       expect(remove).toHaveBeenCalledWith(['x.jpg', 'y.webp']);
+    });
+
+    it('says who had the text, and learns that somebody else has it now (leaving BR4.2)', async () => {
+      rpc.mockResolvedValue(answer({ outcome: 'state_changed', contributor_state: 'left' }));
+      expect(await resource.deleteArticle('a-1', 4, '', 'working')).toEqual({
+        ok: true,
+        data: { outcome: 'state_changed', contributorState: 'left' },
+      });
+      expect(rpc).toHaveBeenCalledWith(
+        'editorial_delete',
+        expect.objectContaining({ p_contributor_state: 'working' }),
+      );
+      expect(remove).not.toHaveBeenCalled();
     });
 
     it('removes nothing when there are no images', async () => {
@@ -1007,6 +1178,101 @@ describe('editorialResource', () => {
     expect(listener).toHaveBeenCalledOnce();
     stop();
     expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it('says who is signed in: an editor, a contributor or nobody (US-0201)', async () => {
+    rpc.mockResolvedValueOnce(answer({ role: 'editor', name: 'Anna' }));
+    expect(await resource.whoAmI()).toEqual({ ok: true, data: { role: 'editor', name: 'Anna' } });
+    expect(rpc).toHaveBeenCalledWith('tool_me', {});
+    const row = {
+      role: 'contributor',
+      contributor_id: 'c-1',
+      name: 'Karin',
+      language: 'en',
+      byline: {
+        name: 'Karin Holm',
+        slug: 'karin-holm',
+        role: null,
+        portrait_url: null,
+        portrait_alt: null,
+      },
+    };
+    const karin = {
+      role: 'contributor',
+      contributorId: 'c-1',
+      name: 'Karin',
+      language: 'en',
+      byline: { name: 'Karin Holm', slug: 'karin-holm' },
+    };
+    const version = '2026-12-31';
+    // entry BR1.2. No terms in the answer means that there is nothing to accept.
+    for (const [terms, expected] of [
+      [
+        { must_accept: true, version, first: true },
+        { version, first: true },
+      ],
+      [{ must_accept: false, version, first: false }, null],
+      [undefined, null],
+    ]) {
+      rpc.mockResolvedValueOnce(answer({ ...row, terms }));
+      expect(await resource.whoAmI()).toEqual({ ok: true, data: { ...karin, terms: expected } });
+    }
+    rpc.mockResolvedValueOnce(answer({ ...row, terms: { must_accept: 'yes' } }));
+    expect(await resource.whoAmI()).toEqual({ ok: false, error: 'invalid_data' });
+    rpc.mockResolvedValueOnce(answer({ role: 'none' }));
+    expect(await resource.whoAmI()).toEqual({ ok: true, data: { role: 'none' } });
+    rpc.mockResolvedValueOnce(answer({ role: 'owner', name: 'Anna' }));
+    expect(await resource.whoAmI()).toEqual({ ok: false, error: 'invalid_data' });
+  });
+
+  it('accepts the terms for the person and in the version that were shown (US-0201)', async () => {
+    rpc.mockResolvedValueOnce(answer({ outcome: 'accepted' }));
+    expect(await resource.acceptTerms('c-1', '2026-12-31')).toEqual({ ok: true, data: 'accepted' });
+    expect(rpc).toHaveBeenCalledWith('contributor_accept_terms', {
+      p_contributor: 'c-1',
+      p_version: '2026-12-31',
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'newer_version' }));
+    expect(await resource.acceptTerms('c-1', '2026-12-31')).toEqual({
+      ok: true,
+      data: 'newer_version',
+    });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'something new' }));
+    expect(await resource.acceptTerms('c-1', '2026-12-31')).toEqual({
+      ok: false,
+      error: 'invalid_data',
+    });
+  });
+
+  it('tells which account is signed in, also when it changes in another tab (US-0201)', async () => {
+    auth.getSession.mockResolvedValueOnce({ data: { session: { user: { id: 'u-1' } } } });
+    expect(await resource.getAccount()).toBe('u-1');
+    auth.getSession.mockRejectedValueOnce(new Error('anna@example.org'));
+    expect(await resource.getAccount()).toBeNull();
+
+    const unsubscribe = vi.fn();
+    auth.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe } } });
+    const listener = vi.fn();
+    const stop = resource.onAccount(listener);
+    const emit = auth.onAuthStateChange.mock.calls[0]?.[0] as (event: string, s: unknown) => void;
+    emit('SIGNED_OUT', null);
+    expect(listener).not.toHaveBeenCalled();
+    emit('SIGNED_IN', { user: { id: 'u-2' } });
+    expect(listener).toHaveBeenCalledWith('u-2');
+    stop();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
+  it("fetches a contributor's picture with the sign-in, by its address in the text (US-0201)", async () => {
+    const file = new Blob(['x']);
+    download.mockResolvedValueOnce({ data: file, error: null });
+    expect(await resource.getPicture('/bilder/t-1/a.jpg')).toEqual({ ok: true, data: file });
+    expect(from).toHaveBeenCalledWith('contributor-pictures');
+    expect(download).toHaveBeenCalledWith('t-1/a.jpg');
+    download.mockResolvedValueOnce({ data: null, error: { status: 400, statusCode: '404' } });
+    expect(await resource.getPicture('/bilder/t-1/a.jpg')).toEqual({ ok: false, error: 'invalid' });
+    download.mockRejectedValueOnce(new Error('x'));
+    expect(await resource.getPicture('/bilder/t-1/a.jpg')).toEqual({ ok: false, error: 'network' });
   });
 
   it('uploads an image under a random name, never the name of the file (FR5.2)', async () => {

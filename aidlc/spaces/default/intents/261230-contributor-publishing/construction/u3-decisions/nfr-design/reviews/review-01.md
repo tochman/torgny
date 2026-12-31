@@ -1,0 +1,29 @@
+## Review
+
+**Verdict:** READY
+**Reviewer:** aidlc-architecture-reviewer-agent
+**Date:** 2026-12-31T00:05:10Z
+**Iteration:** 1
+**Verdict Dictated:** no
+
+The design is sound enough to build from. The six findings from the review of the quality requirements are settled in the design. No way to see a hidden profile was found.
+
+Two things should be fixed before or during code planning. The new database guard can stop an administrator from deleting an ordinary article. An editor who retries a publication after a lost answer would be told that their own decision did not apply.
+
+This was a review of documents and code. No tests were run.
+
+### Findings
+
+| ID | Severity | Location | Finding | Required action | Status |
+|---|---|---|---|---|---|
+| R-01 | Major | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u3-decisions/nfr-design/security-design.md > The Guard in the Database, "Everything else in it" | The guard refuses every other change of an article that the contributor holds. But the database itself changes one column: the opposing view (`paired_article_id`) is emptied when the other article is deleted (`on delete set null`). An editor can pair a waiting text with another article, save and return it. An administrator who later deletes that other article gets an error, and nothing is deleted. Today's archive guard makes an exception for exactly this. | Let the guard pass a change that only empties `paired_article_id`. Add a database test: delete the other side of a pair while the contributor holds the text. | New |
+| R-02 | Major | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u3-decisions/nfr-design/security-design.md > When Somebody Else Decided First; reliability-design.md > Trying Again | "A decision ... The database answers as the first time" is true for return, decline and take-back, but not for publishing or setting a time. Today's publish function answers "conflict" to the same call sent again. The newest record is then the editor's own "accepted", which differs from what the page opened with. So the page says "Ditt beslut gäller inte" although the publication went through. The same rule also says it for a text that was only submitted again, where the functional design (W5) expects the ordinary conflict message. | Say that the message is shown only when the newest record is a decision or a take-back that is not this editor's own same step. For a lost answer on publish or set a time, either answer as the first time, or have the page show that the text is already published or has the time. Add a test. | New |
+| R-03 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u3-decisions/nfr-design/security-design.md > Three Questions About an Article | Most of today's writing functions find the article through one shared function, `editorial.lock_article`. Publishing and saving need the first question there, corrections the second, taking down and deleting the third. The design does not say what the shared function asks. "Discard changes" (`editorial_discard`) is in none of the groups. If the shared function asks the first question, a report can be added to a waiting text and is then hidden by the corrections list. If it filters on who holds the text, a save that waited for a take-back answers "not found" instead of saying what happened. | Say that the shared function locks the article without a filter, and that each caller asks its question after the lock. Put "discard changes" under the first question and "add a report" under the second. | New |
+| R-04 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u3-decisions/nfr-design/reliability-design.md > NFR7.40 | Today's article page shows the sources and translation panels for every saved article. For a waiting contributor's text the database refuses both: a link to an analysis never works, and a translation mark not yet. Neither this design nor the functional design says that the page hides them. | State which panels and buttons the page leaves out for a contributor's text, at least sources always and translation while the text waits. | New |
+| R-05 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u3-decisions/nfr-design/observability-design.md > under Solutions, "The monitor needs no change" | The monitor opens no public list of writers. `/skribenter` is the invitation page, and only its preview is checked. A rule that hides too much would be noticed by another check: the request for the profile `bart-ketling`, which would answer "not found". | Correct the sentence and name the `bart-ketling` check. | New |
+| R-06 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u3-decisions/nfr-design/security-design.md > Profiles, NFR2.3 | The requirement also asks for a test that lists every function that reads profiles with the owner's rights, and fails when a new one is added. The solution describes today's functions but not this test. The traceability file still marks NFR2.3 as covered. | Add the test to the solution. | New |
+| R-07 | Minor | aidlc/spaces/default/intents/261230-contributor-publishing/construction/u3-decisions/nfr-design/reliability-design.md > Going Back | "The older site ... cannot open contributors' articles" is not quite right. The database decides this, not the site. After a rollback the older tool lists accepted contributors' texts and can open and save them. The database protects the byline and label, so no harm was found. | Say that accepted texts stay editable in the older tool, and that the database rules still protect them. | New |
+
+### Summary
+
+Ready, with two corrections worth asking for: one exception in the guard, and one rule for what the page says after a lost answer to a publication.

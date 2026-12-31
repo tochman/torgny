@@ -25,59 +25,11 @@ import type {
 } from './model';
 import { analysisPath } from './paths';
 import { useTexts } from './texts';
-import {
-  Button,
-  Field,
-  FieldErrors,
-  type FieldProps,
-  Message,
-  inputClass,
-  textareaClass,
-} from './ui';
+import { Button, Field, FieldErrors, Message, inputClass, textareaClass } from './ui';
+import { ChoiceField } from './WritingParts';
 
 /** The labels that an editor can choose between. The others are protected (FR3.5). */
 const EDITOR_ORIGINS: ContentOrigin[] = ['editorial', 'contributor'];
-
-interface ChoiceFieldProps<T extends string> extends Omit<FieldProps, 'children'> {
-  value: T | '';
-  options: readonly { value: T; label: string }[];
-  /** The text for "nothing chosen". Left out when something is always chosen. */
-  empty?: string;
-  onChoose: (value: T | '') => void;
-  testId: string;
-}
-
-function ChoiceField<T extends string>({
-  value,
-  options,
-  empty,
-  onChoose,
-  testId,
-  ...field
-}: ChoiceFieldProps<T>) {
-  return (
-    <Field {...field}>
-      {(control) => (
-        <select
-          {...control}
-          value={value}
-          onChange={(event) =>
-            onChoose(options.find((option) => option.value === event.target.value)?.value ?? '')
-          }
-          className={inputClass}
-          data-testid={testId}
-        >
-          {empty !== undefined && <option value="">{empty}</option>}
-          {options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      )}
-    </Field>
-  );
-}
 
 export interface ArticleFieldsProps {
   content: ArticleContent;
@@ -97,6 +49,8 @@ export interface ArticleFieldsProps {
   lockedLanguage?: Language;
   /** The saved article, which search words for images are suggested from. Missing before the first save. */
   articleId?: string;
+  /** The contributor who submitted it. Their name and label are fixed (decisions BR2.1). */
+  submittedBy?: string;
 }
 
 /** What an editor can see but not change. A problem with the field leads here. */
@@ -209,6 +163,7 @@ export function DetailFields({
   isWrittenDraft,
   lockedLanguage,
   articleId,
+  submittedBy,
 }: ArticleFieldsProps) {
   const t = useT();
   const { text } = useTexts();
@@ -217,7 +172,8 @@ export function DetailFields({
   const [searchingCommons, setSearchingCommons] = useState(false);
   const [altNote, setAltNote] = useState<NoHelp | undefined>();
   const sectionErrors = errorsOf('sections');
-  const isProtected = isWrittenDraft || !EDITOR_ORIGINS.includes(content.origin);
+  const isProtected =
+    submittedBy !== undefined || isWrittenDraft || !EDITOR_ORIGINS.includes(content.origin);
   // Language, author and format come with the analysis (review FR4.3, FR4.5).
   const isOwn = analysis === undefined;
 
@@ -239,30 +195,43 @@ export function DetailFields({
             onChoose={(language) => onChange({ language })}
             testId="edit-language"
           />
-          <div className="flex flex-col gap-2.5">
-            <ChoiceField
+          {submittedBy !== undefined ? (
+            <LockedField
               label={text('edit.contributor')}
-              name="contributor_id"
-              errors={errorsOf('contributor_id')}
-              value={content.contributorId}
-              options={contributors.map(({ id, name }) => ({ value: id, label: name }))}
-              empty={text('edit.chooseContributor')}
-              onChoose={(contributorId) => onChange({ contributorId })}
-              testId="edit-contributor"
+              name="contributor"
+              value={
+                contributors.find(({ id }) => id === content.contributorId)?.name ?? submittedBy
+              }
             />
-            {contributorsFailed && (
-              <Message kind="error" testId="contributors-failed">
-                {text('edit.contributorsFailed')}
-              </Message>
-            )}
-            <Button
-              onClick={() => setAddingContributor(true)}
-              testId="add-contributor"
-              className="self-start"
-            >
-              {text('edit.newContributor')}
-            </Button>
-          </div>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              <ChoiceField
+                label={text('edit.contributor')}
+                name="contributor_id"
+                errors={errorsOf('contributor_id')}
+                value={content.contributorId}
+                // A hidden profile is only on its own contributor's texts (decisions BR4.6).
+                options={contributors
+                  .filter(({ id, hidden }) => !hidden || id === content.contributorId)
+                  .map(({ id, name }) => ({ value: id, label: name }))}
+                empty={text('edit.chooseContributor')}
+                onChoose={(contributorId) => onChange({ contributorId })}
+                testId="edit-contributor"
+              />
+              {contributorsFailed && (
+                <Message kind="error" testId="contributors-failed">
+                  {text('edit.contributorsFailed')}
+                </Message>
+              )}
+              <Button
+                onClick={() => setAddingContributor(true)}
+                testId="add-contributor"
+                className="self-start"
+              >
+                {text('edit.newContributor')}
+              </Button>
+            </div>
+          )}
         </>
       )}
       <fieldset
@@ -354,7 +323,11 @@ export function DetailFields({
         <LockedField
           label={text('edit.origin')}
           name="origin"
-          value={text('edit.originProtected', { origin: t(`origin.${content.origin}`) })}
+          value={
+            submittedBy === undefined
+              ? text('edit.originProtected', { origin: t(`origin.${content.origin}`) })
+              : `${t(`origin.${content.origin}`)}. ${text('submission.protected')}`
+          }
         />
       ) : (
         <ChoiceField

@@ -59,10 +59,12 @@ describe('architecture: resource pattern (FR3.3, FR3.4)', () => {
 // resource modules that belong to it are only reached through one delayed import.
 describe('architecture: the editor tool is loaded on demand', () => {
   const isTool = (path: string) =>
-    path.startsWith('./editorial/') || path.startsWith('./resources/editorial');
+    path.startsWith('./editorial/') ||
+    /^\.\/resources\/(?:editorial|contributorResource|accessResource)/.test(path);
   const isTest = (path: string) => path.startsWith('./test/') || /\.test\.tsx?$/.test(path);
   const publicSources = Object.entries(sources).filter(([path]) => !isTool(path) && !isTest(path));
-  const TOOL_MODULE = /['"][^'"\n]*\/(?:editorial\/|editorial(?:Client|Resource))[^'"\n]*['"]/g;
+  const TOOL_MODULE =
+    /['"][^'"\n]*\/(?:editorial\/|editorial(?:Client|Resource|Calls)|contributorResource|accessResource)[^'"\n]*['"]/g;
 
   it('no public module imports it, except the delayed import in App.tsx', () => {
     expect(publicSources.length).toBeGreaterThan(20);
@@ -71,6 +73,56 @@ describe('architecture: the editor tool is loaded on demand', () => {
     );
     expect(mentions).toEqual(["./app/App.tsx: '../editorial/EditorialApp'"]);
     expect(sources['./app/App.tsx']).toContain("import('../editorial/EditorialApp')");
+  });
+
+  /** Every module that comes along when `path` is loaded, without those that it loads on demand. */
+  const loadedWith = (path: string, found = new Set<string>()): Set<string> => {
+    found.add(path);
+    for (const [, specifier = ''] of (sources[path] ?? '').matchAll(
+      /(?:from|import)\s*'(\.[^']+)'/g,
+    )) {
+      const { pathname } = new URL(specifier, `file:///${path.slice(2)}`);
+      const next = [`.${pathname}.ts`, `.${pathname}.tsx`].find((file) => file in sources);
+      if (next && !found.has(next)) loadedWith(next, found);
+    }
+    return found;
+  };
+
+  it('contributors never load the pages for editors, or the other way round (writing NFR8.3)', () => {
+    const entrance = [...loadedWith('./editorial/EditorialApp.tsx')];
+    const forContributors = [...loadedWith('./editorial/ContributorPages.tsx')];
+    const forEditors = [...loadedWith('./editorial/EditorPages.tsx')];
+    const contributorsOwn = ['MyTextsPage', 'WriteTextPage', 'ContributorPages'];
+    const editorsOwn = [
+      ...['EditorPages', 'ArticleEditPage', 'ArticleListPage', 'ContributorsPage', 'ReportsPage'],
+      ...['AnalysesPage', 'AttitudesPage', 'InboxPage', 'SubmissionPanel', 'AccessSection'],
+    ];
+    const named = (names: string[]) => names.map((name) => `./editorial/${name}.tsx`);
+    expect(forContributors).toEqual(expect.arrayContaining(named(contributorsOwn)));
+    expect(forEditors).toEqual(expect.arrayContaining(named(editorsOwn)));
+    expect(forContributors.filter((path) => named(editorsOwn).includes(path))).toEqual([]);
+    expect(forEditors.filter((path) => named(contributorsOwn).includes(path))).toEqual([]);
+    expect(
+      entrance.filter((path) => named([...editorsOwn, ...contributorsOwn]).includes(path)),
+    ).toEqual([]);
+  });
+
+  it('no public page carries the terms for contributors but their own, which has no code of the tool (entry NFR8.4, NFR8.5)', () => {
+    const terms = './domain/contributorTerms.ts';
+    const front = [...loadedWith('./app/App.tsx')];
+    expect(front).toContain('./pages/HomePage.tsx');
+    expect(front).not.toContain(terms);
+    const page = [...loadedWith('./pages/ContributorTermsPage.tsx')];
+    expect(page).toContain(terms);
+    expect(page.filter(isTool)).toEqual([]);
+  });
+
+  it('no other public page carries the privacy policy (leaving NFR8.9)', () => {
+    const policy = './domain/privacyPolicy.ts';
+    expect([...loadedWith('./app/App.tsx')]).not.toContain(policy);
+    const page = [...loadedWith('./pages/PrivacyPage.tsx')];
+    expect(page).toContain(policy);
+    expect(page.filter(isTool)).toEqual([]);
   });
 
   it('nothing in the site imports the AI library, which belongs to a function (drafts NFR3, NFR6)', () => {

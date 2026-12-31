@@ -26,7 +26,8 @@ export interface ViewedArticle extends Omit<
 > {
   language?: Article['language'];
   publishedAt?: string;
-  contributor?: Omit<Contributor, 'articleCount'> & { articleCount?: number };
+  /** Only the name is certain: in the preview, a profile that readers cannot see has no address. */
+  contributor?: Pick<Contributor, 'name'> & Partial<Contributor>;
 }
 
 const LINK_CLASS = 'underline decoration-accent decoration-2 underline-offset-3';
@@ -259,13 +260,17 @@ function Byline({ article }: { article: ViewedArticle }) {
       )}
       {contributor && (
         <span className="flex grow flex-col">
-          <Link
-            to={`/skribenter/${contributor.slug}`}
-            className="text-lg font-extrabold underline decoration-accent decoration-2 underline-offset-3"
-            data-testid="article-contributor-link"
-          >
-            {contributor.name}
-          </Link>
+          {contributor.slug ? (
+            <Link
+              to={`/skribenter/${contributor.slug}`}
+              className="text-lg font-extrabold underline decoration-accent decoration-2 underline-offset-3"
+              data-testid="article-contributor-link"
+            >
+              {contributor.name}
+            </Link>
+          ) : (
+            <span className="text-lg font-extrabold break-words">{contributor.name}</span>
+          )}
           <span className="text-meta font-medium text-text-muted">{contributor.role}</span>
         </span>
       )}
@@ -475,7 +480,7 @@ function AuthorBox({ contributor }: { contributor: NonNullable<ViewedArticle['co
         </h2>
         <strong className="text-2xl font-black">{contributor.name}</strong>
         <p className="m-0 text-md font-medium">{contributor.bio}</p>
-        {contributor.articleCount !== undefined && (
+        {contributor.slug && contributor.articleCount !== undefined && (
           <Link
             to={`/skribenter/${contributor.slug}`}
             className="self-start text-base font-extrabold underline decoration-accent decoration-2 underline-offset-3"
@@ -529,7 +534,7 @@ export function ArticleView({ article }: ArticleViewProps) {
             writtenWithAi={writtenWithAi}
           />
         )}
-        {article.contributor && <AuthorBox contributor={article.contributor} />}
+        {article.contributor?.bio !== undefined && <AuthorBox contributor={article.contributor} />}
       </div>
     </article>
   );

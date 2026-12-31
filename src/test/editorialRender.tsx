@@ -5,7 +5,29 @@ import { type RenderOptions, renderWithProviders } from './render';
 
 /** Renders a part of the editor tool as it is for a signed-in editor. */
 export function renderAsEditor(element: ReactElement, options?: RenderOptions) {
-  const session: Session = { name: 'Anna', signOut: vi.fn(), run: (request) => request };
+  const session: Session = {
+    name: 'Anna',
+    signOut: vi.fn(),
+    recheck: vi.fn(),
+    run: (request) => request,
+  };
+  return renderWithProviders(<SessionContext value={session}>{element}</SessionContext>, options);
+}
+
+/** The same for a signed-in contributor (US-0201). */
+export function renderAsContributor(
+  element: ReactElement,
+  options?: RenderOptions,
+  recheck: Session['recheck'] = vi.fn(),
+) {
+  const session: Session = {
+    name: 'Nils',
+    contributorId: 'c-9',
+    byline: { name: 'Nils Prov' },
+    signOut: vi.fn(),
+    recheck,
+    run: (request) => request,
+  };
   return renderWithProviders(<SessionContext value={session}>{element}</SessionContext>, options);
 }
 

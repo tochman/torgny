@@ -1,6 +1,7 @@
-import { useState, type CSSProperties, type SyntheticEvent } from 'react';
+import { useContext, useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { cachedImageStyle, detectImageStyle, type ImageStyle } from '../lib/imageStyle';
 import { HALFTONE_CORNER, MOTIFS, motifFor } from '../lib/imageTreatment';
+import { PictureAddress } from './pictureAddress';
 
 export interface TreatedImageProps {
   src: string;
@@ -45,6 +46,9 @@ function isCrossOrigin(src: string): boolean {
  * blended so it sits behind dark subjects, with halftone dots in it; a halftone field;
  * and fine grain. Until the image has loaded and been checked it is shown in plain
  * monochrome, so no shape appears and then vanishes.
+ *
+ * The shape and what is remembered about the style follow `src`, also when the file itself comes from
+ * another place (PictureAddress).
  */
 export function TreatedImage({
   src,
@@ -59,6 +63,7 @@ export function TreatedImage({
   motifKey,
   fadeEdge,
 }: TreatedImageProps) {
+  const shown = useContext(PictureAddress)(src);
   const [style, setStyle] = useState<ImageStyle | undefined>(() => cachedImageStyle(src));
   const [checkedSrc, setCheckedSrc] = useState(src);
   // A host that refuses CORS gets one plain retry; its image is then treated as a photo.
@@ -93,7 +98,7 @@ export function TreatedImage({
       data-image-style={style ?? 'checking'}
     >
       <img
-        src={src}
+        src={shown.src}
         alt={alt}
         crossOrigin={crossOrigin}
         loading={priority || eager ? 'eager' : 'lazy'}
@@ -103,7 +108,7 @@ export function TreatedImage({
         onError={onError}
         className={`absolute inset-0 h-full w-full object-cover transition-[filter] duration-200 motion-reduce:transition-none ${
           pretreated ? '' : 'grayscale contrast-125 brightness-110'
-        }`}
+        } ${shown.src ? '' : 'text-transparent'}`}
         style={objectPosition ? { objectPosition } : undefined}
       />
       {showTreatment ? (
@@ -132,6 +137,11 @@ export function TreatedImage({
           it late would count as the page's main content arriving late); only an image
           already in Torgny style goes without it. */}
       {pretreated ? null : <span aria-hidden="true" className="treated-grain absolute inset-0" />}
+      {shown.message && (
+        <span className="absolute inset-0 grid place-items-center bg-surface-muted p-3 text-center text-meta font-semibold text-ink">
+          {shown.message}
+        </span>
+      )}
     </div>
   );
 }

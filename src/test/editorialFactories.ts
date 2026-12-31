@@ -1,4 +1,5 @@
 // Test data for the editor tool. Kept apart from factories.ts, which the public pages' tests use.
+import { type OwnText, toOwnText } from '../editorial/contributorModel';
 import { TEST_ATTITUDES } from '../../supabase/functions/_shared/draftTestData';
 import type { Analysis, AnalysisSummary, LinkedAnalysis } from '../editorial/analysisModel';
 import type { AttitudesOverview, AttitudesVersion } from '../editorial/attitudesModel';
@@ -10,6 +11,8 @@ import {
   EMPTY_CONTENT,
   type EditorialArticle,
   type EditorialContributor,
+  type ReviewRecord,
+  type Submission,
   type TranslationLink,
   type WrittenDraft,
 } from '../editorial/model';
@@ -295,6 +298,72 @@ export function makeEditorialContributor(
     topics: ['Energi'],
     portraitUrl: '',
     portraitAlt: '',
+    hidden: false,
+    free: true,
+    ...overrides,
+  };
+}
+
+/** A contributor's own text as the database answers with it (US-0201). */
+export function makeTextRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 't-1',
+    revision: 1,
+    state: 'draft',
+    saved_at: '2026-12-30T09:12:00+00:00',
+    changed_by_editor: false,
+    publish_at: null,
+    record: null,
+    article_address: null,
+    delete_on: null,
+    once_public: false,
+    content: {
+      language: 'sv',
+      headline: 'Därför behövs byn',
+      standfirst: 'Kort om byn.',
+      body: 'Ett **viktigt** ord.',
+      suggested_format: 'column',
+      suggested_section: null,
+      lead_image_url: null,
+      lead_image_alt: null,
+      lead_image_credit: null,
+    },
+    ...overrides,
+  };
+}
+
+export function makeOwnText(overrides: Partial<OwnText> = {}): OwnText {
+  return { ...toOwnText(makeTextRow()), ...overrides };
+}
+
+/** What Nils did, or an editor, with a contributor's text (US-0201). */
+export function makeRecord(overrides: Partial<ReviewRecord> = {}): ReviewRecord {
+  return {
+    id: 1,
+    kind: 'submitted',
+    at: '2026-12-30T09:00:00Z',
+    by: 'Nils Prov',
+    own: false,
+    ...overrides,
+  };
+}
+
+/** What is known about a submitted text that waits. */
+export function makeSubmission(overrides: Partial<Submission> = {}): Submission {
+  return {
+    contributorId: 'w-1',
+    contributorName: 'Nils Prov',
+    state: 'waiting',
+    contributorState: overrides.state && overrides.state !== 'waiting' ? undefined : 'waiting',
+    hasAccess: true,
+    oncePublic: false,
+    canDelete: false,
+    submittedAt: '2026-12-30T09:00:00Z',
+    suggestedFormat: 'column',
+    suggestedSection: '',
+    profileMissing: false,
+    changed: false,
+    records: [makeRecord()],
     ...overrides,
   };
 }

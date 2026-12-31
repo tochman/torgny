@@ -1,0 +1,9 @@
+{
+  "stage": "code-generation",
+  "unit": "u6-leaving-and-personal-data",
+  "version": 1,
+  "writes": [
+    { "path": "src/domain/privacyPolicy.ts" },
+    { "path": "src/pages/PrivacyPage.test.tsx" }
+  ]
+}

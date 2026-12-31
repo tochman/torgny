@@ -144,6 +144,20 @@ jobs:
             echo "::error file=src/app/contact.ts::The contact address is still the placeholder. Nothing was deployed."
             exit 1
           fi
+      # The terms for contributors are an agreement (US-0201 FR3). Nobody may be asked to accept a proposal.
+      - name: Check that the terms for contributors are approved
+        run: |
+          if ! grep -qx 'export const TERMS_APPROVED = true;' src/domain/contributorTerms.ts; then
+            echo "::error file=src/domain/contributorTerms.ts::The terms for contributors are not approved by the product owner. Nothing was deployed."
+            exit 1
+          fi
+      # The privacy policy promises what is kept and for how long (US-0201 FR12). Only the product owner approves it.
+      - name: Check that the privacy policy is approved
+        run: |
+          if ! grep -qx 'export const PRIVACY_APPROVED = true;' src/domain/privacyPolicy.ts; then
+            echo "::error file=src/domain/privacyPolicy.ts::The privacy policy is not approved by the product owner. Nothing was deployed."
+            exit 1
+          fi
       # Only an administrator creates accounts (editor tool FR1.5). With open sign-up, a stranger
       # could register an editor's address before the editor gets an account.
       - name: Check that public sign-up is closed
@@ -203,6 +217,12 @@ jobs:
           supabase functions deploy commons-images --yes --remote="$SUPABASE_PROJECT_REF"
           # Open to everybody: it checks and limits what it saves itself (US-1013 FR3.1, FR4).
           supabase functions deploy contact --yes --remote="$SUPABASE_PROJECT_REF"
+          # Invitations, and choosing a password. It checks who may do what itself (US-0201 NFR1).
+          supabase functions deploy access --yes --remote="$SUPABASE_PROJECT_REF"
+          # Open to everybody: it asks the database whether a picture is public (US-0201 pictures NFR1.42).
+          supabase functions deploy pictures --yes --remote="$SUPABASE_PROJECT_REF"
+          # Open to everybody: a call can only start sending what already waits, within the limits (US-0201).
+          supabase functions deploy mail --yes --remote="$SUPABASE_PROJECT_REF"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -312,6 +332,10 @@ jobs:
             result=$(curl --silent --show-error --output image.jpg --write-out '%{http_code} %{content_type}' \
               --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors "$image") || result="no answer"
             echo "preview image $image: $result"
+            # A contributor's own picture is sent as it is stored, JPEG or WebP (US-0201).
+            case "$image $result" in
+              *"/bilder/"*" 200 image/webp") return ;;
+            esac
             [ "$result" = "200 image/jpeg" ] || fail "The preview image of $1 is not a JPEG that can be fetched ($result)"
           }
 
@@ -326,6 +350,9 @@ jobs:
           # The privacy policy (US-1002). An unknown address also answers 200, so only the title shows it.
           page /integritetspolicy
           [ "$(tag og:title)" = "Integritetspolicy" ] || fail "The privacy policy has the wrong preview title: $(tag og:title)"
+          # The terms for contributors (US-0201 entry NFR7.29).
+          page /skribentvillkor
+          [ "$(tag og:title)" = "Villkor för skribenter" ] || fail "The terms have the wrong preview title: $(tag og:title)"
 
           if [ -n "$slug" ]; then
             # Three times: an article that is slow once is sent with the general preview.
@@ -399,6 +426,96 @@ jobs:
             echo "::error::the contact function did not say whether a message waits (HTTP $code)"
             exit 1
           fi
+
+          # Invitations and sign-in for contributors (US-0201). None of this makes an account or sends an
+          # e-mail. An invitation without a sign-in must be refused by the function itself, a link that
+          # does not exist does not work, which also shows that the function reaches the database, and the
+          # public key must not give a contributor's texts.
+          access() {
+            code=$(curl --silent --output access.json --write-out '%{http_code}' --max-time 15 \
+              --retry 5 --retry-delay 5 \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/access" \
+              -H 'Content-Type: application/json' --data "$1")
+          }
+          access '{"action":"invite"}'
+          echo "access, an invitation without a sign-in: HTTP $code"
+          if [ "$code" != "401" ] || [ "$(jq -r '.error? // empty' access.json)" != "refused" ]; then
+            echo "::error::the access function did not refuse an invitation without a sign-in itself (HTTP $code)"
+            exit 1
+          fi
+          access "{\"action\":\"open\",\"code\":\"$(printf 'A%.0s' {1..43})\"}"
+          echo "access, a link that does not exist: HTTP $code"
+          if [ "$code" != "200" ] || [ "$(jq -r '.outcome? // empty' access.json)" != "invalid" ]; then
+            echo "::error::the access function did not say that an unknown link is invalid (HTTP $code)"
+            exit 1
+          fi
+          # Whether something is late is for the monitor: it says nothing about the release.
+          access '{"action":"status"}'
+          echo "access status: HTTP $code"
+          if [ "$code" != "200" ] ||
+            [ "$(jq -r '"\(.late? | type) \(.uncertain_account? | type)"' access.json)" != "boolean boolean" ]; then
+            echo "::error::the access function did not say whether a deletion is late (HTTP $code)"
+            exit 1
+          fi
+          refused() {
+            code=$(curl --silent --output refused.json --write-out '%{http_code}' --max-time 15 \
+              --retry 5 --retry-delay 5 \
+              -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/$1" \
+              -H "Authorization: Bearer $VITE_SUPABASE_ANON_KEY" \
+              -H "apikey: $VITE_SUPABASE_ANON_KEY" \
+              -H 'Content-Type: application/json' --data "$2")
+            echo "$1 without sign-in: HTTP $code"
+            if [ "$code" != "401" ] && [ "$code" != "403" ]; then
+              echo "::error::$1 was not refused without sign-in (HTTP $code)"
+              exit 1
+            fi
+          }
+          refused contributor_texts '{}'
+          refused tool_me '{}'
+          nobody=00000000-0000-4000-8000-000000000000
+          refused contributor_accept_terms "{\"p_contributor\":\"$nobody\",\"p_version\":\"2000-01-01\"}"
+          # Decisions about contributors' texts, and their profiles. With every argument, since PostgREST
+          # otherwise answers 404. Nothing has this id, so nothing would be changed.
+          refused editorial_past_submissions '{}'
+          refused editorial_records "{\"p_id\":\"$nobody\"}"
+          refused editorial_return "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_comment\":\"x\"}"
+          refused editorial_decline "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_comment\":\"x\"}"
+          refused editorial_publish "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_action\":\"publish\"}"
+          refused contributor_take_back "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\"}"
+          refused editorial_connect_profile "{\"p_contributor\":\"$nobody\",\"p_profile\":\"$nobody\"}"
+          refused editorial_save_profile "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_updated_at\":null,\"p_profile\":{}}"
+          refused contributor_delete "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_revision\":1}"
+          # Removing access, and deleting for good. The first three are only for the function access itself.
+          refused access_accounts_to_delete '{}'
+          refused access_account_check "{\"p_contributor\":\"$nobody\"}"
+          refused access_account_done "{\"p_contributor\":\"$nobody\"}"
+          refused editorial_removal_preview "{\"p_contributor\":\"$nobody\"}"
+          refused editorial_remove_access "{\"p_contributor\":\"$nobody\"}"
+          refused editorial_restore_access "{\"p_contributor\":\"$nobody\"}"
+          refused editorial_declined_text "{\"p_id\":\"$nobody\"}"
+          refused editorial_delete "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_reason\":null}"
+
+          # E-mails about contributors' texts (US-0201). This sends nothing. Whether one waits is for the
+          # monitor. The names and addresses in the queue are only for the function itself.
+          code=$(curl --silent --output mail.json --write-out '%{http_code}' --max-time 15 \
+            --retry 5 --retry-delay 5 \
+            -X POST "$VITE_SUPABASE_URL/functions/v1/mail" \
+            -H 'Content-Type: application/json' --data '{"action":"status"}')
+          echo "mail status: HTTP $code"
+          if [ "$code" != "200" ] || [ "$(jq -r '.waiting? | type' mail.json)" != "boolean" ]; then
+            echo "::error::the mail function did not say whether an e-mail waits (HTTP $code)"
+            exit 1
+          fi
+          refused mail_next '{}'
+
+          # Contributors' pictures (US-0201). The address must lead to the function, which says no to a
+          # made-up name. Without the header the site answered itself, and every picture is missing.
+          code=$(curl --silent --output /dev/null --dump-header pictures.txt --write-out '%{http_code}' \
+            --max-time 15 --retry 5 --retry-delay 5 "$SITE_URL/bilder/$nobody/$nobody.webp")
+          echo "a made-up picture: HTTP $code"
+          [ "$code" = "404" ] || fail "A made-up address under /bilder/ did not answer 404 (HTTP $code)"
+          grep -qi '^x-torgny-pictures: none' pictures.txt || fail "/bilder/ does not lead to the function pictures"
+          grep -qi '^cache-control:.*no-store' pictures.txt || fail "The answer about a made-up picture may be saved"
 
           # The headers in netlify.toml. A warning only: the page itself also asks not to be indexed.
           headers=$(curl --silent --head --max-time 15 "$SITE_URL/redaktion") || headers=""

@@ -1,0 +1,10 @@
+{
+  "stage": "code-generation",
+  "unit": "u5-after-the-decision",
+  "version": 1,
+  "writes": [
+    { "path": "supabase/README.md" },
+    { "path": "supabase/migrations/20261231130000_after_the_decision.sql" },
+    { "path": "supabase/tests/after_the_decision.test.sql" }
+  ]
+}

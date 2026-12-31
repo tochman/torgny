@@ -10,6 +10,13 @@ export const analysisPath = (id: string) => `${ANALYSES_PATH}/${id}`;
 /** Stands in the address of an article that is not saved yet. */
 export const NEW_ARTICLE = 'ny';
 export const articlePath = (id: string) => `/redaktion/artiklar/${id}`;
+/** What contributors have submitted (US-0201). */
+export const INBOX_PATH = '/redaktion/inkommet';
+export const submissionPath = (id: string) => `${INBOX_PATH}/${id}`;
+/** A contributor's own text. NEW_ARTICLE stands for one that is not saved yet here too. */
+export const textPath = (id: string) => `/redaktion/texter/${id}`;
+/** Where the link in an invitation leads. */
+export const PASSWORD_PATH = '/redaktion/losenord';
 
 /**
  * The search and filters that the lists were last shown with, such as "?q=eu&status=draft", so that
@@ -23,4 +30,6 @@ export interface PlaceState {
   keepPlace?: boolean;
   /** An article was just deleted for good; "images_left": some of its files remain (US-0612 NFR2). */
   deleted?: 'done' | 'images_left';
+  /** An editor has just returned or declined this contributor's text (US-0201). */
+  decided?: { kind: 'return' | 'decline'; name: string };
 }

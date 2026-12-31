@@ -1,0 +1,62 @@
+{
+  "stage": "nfr-requirements",
+  "unit": "u3-decisions",
+  "upstream_ids": [
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7",
+    "NFR8",
+    "NFR9"
+  ],
+  "coverage": [
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "NFR1.28, NFR1.29, NFR1.30, NFR1.31, NFR1.32, NFR1.33, NFR1.34, NFR1.35, NFR1.36"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "NFR2.3, NFR2.4, NFR2.5, NFR2.6, NFR2.7"
+    },
+    {
+      "id": "NFR3",
+      "status": "N/A",
+      "target": "this part changes no shared setting and no account"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "NFR4.10, NFR4.11, NFR4.12"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "NFR5.4, NFR5.5"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "NFR6.4, NFR6.5"
+    },
+    {
+      "id": "NFR7",
+      "status": "OK",
+      "target": "NFR7.30, NFR7.31, NFR7.32, NFR7.33, NFR7.34, NFR7.35, NFR7.36, NFR7.37, NFR7.38, NFR7.39, NFR7.40, NFR7.41, NFR7.42, NFR7.43, NFR7.44, NFR7.45, NFR7.46, NFR7.47"
+    },
+    {
+      "id": "NFR8",
+      "status": "OK",
+      "target": "NFR8.6"
+    },
+    {
+      "id": "NFR9",
+      "status": "N/A",
+      "target": "this part sends no new e-mail"
+    }
+  ]
+}

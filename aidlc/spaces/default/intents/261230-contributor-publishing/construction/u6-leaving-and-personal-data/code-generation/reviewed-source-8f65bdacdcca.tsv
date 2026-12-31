@@ -1,0 +1,3 @@
+manifest	5c1a786c8a18c8480621cedefc80a6f88625ba5144a1a9a195df49a13a858ef2	-
+	src/domain/privacyPolicy.ts	100644	c2a4329936e0d88c64c5f5d1cb19b757c058395c704b497e0fcfdd8bf7f953c0
+	src/pages/PrivacyPage.test.tsx	100644	26feb45f442081fb25e0a6d1853db3bf5087a834b45ac38f401f0c1e9ab71ab3

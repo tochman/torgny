@@ -111,7 +111,8 @@ describe('App routes and site shell (FR4)', () => {
     await userEvent.click(
       within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Integritetspolicy' }),
     );
-    expect(screen.getByTestId('privacy-page')).toBeInTheDocument();
+    // Loaded when it is opened (US-0201, leaving NFR8.9).
+    expect(await screen.findByTestId('privacy-page')).toBeInTheDocument();
 
     await userEvent.click(screen.getByTestId('home-link'));
     await userEvent.click(screen.getByTestId('header-language-switch-en'));
@@ -178,10 +179,12 @@ describe('App routes and site shell (FR4)', () => {
     ['/laslista', 'reading-list-page'],
     ['/om-torgny', 'about-page'],
     ['/integritetspolicy', 'privacy-page'],
+    ['/skribentvillkor', 'terms-page'],
     ['/nagot/annat', 'not-found'],
-  ])('routes %s', (path, testId) => {
+  ])('routes %s', async (path, testId) => {
     renderAt(path);
-    expect(screen.getByTestId(testId)).toBeInTheDocument();
+    // Some pages are loaded when they are opened.
+    expect(await screen.findByTestId(testId)).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
@@ -265,8 +268,9 @@ describe('App routes and site shell (FR4)', () => {
 
   it.each(['/', '/eu', '/skribenter', '/sok', '/om-torgny', '/integritetspolicy'])(
     'does not link to the editor tool from %s (editor tool FR1.8)',
-    (path) => {
+    async (path) => {
       renderAt(path);
+      if (path === '/integritetspolicy') await screen.findByTestId('privacy-page');
       expect(document.querySelectorAll('a[href]').length).toBeGreaterThan(5);
       // Not the page about the editorial line, /redaktionell-linje.
       const toTool = [...document.querySelectorAll('a[href]')].filter((link) =>

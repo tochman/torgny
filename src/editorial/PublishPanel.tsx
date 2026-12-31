@@ -14,6 +14,9 @@ import {
   type Problem,
   type PublishAction,
   type PublishOutcome,
+  type ReviewRecord,
+  type StateChanged,
+  type Submission,
   sameContent,
 } from './model';
 import { imagesWithoutCredit, publishProblems } from './publishCheck';
@@ -21,6 +24,7 @@ import { useSession } from './sessionContext';
 import { fromSwedishTime, toSwedishTime } from './stockholmTime';
 import { type TextKey, useTexts } from './texts';
 import { Button, Field, Message, StateBadge, inputClass } from './ui';
+import { TextState } from './WritingParts';
 
 export interface PublishPanelProps {
   /** The article as it is stored; null before the first save. */
@@ -34,7 +38,13 @@ export interface PublishPanelProps {
   /** The stored article after a change. `replaceText`: what is written is replaced by it. */
   onChanged: (article: EditorialArticle, replaceText: boolean) => void;
   onProblems: (problems: Problem[]) => void;
-  onConflict: (conflict: Conflict) => void;
+  /** state_changed: the contributor has gone on with their text, which editors then do not have (after BR4.3). */
+  onConflict: (conflict: Conflict | StateChanged) => void;
+  /**
+   * What happened last to a contributor's text that is not as it was. True when the page says what was done
+   * (decisions BR1.3).
+   */
+  onRecord?: (record: ReviewRecord) => boolean;
   onWorking: (working: boolean) => void;
   /** Save and Preview, which sit here beside Publish (US-0613 FR3.5). */
   actions?: ReactNode;
@@ -42,10 +52,13 @@ export interface PublishPanelProps {
 
 type Ask = {
   title: TextKey;
-  text: TextKey;
+  text: string;
   confirm: TextKey;
   action: () => Promise<void>;
 } | null;
+
+/** What is said when it is done. A text can have been public although it had a time (after BR3.3). */
+type Done = TextKey | ((wasPublic: boolean) => TextKey);
 
 /**
  * Publishing, scheduling, changes, discarding and unpublishing (FR7), with Save and Preview: always
@@ -60,13 +73,15 @@ export function PublishPanel({
   onChanged,
   onProblems,
   onConflict,
+  onRecord,
   onWorking,
   actions,
 }: PublishPanelProps) {
   const { text, moment } = useTexts();
   const { run } = useSession();
   const [message, setMessage] = useState<{ kind: 'error' | 'info'; key: TextKey } | null>(null);
-  const [working, setWorking] = useState(false);
+  /** What is being done, in words. */
+  const [working, setWorking] = useState<TextKey | null>(null);
   const [time, setTime] = useState<{ date: string; time: string } | null>(null);
   const [timeProblem, setTimeProblem] = useState<string | null>(null);
   const [ask, setAsk] = useState<Ask>(null);
@@ -84,6 +99,8 @@ export function PublishPanel({
   const hasChanges = article?.hasChanges === true || hasUnsaved;
   const wasPublished = state === 'draft' && article?.slugLocked === true;
   const isAnalysis = article?.analysis !== undefined;
+  const submission = article?.submission;
+  const isWaiting = submission?.state === 'waiting';
   const markedClaims = article?.draft?.markedClaims ?? 0;
   // What would become public by time alone, also if the analysis was withdrawn in between, cannot be
   // scheduled: an analysis (review FR4.2), and a first publication of what the job wrote (drafts FR4.6).
@@ -91,13 +108,13 @@ export function PublishPanel({
   // A changed link or mark reaches readers when the article is published again (review FR6.2).
   const sourcesChanged = state !== 'draft' && article?.sourcesChanged === true;
   const withoutCredit = imagesWithoutCredit(content, isAnalysis);
-  const disabled = busy || working;
+  const disabled = busy || working !== null;
 
   /** Sends one change and shows how it went. */
   const send = async (
     stored: EditorialArticle,
     request: ReturnType<typeof publishArticle>,
-    done: TextKey,
+    done: Done,
     replaceText = false,
   ) => {
     const result = await run(request);
@@ -106,18 +123,29 @@ export function PublishPanel({
       if (result.error !== 'network') return;
       // The answer was lost, perhaps not the change. Never say that nothing happened without looking.
       const now = await run(getEditorialArticle(stored.id));
+      if (now.ok && !now.data && submission) {
+        // Editors do not have the text any more, so its contributor has gone on with it.
+        setMessage(null);
+        return onConflict({ outcome: 'state_changed', contributorState: 'working' });
+      }
       if (now.ok && now.data && now.data.revision !== stored.revision) {
-        if (!replaceText && !sameContent(now.data.content, stored.content)) {
+        // For a contributor's text the last decision says what was done, and by whom.
+        const record = now.data.submission?.records.at(-1);
+        if (record && onRecord?.(record)) return setMessage(null);
+        // Taking down always leaves such a record. Without one it was not done, and what is written here stays.
+        const replaces = replaceText && typeof done !== 'function';
+        if (!replaces && !sameContent(now.data.content, stored.content)) {
           // It was not this change but somebody else's: their text must not be overwritten.
           setMessage(null);
           onConflict({
             outcome: 'conflict',
             changedAt: now.data.savedAt,
             changedBy: now.data.savedBy,
+            record,
           });
           return;
         }
-        onChanged(now.data, replaceText);
+        onChanged(now.data, replaces);
         setMessage({ kind: 'info', key: 'publish.stateChanged' });
       } else if (!now.ok) {
         setMessage({ kind: 'error', key: 'publish.unknown' });
@@ -129,7 +157,10 @@ export function PublishPanel({
       case 'done':
         setTime(null);
         onChanged(answer.article, replaceText);
-        return setMessage({ kind: 'info', key: done });
+        return setMessage({
+          kind: 'info',
+          key: typeof done === 'function' ? done(answer.wasPublic) : done,
+        });
       case 'problems':
         return onProblems(answer.problems);
       case 'conflict':
@@ -139,6 +170,10 @@ export function PublishPanel({
       case 'time_invalid':
         return setTimeProblem('invalid');
       case 'state_changed': {
+        if (answer.contributorState === 'working' || answer.contributorState === 'left') {
+          return onConflict(answer);
+        }
+        if (answer.record && onRecord?.(answer.record)) return;
         // For example a scheduled article whose time has come since the page was opened.
         const now = await run(getEditorialArticle(stored.id));
         if (now.ok && now.data) onChanged(now.data, false);
@@ -149,21 +184,21 @@ export function PublishPanel({
     }
   };
 
-  const work = async (task: () => Promise<void>) => {
+  const work = async (task: () => Promise<void>, doing: TextKey = 'publish.working') => {
     setAsk(null);
     setMessage(null);
     setTimeProblem(null);
-    setWorking(true);
+    setWorking(doing);
     onWorking(true);
     await task();
-    setWorking(false);
+    setWorking(null);
     onWorking(false);
   };
 
   /** Checks and saves what is written, and then publishes exactly that. */
   const publish = (action: PublishAction, done: TextKey, publishAt?: string) =>
     work(async () => {
-      const problems = publishProblems(content, isAnalysis);
+      const problems = publishProblems(content, isAnalysis, article?.id);
       onProblems(problems);
       if (problems.length > 0) return;
       const stored = hasUnsaved || !article ? await save() : article;
@@ -176,7 +211,7 @@ export function PublishPanel({
     if (!wasPublished) return void action();
     setAsk({
       title: 'publish.againTitle',
-      text: 'publish.againText',
+      text: text('publish.againText'),
       confirm: 'publish.againConfirm',
       action,
     });
@@ -204,6 +239,37 @@ export function PublishPanel({
   const unpublish = (stored: EditorialArticle, done: TextKey) =>
     work(() => send(stored, unpublishArticle(stored.id, stored.revision), done));
 
+  /**
+   * Takes a contributor's text off the site, or its time away, which also changes what the contributor has: always asks
+   * first, and says what happens to the text (after BR3.1 to BR3.4). The page then shows what readers saw.
+   */
+  const askToTakeDown = (
+    stored: EditorialArticle,
+    { contributorName: name, hasAccess }: Submission,
+  ) => {
+    const hadTime = stored.state === 'scheduled';
+    const says = hadTime
+      ? text(hasAccess ? 'cancelTime.text' : 'cancelTime.textNoAccess', {
+          name,
+          time: moment(stored.publishedAt ?? ''),
+        })
+      : text(hasAccess ? 'takeDown.text' : 'publish.unpublishText', { name });
+    const done = (wasPublic: boolean): TextKey => {
+      if (!hadTime) return 'takeDown.done';
+      return wasPublic ? 'takeDown.hadPassed' : 'cancelTime.done';
+    };
+    setAsk({
+      title: hadTime ? 'cancelTime.title' : 'takeDown.title',
+      text: hasChanges ? `${says} ${text('takeDown.changes')}` : says,
+      confirm: hadTime ? 'cancelTime.confirm' : 'publish.unpublish',
+      action: () =>
+        work(
+          () => send(stored, unpublishArticle(stored.id, stored.revision), done, true),
+          hadTime ? 'cancelTime.working' : 'takeDown.working',
+        ),
+    });
+  };
+
   return (
     <section
       aria-labelledby="publish-title"
@@ -214,12 +280,16 @@ export function PublishPanel({
         <h2 id="publish-title" ref={titleRef} tabIndex={-1} className="m-0 text-2xl font-black">
           {text('publish.title')}
         </h2>
-        <StateBadge state={state} testId="publish-badge" />
+        {isWaiting ? (
+          <TextState state="waiting" />
+        ) : (
+          <StateBadge state={state} testId="publish-badge" />
+        )}
       </div>
       <div className="flex flex-col gap-1.5 text-base font-medium" data-testid="publish-state">
         <p className="m-0">
           {state === 'draft'
-            ? text('publish.draft')
+            ? text(isWaiting ? 'submission.waits' : 'publish.draft')
             : text(`publish.${state}`, { time: moment(article?.publishedAt ?? '') })}
         </p>
         {state !== 'draft' && hasChanges && (
@@ -276,7 +346,7 @@ export function PublishPanel({
             onClick={() => publishAgain(() => publish('publish', 'publish.doneNow'))}
             testId="publish-now"
           >
-            {text('publish.now')}
+            {text(submission?.contributorState === 'unchanged' ? 'publish.again' : 'publish.now')}
           </Button>
         )}
         {state !== 'published' && !time && canSchedule && (
@@ -354,7 +424,7 @@ export function PublishPanel({
               onClick={() =>
                 setAsk({
                   title: 'publish.discardTitle',
-                  text: 'publish.discardText',
+                  text: text('publish.discardText'),
                   confirm: 'publish.discard',
                   action: () =>
                     work(() =>
@@ -372,24 +442,31 @@ export function PublishPanel({
               {text('publish.discard')}
             </Button>
           )}
-          {state === 'scheduled' ? (
-            <Button
-              disabled={disabled}
-              onClick={() => void unpublish(article, 'publish.doneUnscheduled')}
-              testId="publish-unschedule"
-            >
-              {text('publish.unschedule')}
-            </Button>
-          ) : (
+          {state === 'scheduled' && (
             <Button
               disabled={disabled}
               onClick={() =>
-                setAsk({
-                  title: 'publish.unpublishTitle',
-                  text: 'publish.unpublishText',
-                  confirm: 'publish.unpublish',
-                  action: () => unpublish(article, 'publish.doneUnpublished'),
-                })
+                submission
+                  ? askToTakeDown(article, submission)
+                  : void unpublish(article, 'publish.doneUnscheduled')
+              }
+              testId="publish-unschedule"
+            >
+              {text(submission ? 'cancelTime.confirm' : 'publish.unschedule')}
+            </Button>
+          )}
+          {state === 'published' && (
+            <Button
+              disabled={disabled}
+              onClick={() =>
+                submission
+                  ? askToTakeDown(article, submission)
+                  : setAsk({
+                      title: 'publish.unpublishTitle',
+                      text: text('publish.unpublishText'),
+                      confirm: 'publish.unpublish',
+                      action: () => unpublish(article, 'publish.doneUnpublished'),
+                    })
               }
               testId="publish-unpublish"
             >
@@ -401,7 +478,7 @@ export function PublishPanel({
 
       {working && (
         <Message kind="info" testId="publish-working">
-          {text('publish.working')}
+          {text(working)}
         </Message>
       )}
       {message && (
@@ -412,7 +489,7 @@ export function PublishPanel({
       {ask && (
         <ConfirmDialog
           title={text(ask.title)}
-          text={text(ask.text)}
+          text={ask.text}
           confirmLabel={text(ask.confirm)}
           onCancel={() => setAsk(null)}
           onConfirm={() => void ask.action()}

@@ -1,26 +1,25 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { listEditorialContributors } from '../resources/editorialResource';
 import { ContributorDialog } from './ContributorDialog';
 import type { EditorialContributor } from './model';
 import { useTexts } from './texts';
 import { Button, Field, ListPage, LoadError, Loading, Message, inputClass } from './ui';
-import { useLoaded } from './useLoaded';
+import type { Loaded } from './useLoaded';
 
 type Open = { contributor?: EditorialContributor } | null;
 
 /** The contributors, to find, add and change (FR8, US-0613 FR4). */
-export function ContributorsPage() {
+export function ContributorsPage({ loaded }: { loaded: Loaded<EditorialContributor[]> }) {
   const { text } = useTexts();
-  const { data: contributors, error, reload } = useLoaded(listEditorialContributors);
+  const { data: contributors, error, reload } = loaded;
   const [open, setOpen] = useState<Open>(null);
-  const [savedName, setSavedName] = useState('');
+  const [saved, setSaved] = useState<EditorialContributor | null>(null);
   // In the address, so that a link or the back button gives the same view (US-0613 FR4.2).
   const [params, setParams] = useSearchParams();
   const search = params.get('q') ?? '';
 
   const show = (next: Open) => {
-    setSavedName('');
+    setSaved(null);
     setOpen(next);
   };
 
@@ -38,7 +37,7 @@ export function ContributorsPage() {
             {text('people.add')}
           </Button>
         }
-        intro={<p className="m-0 text-md font-medium">{text('people.public')}</p>}
+        intro={<p className="m-0 text-md font-medium">{text('people.publicList')}</p>}
         filters={
           <Field label={text('people.search')}>
             {(control) => (
@@ -56,9 +55,9 @@ export function ContributorsPage() {
           </Field>
         }
       >
-        {savedName && (
+        {saved && (
           <Message kind="info" testId="contributor-saved">
-            {text('people.saved', { name: savedName })}
+            {text(saved.hidden ? 'profile.saved' : 'people.saved', { name: saved.name })}
           </Message>
         )}
         {error && <LoadError title="people.failed" error={error} onRetry={reload} />}
@@ -100,9 +99,9 @@ export function ContributorsPage() {
               // Somebody else may have changed the list meanwhile.
               reload();
             }}
-            onSaved={({ name }) => {
+            onSaved={(contributor) => {
               setOpen(null);
-              setSavedName(name);
+              setSaved(contributor);
               reload();
             }}
           />

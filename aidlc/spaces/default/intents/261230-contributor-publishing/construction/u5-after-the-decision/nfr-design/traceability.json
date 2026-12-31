@@ -1,0 +1,284 @@
+{
+  "stage": "nfr-design",
+  "unit": "u5-after-the-decision",
+  "upstream_ids": [
+    "NFR7.81",
+    "NFR7.82",
+    "NFR7.83",
+    "NFR7.84",
+    "NFR8.8",
+    "NFR1.48",
+    "NFR1.49",
+    "NFR1.50",
+    "NFR1.51",
+    "NFR1.52",
+    "NFR1.53",
+    "NFR1.54",
+    "NFR1.55",
+    "NFR2.13",
+    "NFR2.9",
+    "NFR2.14",
+    "NFR2.15",
+    "NFR4.18",
+    "NFR4.19",
+    "NFR4.20",
+    "NFR4.21",
+    "NFR4.22",
+    "NFR3.7",
+    "NFR9.8",
+    "NFR9.9",
+    "NFR9.10",
+    "NFR7.85",
+    "NFR7.86",
+    "NFR7.87",
+    "NFR7.67",
+    "NFR7.68",
+    "NFR7.69",
+    "NFR7.70",
+    "NFR7.71",
+    "NFR7.72",
+    "NFR7.73",
+    "NFR7.74",
+    "NFR7.75",
+    "NFR7.76",
+    "NFR7.77",
+    "NFR7.78",
+    "NFR7.79",
+    "NFR7.80",
+    "NFR5.8",
+    "NFR5.9",
+    "NFR6.7"
+  ],
+  "coverage": [
+    {
+      "id": "NFR7.81",
+      "status": "OK",
+      "target": "performance-design.md: One call that finds everything by the text's id"
+    },
+    {
+      "id": "NFR7.82",
+      "status": "OK",
+      "target": "performance-design.md: The database asks `mail` as soon as the decision is saved"
+    },
+    {
+      "id": "NFR7.83",
+      "status": "OK",
+      "target": "performance-design.md: Asking a server function from the database only adds a row that is handled after the step"
+    },
+    {
+      "id": "NFR7.84",
+      "status": "OK",
+      "target": "performance-design.md: The contributor's copy is found by the article's id, which is its key"
+    },
+    {
+      "id": "NFR8.8",
+      "status": "OK",
+      "target": "performance-design.md: The new parts are in the tool's own code, which public pages never load"
+    },
+    {
+      "id": "NFR1.48",
+      "status": "OK",
+      "target": "security-design.md: Today's check of the editor is first in each function, and the check of the administrator in the one that deletes"
+    },
+    {
+      "id": "NFR1.49",
+      "status": "OK",
+      "target": "security-design.md: \"Is it open?\" already guards every function that gives a text, its versions or its pictures"
+    },
+    {
+      "id": "NFR1.50",
+      "status": "OK",
+      "target": "security-design.md: Saving and publishing put in the byline and the label themselves, as today"
+    },
+    {
+      "id": "NFR1.51",
+      "status": "OK",
+      "target": "security-design.md: See \"The Guard\""
+    },
+    {
+      "id": "NFR1.52",
+      "status": "OK",
+      "target": "security-design.md: `contributor_opened` changes one mark, only in the caller's own text, and leaves the revision and the time alone"
+    },
+    {
+      "id": "NFR1.53",
+      "status": "OK",
+      "target": "security-design.md: The table is in the closed schema, with row security and no rules"
+    },
+    {
+      "id": "NFR1.54",
+      "status": "OK",
+      "target": "security-design.md: See \"The Queue\""
+    },
+    {
+      "id": "NFR1.55",
+      "status": "OK",
+      "target": "security-design.md: The words are put together in one place"
+    },
+    {
+      "id": "NFR2.13",
+      "status": "OK",
+      "target": "security-design.md: The public row becomes a draft in the same step"
+    },
+    {
+      "id": "NFR2.9",
+      "status": "OK",
+      "target": "security-design.md: Unchanged from the part before: copies of a picture last at most 5 minutes, also when its text is taken down"
+    },
+    {
+      "id": "NFR2.14",
+      "status": "OK",
+      "target": "security-design.md: The time is taken away from the row, so nothing is left that can pass"
+    },
+    {
+      "id": "NFR2.15",
+      "status": "OK",
+      "target": "security-design.md: Today's trigger on the public row works out the profile's time again"
+    },
+    {
+      "id": "NFR4.18",
+      "status": "OK",
+      "target": "security-design.md: Sent and given up both empty the fields in the same write"
+    },
+    {
+      "id": "NFR4.19",
+      "status": "OK",
+      "target": "security-design.md: `mail` logs the id and a code"
+    },
+    {
+      "id": "NFR4.20",
+      "status": "OK",
+      "target": "security-design.md: The contributor's deletion also deletes the archive's records about the text and every row in the queue"
+    },
+    {
+      "id": "NFR4.21",
+      "status": "OK",
+      "target": "security-design.md: See \"Pictures from Editors\""
+    },
+    {
+      "id": "NFR4.22",
+      "status": "OK",
+      "target": "security-design.md: Checked when the e-mail is taken"
+    },
+    {
+      "id": "NFR3.7",
+      "status": "OK",
+      "target": "security-design.md: Nothing shared is changed"
+    },
+    {
+      "id": "NFR9.8",
+      "status": "OK",
+      "target": "security-design.md: Attempts that began in the last 24 hours and have no failure recorded are counted: those that were sent, those on their way, and those whose answer never came"
+    },
+    {
+      "id": "NFR9.9",
+      "status": "OK",
+      "target": "security-design.md: Each limit counts its own table or its own purpose"
+    },
+    {
+      "id": "NFR9.10",
+      "status": "OK",
+      "target": "security-design.md: Those that were never tried go first, then the one that has waited longest since its latest attempt"
+    },
+    {
+      "id": "NFR7.85",
+      "status": "OK",
+      "target": "scalability-design.md: Both lock the article first"
+    },
+    {
+      "id": "NFR7.86",
+      "status": "OK",
+      "target": "scalability-design.md: The order above"
+    },
+    {
+      "id": "NFR7.87",
+      "status": "OK",
+      "target": "scalability-design.md: The second editor's revision is old, and gets today's conflict message with what happened"
+    },
+    {
+      "id": "NFR7.67",
+      "status": "OK",
+      "target": "reliability-design.md: The trigger runs inside the decision"
+    },
+    {
+      "id": "NFR7.68",
+      "status": "OK",
+      "target": "reliability-design.md: The database only notes the request to `mail`, and sends it when the step is saved"
+    },
+    {
+      "id": "NFR7.69",
+      "status": "OK",
+      "target": "reliability-design.md: Each e-mail is taken just before it is sent, never several at once"
+    },
+    {
+      "id": "NFR7.70",
+      "status": "OK",
+      "target": "reliability-design.md: The result is written only if the e-mail still waits"
+    },
+    {
+      "id": "NFR7.71",
+      "status": "OK",
+      "target": "reliability-design.md: The time of the attempt is written when the e-mail is taken"
+    },
+    {
+      "id": "NFR7.72",
+      "status": "OK",
+      "target": "reliability-design.md: One lock around counting and picking"
+    },
+    {
+      "id": "NFR7.73",
+      "status": "OK",
+      "target": "reliability-design.md: A submission that no longer waits has a newer record, which gave up its e-mail"
+    },
+    {
+      "id": "NFR7.74",
+      "status": "OK",
+      "target": "reliability-design.md: The e-mail is made only from its row"
+    },
+    {
+      "id": "NFR7.75",
+      "status": "OK",
+      "target": "reliability-design.md: Each step is one function in the database"
+    },
+    {
+      "id": "NFR7.76",
+      "status": "OK",
+      "target": "reliability-design.md: The column for the editor in the archive's record can be empty, and a rule allows that only for \"restored\""
+    },
+    {
+      "id": "NFR7.77",
+      "status": "OK",
+      "target": "reliability-design.md: Nothing empties the first time of publication"
+    },
+    {
+      "id": "NFR7.78",
+      "status": "OK",
+      "target": "reliability-design.md: The page asks for the article again"
+    },
+    {
+      "id": "NFR7.79",
+      "status": "OK",
+      "target": "reliability-design.md: The parts for conflict and \"Någon hann före\" are today's"
+    },
+    {
+      "id": "NFR7.80",
+      "status": "OK",
+      "target": "reliability-design.md: Functions keep their names and what they take"
+    },
+    {
+      "id": "NFR5.8",
+      "status": "OK",
+      "target": "reliability-design.md: Today's parts for dialogs, notes and messages"
+    },
+    {
+      "id": "NFR5.9",
+      "status": "OK",
+      "target": "reliability-design.md: Today's parts for dialogs, notes and messages"
+    },
+    {
+      "id": "NFR6.7",
+      "status": "OK",
+      "target": "reliability-design.md: One file of words with a test that compares the languages"
+    }
+  ]
+}

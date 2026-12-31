@@ -2,8 +2,13 @@
 // check (NFR3). It runs the real request handler over the sample site data, so the
 // pages render as they do in production. Run with: node scripts/articles-stub-server.ts
 // Local only: it binds to 127.0.0.1 and holds no secrets.
+import { readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { handleArticlesRequest } from '../supabase/functions/_shared/articleHandler.ts';
+import {
+  handlePicturesRequest,
+  type PicturesRepository,
+} from '../supabase/functions/_shared/picturesHandler.ts';
 import { SITE } from '../cypress/fixtures/site.ts';
 import { createInMemoryRepository } from '../cypress/support/inMemoryRepository.ts';
 
@@ -17,7 +22,41 @@ const CORS_HEADERS = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-const repository = createInMemoryRepository(SITE);
+// The article that Lighthouse opens has a contributor's own pictures (US-0201), so that the time to load them
+// is measured. They are sent by the real function's code. On the site they are at /bilder/ (vite.config.ts).
+const PICTURES_PATH = '/functions/v1/pictures/';
+const SAMPLE = '/images/sample/turbines.webp';
+const NAME = '8f0e1c52-3b7a-4d7e-9a51-0c2f6d9b1e34';
+const PICTURE = `/bilder/${NAME}/${NAME}.webp`;
+const MEASURED = 'europas-energipolitik-kraver-nya-prioriteringar';
+const pictureFile = new Blob([readFileSync(new URL(`../public${SAMPLE}`, import.meta.url))]);
+const picturesRepository: PicturesRepository = {
+  isPublic: async (text, picture) => `/bilder/${text}/${picture}` === PICTURE,
+  file: async () => pictureFile,
+  begin: async () => null,
+  remove: async () => 0,
+  removeImages: async () => 0,
+  finish: async () => undefined,
+  late: async () => false,
+};
+
+const repository = createInMemoryRepository({
+  ...SITE,
+  articles: SITE.articles.map((article) =>
+    article.slug === MEASURED
+      ? { ...article, lead_image_url: PICTURE, body: article.body.replaceAll(SAMPLE, PICTURE) }
+      : article,
+  ),
+});
+
+async function sendPicture(path: string, res: ServerResponse) {
+  const { response } = await handlePicturesRequest(new Request(`http://127.0.0.1${path}`), {
+    repository: picturesRepository,
+    log: console,
+  });
+  res.writeHead(response.status, Object.fromEntries(response.headers));
+  res.end(Buffer.from(await response.arrayBuffer()));
+}
 
 function send(res: ServerResponse, status: number, body?: unknown) {
   res.writeHead(status, { ...CORS_HEADERS, 'Content-Type': 'application/json' });
@@ -44,6 +83,13 @@ function readBody(req: IncomingMessage): Promise<string> {
 
 const server = createServer((req, res) => {
   const path = (req.url ?? '').split('?')[0];
+  if (req.method === 'GET' && path?.startsWith(PICTURES_PATH)) {
+    sendPicture(path, res).catch((error: unknown) => {
+      console.error('articles stub: a picture failed', error);
+      res.destroy();
+    });
+    return;
+  }
   if (path !== PATH) {
     send(res, 404, { error: 'Not found.' });
     return;

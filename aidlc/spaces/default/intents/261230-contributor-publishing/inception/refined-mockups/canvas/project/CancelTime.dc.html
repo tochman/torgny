@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Dialog: ta bort tiden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#111111}
+</style>
+</helmet>
+<div style="min-height:400px;width:640px;box-sizing:border-box;background:#ffffff;color:#111111;font-family:Archivo,system-ui,sans-serif;font-size:16px;font-weight:500;line-height:1.4;display:flex;flex-direction:column">
+<div style="flex:1;background:rgb(17 17 17 / 60%);display:flex;align-items:center;justify-content:center;padding:16px"><div role="dialog" aria-modal="true" aria-label="Ta bort tiden?" style="box-sizing:border-box;width:100%;max-width:560px;background:#ffffff;border:2px solid #111111;padding:28px;display:flex;flex-direction:column;gap:18px"><h2 style="margin:0;font-size:26px;line-height:1.1;font-weight:900">Ta bort tiden?</h2><p style="margin:0;font-size:17px;line-height:1.45;">”Byskolan är ingen utgift” publiceras inte 2 januari kl. 07.00. Texten blir skribentens utkast igen, och Karin Holm får ett mejl.</p><div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;"><button type="button" style="min-height:44px;padding:6px 16px;border:2px solid #111111;font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;background:#ffffff;color:#111111;">Avbryt</button><button type="button" style="min-height:44px;padding:6px 16px;border:2px solid #111111;font-family:inherit;font-size:16px;font-weight:700;line-height:1.4;background:#111111;color:#ffffff;">Ta bort tiden</button></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":400}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

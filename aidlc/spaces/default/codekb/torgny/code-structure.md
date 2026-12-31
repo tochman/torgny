@@ -20,7 +20,8 @@
 | `supabase/functions/feed/` | Entry of the function that receives analyses |
 | `supabase/functions/write-draft/` | Entry of the function that has drafts written |
 | `supabase/functions/commons-images/` | Entry of the function that searches Wikimedia Commons |
-| `supabase/functions/_shared/` | The logic of the four functions, the editorial line, the list of parties, and their tests |
+| `supabase/functions/contact/` | Entry of the function behind the contact form |
+| `supabase/functions/_shared/` | The logic of the five functions, the check of a contact message that the form uses too, the editorial line, the list of parties, and their tests |
 | `supabase/migrations/`, `supabase/tests/` | Schema, sample content, pgTAP tests and two integration tests |
 | `cypress/` | Browser tests, sample site data, in-memory repository, stand-in for the tool's backend |
 | `scripts/` | Stand-in for the function `articles`, used by Lighthouse |
@@ -31,13 +32,14 @@
 ## Entry points
 
 - Browser: `index.html`, `src/main.tsx`, `src/app/App.tsx`
-- Editor tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`. Routes: the list, `artiklar/:id`, `skribenter`, `analyser`, `analyser/:id`, `partier`.
+- Editor tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`. Routes: the list, `artiklar/:id`, `skribenter`, `analyser`, `analyser/:id`, `anmalningar`, `partier`.
 - Backend for readers: `supabase/functions/articles/index.ts`
-- Backend for the tool: the `editorial_*` functions in the migrations from `20261216090000_editor_tool.sql` to `20261226090000_article_translations.sql` (the one after it, `20261227090000_reader_language.sql`, is for readers only), and those for reports and corrections in `20261228090000_article_corrections.sql`. The newest migration is `20261229090000_article_dates.sql`, for readers. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
+- Backend for the tool: the `editorial_*` functions in the migrations from `20261216090000_editor_tool.sql` to `20261226090000_article_translations.sql` (the one after it, `20261227090000_reader_language.sql`, is for readers only), and those for reports and corrections in `20261228090000_article_corrections.sql`. The newest migration is `20261230090000_contact_messages.sql`, for the contact form; it replaces no function. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
 - Link previews: `src/preview/edge.ts`
 - Receiving: `supabase/functions/feed/index.ts`, and the job `feed-read` in the database
 - Writing drafts: `supabase/functions/write-draft/index.ts`, called by `requestDraft` in `editorialResource.ts`
 - Image search: `supabase/functions/commons-images/index.ts`, called by `searchCommons`, `pickCommonsImage` and `suggestCommonsWords` in `editorialResource.ts`
+- Contact form: `supabase/functions/contact/index.ts`, called by `sendContactMessage` in `contactResource.ts` and by the job `contact-retry`
 - Local stand-in for the backend: `scripts/articles-stub-server.ts`
 
 ## Patterns
@@ -80,7 +82,7 @@ Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses the
 ### The editor tool
 
 - `EditorialApp.tsx` holds the frame, the menu and the routes. `paths.ts` has the addresses.
-- `session.tsx` signs in and gives the pages `run`, which every request goes through. It shows the sign-in form or the no-access page when an answer calls for it. The session holds the editor's name and nothing about rights.
+- `session.tsx` signs in and gives the pages `run`, which every request goes through. It shows the sign-in form or the no-access page when an answer calls for it. Its states are `checking`, `signed_out`, `no_access`, `unavailable`, `signed_in` and `expired`; in the last one the page stays under the sign-in form. The session holds the editor's name and nothing about rights.
 - `model.ts` has the types and checks every answer about articles, their versions and contributors; `analysisModel.ts` does the same for analyses and `attitudesModel.ts` for the attitudes. Extra fields are ignored; an unknown state, format, origin, analysis status or outcome fails the whole answer. The article states are `ARTICLE_STATES` in `model.ts`: `draft`, `scheduled`, `published`. Archived is a separate field.
 - `useLoaded.ts` loads a list, with an error and a reload. The request it gets must be the same function between renders. Nothing in the tool polls for changes, except that `AnalysisDraft.tsx` asks every five seconds while a draft is being written.
 - `ui.tsx` has the shared parts: `Button`, `Field`, `Message`, `ProblemList`, `LoadError`, `Loading`, `PageTitle`, `ListPage` (the frame of a list with filters), `StateBadge`, `AttentionLabel` and `Collapsible` (a folding section with a summary, which remembers in the browser whether it is open).
@@ -121,6 +123,33 @@ The side column has the publish panel and then folding sections:
 An archived article's fields are inside a disabled `fieldset`. The list of all articles is loaded only for an opposing view, to choose the other side among those that are not drafts (`choosablePairs`).
 
 `ArticlePreview.tsx` draws any `ArticleContent` as readers would see it.
+
+### What a writer's view could share
+
+From the focused scan for US-0201 on 2026-12-30. What each part needs today; nothing here says how the work should be done.
+
+| Part | Needs | Tied to editors by |
+|---|---|---|
+| `ui.tsx`, `Dialog.tsx`, `formatting.ts`, `fieldProblems.ts`, `slug.ts`, `imageFile.ts`, `stockholmTime.ts` | Texts from `useTexts()` at most | Nothing |
+| `unsaved.ts`, `src/lib/backGuard.ts` | Nothing | Nothing |
+| `BodyField.tsx` | The text and a way to change it | Its image dialog, which holds `ImageUpload` and `CommonsSearch`. The server refuses both for others. |
+| `ImageUpload.tsx`, `useLoaded.ts` | `run` from the session | The storage policy, for the upload |
+| `ArticlePreview.tsx` | An `ArticleContent` and the list of contributors | `editorial_contributors`, where the page gets the list |
+| `publishCheck.ts` | An `ArticleContent` | Asks for a contributor, a section and the rest that an editor fills in |
+| `TextFields` in `ArticleFields.tsx` | Headline, standfirst and body | Nothing |
+| The detail fields in `ArticleFields.tsx` | Contributor, origin, format, sections, topic, address, pair | Contributors, the list of all articles, "new contributor" |
+| `ArticleEditPage.tsx`, `PublishPanel.tsx` | Every call about one article | All of them are `editorial_*` |
+| `SignInForm.tsx`, `session.tsx` | E-mail and password | Success means that `editorial_me` gave a name |
+| `ArticleListPage.tsx` | The whole list, filtered in the browser | `editorial_list` gives every article |
+
+Limits on where such code can stand:
+
+- `src/architecture.test.ts:58-74`: only the delayed import of `'../editorial/EditorialApp'` in `App.tsx` may reach `src/editorial/` or `src/resources/editorial*`. Another entry needs a change in the test.
+- `src/architecture.test.ts:92-98` and ESLint: only `editorialClient.ts` may import the full `supabase-js`, which is what can sign in.
+- `netlify.toml`: `noindex` and `no-referrer` are set for `/redaktion` and `/redaktion/*` only, and the link preview function leaves out only the tool. `/skribenter` and `/skribenter/:slug` are public pages, and every one-part address under `/skribenter/` is read as a contributor.
+- There is no autosave. `ArticleEditPage` saves with the button or Ctrl/Cmd+S, and the first save changes the address from `ny` to the article's id.
+- The tool stores the session as `torgny.editorial`, so one browser holds one signed-in person.
+- `texts.ts` has the sign-in texts. `signIn.intro` already speaks to those who write as well as edit, and the help says to ask the person who manages accounts.
 
 ### Analyses in the tool
 
@@ -203,25 +232,27 @@ Functions that have been replaced. The others stand where they were made.
 | A reason in one line | `ReasonField` in `Dialog.tsx` and `editorial.removal_reason`, at most 1,000 characters |
 | Something beside an article that applies at once | `editorial.article_translations` with `TranslationLink.tsx`, and `editorial.article_corrections` |
 | Contact | See "Where contact and the company are named" |
-| Errors in the public site | `invoke` in `articleResource.ts` turns every error status but 404 into `network`. A refused form would therefore look like a network failure. The tool's `editorialResource.ts` does tell `invalid` apart. |
+| Errors in the public site | `invoke` in `articleResource.ts` turns every error status but 404 into `network`. The contact form has a resource of its own, `contactResource.ts`, with `received`, `limit` and `failed`. The tool's `editorialResource.ts` does tell `invalid` apart. |
 
 `editorial_delete` names each table it clears. A new table with an article's id must cascade, be named there, or be meant to outlive the article as `article_removals` and `article_corrections` do. The guard on archived articles is a trigger on three named tables.
 
 ### Where contact and the company are named
 
-From the scan for US-1007 on 2026-12-29, corrected on 2026-12-30 after it was built.
+From the scan for US-1007 on 2026-12-29, corrected on 2026-12-30 after it and the contact form (US-1013) were built.
 
 | Place | What is there |
 |---|---|
-| The address | `CONTACT_EMAIL`, `src/app/contact.ts:5`, `torgny-magasin@auctum.se`. Written out again in `PrivacyPage.test.tsx` and `AboutPage.test.tsx:179`. The deploy stops if this one file contains `example.com` (`ci.yml:141-146`), so an address kept elsewhere is not checked. |
-| Contact section | `AboutPage.tsx:77-128`, id and hash `kontakt`, `tabIndex={-1}`, region named by its heading, test id `about-contact`. Company in one paragraph and the address in another, then a list from `CONTACT_ROUTES` (`:14-22`) with test ids `contact-<reason>`, `contact-write` and `contact-privacy-policy`. |
-| Its texts | `about.contactTitle` and `contact.*`, `dictionaries.ts:252-279` and `:529-555`: for each reason a name, an explanation and a subject. `{email}` and `{policy}` are split in the component (`:32-33`). `contact.address` says that all e-mail goes to the address and that the choice fills in the subject. Approved wording, changed only with the product owner's approval. |
+| The address | `CONTACT_EMAIL`, `src/app/contact.ts:5`, `torgny-magasin@auctum.se`. Written out again as `TO` in `contactHandler.ts:19`, which must be changed with it, and in tests. The deploy stops if `contact.ts` contains `example.com` (`ci.yml:141-146`), so an address kept elsewhere is not checked. |
+| Contact section | `AboutPage.tsx:64-87`, id and hash `kontakt`, `tabIndex={-1}`, region named by its heading, test id `about-contact`. Company, address as text, a link to the invitation (`contact-write`), and the form. |
+| The form | `src/components/ContactForm.tsx`, test ids `contact-<field>`, `contact-submit`, `contact-error`, `contact-done` and `contact-privacy-policy`. Reasons, limits and the check are in `supabase/functions/_shared/contactMessage.ts`, shared with the function. |
+| Its texts | `about.contactTitle` and `contact.*`, `dictionaries.ts:252-289` and `:539-575`. `{policy}` is split in the form. Approved wording, changed only with the product owner's approval. |
+| The e-mail to the mailbox | `contactHandler.ts:16-30, 105-128`: sender, recipient, reasons in Swedish and the layout |
 | Its address | `CONTACT_PATH`, `navigation.ts:31`. Scrolling and focus: `useScrollToNewPage.ts:33-40`. |
 | Footer | `SiteFooter.tsx:33-35`, `footer-contact`, text `footer.contact` (`dictionaries.ts:72`, `:363`) |
 | Menu | `MORE_ITEMS`, `SiteMenu.tsx:16-21`: no contact entry. It marks the current page with `NavLink`, which looks at the path and not the section, so an entry with `CONTACT_PATH` would be marked together with About. |
-| Report an error | `ReportError.tsx:14-29`, texts `report.*`, `dictionaries.ts:117-122`, `:403-408`. Stays an e-mail link after US-1013. |
-| Invitation | `ContributorsPage.tsx:41-58`, texts `invitation.*`, `dictionaries.ts:190-203`, `:471-484`. Uses `report.address` for the address as text. |
-| Privacy policy | `privacyPolicy.ts:33, 80, 95, 142` put the address in the text; `TextPage.tsx:5-9` makes it a link. Only that address and `imy.se` become links, so another address or an address with a subject needs a change there. |
+| Report an error | `ReportError.tsx:14-29`, texts `report.*`, `dictionaries.ts:117-122`, `:413-418`. Still an e-mail link after US-1013. |
+| Invitation | `ContributorsPage.tsx:41-58`, texts `invitation.*`, `dictionaries.ts:190-203`, `:481-494`. Uses `report.address` for the address as text. |
+| Privacy policy | `privacyPolicy.ts:33, 81, 96, 144` put the address in the text; `TextPage.tsx:5-9` makes it a link. Only that address and `imy.se` become links, so another address or an address with a subject needs a change there. |
 | The company | `COMPANY` in `contact.ts:11-14`, one text for each language, used by the contact section and the privacy policy. A change there changes the policy's published text. |
 | Other `mailto:` | `articleBody.ts:120` lets an article link to an e-mail address |
 
@@ -233,7 +264,7 @@ From the scan for US-0213 on 2026-12-29, corrected after the invitation was buil
 |---|---|
 | Page and route | `src/pages/ContributorsPage.tsx`, `App.tsx:67`. The profile is `App.tsx:68`. |
 | Header and menu | `NAV_ITEMS`, `navigation.ts:23`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:110` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
-| About page | `AboutPage.tsx:73-75`, a link with `invitation.title` as its text, and `:101-103` in the contact section |
+| About page | `AboutPage.tsx:60-62`, a link with `invitation.title` as its text, and `:82-84` in the contact section |
 | Title and description | `ContributorsPage.tsx:13-17` in the browser and `linkPreview.ts:111` for shared links, both from `invitation.title` and `invitation.description`. A fixed page's description is not shortened. |
 | Text | The keys `invitation.*` in both dictionaries, approved by the product owner |
 | Data | None: the page fetches nothing and lists nobody. The function's action `contributors` still exists, but nothing on the site calls it. `toContributorList` in `articleResource.ts` is used by the search. |
@@ -253,7 +284,7 @@ From the scan for US-1002 on 2026-12-29, corrected after the privacy policy was 
 | Address | A constant in `navigation.ts:26-34` |
 | Route | `App.tsx:61-75`, inside `Layout` |
 | Page | A component in `src/pages/` with `useDocumentMeta({ title, description, canonicalUrl })`. `PrivacyPage.tsx` is 28 lines. |
-| Text in the dictionaries | Keys in both `sv` and `en`, as `about.*` and `invitation.*`. The types force the same keys. Plain strings, so the component places the links. The policy has only its title, description and the invitation's link there (`privacy.*`, `:283-285`, `:557-559`). |
+| Text in the dictionaries | Keys in both `sv` and `en`, as `about.*` and `invitation.*`. The types force the same keys. Plain strings, so the component places the links. The policy has only its title, description and the invitation's link there (`privacy.*`, `:293-295`, `:577-579`). |
 | Text as a structure | `EditorialLineText`: for each language a title, an introduction and sections with heading, text and points. `src/domain/privacyPolicy.ts` holds the policy with `version` and `appliesFrom`, and the page puts them in the text at `{version}` and `{date}`. `EDITORIAL_LINE` (`_shared/editorialLine.ts:22-39`) has `version` and `approvedOn`, and its page shows "not found" until it is approved. That one is in `_shared/` only because the writer needs it too. |
 | Drawing | `src/components/TextPage.tsx`, shared by the editorial line and the policy. It makes links only of the contact address and `imy.se`, and gives sections no ids, so nothing can link to one of them. |
 | Footer and menu | `SiteFooter.tsx:26-40` and `MORE_ITEMS`, `SiteMenu.tsx:16-21`. The header has no room for more (`shell.cy.ts`). |
@@ -286,7 +317,7 @@ Tests that such a page meets:
 
 ### Where something for a signed-in reader would touch the code
 
-Nothing of this kind exists. These are the places and limits that are there today.
+Nothing of this kind exists. What concerns a signed-in writer is under "What a writer's view could share". These are the places and limits that are there today.
 
 | Place | What is there |
 |---|---|
@@ -298,13 +329,15 @@ Nothing of this kind exists. These are the places and limits that are there toda
 | Something beside an article that is not part of it | `ArticlePage.tsx:13-29` adds `ReportError` and `RelatedContent` around `ArticleView`, so the tool's preview does not get them |
 | Something on a card | `ArticleCard.tsx:36-70` is one link. The link to the other language stands after it (`:76-88`), since a control cannot be inside a link. |
 | A page with a list | `ReadingListPage.tsx` and `SearchPage.tsx`: heading, `Skeleton`, `StatusMessage` with a retry, list. `EmptyState` for an empty one, and `ArticleFeedList` with `LoadMore`, which moves focus to the first new card. |
-| Reading data | `useResource` in `useArticle.ts` is private to the file, only reads, and keeps nothing. No public code writes. |
+| Reading data | `useResource` in `useArticle.ts` is private to the file, only reads, and keeps nothing. The only public code that sends something to be stored is `contactResource.ts`. |
 
 ### Forms on the public site
 
-`SearchForm` is the only form, and the model for a text field: visible label with `useId`, a hint that is always in the page as `role="status"` and named by `aria-describedby`, `aria-invalid`, focus on the field after an error, and test ids `search-*`. `SelectFilter` wraps a native select with a label, and `FormatFilter` shows toggle buttons. `StatusMessage` has the role alert or status. No public form has several fields, a text area, or a state for sending, and no form library is installed.
+`ContactForm` (US-1013) is the form with several fields: a private `Field` with label, control, problem and help (`ContactForm.tsx:40-70`), focus on the first field that is wrong, a button that is never disabled while it sends, `role="alert"` for a failure, and focus on the confirmation that replaces the form. No form library is used.
 
-The tool has what is missing in `ui.tsx`: `Field` (`:56-96`) ties label, hint and error to a field, `ProblemList` (`:99-121`) sums up errors, and `Message` (`:124-142`) shows a result. Public code may not import it: `architecture.test.ts:58-99` stops anything from `src/editorial/`, so a shared part would have to move to `src/components/`.
+`SearchForm` has one text field: visible label with `useId`, a hint that is always in the page as `role="status"` and named by `aria-describedby`, `aria-invalid`, focus on the field after an error, and test ids `search-*`. `SelectFilter` wraps a native select with a label, and `FormatFilter` shows toggle buttons. `StatusMessage` has the role alert or status.
+
+The tool has parts of its own in `ui.tsx`: `Field` (`:56-96`) ties label, hint and error to a field, `ProblemList` (`:99-121`) sums up errors, and `Message` (`:124-142`) shows a result. Public code may not import it: `architecture.test.ts:58-99` stops anything from `src/editorial/`, so a shared part would have to move to `src/components/`.
 
 A public form also meets these: every key is needed in both dictionaries, no public page may have a disabled button (`shell.cy.ts:81-103`), only `src/resources/` may call the backend, and the axe and width checks of the page it stands on.
 
@@ -351,15 +384,15 @@ Three words are easily mixed up:
   - its name in the deploy step in `ci.yml`, which deploys each function by name
   - the JWT check in `supabase/config.jsonc`, if callers have no Supabase key
   - its secrets, which are set by hand in Supabase
-  - checks in the smoke test and in `monitor.yml`. Those for `feed` and `write-draft` send `{}` and expect the function's own refusal, so they store nothing (`ci.yml:365-387`, `monitor.yml:161-187`); `commons-images` has none.
+  - checks in the smoke test and in `monitor.yml`. Those for `feed` and `write-draft` send `{}` and expect the function's own refusal, so they store nothing (`ci.yml:365-387`, `monitor.yml:161-187`); that for `contact` asks for `status`, which saves and sends nothing (`ci.yml:391-399`, `monitor.yml:189-206`); `commons-images` has none.
   - stand-ins in `cypress/support/commands.ts` and `scripts/articles-stub-server.ts` if the site calls it. Both cover only `articles` today, and the stub server answers 404 for anything else.
   - a paragraph in `supabase/README.md`, also about its secret. `write-draft/` with `draftHandler.ts` and `draftRepository.ts` is the closest one to copy for a function that writes.
-- **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`. A job that only runs SQL needs neither. `source_analyses.test.sql:329` shows how a job's schedule is tested.
-- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261229090000_article_dates.sql`; `20261230090000` is the next free one in the pattern, whose dates run ahead of the days the migrations were made. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before". Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
+- **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`. A job that only runs SQL needs neither, as `contact-delete`. `contact-retry` works out its address from that of `feed`. `source_analyses.test.sql:329` shows how a job's schedule is tested.
+- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261230090000_contact_messages.sql`; `20261231090000` is the next free one in the pattern, whose dates run ahead of the days the migrations were made. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. A replaced function is copied whole, with a comment that begins "As before". Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
 - **Function for the editor tool**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration
-  - the number of functions in `supabase/tests/editor_tool.test.sql`, thirty-three today
+  - the number of functions in `supabase/tests/editor_tool.test.sql` (`:96-100`), thirty-three today. The test calls every function with this prefix as people who are not editors and expects a refusal, so a function that such a person may use cannot have the prefix, and then needs access tests of its own.
   - a call in `editorialResource.ts` and a mapper in `model.ts`, `analysisModel.ts` or `attitudesModel.ts`
   - the mocked functions at the top of the page's test, such as `ArticleEditPage.test.tsx`
   - a stand-in in `cypress/support/editorialStub.ts`, which answers 404 for an unknown name

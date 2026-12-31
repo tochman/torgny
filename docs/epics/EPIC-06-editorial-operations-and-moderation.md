@@ -12,20 +12,20 @@
 
 ## User Stories
 
-**US-0601: Review and manage submitted contributions** 📋 Planned
+**US-0601: Review and manage submitted contributions** ✅ Done
 
 - As an **editor**, in order to **ensure that Torgny can maintain clear publication standards**, I would like to **review submitted contributions**.
 
 - **Epic:** EPIC-06
-- **Status:** Draft — not yet reviewed
+- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44). Every contribution needs an editor's approval, and nobody can publish without it.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Editors can identify new, pending, accepted, rejected and published submissions.
-  - [ ] **User experience:** Editors can provide a decision or feedback to the contributor.
-  - [ ] **Technical/product behaviour:** Submission status and relevant status changes are recorded.
-  - [ ] **Business:** The review policy distinguishes open self-publishing from content that requires prior editorial approval; the policy must be explicit before launch.
-  - [ ] A decision is recorded against the correct submission and the contributor can distinguish pending, accepted, rejected and returned-for-revision states. Repeated review actions do not create conflicting simultaneous decisions.
+  - [x] **User experience:** Editors can identify new, pending, accepted, rejected and published submissions.
+  - [x] **User experience:** Editors can provide a decision or feedback to the contributor.
+  - [x] **Technical/product behaviour:** Submission status and relevant status changes are recorded.
+  - [x] **Business:** The review policy distinguishes open self-publishing from content that requires prior editorial approval; the policy must be explicit before launch.
+  - [x] A decision is recorded against the correct submission and the contributor can distinguish pending, accepted, rejected and returned-for-revision states. Repeated review actions do not create conflicting simultaneous decisions.
 - **Dependencies:** TBD
 
 **US-0602: Feature selected contributions** 📋 Planned

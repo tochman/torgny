@@ -34,6 +34,8 @@ flowchart TD
   Feed[supabase/functions/feed] --> Shared
   Draft[supabase/functions/write-draft] --> Shared
   Commons[supabase/functions/commons-images] --> Shared
+  Contact[supabase/functions/contact] --> Shared
+  Components -->|the check of a contact message only| Shared
   Domain -->|the editorial line only| Shared
   Tool -->|the parties and the scale only| Shared
   Cypress[cypress] --> Shared
@@ -41,15 +43,15 @@ flowchart TD
   Scripts --> Cypress
 ```
 
-Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook; the others get their data from a page. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle`, `articleDescription` and `articleAlternates` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder, and the tool the list of parties and the scale. On the backend side, the four functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other outside that folder.
+Text fallback: the app uses pages, components, hooks and texts, and loads the editor tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook, and `ContactForm` sends its message through them; the others get their data from a page. `ContactForm` takes the reasons and the check of a message from the shared folder, and `contactResource.ts` its type. Resources use the domain. The editor tool uses resources, `ArticleView` and `AnalysisText` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle`, `articleDescription` and `articleAlternates` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. The domain takes the text of the editorial line from the shared folder, and the tool the list of parties and the scale. On the backend side, the five functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other outside that folder.
 
-Some links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `ReportError` and `TextPage` in `src/components/`, and `src/domain/privacyPolicy.ts`, take the contact address from `src/app/contact.ts`, which imports nothing; the policy and `AboutPage` also take the company's details from there. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`. In the tests, `cypress/e2e/editor.cy.ts` uses `diffText` from `src/editorial/versions.ts`.
+Some links go the other way: `editorialResource.ts` uses the types and answer checks in `src/editorial/model.ts`, `analysisModel.ts` and `attitudesModel.ts`, and the tool uses the language switch and wordmark address in `src/app/`. `ContactForm`, `ReportError` and `TextPage` in `src/components/`, and `src/domain/privacyPolicy.ts`, take the contact address from `src/app/contact.ts`, which imports nothing; the policy and `AboutPage` also take the company's details from there. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`. In the tests, `cypress/e2e/editor.cy.ts` uses `diffText` from `src/editorial/versions.ts`.
 
 Rules:
 
 - Only `src/resources/` may import Supabase, and only `editorialClient.ts` the full `supabase-js`.
 - No public module may import the editor tool, except the delayed import in `App.tsx`. `src/architecture.test.ts` checks both rules. It also checks that nothing in `src/` imports the AI library or the code that writes drafts, that only the tool uses `partyAttitudes`, and that no file gives a party an attitude. What both readers and editors see therefore lives in `src/components/` or `src/domain/`, as the text and sources of an analysis do.
-- `src/` and `supabase/functions/` never import each other in shipped code, with two exceptions: `src/domain/editorialLine.ts` passes on `_shared/editorialLine.ts`, so readers and the writer have the same text, and `src/editorial/attitudesModel.ts` uses `_shared/partyAttitudes.ts`. One test, `src/domain/article.test.ts`, reads the handler and a migration to check that allowed values agree, and `src/editorial/publishCheck.test.ts` reads its cases from a database test. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values. The rule for which addresses can be links is also written twice, in `src/domain/article.ts` and in `editorial.is_safe_address`.
+- `src/` and `supabase/functions/` never import each other in shipped code, with three exceptions: `src/domain/editorialLine.ts` passes on `_shared/editorialLine.ts`, so readers and the writer have the same text, `src/editorial/attitudesModel.ts` uses `_shared/partyAttitudes.ts`, and `ContactForm.tsx` with `contactResource.ts` uses `_shared/contactMessage.ts`. One test, `src/domain/article.test.ts`, reads the handler and a migration to check that allowed values agree, and `src/editorial/publishCheck.test.ts` reads its cases from a database test. The contract between them is the JSON described in `api-documentation.md`, so both sides repeat the allowed values. The rule for which addresses can be links is also written twice, in `src/domain/article.ts` and in `editorial.is_safe_address`.
 
 ### Between the tables
 
@@ -76,11 +78,15 @@ Rules:
 | `editorial.unavailable_references` | `editorial.analyses`, `editorial.editors` | no action | |
 | `editorial.analyses`, `editorial.feed_failures` | `editorial.sources` | no action | |
 | `editorial.editors` `user_id` | `auth.users` | no key | The row and the record outlive a deleted account |
+| `public.contributors` | nothing | | No link to an account or to an editor |
+| `editorial.contact_messages` | nothing | | Stands alone |
 | `storage.objects` in `images` | nothing | | Articles and contributors hold the public address as text; no table links them |
 
 The two articles of an external analysis are joined by the value they share, not by a reference. Two own articles are joined by `article_translations`, which points at the working versions, so a draft can be linked. `paired_article_id` points at the public row, which is why a draft cannot be chosen as the other side.
 
 Apart from `article_translations`, which cascades, and `paired_article_id`, which is set to null, no reference gives way at a delete, so an analysis with a version, decision or link cannot be removed by accident, and neither can an article with a record, a link or a draft run.
+
+Twenty columns point at `editorial.editors(user_id)` to say who did something. A person who is not in that table cannot be recorded in any of them.
 
 For the same reason an editor who has done anything in the tool cannot be deleted from `editorial.editors`: the records point at the row without giving way. Removing an editor's name would mean changing the name, not deleting the row.
 
@@ -114,10 +120,11 @@ Text fallback: the record of publications, the links to analyses and the draft r
 | Riksdagsmonitor's feed | New and changed analyses | What has been received stays. Failed fetches are tried again every hour, and the tool warns when the source has not been read for three hours. Readers are not affected. |
 | Anthropic's API | Writing drafts, and help with images | The attempt is recorded as failed with a reason, and the editor can try again. Everything else works. |
 | Wikimedia Commons | The image search in the tool | The tool says that Commons is busy, and nothing in the article changes. Images that were picked are Torgny's own copies. |
+| Resend | Sends contact messages to the mailbox | The message is saved and tried again every hour for three days. The monitor raises an issue after two hours. |
 | Netlify | Delivers the site and link previews | The site is down; the monitor raises an issue. If only the preview function fails, the page is sent without it. |
 | Services that show link previews, such as Facebook and X | They fetch a page and its image when a link is shared | The link is shown without a headline or image. Facebook asks for part of a page with `Range`; since 2026-12-29 the function answers with the whole page (US-0002). Facebook also keeps what it has fetched, so a correction shows only when it fetches again. |
 
-Riksdagsmonitor's feed, Anthropic's API and Wikimedia Commons are the only outside services that the backend calls. For a draft, Anthropic gets the analysis, the editorial line and the attitudes to the parties, and nothing about readers or editors.
+Riksdagsmonitor's feed, Anthropic's API, Wikimedia Commons and Resend are the only outside services that the backend calls. For a draft, Anthropic gets the analysis, the editorial line and the attitudes to the parties, and nothing about readers or editors.
 
 The site loads no third-party scripts, and its fonts and sample images come from its own domain. Images uploaded by editors come from Supabase Storage. An article, contributor or ad may point to an image on another https address. The documents and references in an analysis are links to other sites. Torgny never tries them; an editor can mark one that no longer works.
 
@@ -133,14 +140,13 @@ Written for the privacy policy (US-1002), from the repository at 2026-12-29, and
 | Wikimedia Commons | The editor's search words, from Torgny's function and not from the editor's browser | Not stated |
 | GitHub | Source code, CI and alerts. No reader data. | Not stated |
 | one.com, the mail provider for `torgny-magasin@auctum.se` | All e-mail to Torgny, also from people who want to write or report an error | The policy names the provider, but no location. E-mail is deleted at most 12 months after the last contact, unless a text came of it. |
+| Resend | A visitor's message, with name and e-mail address if given | Policy: keeps an e-mail for up to 30 days; can be handled in the USA, under the Data Privacy Framework and standard contractual clauses |
 
-Resend, chosen for the contact form (US-1013, 2026-12-30), is not in use. It would get a visitor's name, e-mail address and message. The repository does not say where it handles data or for how long it keeps it.
-
-The agreements themselves and backups are not described anywhere in the repository.
+Supabase also keeps the contact messages, for 12 months. The agreements themselves and backups are not described anywhere in the repository.
 
 ### Fulcrum
 
-Another project with its own schema in the same hosted database. Neither uses the other's tables, as far as this repository shows. They depend on each other in one way: the list of applied migrations is common, so Torgny's deploy has to accept Fulcrum's. How is in `architecture.md` under "Releasing a change". A hosted Supabase project also has one Auth, so accounts, sign-up and e-mail settings are common to both (platform knowledge; not checked in the hosted project).
+Another project with its own schema in the same hosted database. Neither uses the other's tables, as far as this repository shows. They depend on each other in two ways that the repository shows: they share the key and the daily limit at Resend (`supabase/README.md:201`), and the list of applied migrations is common, so Torgny's deploy has to accept Fulcrum's. How is in `architecture.md` under "Releasing a change". A hosted Supabase project also has one Auth, so accounts, sign-up and e-mail settings are common to both (platform knowledge; not checked in the hosted project).
 
 ### Riksdagsmonitor
 

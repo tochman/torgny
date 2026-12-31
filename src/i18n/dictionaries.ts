@@ -294,6 +294,10 @@ export const sv = {
   'privacy.description': 'Vilka personuppgifter Torgny hanterar, varför och hur länge.',
   'privacy.invitationLink': 'Så hanterar vi dina uppgifter',
 
+  // The terms themselves are in src/domain/contributorTerms.ts (US-0201).
+  'terms.title': 'Villkor för skribenter',
+  'terms.description': 'Det här gäller när du skriver för Torgny.',
+
   'notFound.title': 'Sidan hittades inte',
   'notFound.text': 'Sidan du letar efter finns inte eller är inte publicerad.',
   'notFound.home': 'Till startsidan',
@@ -577,6 +581,9 @@ export const en: Dictionary = {
   'privacy.title': 'Privacy policy',
   'privacy.description': 'Which personal data Torgny handles, why and for how long.',
   'privacy.invitationLink': 'How we handle your details',
+
+  'terms.title': 'Terms for contributors',
+  'terms.description': 'What applies when you write for Torgny.',
 
   'notFound.title': 'Page not found',
   'notFound.text': 'The page you are looking for does not exist or is not published.',

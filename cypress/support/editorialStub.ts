@@ -3,6 +3,7 @@
 // A stand-in for what the editor tool uses in Supabase: sign-in, the editorial_* functions and
 // image upload. It remembers what is saved within one test, so the tool behaves as it does with
 // the database. It does not check who may do what or what can be published: the database tests do.
+import { CONTRIBUTOR_TERMS_VERSION } from '../../src/domain/contributorTerms.ts';
 import { TEST_ATTITUDES } from '../../supabase/functions/_shared/draftTestData.ts';
 import { PARTIES } from '../../supabase/functions/_shared/partyAttitudes.ts';
 import { SITE } from '../fixtures/site.ts';
@@ -14,6 +15,24 @@ export const EDITOR = {
   password: 'ett långt lösenord',
   name: 'Anna Ek',
 };
+
+/** Somebody who writes for Torgny (US-0201). The password is the one that a test chooses with the link. */
+export const CONTRIBUTOR = {
+  id: 'c0000000-0000-4000-8000-000000000009',
+  email: 'nils@example.org',
+  password: 'tolv ord i rad',
+  name: 'Nils Prov',
+};
+const ACTIVE_CONTRIBUTOR = {
+  contributor_id: CONTRIBUTOR.id,
+  name: CONTRIBUTOR.name,
+  email: CONTRIBUTOR.email,
+  state: 'active',
+  since: '2026-12-15T12:00:00+00:00',
+  was_sent: true,
+};
+/** The code of the link in the contributor's invitation. */
+export const LINK_CODE = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQ';
 
 export interface EditorialStub {
   /** Every call of a function, with its arguments. */
@@ -33,11 +52,25 @@ export interface EditorialStub {
    * TEST_ATTITUDES: Torgny's own must never be written here. A test can change both fields.
    */
   attitudes: { mayChange: boolean; versions: Row[] };
+  /** The contributor's texts (US-0201), the last changed first. */
+  texts: Row[];
+  /** What was done with them, the newest last (US-0201 decisions). Each has a `text_id`. */
+  records: Row[];
+  /** Another editor decides about a text that waits. */
+  decideAsSomebodyElse: (id: string, kind: 'returned' | 'declined', comment: string) => void;
+  /** The people who can write for Torgny, or are invited to. Their `profile_id` is their byline. */
+  access: Row[];
+  /** Whether the editor is an administrator, who can delete a text that has been public (US6.2). */
+  administrator: boolean;
+  /** The terms that the contributor has to accept before writing (US1.6). Null when that is done. */
+  terms: { version: string; first: boolean } | null;
 }
 
 const VERSION = '0123456789abcdef';
 const NEWER_VERSION = 'fedcba9876543210';
 const NOW = '2026-12-15T12:00:00+00:00';
+/** The day when the texts of somebody removed at NOW are deleted. */
+const RESTORE_UNTIL = '2027-01-14';
 
 const FIRST_ARTICLE: Row = {
   id: 'a0000000-0000-4000-8000-000000000001',
@@ -150,8 +183,24 @@ const ANALYSIS_CONTENT: Row = {
 
 const base64 = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, '');
 
-/** A token that only looks like one; nothing here checks it. */
-const TOKEN = `${base64({ alg: 'none' })}.${base64({ sub: 'u-1', role: 'authenticated', exp: 4102444800 })}.x`;
+/** The answer to a sign-in. The token only looks like one; nothing here checks it. */
+const sessionOf = (id: string, email: string) => ({
+  access_token: `${base64({ alg: 'none' })}.${base64({ sub: id, role: 'authenticated', exp: 4102444800 })}.x`,
+  refresh_token: 'refresh',
+  token_type: 'bearer',
+  expires_in: 3600,
+  user: {
+    id,
+    aud: 'authenticated',
+    email,
+    app_metadata: {},
+    user_metadata: {},
+    created_at: NOW,
+  },
+});
+const EDITOR_SESSION = sessionOf('u-1', EDITOR.email);
+/** For a test where the contributor signs in in another tab. */
+export const CONTRIBUTOR_SESSION = sessionOf('u-2', CONTRIBUTOR.email);
 
 Cypress.Commands.add('stubEditorial', () => {
   let signedOut = false;
@@ -174,6 +223,15 @@ Cypress.Commands.add('stubEditorial', () => {
   const contributors: Row[] = SITE.contributors.map((row) => ({ ...row, updated_at: NOW }));
   const stub: EditorialStub = {
     calls: [],
+    texts: [],
+    records: [],
+    decideAsSomebodyElse: (id, kind, comment) => {
+      submitWaiting();
+      handBack(id, kind, 'Erik Lund', comment);
+    },
+    access: [],
+    administrator: false,
+    terms: null,
     uploads: [],
     endSession: () => {
       signedOut = true;
@@ -282,15 +340,16 @@ Cypress.Commands.add('stubEditorial', () => {
     return id;
   };
 
-  const change = (args: Row, part: (row: Row) => Row) => {
+  const change = (args: Row, part: (row: Row) => Row): Row & { article?: Row } => {
     const row = articles.get(args.p_id as string);
-    if (!row) return { outcome: 'not_found' };
+    if (!row) return notThere(args.p_id);
     if (row.revision !== args.p_revision) {
-      return { outcome: 'conflict', changed_at: NOW, changed_by: row.saved_by };
+      const record = newestRecord(row.id) ?? null;
+      return { outcome: 'conflict', changed_at: NOW, changed_by: row.saved_by, record };
     }
     const next: Row = { ...row, ...part(row), revision: Number(row.revision) + 1 };
     articles.set(row.id as string, next);
-    return { outcome: 'done', article: next };
+    return { outcome: 'done', article: withSubmission(next) };
   };
 
   const analyses = [ANALYSIS, WITHDRAWN_ANALYSIS];
@@ -419,6 +478,174 @@ Cypress.Commands.add('stubEditorial', () => {
   });
   const corrected = (id: unknown): Row => ({ ...articles.get(id as string), deleted: false });
 
+  // Contributors' texts and the articles that they become (US-0201). They have the same id. The article is
+  // here only while editors hold it.
+  const newestRecord = (id: unknown) => stub.records.filter((row) => row.text_id === id).at(-1);
+  const record = (id: unknown, kind: string, by: string, part: Row = {}) =>
+    stub.records.push({
+      ...{ id: stub.records.length + 1, text_id: id, kind, at: NOW, by, own: by === EDITOR.name },
+      ...{ comment: null, publish_at: null, ...part },
+    });
+  const notThere = (id: unknown): Row => {
+    const newest = newestRecord(id);
+    return newest
+      ? { outcome: 'state_changed', record: newest, contributor_state: heldState(id) }
+      : { outcome: 'not_found' };
+  };
+  /** Who has a contributor's text that is not accepted now. Editors still have one that was only taken down. */
+  const heldState = (id: unknown): unknown => {
+    const state = stub.texts.find((text) => text.id === id)?.state;
+    if (state === 'draft') return articles.has(id as string) ? 'unchanged' : 'working';
+    return state === 'scheduled' || state === 'published' ? null : state;
+  };
+  /** Takes a contributor's text off the site, or its time away: it is a draft again, as readers saw it. */
+  const takeDown = (args: Row, part: Row = {}): Row => {
+    const before = articles.get(args.p_id as string);
+    const text = stub.texts.find(({ id }) => id === args.p_id);
+    const kept = versions.find(({ article }) => article === args.p_id)?.row.content as Row;
+    const { language, headline, standfirst, body } = kept ?? {};
+    const answer = change(args, () => ({
+      ...(text ? { language, headline, standfirst, body } : {}),
+      ...{ state: 'draft', published_at: null, has_changes: false, ...part },
+    }));
+    if (!answer.article || !before || before.state === 'draft') return answer;
+    const wasPublic = before.state === 'published';
+    if (text) {
+      const kind = wasPublic ? 'taken_down' : 'time_cancelled';
+      record(args.p_id, kind, EDITOR.name, { publish_at: before.published_at });
+      Object.assign(text, {
+        ...{ state: 'draft', publish_at: null, revision: Number(text.revision) + 1 },
+        ...{ taken_down_at: NOW, take_down_unseen: true, once_public: wasPublic },
+        content: { ...(text.content as Row), language, headline, standfirst, body },
+      });
+      answer.article = withSubmission(answer.article);
+    }
+    return { ...answer, was_public: wasPublic };
+  };
+  const contributorRow = () =>
+    stub.access.find((person) => person.contributor_id === CONTRIBUTOR.id);
+  const profileOfContributor = () => contributorRow()?.profile_id ?? null;
+  const hasAccess = () => contributorRow()?.state !== 'removed';
+  const canDelete = (text: Row) => stub.administrator && text.once_public === true;
+  const leadImageOf = (row: Row): Row => ({
+    lead_image_url: row.lead_image_url ?? null,
+    lead_image_alt: row.lead_image_alt ?? null,
+    lead_image_credit: row.lead_image_credit ?? null,
+  });
+  /** Makes the articles of texts that wait. A test can put such a text in `texts` itself. */
+  function submitWaiting() {
+    for (const { id, state, content } of stub.texts) {
+      if (state !== 'waiting' || articles.has(id as string)) continue;
+      const { suggested_format: format, suggested_section: section, ...text } = content as Row;
+      record(id, 'submitted', CONTRIBUTOR.name);
+      articles.set(id as string, {
+        ...{ ...FIRST_ARTICLE, ...text, id, slug: 'en-inskickad-text', slug_locked: false },
+        ...{ state: 'draft', published_at: null, released_at: null, released_by: null },
+        ...{ format: format ?? 'column', sections: section ? [section] : [] },
+        ...{ coverage_area: null, topic: null, contributor_id: profileOfContributor() },
+        ...{ saved_by: null, from_contributor: true },
+        ...leadImageOf(content as Row),
+      });
+    }
+  }
+  const ownText = (text: Row): Row => {
+    const { kind, at, comment, publish_at } = newestRecord(text.id) ?? {};
+    const last = kind ? { kind, at, comment, publish_at } : null;
+    return {
+      ...{ changed_by_editor: false, publish_at: null, record: last },
+      ...{ article_address: null, delete_on: null, once_public: false },
+      ...text,
+      content: { ...(text.content as Row), ...leadImageOf(text.content as Row) },
+    };
+  };
+  function withSubmission(row: Row): Row {
+    const text = stub.texts.find(({ id }) => id === row.id);
+    if (!row.from_contributor || !text) return row;
+    const { suggested_format, suggested_section } = text.content as Row;
+    const submission = {
+      ...{ contributor_id: CONTRIBUTOR.id, contributor_name: CONTRIBUTOR.name, submitted_at: NOW },
+      ...{ suggested_format, suggested_section, changed: Number(row.revision) > 1 },
+      state: text.state === 'waiting' || text.state === 'draft' ? text.state : 'accepted',
+      ...{ contributor_state: heldState(row.id), has_access: hasAccess() },
+      ...{ once_public: text.once_public === true, can_delete: canDelete(text) },
+      profile_missing: row.contributor_id === null,
+      records: stub.records.filter(({ text_id }) => text_id === row.id),
+    };
+    return { ...row, submission };
+  }
+  /** The text goes back to the contributor, as the editors have it. */
+  function handBack(id: unknown, kind: string, by: string, comment: unknown = null): void {
+    const text = stub.texts.find((item) => item.id === id);
+    const article = articles.get(id as string);
+    if (!text || !article) return;
+    const { language, headline, standfirst, body } = article;
+    const before = { ...(text.content as Row), ...leadImageOf(text.content as Row) };
+    const content = { ...before, language, headline, standfirst, body, ...leadImageOf(article) };
+    text.changed_by_editor = JSON.stringify(content) !== JSON.stringify(before);
+    const isDraft = kind === 'taken_back' || kind === 'access_removed';
+    Object.assign(text, { content, state: isDraft ? 'draft' : kind });
+    text.revision = Number(text.revision) + 1;
+    record(id, kind, by, { comment });
+    articles.delete(id as string);
+  }
+  const decide = (kind: string) => (args: Row) => {
+    const article = articles.get(args.p_id as string);
+    if (!article) return notThere(args.p_id);
+    if (article.revision !== args.p_revision) return change(args, () => ({}));
+    handBack(args.p_id, kind, EDITOR.name, args.p_comment);
+    return { outcome: 'done' };
+  };
+  /** Puts a profile on the person, and on the text that waits. */
+  const giveProfile = (contributor: unknown, profile: unknown) => {
+    const person = stub.access.find((row) => row.contributor_id === contributor);
+    if (person) person.profile_id = profile;
+    else stub.access.push({ ...ACTIVE_CONTRIBUTOR, profile_id: profile });
+    for (const [id, row] of articles) {
+      if (row.from_contributor && contributor === CONTRIBUTOR.id)
+        articles.set(id, { ...row, contributor_id: profile });
+    }
+  };
+  const asProfile = (row: Row): Row => {
+    const owner = stub.access.find((person) => person.profile_id === row.id);
+    return { hidden: false, belongs_to: owner?.name ?? null, free: !owner, ...row };
+  };
+
+  const wasAccepted = (id: unknown) =>
+    stub.records.some(({ text_id, kind }) => text_id === id && kind === 'accepted');
+  /** A contributor's text is not among the editors' articles before it is accepted for the first time. */
+  const isListed = (row: Row) =>
+    (row.submission as Row | undefined)?.state !== 'waiting' || wasAccepted(row.id);
+  /** Accepted before, and only the contributor has it now. */
+  const heldTexts = () =>
+    stub.texts
+      .filter(({ id }) => wasAccepted(id) && !articles.has(id as string))
+      .map(({ id, content }) => ({
+        ...{ ...FIRST_ARTICLE, id, headline: (content as Row).headline },
+        ...{ state: 'draft', published_at: null, contributor_id: profileOfContributor() },
+      }));
+
+  const keepText = (id: unknown, content: Row, state: string): Row => {
+    const place = stub.texts.findIndex((text) => text.id === id);
+    const [before] = place < 0 ? [] : stub.texts.splice(place, 1);
+    const text: Row = {
+      ...{ id, revision: Number(before?.revision ?? 0) + 1, state, saved_at: NOW, content },
+      once_public: before?.once_public ?? false,
+      taken_down_at: state === 'draft' ? (before?.taken_down_at ?? null) : null,
+    };
+    // From the first change on, only the contributor has it.
+    if (before) articles.delete(id as string);
+    stub.texts.unshift(text);
+    return text;
+  };
+  const waitingText = ({ id, saved_at, content }: Row): Row => ({
+    ...(content as Row),
+    id,
+    contributor_name: CONTRIBUTOR.name,
+    submitted_at: saved_at,
+    submitted_before: stub.records.filter(({ text_id }) => text_id === id).length > 1,
+    profile_missing: profileOfContributor() === null,
+  });
+
   const functions: Record<string, (args: Row) => unknown> = {
     editorial_corrections: (args) => correctionsOf(args.p_article),
     editorial_add_report: (args) => {
@@ -482,7 +709,144 @@ Cypress.Commands.add('stubEditorial', () => {
       removeLink(args.p_article);
       return translationAnswer(args.p_article);
     },
-    editorial_me: () => EDITOR.name,
+    editorial_waiting: () => {
+      const waiting = stub.texts.filter(({ state }) => state === 'waiting').reverse();
+      return { count: waiting.length, texts: waiting.map(waitingText) };
+    },
+    editorial_past_submissions: () => ({
+      more: false,
+      texts: stub.records
+        .filter((row) => newestRecord(row.text_id) === row && !articles.has(row.text_id as string))
+        .map(({ id, text_id, kind, at }) => {
+          const text = stub.texts.find((item) => item.id === text_id);
+          const { headline } = text?.content as Row;
+          return {
+            ...{ id: text_id, record_id: id, kind, at, headline },
+            contributor_name: CONTRIBUTOR.name,
+          };
+        })
+        .reverse(),
+    }),
+    editorial_records: (args) => {
+      const text = stub.texts.find(({ id }) => id === args.p_id);
+      const records = stub.records.filter(({ text_id }) => text_id === args.p_id);
+      if (!text || records.length === 0) return { outcome: 'not_found' };
+      return {
+        ...{ outcome: 'done', headline: (text.content as Row).headline, records },
+        ...{ contributor_name: CONTRIBUTOR.name, contributor_state: heldState(args.p_id) },
+        ...{ has_access: hasAccess(), revision: 1, once_public: text.once_public === true },
+        ...{ can_delete: canDelete(text), editors_from: null, deleted_on: null },
+      };
+    },
+    editorial_declined_text: (args) => {
+      const text = stub.texts.find(({ id }) => id === args.p_id);
+      if (text?.state !== 'declined' || !wasAccepted(text.id)) return { outcome: 'not_found' };
+      const article = { ...FIRST_ARTICLE, ...(text.content as Row), id: text.id, state: 'draft' };
+      return { outcome: 'done', article: { ...article, published_at: null } };
+    },
+    // Only what these tests use: a text that waits, one that is public, and the rest.
+    editorial_removal_preview: () => {
+      const inState = (state: string) =>
+        stub.texts.filter((text) => text.state === state && !text.once_public).length;
+      const kept = stub.texts.filter((text) => text.once_public && text.state !== 'published');
+      return {
+        ...{ outcome: 'done', terms_accepted: true, has_profile: true, delete_on: RESTORE_UNTIL },
+        ...{ to_take_back: inState('waiting'), to_keep: kept.length },
+        to_delete: inState('waiting') + inState('draft') + inState('returned'),
+        ...{ unsubmitted_changes: kept.length > 0, declined: inState('declined'), scheduled: 0 },
+        published: stub.texts.filter(({ state }) => state === 'published').length,
+      };
+    },
+    editorial_remove_access: (args) => {
+      const person = stub.access.find((row) => row.contributor_id === args.p_contributor);
+      if (!person || person.state === 'removed') return { outcome: 'state_changed' };
+      Object.assign(person, { state: 'removed', since: NOW, restore_until: RESTORE_UNTIL });
+      for (const { id, state } of [...stub.texts]) {
+        if (state === 'waiting') handBack(id, 'access_removed', EDITOR.name);
+      }
+      return { outcome: 'removed' };
+    },
+    editorial_restore_access: (args) => {
+      const person = stub.access.find((row) => row.contributor_id === args.p_contributor);
+      if (person?.state !== 'removed') return { outcome: 'state_changed' };
+      Object.assign(person, { state: 'active', since: NOW, restore_until: null });
+      return { outcome: 'active' };
+    },
+    contributor_opened: (args) => {
+      const text = stub.texts.find(({ id }) => id === args.p_id);
+      if (!text) return { outcome: 'not_found' };
+      text.take_down_unseen = false;
+      return { outcome: 'done' };
+    },
+    editorial_return: decide('returned'),
+    editorial_decline: decide('declined'),
+    contributor_take_back: (args) => {
+      const isWaiting = articles.has(args.p_id as string);
+      if (isWaiting) handBack(args.p_id, 'taken_back', CONTRIBUTOR.name);
+      const text = ownText(stub.texts.find(({ id }) => id === args.p_id) ?? {});
+      return { outcome: isWaiting ? 'taken_back' : 'state_changed', text };
+    },
+    editorial_connect_profile: (args) => {
+      giveProfile(args.p_contributor, args.p_profile);
+      return { outcome: 'done' };
+    },
+    editorial_save_profile: (args) => {
+      const place = contributors.findIndex(({ id }) => id === args.p_id);
+      const before = place < 0 ? { hidden: true } : contributors[place];
+      const row = { ...before, ...(args.p_profile as Row), id: args.p_id, updated_at: NOW };
+      if (place < 0) contributors.push(row);
+      else contributors[place] = row;
+      giveProfile(args.p_contributor, args.p_id);
+      return { outcome: 'saved', contributor: asProfile(row) };
+    },
+    editorial_access: () =>
+      stub.access.map((row) => ({ may_change_profile: true, restore_until: null, ...row })),
+    contributor_texts: () => stub.texts.map(ownText),
+    contributor_text: (args) =>
+      stub.texts.filter(({ id }) => id === args.p_id).map(ownText)[0] ?? null,
+    contributor_accept_terms: (args) => {
+      if (args.p_version !== CONTRIBUTOR_TERMS_VERSION) return { outcome: 'newer_version' };
+      stub.terms = null;
+      return { outcome: 'accepted' };
+    },
+    contributor_save: (args) => {
+      if (stub.terms) return { outcome: 'terms_required' };
+      const now = stub.texts.find(({ id }) => id === args.p_id);
+      if (now && now.revision !== args.p_revision) {
+        return { outcome: 'conflict', changed_at: now.saved_at };
+      }
+      const state = now?.state === 'returned' ? 'returned' : 'draft';
+      return { outcome: 'saved', text: ownText(keepText(args.p_id, args.p_content as Row, state)) };
+    },
+    contributor_submit: (args) => {
+      const content = stub.texts.find(({ id }) => id === args.p_id)?.content as Row;
+      const problems = ['language', 'headline', 'standfirst', 'body']
+        .filter((field) => !content[field])
+        .map((field) => ({ field, reason: 'missing', detail: null }));
+      if (content.lead_image_url && !content.lead_image_alt) {
+        problems.push({ field: 'lead_image_alt', reason: 'image_alt_missing', detail: null });
+      }
+      if (/!\[\s*\]\(/.test(String(content.body))) {
+        problems.push({ field: 'body', reason: 'image_alt_missing', detail: null });
+      }
+      if (problems.length > 0) return { outcome: 'problems', problems };
+      return { outcome: 'submitted', text: ownText(keepText(args.p_id, content, 'waiting')) };
+    },
+    contributor_picture_room: (args) => ({
+      outcome: stub.texts.some(({ id }) => id === args.p_id) ? 'ok' : 'not_found',
+    }),
+    contributor_delete: (args) => {
+      const place = stub.texts.findIndex(({ id }) => id === args.p_id);
+      const text = stub.texts[place];
+      if (!text) return { outcome: 'not_found' };
+      if (text.once_public) return { outcome: 'once_public' };
+      if (text.state !== 'draft' && text.state !== 'returned') {
+        return { outcome: 'state_changed', text: ownText(text) };
+      }
+      if (text.revision !== args.p_revision) return { outcome: 'conflict' };
+      stub.texts.splice(place, 1);
+      return { outcome: 'deleted' };
+    },
     editorial_analyses: () => ({
       sources: [
         {
@@ -638,23 +1002,31 @@ Cypress.Commands.add('stubEditorial', () => {
       return { outcome: 'saved', ...attitudesPage() };
     },
     editorial_list: () =>
-      [...articles.values()].reverse().map((row) => ({
-        ...row,
-        flagged: links.some((link) => link.article === row.id && isFlagged(link)),
-        written_with_ai: row.draft !== undefined,
-        contributor_name:
-          contributors.find(({ id }) => id === row.contributor_id)?.name ??
-          (row.analysis as Row | null)?.source_name ??
-          null,
-        changed_at: row.saved_at,
-      })),
-    editorial_get: (args) => articles.get(args.p_id as string) ?? null,
-    editorial_contributors: () => contributors,
+      [...articles.values(), ...heldTexts()]
+        .map(withSubmission)
+        .reverse()
+        .filter(isListed)
+        .map((row) => ({
+          ...row,
+          contributor_state: wasAccepted(row.id) ? heldState(row.id) : null,
+          flagged: links.some((link) => link.article === row.id && isFlagged(link)),
+          written_with_ai: row.draft !== undefined,
+          contributor_name:
+            contributors.find(({ id }) => id === row.contributor_id)?.name ??
+            (row.analysis as Row | null)?.source_name ??
+            null,
+          changed_at: row.saved_at,
+        })),
+    editorial_get: (args) => {
+      const row = articles.get(args.p_id as string);
+      return row ? withSubmission(row) : null;
+    },
+    editorial_contributors: () => contributors.map(asProfile),
     editorial_save: (args) => {
       const id = args.p_id as string;
       const content = { ...(args.p_article as Row) };
       delete content.slug_proposed;
-      if (!articles.has(id)) {
+      if (!articles.has(id) && !newestRecord(id)) {
         articles.set(id, {
           ...FIRST_ARTICLE,
           id,
@@ -682,6 +1054,14 @@ Cypress.Commands.add('stubEditorial', () => {
       });
       if (answer.article) {
         const { state, published_at: publishAt } = answer.article;
+        const text = stub.texts.find(({ id }) => id === args.p_id);
+        if (text) {
+          record(args.p_id, 'accepted', EDITOR.name, { publish_at: publishAt });
+          Object.assign(text, { state, publish_at: publishAt });
+          answer.article = withSubmission(answer.article);
+          const profile = contributors.find(({ id }) => id === profileOfContributor());
+          if (profile && state === 'published') profile.hidden = false;
+        }
         const action = args.p_action === 'publish' ? 'published' : 'changes_published';
         keepVersion(answer.article, state === 'scheduled' ? 'scheduled' : action, publishAt);
       }
@@ -696,18 +1076,29 @@ Cypress.Commands.add('stubEditorial', () => {
     },
     editorial_versions: (args) =>
       versions.filter(({ article }) => article === args.p_id).map(({ row }) => row),
-    editorial_unpublish: (args) =>
-      change(args, () => ({ state: 'draft', published_at: null, has_changes: false })),
+    editorial_unpublish: (args) => takeDown(args),
+    editorial_archive: (args) => takeDown(args, { archived: true, may_delete: true }),
+    editorial_restore: (args) => change(args, () => ({ archived: false })),
+    editorial_delete: (args) => {
+      const place = stub.texts.findIndex(({ id }) => id === args.p_id);
+      if (place >= 0) stub.texts.splice(place, 1);
+      articles.delete(args.p_id as string);
+      return { outcome: 'done', images: [] };
+    },
     editorial_save_contributor: (args) => {
       const contributor = { ...(args.p_contributor as Row), id: args.p_id, updated_at: NOW };
       contributors.push(contributor);
-      return { outcome: 'saved', contributor };
+      return { outcome: 'saved', contributor: asProfile(contributor) };
     },
   };
 
   cy.intercept('POST', '**/auth/v1/token*', (req) => {
     const body = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as Row;
-    if (body.email !== EDITOR.email || body.password !== EDITOR.password) {
+    const session = [
+      { ...EDITOR, session: EDITOR_SESSION },
+      { ...CONTRIBUTOR, session: CONTRIBUTOR_SESSION },
+    ].find(({ email, password }) => email === body.email && password === body.password)?.session;
+    if (!session) {
       req.reply({
         statusCode: 400,
         body: { code: 'invalid_credentials', msg: 'Invalid login credentials' },
@@ -715,20 +1106,7 @@ Cypress.Commands.add('stubEditorial', () => {
       return;
     }
     signedOut = false;
-    req.reply({
-      access_token: TOKEN,
-      refresh_token: 'refresh',
-      token_type: 'bearer',
-      expires_in: 3600,
-      user: {
-        id: 'u-1',
-        aud: 'authenticated',
-        email: EDITOR.email,
-        app_metadata: {},
-        user_metadata: {},
-        created_at: NOW,
-      },
-    });
+    req.reply(session);
   }).as('signIn');
   cy.intercept('POST', '**/auth/v1/logout*', { statusCode: 204, body: '' });
 
@@ -740,6 +1118,38 @@ Cypress.Commands.add('stubEditorial', () => {
       req.reply({ statusCode: 401, body: { code: 'PGRST303', message: 'JWT expired' } });
       return;
     }
+    const isContributor = String(req.headers.authorization).endsWith(
+      CONTRIBUTOR_SESSION.access_token,
+    );
+    if (isContributor && !hasAccess()) {
+      if (name === 'tool_me') req.reply({ role: 'none' });
+      else req.reply({ statusCode: 403, body: { code: '42501', message: 'No access.' } });
+      return;
+    }
+    if (name === 'tool_me') {
+      req.reply(
+        isContributor
+          ? {
+              role: 'contributor',
+              name: CONTRIBUTOR.name,
+              contributor_id: CONTRIBUTOR.id,
+              language: 'sv',
+              byline: {
+                ...{ name: CONTRIBUTOR.name, slug: null, role: null },
+                ...{ portrait_url: null, portrait_alt: null },
+              },
+              terms: {
+                version: CONTRIBUTOR_TERMS_VERSION,
+                first: false,
+                must_accept: stub.terms !== null,
+                ...stub.terms,
+              },
+            }
+          : { role: 'editor', name: EDITOR.name },
+      );
+      return;
+    }
+    submitWaiting();
     const answer = functions[name];
     if (answer)
       req.reply({
@@ -753,6 +1163,50 @@ Cypress.Commands.add('stubEditorial', () => {
         body: { code: 'PGRST202', message: `No stand-in for ${name}` },
       });
   }).as('editorial');
+
+  // Invitations, and choosing a password (US-0201). No e-mail is sent: after "forgot" the same code is that
+  // of a link for a new password.
+  let linkWorks = true;
+  let linkIsFor = 'invitation';
+  cy.intercept('POST', '**/functions/v1/access', (req) => {
+    const args = (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) as Row;
+    stub.calls.push({ name: `access ${String(args.action)}`, args });
+    const removed = stub.access.find(
+      ({ email, state }) => email === args.email && state === 'removed',
+    );
+    if (args.action === 'invite' && removed) {
+      const { contributor_id, name, since } = removed;
+      const known = { outcome: 'was_removed', contributor_id, name, since };
+      const texts = { texts_until: RESTORE_UNTIL, texts_kept: true };
+      req.reply({ statusCode: 200, body: { ...known, must_be_invited: false, ...texts } });
+      return;
+    }
+    if (args.action === 'invite') {
+      const { id, name, email } = args;
+      const person = {
+        name,
+        email,
+        state: 'invited',
+        since: NOW,
+        was_sent: true,
+        profile_id: null,
+      };
+      stub.access.unshift({ contributor_id: id, ...person });
+    }
+    let answer: Row = { outcome: 'sent' };
+    if (args.action === 'forgot') {
+      linkIsFor = 'password';
+      answer = { outcome: 'received' };
+    }
+    if (args.action === 'open' || args.action === 'use') {
+      const works = linkWorks && args.code === LINK_CODE;
+      if (!works) answer = { outcome: 'invalid' };
+      else if (args.action === 'open') answer = { outcome: linkIsFor };
+      else answer = { outcome: 'done', email: CONTRIBUTOR.email };
+      if (args.action === 'use') linkWorks = false;
+    }
+    req.reply({ statusCode: 200, body: answer });
+  }).as('access');
 
   // The writer. The real one answers at once too, and writes in the background (US-0711).
   cy.intercept('POST', '**/functions/v1/write-draft', (req) => {
@@ -787,16 +1241,34 @@ Cypress.Commands.add('stubEditorial', () => {
     fixture: '../../public/images/sample/turbines.webp,null',
     headers: { 'content-type': 'image/webp', 'access-control-allow-origin': '*' },
   });
+  // Contributors' own pictures (US-0201). Only a request with a sign-in gets one.
+  cy.intercept('POST', '**/storage/v1/object/contributor-pictures/**', (req) => {
+    const body = req.body as string | ArrayBuffer;
+    stub.uploads.push(typeof body === 'string' ? body : new TextDecoder('latin1').decode(body));
+    req.reply({ Key: 'contributor-pictures/x', Id: 'x' });
+  }).as('addPicture');
+  cy.intercept('GET', '**/storage/v1/object/contributor-pictures/**', (req) => {
+    if (!String(req.headers.authorization).startsWith('Bearer ')) {
+      req.reply({ statusCode: 400, body: { statusCode: '404', error: 'not_found' } });
+      return;
+    }
+    req.reply({
+      fixture: '../../public/images/sample/turbines.webp,null',
+      headers: { 'content-type': 'image/webp', 'access-control-allow-origin': '*' },
+    });
+  }).as('openPicture');
 
   return cy.wrap(stub, { log: false });
 });
 
 /** Signs in with the form that is on the page. */
-Cypress.Commands.add('signInAsEditor', () => {
-  cy.get('[data-testid="sign-in-email"]').type(EDITOR.email);
-  cy.get('[data-testid="sign-in-password"]').type(EDITOR.password, { log: false });
+const signIn = ({ email, password }: { email: string; password: string }) => {
+  cy.get('[data-testid="sign-in-email"]').type(email);
+  cy.get('[data-testid="sign-in-password"]').type(password, { log: false });
   cy.get('[data-testid="sign-in-submit"]').click();
-});
+};
+Cypress.Commands.add('signInAsEditor', () => signIn(EDITOR));
+Cypress.Commands.add('signInAsContributor', () => signIn(CONTRIBUTOR));
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -805,6 +1277,7 @@ declare global {
       /** Stands in for Supabase's sign-in, editorial functions and file storage. */
       stubEditorial(): Chainable<EditorialStub>;
       signInAsEditor(): Chainable<void>;
+      signInAsContributor(): Chainable<void>;
     }
   }
 }
