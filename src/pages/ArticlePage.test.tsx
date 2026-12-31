@@ -109,7 +109,7 @@ describe('ArticlePage', () => {
     );
     expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
-      'Klimatmål, konkurrenskraft och försörjningstrygghet måste gå hand i hand.',
+      'By Bart Ketling. Klimatmål, konkurrenskraft och försörjningstrygghet måste gå hand i hand.',
     );
   });
 
@@ -126,7 +126,7 @@ describe('ArticlePage', () => {
     const article = makeArticle({ standfirst: undefined, body: '**Fet** och [länk](/eu).' });
     useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
     renderAt('/articles/x');
-    expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute('content', 'Fet och länk.');
+    expect(document.head.querySelector('meta[name="description"]')).toHaveAttribute('content', 'Av Bart Ketling. Fet och länk.');
   });
 
   it('has the label in the shared title, but not in the browser tab (US-0111 FR2.2)', () => {

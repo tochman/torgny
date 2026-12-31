@@ -71,10 +71,18 @@ function shorten(source: string): string {
   return `${cut}…`;
 }
 
-/** The standfirst, or else the beginning of the text without its marks (FR2.1). */
+/**
+ * The standfirst, or else the beginning of the text without its marks (FR2.1). First who wrote it, when it is a
+ * contributor's: the title says only that it is one (US-0206).
+ */
 export function articleDescription(article: Article): string {
   const words = article.provenance?.analysis ? plainAnalysisText : plainText;
-  return shorten(article.standfirst ?? words(article.body));
+  const summary = article.standfirst ?? words(article.body);
+  const { origin, language, contributor } = article;
+  if (origin !== 'contributor' || !contributor || !summary.trim()) return shorten(summary);
+  return shorten(
+    `${DICTIONARIES[language]['article.by'].replace('{name}', () => contributor.name)}. ${summary}`,
+  );
 }
 
 /** The headline, after the label of everything that is not Torgny's own editorial work (FR2.2). */

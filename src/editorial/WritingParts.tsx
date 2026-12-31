@@ -98,6 +98,33 @@ export function CopyText({
   );
 }
 
+/** Copies the address of a published text, to share it (US-0206). Says whether it worked. */
+export function CopyLink({ address, headline }: { address: string; headline: string }) {
+  const { text } = useTexts();
+  const [copied, setCopied] = useState<boolean | null>(null);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.origin + address);
+      setCopied(true);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <span className="flex flex-wrap items-center gap-2.5">
+      <Button onClick={() => void copy()} testId="copy-link">
+        {text('write.copyLink')}
+        <span className="sr-only">: {headline}</span>
+      </Button>
+      <span role="status" className="text-base font-medium" data-testid="link-copied">
+        {copied !== null && text(copied ? 'write.linkCopied' : 'write.linkNotCopied')}
+      </span>
+    </span>
+  );
+}
+
 /**
  * Says that there is a newer version than the one on the page, and what can be done about it. With a record, it is
  * the contributor who has submitted another version (US-0201).

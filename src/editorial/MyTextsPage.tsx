@@ -6,7 +6,7 @@ import { NEW_ARTICLE, type PlaceState, textPath } from './paths';
 import { useTexts } from './texts';
 import { ListPage, LoadError, Loading, Message } from './ui';
 import { useLoaded } from './useLoaded';
-import { TextState, TextTime } from './WritingParts';
+import { CopyLink, TextState, TextTime } from './WritingParts';
 
 /** A contributor's own texts, the last changed first (US2.1). */
 export function MyTextsPage() {
@@ -107,6 +107,7 @@ export function MyTextsPage() {
                       <span className="sr-only">: {headline}</span>
                     </Link>
                   )}
+                  {articleAddress && <CopyLink address={articleAddress} headline={headline} />}
                 </span>
                 <TextState state={state} />
               </li>

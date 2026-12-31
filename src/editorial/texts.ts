@@ -1077,6 +1077,10 @@ const sv = {
   'write.noLanguage': 'Inget språk valt',
   'write.deletedOn': 'Raderas {date}',
   'write.openOnSite': 'Öppna på torgnymagasin.se',
+  'write.copyLink': 'Kopiera länk',
+  'write.linkCopied': 'Länken är kopierad.',
+  'write.linkNotCopied':
+    'Länken kunde inte kopieras. Öppna texten och kopiera adressen i webbläsaren.',
   'write.oncePublic': 'Texten har varit publicerad. Skriv till Torgny om du vill att den tas bort.',
   'write.delete': 'Radera',
   'write.deleteTitle': 'Radera "{headline}"?',
@@ -2285,6 +2289,10 @@ const en: Record<TextKey, string> = {
   'write.noLanguage': 'No language chosen',
   'write.deletedOn': 'Will be deleted on {date}',
   'write.openOnSite': 'Open on torgnymagasin.se',
+  'write.copyLink': 'Copy link',
+  'write.linkCopied': 'The link is copied.',
+  'write.linkNotCopied':
+    'The link could not be copied. Open the text and copy the address in the browser.',
   'write.oncePublic': 'The text has been published. Write to Torgny if you want it removed.',
   'write.delete': 'Delete',
   'write.deleteTitle': 'Delete "{headline}"?',

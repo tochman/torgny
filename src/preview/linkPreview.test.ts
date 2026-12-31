@@ -142,13 +142,31 @@ describe('an article (FR2)', () => {
   });
 
   it('uses the beginning of the text without marks when the standfirst is missing (FR2.1)', async () => {
-    const short = await articlePreview({ standfirst: null, body: '## Rubrik\n\n**Fet** text.' });
+    const short = await articlePreview({
+      origin: 'editorial',
+      standfirst: null,
+      body: '## Rubrik\n\n**Fet** text.',
+    });
     expect(short.description).toBe('Rubrik Fet text.');
     const long = await articlePreview({ standfirst: null, body: 'Långt ord '.repeat(50) });
     expect(long.description.length).toBeLessThanOrEqual(160);
     expect(long.description).toMatch(/(Långt|ord)…$/);
     const onlyImage = await articlePreview({ standfirst: null, body: '![Bild](/images/a.webp)' });
     expect(onlyImage.description).toBe(general.description);
+  });
+
+  it.each([
+    ['contributor', 'sv', 'Av Anna $& Berg. Ingressen.'],
+    ['contributor', 'en', 'By Anna $& Berg. Ingressen.'],
+    ['editorial', 'sv', 'Ingressen.'],
+    ['sponsored', 'sv', 'Ingressen.'],
+  ])('says who wrote it when it is %s in %s: %s (US-0206)', async (origin, language, expected) => {
+    const contributor = makeContributorRow({ name: 'Anna $& Berg' });
+    const standfirst = 'Ingressen.';
+    const result = await articlePreview({ origin, language, contributor, standfirst });
+    expect(result.description).toBe(expected);
+    const long = await articlePreview({ origin, contributor, standfirst: 'ord '.repeat(60) });
+    expect(long.description.length).toBeLessThanOrEqual(160);
   });
 
   it('reads the text of an external analysis as the page does (FR2.1)', async () => {
@@ -166,7 +184,7 @@ describe('an article (FR2)', () => {
 
   it('never cuts a character in half (FR2.1)', async () => {
     for (const standfirst of [`${'a'.repeat(156)} 🇸🇪🇸🇪`, `${'a'.repeat(158)}🎉🎉`]) {
-      const { description } = await articlePreview({ standfirst });
+      const { description } = await articlePreview({ origin: 'editorial', standfirst });
       expect(description).toBe(`${standfirst.replace(/[^a]/gu, '')}…`);
     }
   });

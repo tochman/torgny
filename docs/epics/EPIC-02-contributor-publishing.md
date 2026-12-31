@@ -114,18 +114,18 @@
 - **Moved:** the contributor editing permitted fields and controlling optional ones, to US-0212.
 - **Dependencies:** TBD
 
-**US-0206: Share my published work** 🚧 In progress
+**US-0206: Share my published work** ✅ Done
 
 - As a **contributor**, in order to **ensure that I can bring readers from my own networks to Torgny**, I would like to **share a public link to my article**.
 
 - **Epic:** EPIC-02
-- **Status:** Partly live, checked 2026-12-31. Live since US-0111: every published article has an address that does not change, and a shared link shows title, summary and image. Missing: the author's name in the preview, which shows only the label for contributor texts. There is no button to share or copy the link; the address is copied from the browser. The site has no sitemap.
+- **Status:** Done 2026-12-31, not yet released (PR #44). Live since US-0111: stable addresses, and previews with title, summary and image. New: the preview of a contributor's text says who wrote it, and contributors can copy the link in Mina texter. The site has no sitemap.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
   - [x] **User experience:** Each published article has a copyable and shareable URL.
   - [x] **User experience:** Shared links produce an appropriate title, summary and image preview where available.
-  - [ ] **Business:** Shared pages identify Torgny and the author without obscuring authorship.
+  - [x] **Business:** Shared pages identify Torgny and the author without obscuring authorship.
   - [x] **Technical/product behaviour:** URLs remain stable and language-specific versions resolve correctly.
   - [x] **Technical/product behaviour:** Public articles can be indexed by search engines unless a legitimate editorial or legal restriction applies.
   - [x] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.

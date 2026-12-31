@@ -131,6 +131,23 @@ describe('a contributor’s own texts (US2.1)', () => {
     expect(within(declined!).queryByTestId('open-on-site')).not.toBeInTheDocument();
   });
 
+  it('copies the whole address of a published text, and says when it cannot (US-0206)', async () => {
+    const user = userEvent.setup();
+    resource.listOwnTexts.mockImplementation(() =>
+      answered([{ ...text, state: 'published', articleAddress: '/articles/byn' }, text]),
+    );
+    renderAsContributor(<MyTextsPage />);
+    const button = await screen.findByRole('button', { name: 'Kopiera länk: Därför behövs byn' });
+    expect(screen.getAllByTestId('copy-link')).toHaveLength(1);
+    await user.click(button);
+    expect(await screen.findByText('Länken är kopierad.')).toHaveAttribute('role', 'status');
+    expect(await navigator.clipboard.readText()).toBe(`${window.location.origin}/articles/byn`);
+
+    vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValueOnce(new Error('refused'));
+    await user.click(button);
+    expect(await screen.findByText(/^Länken kunde inte kopieras\./)).toBeInTheDocument();
+  });
+
   it('says that a text was just deleted, where the keyboard is (US2.5)', async () => {
     resource.listOwnTexts.mockImplementation(() => answered([]));
     renderAsContributor(<MyTextsPage />, {
