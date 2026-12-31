@@ -120,9 +120,10 @@ select results_eq(
      from pg_proc p cross join unnest(array['anon', 'authenticated', 'service_role']) as r (name)
      where p.pronamespace = 'public'::regnamespace and p.proname like 'access\_%' and has_function_privilege(r.name, p.oid, 'execute')
      group by 1 order by 1 $$,
-  $$ values ('access_finish', 'service_role'), ('access_forgot', 'service_role'), ('access_invite', 'service_role'), ('access_open', 'service_role'),
+  $$ values ('access_account_check', 'service_role'), ('access_account_done', 'service_role'), ('access_accounts_to_delete', 'service_role'),
+       ('access_finish', 'service_role'), ('access_forgot', 'service_role'), ('access_invite', 'service_role'), ('access_open', 'service_role'),
        ('access_release', 'service_role'), ('access_resend', 'service_role'), ('access_reserve', 'service_role'),
-       ('access_sent', 'service_role') $$,
+       ('access_sent', 'service_role'), ('access_status', 'service_role') $$,
   'NFR1.4: only the server may run the functions for access'
 );
 select is_empty(
@@ -614,7 +615,15 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('access_reserve', 'service', 'pg_temp.fingerprint(''left''), pg_temp.person(''anna'')', null, '"reserved"'),
   ('access_finish', 'service', 'pg_temp.fingerprint(''left''), pg_temp.person(''anna''), pg_temp.person(''left'')', null, '"done"'),
   ('access_forgot', 'service', '''writing-nils@example.org'', ''sv'', pg_temp.fingerprint(''z'')', null, '"send"'),
-  ('contributor_accept_terms', 'nils', 'pg_temp.writer(''nils''), (select version from newest_terms)', null, '"accepted"'),
+  ('editorial_removal_preview', 'anna', 'pg_temp.writer(''nils'')', null, '"done"'),
+  ('editorial_remove_access', 'anna', 'pg_temp.writer(''nils'')', null, '"removed"'),
+  ('editorial_restore_access', 'anna', 'pg_temp.writer(''nils'')', null, '"state_changed"'),
+  ('editorial_declined_text', 'anna', '$A', pg_temp.id(22), '"not_found"'),
+  ('access_accounts_to_delete', 'service', '', null, '^answered \[\]'),
+  ('access_account_check', 'service', 'pg_temp.writer(''nils'')', null, '"keep"'),
+  ('access_account_done', 'service', 'pg_temp.writer(''nils'')', null, '^answered'),
+  ('access_status', 'service', '', null, '"late": false'),
+  ('contributor_accept_terms', 'nils','pg_temp.writer(''nils''), (select version from newest_terms)', null, '"accepted"'),
   ('access_release', 'service', 'pg_temp.fingerprint(''left''), pg_temp.person(''anna'')', null, '^answered'),
   ('commons_caller', 'service', 'pg_temp.person(''anna''), $A', pg_temp.id(11), 'Vanligt 11'),
   ('image_help_start', 'service', 'pg_temp.person(''anna''), ''words'', ''m'', 0.01', null, '"started"'),

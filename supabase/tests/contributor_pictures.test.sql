@@ -534,7 +534,7 @@ update editorial.articles set first_published_at = now() where id = pg_temp.id(1
 alter table editorial.articles enable trigger articles_contributor_guard;
 select results_eq(
   $$ select pg_temp.outcome('karin', pg_temp.call('delete', 'karin', 14)), pg_temp.write('delete from public.articles where id = $A', 14) $$,
-  $$ values ('once_public', 'refused') $$, 'BR6.3, NFR1.46: nor for a returned one that has once been public'
+  $$ values ('once_public', 'written') $$, 'BR6.3: a contributor cannot delete one that has once been public. The guard lets it through for an administrator (leaving BR4.1)'
 );
 alter table editorial.articles disable trigger articles_contributor_guard;
 update editorial.articles set first_published_at = null where id = pg_temp.id(14);

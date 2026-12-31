@@ -10,7 +10,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(68);
+select plan(70);
 
 -- People and helpers -----------------------------------------------------------------------------------
 
@@ -302,6 +302,15 @@ select results_eq(
 
 insert into editorial.access_links (fingerprint, purpose, contributor_id, valid_until) values (repeat('a', 64), 'invitation', pg_temp.writer('karin'), now() + interval '7 days');
 create temp table readers as select pg_temp.public_rows() as rows;
+create function pg_temp.stop() returns trigger language plpgsql as $$ begin raise exception 'Stopped by the test.'; end; $$;
+create trigger stopped_by_test before update on editorial.outgoing_mail for each row execute function pg_temp.stop();
+create temp table failing as select pg_temp.outcome('bo', pg_temp.about('karin', 'editorial_remove_access')) as outcome;
+drop trigger stopped_by_test on editorial.outgoing_mail;
+select results_eq(
+  $$ select outcome, c.removed_at, t.state, (select stopped_at from editorial.access_links where fingerprint = repeat('a', 64))
+     from failing, editorial.contributors c, editorial.contributor_texts t where c.id = pg_temp.writer('karin') and t.id = pg_temp.id(2) $$,
+  $$ values ('P0001', null::timestamptz, 'waiting', null::timestamptz) $$, 'NFR7.102: a removal is done as a whole or not at all'
+);
 create temp table removing as select pg_temp.does('bo', pg_temp.about('karin', 'editorial_remove_access')) as answer;
 select results_eq(
   $$ select (select answer ->> 'outcome' from removing), pg_temp.outcome('bo', pg_temp.about('karin', 'editorial_remove_access')),
@@ -412,7 +421,7 @@ select results_eq(
 );
 select results_eq(
   $$ select one ->> 'state', one ->> 'was_sent', one -> 'restore_until' from jsonb_array_elements(pg_temp.does('bo', 'select public.editorial_access()')) as one
-     where one ->> 'id' = pg_temp.writer('ny')::text $$,
+     where one ->> 'contributor_id' = pg_temp.writer('ny')::text $$,
   $$ values ('invited', 'false', 'null'::jsonb) $$, 'BR2.2: the list says that no invitation has been sent'
 );
 -- The newest invitation that was sent counts, if it is newer.
@@ -491,7 +500,7 @@ select results_eq(
 );
 select results_eq(
   $$ select pg_temp.outcome('bo', pg_temp.about('maja', name)) from unnest(array['editorial_restore_access', 'editorial_remove_access', 'editorial_removal_preview']) as name
-     union all select (jsonb_path_exists(pg_temp.does('bo', 'select public.editorial_access()'), '$[*] ? (@.id == $id)', jsonb_build_object('id', pg_temp.writer('maja'))))::text $$,
+     union all select (jsonb_path_exists(pg_temp.does('bo', 'select public.editorial_access()'), '$[*] ? (@.contributor_id == $id)', jsonb_build_object('id', pg_temp.writer('maja'))))::text $$,
   $$ values ('not_found'), ('not_found'), ('not_found'), ('false') $$, 'BR2.6: an erased person is in no list and never gets access again'
 );
 select results_eq(
@@ -786,6 +795,10 @@ select results_eq($$ select unanswered_at = now() - interval '24 hours' from edi
 
 insert into editorial.contributor_texts (id, contributor_id, language, headline, state) select pg_temp.id(1000 + n), pg_temp.writer('sven'), 'sv', 'Text ' || n, 'draft' from generate_series(1, 250) as n;
 select is((select count(*)::integer from editorial.due('texts', now())), 200, 'NFR9.15: one night takes at most 200 texts');
+insert into auth.users (id, email, created_at, raw_app_meta_data)
+select pg_temp.id(5000 + n), 'leave-many-' || n || '@example.org', now(), jsonb_build_object('torgny_contributor', pg_temp.id(6000 + n)) from generate_series(1, 25) as n;
+insert into editorial.contributors (id, invited_by, removed_at, erased_at) select pg_temp.id(6000 + n), pg_temp.person('anna'), now(), now() from generate_series(1, 25) as n;
+select is(jsonb_array_length(pg_temp.does('service', 'select public.access_accounts_to_delete()')), 20, 'BR3.8: and at most 20 accounts, also those that an interrupted invitation made');
 
 select * from finish();
 rollback;

@@ -95,8 +95,8 @@ $$;
 
 select is(
   (select count(*)::integer from pg_proc where pronamespace = 'public'::regnamespace and proname like 'editorial\_%'),
-  41,
-  'NFR1: the tool has forty-one functions; a new one needs tests here'
+  45,
+  'NFR1: the tool has forty-five functions; a new one needs tests here'
 );
 
 select pg_temp.become('visitor');

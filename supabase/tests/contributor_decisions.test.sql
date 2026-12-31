@@ -244,7 +244,7 @@ select is(
   (pg_temp.act('anna', 'get', 1) -> 'submission') - 'records',
   jsonb_build_object('contributor_id', pg_temp.writer('karin'), 'contributor_name', 'Karin Kontonamn', 'state', 'waiting', 'submitted_at', now(),
     'suggested_format', null, 'suggested_section', 'politik', 'profile_missing', true, 'changed', true,
-    'contributor_state', 'waiting', 'has_access', true, 'once_public', false),
+    'contributor_state', 'waiting', 'has_access', true, 'once_public', false, 'can_delete', false),
   'NFR7.40: the page gets whose it is, what was suggested, that a profile is missing and that changes would go along'
 );
 select results_eq(
@@ -605,7 +605,7 @@ select results_eq(
   $$ values ('whose', 'refused refused refused refused'), ('nobody''s', 'refused refused refused refused'),
        ('another''s byline', 'refused refused refused refused'), ('no byline', 'written written written written'),
        ('content', 'written refused refused written'), ('to the editors', 'written written written written'),
-       ('deleting', 'refused written refused refused'), ('publishing', 'written refused refused written'),
+       ('deleting', 'refused written written refused'), ('publishing', 'written refused refused written'),
        ('publishing as ours', 'refused refused refused refused'), ('an analysis', 'refused refused refused refused'),
        ('a translation', 'refused refused refused written') $$,
   'NFR1.32: the guard, for a text that waits, is returned, declined and published'

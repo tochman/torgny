@@ -1189,7 +1189,7 @@ begin
   perform editorial.require_editor();
   return coalesce(
     (
-      select jsonb_build_object('outcome', 'done', 'article', editorial.any_article_json(w.id) || editorial.archive_info(w.id))
+      select jsonb_build_object('outcome', 'done', 'article', editorial.any_article_json(w.id))
       from editorial.articles w
       join editorial.contributor_texts t on t.id = w.id
       where w.id = p_id and w.accepted_at is not null and t.state = 'declined'
