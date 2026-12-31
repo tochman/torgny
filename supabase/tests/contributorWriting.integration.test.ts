@@ -4,7 +4,7 @@
 //
 // The logic of the function `access` runs here and not in the function's own process, so that a stand-in
 // can keep the e-mails. The last tests call the real function as well, which has no key for e-mail in CI.
-import { execFileSync, spawn } from 'node:child_process';
+import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { type SupabaseClient, createClient } from '@supabase/supabase-js';
@@ -2740,7 +2740,7 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
         expect(await status()).toEqual(settled);
       });
 
-      it('goes on past a text that cannot be deleted, says that it is late, and takes it the next night (NFR7.97, NFR7.116)', async () => {
+      it('goes on past a text that cannot be deleted, says that it is late, and takes it the next night (NFR7.97, NFR7.116, NFR7.118, NFR7.119)', async () => {
         const writer = await leaver('Den vars text sitter fast');
         const ids = drafts(writer.id, 5);
         const stuck = ids[2] ?? '';
@@ -2753,11 +2753,25 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
         const lastRun = () =>
           sql(`select succeeded_at is not null, deleted from editorial.cleaning_runs
                where step = 'texts' order by id desc limit 1`);
+        const oldRuns = () =>
+          sql(`select count(*) filter (where began_at < now() - interval '90 days'),
+                 count(*) filter (where began_at < now() - interval '88 days')
+               from editorial.cleaning_runs`);
+        sql(`insert into editorial.cleaning_runs (step, began_at)
+             values ('texts', now() - interval '91 days'), ('texts', now() - interval '89 days')`);
+        expect(oldRuns()).toBe('1|2');
+        let log: string;
         try {
-          night();
+          // The database writes the same line in its log as it gives whoever started the night.
+          log = spawnSync('psql', [local.database, '-c', 'call editorial.clean_texts()'], {
+            encoding: 'utf8',
+          }).stderr.trim();
+          sql('call editorial.clean_people()');
         } finally {
           sql('drop function editorial.stuck_in_test() cascade');
         }
+        expect(log).toMatch(new RegExp(`^WARNING: +cleaning \\w+ ${stuck} failed: P0001$`));
+        expect(oldRuns()).toBe('0|1');
         expect(ids.filter(isThere)).toEqual([stuck]);
         expect(lastRun()).toBe('f|4');
         expect(await status()).toEqual({ ...settled, late: true });
