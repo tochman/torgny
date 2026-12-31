@@ -151,6 +151,13 @@ jobs:
             echo "::error file=src/domain/contributorTerms.ts::The terms for contributors are not approved by the product owner. Nothing was deployed."
             exit 1
           fi
+      # The privacy policy promises what is kept and for how long (US-0201 FR12). Only the product owner approves it.
+      - name: Check that the privacy policy is approved
+        run: |
+          if ! grep -qx 'export const PRIVACY_APPROVED = true;' src/domain/privacyPolicy.ts; then
+            echo "::error file=src/domain/privacyPolicy.ts::The privacy policy is not approved by the product owner. Nothing was deployed."
+            exit 1
+          fi
       # Only an administrator creates accounts (editor tool FR1.5). With open sign-up, a stranger
       # could register an editor's address before the editor gets an account.
       - name: Check that public sign-up is closed
@@ -442,6 +449,14 @@ jobs:
             echo "::error::the access function did not say that an unknown link is invalid (HTTP $code)"
             exit 1
           fi
+          # Whether something is late is for the monitor: it says nothing about the release.
+          access '{"action":"status"}'
+          echo "access status: HTTP $code"
+          if [ "$code" != "200" ] ||
+            [ "$(jq -r '"\(.late? | type) \(.uncertain_account? | type)"' access.json)" != "boolean boolean" ]; then
+            echo "::error::the access function did not say whether a deletion is late (HTTP $code)"
+            exit 1
+          fi
           refused() {
             code=$(curl --silent --output refused.json --write-out '%{http_code}' --max-time 15 \
               --retry 5 --retry-delay 5 \
@@ -470,6 +485,15 @@ jobs:
           refused editorial_connect_profile "{\"p_contributor\":\"$nobody\",\"p_profile\":\"$nobody\"}"
           refused editorial_save_profile "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_updated_at\":null,\"p_profile\":{}}"
           refused contributor_delete "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_revision\":1}"
+          # Removing access, and deleting for good. The first three are only for the function access itself.
+          refused access_accounts_to_delete '{}'
+          refused access_account_check "{\"p_contributor\":\"$nobody\"}"
+          refused access_account_done "{\"p_contributor\":\"$nobody\"}"
+          refused editorial_removal_preview "{\"p_contributor\":\"$nobody\"}"
+          refused editorial_remove_access "{\"p_contributor\":\"$nobody\"}"
+          refused editorial_restore_access "{\"p_contributor\":\"$nobody\"}"
+          refused editorial_declined_text "{\"p_id\":\"$nobody\"}"
+          refused editorial_delete "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_reason\":null}"
 
           # E-mails about contributors' texts (US-0201). This sends nothing. Whether one waits is for the
           # monitor. The names and addresses in the queue are only for the function itself.

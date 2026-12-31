@@ -207,6 +207,27 @@ jobs:
           done
           $unknown || { ok=false; detail="$detail function access failed;"; }
 
+          # Personal data is deleted at night, as the privacy policy promises (US-0201 leaving BR3.11). Late:
+          # something should have been deleted more than 26 hours ago. Uncertain: Fulcrum's tables have
+          # changed, so no account is deleted. What to do is in supabase/README.md, "People who leave".
+          asked=false
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output leaving.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/access" \
+              -H 'Content-Type: application/json' --data '{"action":"status"}') || code="000"
+            if [ "$code" = "200" ] &&
+              [ "$(jq -r '"\(.late? | type) \(.uncertain_account? | type)"' leaving.json)" = "boolean boolean" ]; then
+              echo "function access: $(jq -c . leaving.json) (attempt $attempt)"; asked=true; break
+            fi
+            echo "function access, status: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          if $asked; then
+            [ "$(jq -r '.late' leaving.json)" = "false" ] || { ok=false; detail="$detail a deletion of personal data is late;"; }
+            [ "$(jq -r '.uncertain_account' leaving.json)" = "false" ] || { ok=false; detail="$detail it is uncertain whether an account is used in Fulcrum;"; }
+          elif $unknown; then
+            ok=false; detail="$detail function access failed;"
+          fi
+
           # Messages from the contact form are read only in the mailbox, so somebody must be told when one
           # has not got there (US-1013 FR3.5). The answer is only yes or no. What to do is in
           # supabase/README.md, "Messages from the contact form".
