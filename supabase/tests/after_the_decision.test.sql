@@ -752,6 +752,7 @@ select results_eq(
 );
 
 -- The guard, with direct writes (NFR1.51) ----------------------------------------------------------------------------------------------------------------------
+-- "refused" is said by the guard for contributors' articles. 22023 comes from the older one for archived articles, which looks first.
 
 select pg_temp.steps('karin', 43, '{save,submit,publish,archive}');
 select results_eq(
@@ -763,7 +764,7 @@ select results_eq(
        (4, 'out of the archive and away', 43, 'update editorial.articles set held_by = ''contributor'', archived_at = null where id = $A'),
        (5, 'deleting what was public', 36, '$EVERYTHING'), (6, 'deleting what was public and is archived', 43, '$EVERYTHING'), (7, 'deleting what the contributor has', 37, '$EVERYTHING')
      ) as writes (nr, name, n, statement) order by nr $$,
-  $$ values ('archiving what the contributor has', 'refused'), ('publishing what the contributor has', 'refused'), ('giving away what is archived', '23514'),
+  $$ values ('archiving what the contributor has', 'refused'), ('publishing what the contributor has', 'refused'), ('giving away what is archived', '22023'),
        ('out of the archive and away', 'written'), ('deleting what was public', 'refused'), ('deleting what was public and is archived', 'written'),
        ('deleting what the contributor has', 'refused') $$, 'NFR1.51: the guard lets through exactly what the steps need'
 );

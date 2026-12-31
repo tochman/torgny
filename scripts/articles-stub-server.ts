@@ -35,6 +35,7 @@ const picturesRepository: PicturesRepository = {
   file: async () => pictureFile,
   begin: async () => null,
   remove: async () => 0,
+  removeImages: async () => 0,
   finish: async () => undefined,
   late: async () => false,
 };
