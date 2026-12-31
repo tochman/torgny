@@ -17,7 +17,7 @@
 - As a **registered contributor**, in order to **ensure that I can share my ideas with readers on Torgny**, I would like to **write and publish an article or opinion piece**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, not yet released (PR #44). 11 quality targets can only be checked on the live site. Before the release, the terms for contributors and the privacy policy must be approved.
+- **Status:** Done 2026-12-31, not yet released (PR #44). 11 quality targets can only be checked on the live site. Before the release, the terms for contributors must be approved. The privacy policy was approved 2026-12-31.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -114,21 +114,21 @@
 - **Moved:** the contributor editing permitted fields and controlling optional ones, to US-0212.
 - **Dependencies:** TBD
 
-**US-0206: Share my published work** 📋 Planned
+**US-0206: Share my published work** 🚧 In progress
 
 - As a **contributor**, in order to **ensure that I can bring readers from my own networks to Torgny**, I would like to **share a public link to my article**.
 
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** Partly live, checked 2026-12-31. Live since US-0111: every published article has an address that does not change, and a shared link shows title, summary and image. Missing: the author's name in the preview, which shows only the label for contributor texts. There is no button to share or copy the link; the address is copied from the browser. The site has no sitemap.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** Each published article has a copyable and shareable URL.
-  - [ ] **User experience:** Shared links produce an appropriate title, summary and image preview where available.
+  - [x] **User experience:** Each published article has a copyable and shareable URL.
+  - [x] **User experience:** Shared links produce an appropriate title, summary and image preview where available.
   - [ ] **Business:** Shared pages identify Torgny and the author without obscuring authorship.
-  - [ ] **Technical/product behaviour:** URLs remain stable and language-specific versions resolve correctly.
-  - [ ] **Technical/product behaviour:** Public articles can be indexed by search engines unless a legitimate editorial or legal restriction applies.
-  - [ ] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.
+  - [x] **Technical/product behaviour:** URLs remain stable and language-specific versions resolve correctly.
+  - [x] **Technical/product behaviour:** Public articles can be indexed by search engines unless a legitimate editorial or legal restriction applies.
+  - [x] A share preview reflects the selected language version and current public metadata. A private, draft or unpublished contribution does not produce a public preview of its body.
 - **Dependencies:** TBD
 
 **US-0207: Follow a contributor** 📋 Planned
