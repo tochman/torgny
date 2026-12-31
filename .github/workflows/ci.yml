@@ -212,6 +212,8 @@ jobs:
           supabase functions deploy contact --yes --remote="$SUPABASE_PROJECT_REF"
           # Invitations, and choosing a password. It checks who may do what itself (US-0201 NFR1).
           supabase functions deploy access --yes --remote="$SUPABASE_PROJECT_REF"
+          # Open to everybody: it asks the database whether a picture is public (US-0201 pictures NFR1.42).
+          supabase functions deploy pictures --yes --remote="$SUPABASE_PROJECT_REF"
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
@@ -321,6 +323,10 @@ jobs:
             result=$(curl --silent --show-error --output image.jpg --write-out '%{http_code} %{content_type}' \
               --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors "$image") || result="no answer"
             echo "preview image $image: $result"
+            # A contributor's own picture is sent as it is stored, JPEG or WebP (US-0201).
+            case "$image $result" in
+              *"/bilder/"*" 200 image/webp") return ;;
+            esac
             [ "$result" = "200 image/jpeg" ] || fail "The preview image of $1 is not a JPEG that can be fetched ($result)"
           }
 
@@ -461,6 +467,16 @@ jobs:
           refused contributor_take_back "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\"}"
           refused editorial_connect_profile "{\"p_contributor\":\"$nobody\",\"p_profile\":\"$nobody\"}"
           refused editorial_save_profile "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_updated_at\":null,\"p_profile\":{}}"
+          refused contributor_delete "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_revision\":1}"
+
+          # Contributors' pictures (US-0201). The address must lead to the function, which says no to a
+          # made-up name. Without the header the site answered itself, and every picture is missing.
+          code=$(curl --silent --output /dev/null --dump-header pictures.txt --write-out '%{http_code}' \
+            --max-time 15 --retry 5 --retry-delay 5 "$SITE_URL/bilder/$nobody/$nobody.webp")
+          echo "a made-up picture: HTTP $code"
+          [ "$code" = "404" ] || fail "A made-up address under /bilder/ did not answer 404 (HTTP $code)"
+          grep -qi '^x-torgny-pictures: none' pictures.txt || fail "/bilder/ does not lead to the function pictures"
+          grep -qi '^cache-control:.*no-store' pictures.txt || fail "The answer about a made-up picture may be saved"
 
           # The headers in netlify.toml. A warning only: the page itself also asks not to be indexed.
           headers=$(curl --silent --head --max-time 15 "$SITE_URL/redaktion") || headers=""

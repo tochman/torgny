@@ -227,6 +227,39 @@ jobs:
             *) ok=false; detail="$detail function contact did not answer;" ;;
           esac
 
+          # Contributors' pictures (US-0201). The address must lead to the function, which says no to a
+          # made-up name. Without that the site answers with a page, and every picture is missing. What to
+          # do is in supabase/README.md, "Contributors' pictures".
+          nobody=00000000-0000-4000-8000-000000000000
+          led=false
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output /dev/null --dump-header pictures.txt --max-time 15 \
+              --write-out '%{http_code}' "$SITE_URL/bilder/$nobody/$nobody.webp") || code="000"
+            if [ "$code" = "404" ] && grep -qi '^x-torgny-pictures: none' pictures.txt; then
+              echo "address for pictures: ok (attempt $attempt)"; led=true; break
+            fi
+            echo "address for pictures: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          $led || { ok=false; detail="$detail address for pictures failed;"; }
+
+          # Files that nothing uses are deleted every night. Late: no night has succeeded for three days.
+          late=""
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output late.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/pictures" \
+              -H 'Content-Type: application/json' --data '{"action":"late"}') || code="000"
+            if [ "$code" = "200" ] && [ "$(jq -r '.late? | type' late.json)" = "boolean" ]; then
+              late=$(jq -r '.late' late.json)
+              echo "function pictures: cleaning late: $late (attempt $attempt)"; break
+            fi
+            echo "function pictures: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          case "$late" in
+            false) ;;
+            true) ok=false; detail="$detail cleaning of pictures is late;" ;;
+            *) ok=false; detail="$detail function pictures did not answer;" ;;
+          esac
+
           echo "availability=$($ok && echo up || echo down)" >> "$GITHUB_OUTPUT"
           echo "latency_ms=$latency_ms" >> "$GITHUB_OUTPUT"
           echo "detail=${detail:-all checks passed}" >> "$GITHUB_OUTPUT"

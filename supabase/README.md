@@ -337,15 +337,15 @@ The versions that somebody has accepted are kept, with the time, in `editorial.t
 
 If a release with new terms is taken back, contributors cannot save: the database asks for a version that the site does not have. So mark it as not needed, in a new migration in the same pull request: `update editorial.terms_versions set must_be_accepted = false where version = '2027-01-31';`. Those who have accepted an earlier version that is needed can then write. Somebody who has never accepted any cannot get in until the site has the newest version again.
 
-**The way back.** Make a revert of the merge **that keeps all three migration files** (`20261231090000_contributor_writing.sql`, `20261231100000_contributor_entry.sql` and `20261231110000_contributor_decisions.sql`), on a pull request. If a file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost. The older tool cannot decide about texts that wait, so they wait. It shows contributors' published texts in its list and can save them, and the database still keeps the name and the label right.
+**The way back.** Make a revert of the merge **that keeps all four migration files** (`20261231090000_contributor_writing.sql`, `20261231100000_contributor_entry.sql`, `20261231110000_contributor_decisions.sql` and `20261231120000_contributor_pictures.sql`), on a pull request. If a file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost. The older tool cannot decide about texts that wait, so they wait. It shows contributors' published texts in its list and can save them, and the database still keeps the name and the label right. The older site has no address for contributors' pictures, so they are missing in published texts until the newer site is back. The files stay.
 
-**Before the merge,** `TERMS_APPROVED` must be `true`. Merge nothing to `main` from this work before that: the release would stop, and so would every release after it.
+**Before the merge,** `TERMS_APPROVED` must be `true`. Merge nothing to `main` from this work before that: the release would stop, and so would every release after it. Also look up in the Supabase dashboard, under the organisation's **Usage**, how much room is left in the storage, which Fulcrum shares. One text can have 50 pictures of at most 5 MB.
 
 **After the release,** the product owner tries it with one test person, who has an address that has no account. Do it in a private window: following a link signs out whoever is signed in, and text that is not saved in another tab is lost.
 
 1. Invite the person in **Skribenter → Tillgång**, and check that the e-mail arrives and not among the junk mail.
-2. Choose a password with the link, and accept the terms. Write and submit a text.
-3. Check that an editor sees the text in **Inkommet**. Return it with a comment, and check that the test person sees the comment. Submit it again, and then decline it. Do not publish it: a text that has been public cannot be taken away with the statements below.
+2. Choose a password with the link, and accept the terms. Write a text, add a picture to it, look at it in **Förhandsgranska**, and submit it. Take it back and submit it again. Write another draft with a picture and delete it with **Radera**.
+3. Check that an editor sees the text and its picture in **Inkommet**. Return it with a comment, and check that the test person sees the comment. Submit it again, and then decline it. Do not publish it: a text that has been public cannot be taken away with the statements below.
 4. Sign out, press **Glömt lösenordet?**, and choose a new password with the link in the e-mail. Check that the new one works and the old one does not.
 5. Take the person away with this in the SQL editor, with the right address in the first statement. Then delete the account under **Authentication → Users** in the Supabase dashboard. Use it only for the test person.
 
@@ -367,7 +367,26 @@ delete from public.contributors where id in (select profile_id from test_person)
 commit;
 ```
 
+The test person's pictures are deleted by the cleaning within two nights.
+
 Invite real contributors only after that, and when the new privacy policy and the terms for contributors are in place.
+
+### Contributors' pictures
+
+A contributor's own pictures are in the storage `contributor-pictures`, which is closed, and not with Torgny's own in `images`. Their address on the site is `/bilder/` with the ids of the text and the picture. `netlify.toml` sends it to the function `pictures`, which asks the database at every request whether a published article shows the picture right now. The answer is 404 to everything else, whatever the reason. In the tool, the contributor and the editors open the files with their sign-in. A picture is saved near the readers for two minutes and in the browser for three, so it can be seen for up to five minutes after it stops being public.
+
+The job `pictures-clean` asks the same function every night, at 03:41 UTC, to delete files that are more than a day old and that no text, article or kept version uses. Files of a deleted text go at once. Each run has a row in `editorial.picture_cleanings`, with `succeeded` when it is done. To start it by hand, run `select editorial.start_picture_cleaning();` in the SQL editor. Nothing happens if one has succeeded in the last 20 hours or begun in the last hour.
+
+**When something fails:**
+
+| What you see | What to do |
+|---|---|
+| The monitor says "address for pictures failed", or contributors' pictures are missing on the site | Open `/bilder/00000000-0000-4000-8000-000000000000/00000000-0000-4000-8000-000000000000.webp` on the site and look at the headers. If `X-Torgny-Pictures` is missing, the rule in `netlify.toml` or the function's deployment is wrong. If it says `failed`, look at the log of `pictures`. `none` is right |
+| One picture is missing | The article must be public and use the picture, and the picture must belong to that article |
+| The monitor says "cleaning of pictures is late" | No cleaning has succeeded for three days. Look at the last rows with `select * from editorial.picture_cleanings order by began desc limit 5;` and at the log of `pictures`. Then start it by hand, as above |
+| Somebody asks for a published picture to be removed at once | Take it out of the article and publish the change. It is gone within five minutes, and the file after the next cleaning if no kept version uses it |
+
+**When the first text with pictures is published,** look at the headers of one picture in the browser's tools: `X-Torgny-Pictures` is `shown`, and a second request within two minutes is answered from a saved copy, which `Cache-Status` or `Age` shows.
 
 ## Migrations
 
@@ -391,6 +410,7 @@ Invite real contributors only after that, and when the new privacy policy and th
 - `20261230090000_contact_messages.sql`: messages from the contact form. It adds the table `editorial.contact_messages`, which is empty from the start, four functions for `contact`, and the jobs `contact-retry` and `contact-delete`. No existing table, row or function is changed, so the site and functions that are live before the release keep working. Leave it in place after a rollback: messages that wait are still sent, and old ones still deleted.
 - `20261231100000_contributor_entry.sql`: the terms for contributors, and links for a forgotten password. It adds the tables `editorial.terms_versions` and `editorial.terms_acceptances`, three columns, and the functions `access_forgot` and `contributor_accept_terms`, and changes the functions of `20261231090000_contributor_writing.sql`, which it is released together with. It stops with an error if the database may not end sign-ins. Leave both in place after a rollback.
 - `20261231110000_contributor_decisions.sql`: what editors decide about contributors' texts, and contributors' profiles. It adds columns to `editorial.contributor_texts`, `editorial.review_records`, `editorial.articles` and `editorial.contributors`, and seven functions. It also adds `contributors.visible_from`, and changes the public read rule for contributors so that a profile is hidden until that time. Every profile that exists, and every one that the older tool adds, is visible at once, so the site and functions that are live before the release keep working. It is released together with the two before it. Leave it in place after a rollback.
+- `20261231120000_contributor_pictures.sql`: contributors' own pictures, and deleting a draft. It adds the closed storage `contributor-pictures` with its rules, the table `editorial.picture_cleanings`, the job `pictures-clean`, two functions for contributors and four for the function `pictures`, and changes functions of the three before it, which it is released together with. It also adds rules that keep wide storage rules, such as another product's, away from these files. Existing files, articles and rules are not changed, so the site and functions that are live before the release keep working. Leave it in place after a rollback: the job goes on deleting files that nothing uses.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 

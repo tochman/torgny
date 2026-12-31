@@ -12,5 +12,13 @@ export default defineConfig({
   preview: {
     port: 4173,
     strictPort: true,
+    // As in netlify.toml: contributors' pictures come from the function `pictures`, which
+    // scripts/articles-stub-server.ts stands in for when Lighthouse is run.
+    proxy: {
+      '/bilder/': {
+        target: 'http://127.0.0.1:54321',
+        rewrite: (path) => path.replace(/^\/bilder\//, '/functions/v1/pictures/'),
+      },
+    },
   },
 });
