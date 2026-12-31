@@ -34,10 +34,15 @@ export interface PicturesRepository {
   isPublic(text: string, picture: string): Promise<boolean>;
   /** The file, or null when there is none. */
   file(text: string, picture: string): Promise<Blob | null>;
-  /** Begins a cleaning: the files that nothing uses. Null when none is due. */
-  begin(): Promise<{ run: number; names: string[] } | null>;
-  /** Deletes the files and says how many they were. */
+  /**
+   * Begins a cleaning: the contributors' files that nothing uses, and the files in Torgny's open storage that deleted
+   * texts left. An older database does not give the second list. Null when none is due.
+   */
+  begin(): Promise<{ run: number; names: string[]; images?: string[] } | null>;
+  /** Deletes contributors' files and says how many they were. */
   remove(names: string[]): Promise<number>;
+  /** The same in Torgny's open storage. */
+  removeImages(names: string[]): Promise<number>;
   finish(run: number, files: number): Promise<void>;
   /** Whether no cleaning has succeeded for three days. */
   late(): Promise<boolean>;
@@ -89,7 +94,10 @@ async function clean({ repository, log }: PicturesSurroundings): Promise<void> {
   try {
     const due = await repository.begin();
     if (!due) return log.info('no cleaning is due');
-    const files = due.names.length > 0 ? await repository.remove(due.names) : 0;
+    const { names, images = [] } = due;
+    const files =
+      (names.length > 0 ? await repository.remove(names) : 0) +
+      (images.length > 0 ? await repository.removeImages(images) : 0);
     await repository.finish(due.run, files);
     log.info(`cleaned: ${files} files`);
   } catch (error) {

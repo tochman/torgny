@@ -19,6 +19,7 @@ export interface PicturesClient extends DatabaseClient {
 }
 
 const BUCKET = 'contributor-pictures';
+const OPEN_BUCKET = 'images';
 
 // Only the code: the storage's own message can hold a name (pictures NFR4.14).
 const storageError = ({ statusCode, status }: StorageFailure) =>
@@ -31,6 +32,11 @@ export function createPicturesRepository(client: PicturesClient): PicturesReposi
     return data;
   };
   const files = () => client.storage.from(BUCKET);
+  const removeFrom = async (bucket: string, names: string[]): Promise<number> => {
+    const { data, error } = await client.storage.from(bucket).remove(names);
+    if (error) throw storageError(error as StorageFailure);
+    return data?.length ?? 0;
+  };
 
   return {
     async isPublic(text, picture) {
@@ -45,13 +51,10 @@ export function createPicturesRepository(client: PicturesClient): PicturesReposi
       throw storageError(failure);
     },
     async begin() {
-      return (await call('pictures_to_delete')) as { run: number; names: string[] } | null;
+      return (await call('pictures_to_delete')) as Awaited<ReturnType<PicturesRepository['begin']>>;
     },
-    async remove(names) {
-      const { data, error } = await files().remove(names);
-      if (error) throw storageError(error as StorageFailure);
-      return data?.length ?? 0;
-    },
+    remove: (names) => removeFrom(BUCKET, names),
+    removeImages: (names) => removeFrom(OPEN_BUCKET, names),
     async finish(run, count) {
       await call('pictures_deleted', { p_run: run, p_files: count });
     },

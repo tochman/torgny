@@ -53,9 +53,12 @@ describe('picturesRepository', () => {
     const due = { run: 3, names: ['a', 'b'] };
     expect(await setUp({ rpc: { data: due } }).repository.begin()).toEqual(due);
     expect(await setUp().repository.begin()).toBeNull();
-    const { repository, remove, rpc } = setUp({ remove: { data: [{}, {}] } });
+    const { repository, from, remove, rpc } = setUp({ remove: { data: [{}, {}] } });
     expect(await repository.remove(['a', 'b'])).toBe(2);
-    expect(remove).toHaveBeenCalledWith(['a', 'b']);
+    expect(from).toHaveBeenLastCalledWith('contributor-pictures');
+    expect(await repository.removeImages(['c'])).toBe(2);
+    expect(from).toHaveBeenLastCalledWith('images');
+    expect(remove.mock.calls).toEqual([[['a', 'b']], [['c']]]);
     await repository.finish(3, 2);
     expect(rpc).toHaveBeenCalledWith('pictures_deleted', { p_run: 3, p_files: 2 });
     expect(await setUp({ rpc: { data: true } }).repository.late()).toBe(true);

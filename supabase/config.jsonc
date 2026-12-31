@@ -495,6 +495,11 @@
     "pictures": {
       "verify_jwt": false
     },
+    // The database calls this one without a key, when a decision is made and every hour. Anybody may call it: it
+    // only sends what already waits, within the database's limits (functions/_shared/mailHandler.ts).
+    "mail": {
+      "verify_jwt": false
+    },
     // Whoever has the link in an invitation calls this one without a sign-in. For inviting, the function
     // asks Supabase Auth who the caller is, and the database whether the caller is an editor
     // (functions/_shared/accessHandler.ts).

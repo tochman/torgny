@@ -14,11 +14,13 @@ function setUp(overrides: Partial<PicturesRepository> = {}) {
   const repository = {
     isPublic: vi.fn(async () => true),
     file: vi.fn(async (): Promise<Blob | null> => file('pixels')),
-    begin: vi.fn(async (): Promise<{ run: number; names: string[] } | null> => ({
+    // As an older database answers, without the field for the open storage.
+    begin: vi.fn<PicturesRepository['begin']>(async () => ({
       run: 7,
       names: ['a/b.jpg', 'a/c.jpg'],
     })),
     remove: vi.fn(async (names: string[]) => names.length),
+    removeImages: vi.fn(async (names: string[]) => names.length),
     finish: vi.fn(async () => undefined),
     late: vi.fn(async () => false),
     ...overrides,
@@ -124,6 +126,28 @@ describe('pictures: cleaning', () => {
     expect(repository.finish).toHaveBeenCalledWith(7, 2);
     expect(log.info).toHaveBeenCalledWith('cleaned: 2 files');
     expect(logged()).not.toContain('a/b.jpg');
+    expect(repository.removeImages).not.toHaveBeenCalled();
+  });
+
+  it('deletes in both storages, each its own files, and counts them together (after BR5.3, NFR7.92)', async () => {
+    const { post, repository } = setUp({
+      begin: async () => ({ run: 9, names: ['a/b.jpg'], images: ['c.jpg', 'd.webp'] }),
+    });
+    await (await post('{"action":"clean"}')).work?.();
+    expect(repository.remove).toHaveBeenCalledExactlyOnceWith(['a/b.jpg']);
+    expect(repository.removeImages).toHaveBeenCalledExactlyOnceWith(['c.jpg', 'd.webp']);
+    expect(repository.finish).toHaveBeenCalledExactlyOnceWith(9, 3);
+  });
+
+  it('does not record a cleaning where the open storage failed', async () => {
+    const { post, repository } = setUp({
+      begin: async () => ({ run: 9, names: [], images: ['c.jpg'] }),
+      removeImages: async () => {
+        throw new Error('storage error 500');
+      },
+    });
+    await (await post('{"action":"clean"}')).work?.();
+    expect(repository.finish).not.toHaveBeenCalled();
   });
 
   it('does nothing when none is due', async () => {
