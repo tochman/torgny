@@ -276,12 +276,14 @@ Every archive, restore and delete is recorded, also after the article is gone, w
 ```sql
 select r.at, r.action, r.slug, r.headline, e.name, r.reason
 from editorial.article_removals r
-join editorial.editors e on e.user_id = r.actor
+left join editorial.editors e on e.user_id = r.actor
 order by r.id desc
 limit 20;
 ```
 
-If the tool said that some images could not be removed, their names are in `editorial.image_deletions`. Delete those files under **Storage → images**.
+A row without a name is a contributor's text that left the archive because the contributor went on with it (US-0201). When a contributor deletes a text, its rows here are deleted too.
+
+If the tool said that some images could not be removed, their names are in `editorial.image_deletions`. The nightly cleaning deletes those files, see "Contributors' pictures".
 
 ### Recover a text
 
@@ -301,7 +303,7 @@ Copy the text into the article in the tool. Drafts that were never published hav
 
 ### Invitations and sign-in
 
-People who write for Torgny sign in at `/redaktion` too, and get pages of their own there (US-0201). An editor invites them in **Skribenter → Tillgång**. The person gets an e-mail with a link that works for seven days, chooses a password, accepts the terms, and is let in. Somebody who already has an account with that address, for example in Fulcrum, is asked in the e-mail to sign in with the password they have. Who may write is in `editorial.contributors`, and what they write is in `editorial.contributor_texts`. A submitted text also becomes an article, which editors open from **Inkommet**, change, publish, set a time for, return or decline. The contributor can take it back until then. While the contributor has it, no function for editors can read or change it. What was decided is in `editorial.review_records`. A contributor's profile is hidden from readers until their first text is public: `contributors.visible_from` says from when it is shown.
+People who write for Torgny sign in at `/redaktion` too, and get pages of their own there (US-0201). An editor invites them in **Skribenter → Tillgång**. The person gets an e-mail with a link that works for seven days, chooses a password, accepts the terms, and is let in. Somebody who already has an account with that address, for example in Fulcrum, is asked in the e-mail to sign in with the password they have. Who may write is in `editorial.contributors`, and what they write is in `editorial.contributor_texts`. A submitted text also becomes an article, which editors open from **Inkommet**, change, publish, set a time for, return or decline. The contributor can take it back until then. While the contributor has it, no function for editors can read or change it. When an editor takes a published text down, removes its time or archives it, it becomes the contributor's draft again. Editors can still change and publish it until the contributor has saved a change; from then on only the contributor has it, until it is submitted again. Only an administrator can delete a text that has been public. What was decided is in `editorial.review_records`. A contributor's profile is hidden from readers until their first text is public: `contributors.visible_from` says from when it is shown.
 
 The function `access` sends the invitations and makes the accounts. It takes a `POST` with one of five actions: `invite` and `resend`, with an editor's sign-in, `open` and `use`, with the code of a link, and `forgot`, with an e-mail address, which anybody can send. It never gives out a sign-in. An invitation never changes an account that Torgny did not make for the same person.
 
@@ -324,7 +326,7 @@ The log of `access` has one line for each call, and two for `forgot`: when it ha
 | Somebody is asked for the terms again and again, or the page says that they have changed again | The site and the database have different versions. The latest release did not finish |
 | The monitor says "the terms failed" | Open `/skribentvillkor`. If the latest release caused it, go back as described below |
 | A published text shows no writer, or a profile is missing on the site | Look at `visible_from` for the profile in `public.contributors`. It must have passed. It can be worked out again with `select editorial.set_visible_from('...')`, with the id in `editorial.contributors` |
-| An editor is told "Ditt beslut gäller inte" | It is as it should be: somebody was first. The page, and **Visa besluten** in Inkommet, say who decided |
+| An editor is told "Ditt beslut gäller inte" | It is as it should be: somebody was first. The page, and **Visa besluten** in Inkommet, say who decided. When a text was taken down, the contributor may instead have saved a change |
 | "A contributor's article cannot be changed like this" in the database's log | A function tried something that is not allowed, and nothing was changed. See which function it was, and the rules in `editorial.refuse_contributor_change` |
 
 **The terms.** They are in `src/domain/contributorTerms.ts`, in Swedish and English, and are both the public page `/skribentvillkor` and what contributors accept. They are an agreement, so only the product owner approves a change. Until `TERMS_APPROVED` there is `true`, every release stops before anything is changed. To change them:
@@ -337,15 +339,15 @@ The versions that somebody has accepted are kept, with the time, in `editorial.t
 
 If a release with new terms is taken back, contributors cannot save: the database asks for a version that the site does not have. So mark it as not needed, in a new migration in the same pull request: `update editorial.terms_versions set must_be_accepted = false where version = '2027-01-31';`. Those who have accepted an earlier version that is needed can then write. Somebody who has never accepted any cannot get in until the site has the newest version again.
 
-**The way back.** Make a revert of the merge **that keeps all four migration files** (`20261231090000_contributor_writing.sql`, `20261231100000_contributor_entry.sql`, `20261231110000_contributor_decisions.sql` and `20261231120000_contributor_pictures.sql`), on a pull request. If a file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost. The older tool cannot decide about texts that wait, so they wait. It shows contributors' published texts in its list and can save them, and the database still keeps the name and the label right. The older site has no address for contributors' pictures, so they are missing in published texts until the newer site is back. The files stay.
+**The way back.** Make a revert of the merge **that keeps all five migration files** (`20261231090000_contributor_writing.sql`, `20261231100000_contributor_entry.sql`, `20261231110000_contributor_decisions.sql`, `20261231120000_contributor_pictures.sql` and `20261231130000_after_the_decision.sql`), on a pull request. If a file is removed, the release refuses the database's unknown migration and stops, so neither the functions nor the site are released. The older functions and site work with the newer database. If it is urgent, first put back the earlier version of the site by hand in Netlify. Then push nothing else to `main` before the revert: every release replaces what was put back by hand. Contributors cannot get in meanwhile, and nothing they wrote is lost. The older tool cannot decide about texts that wait, so they wait. It shows contributors' published texts in its list and can save them, and the database still keeps the name and the label right. The older site has no address for contributors' pictures, so they are missing in published texts until the newer site is back. The files stay. The function `mail` is left running: the revert does not remove it, and e-mails about texts are still sent. The older monitor does not ask it, so look now and then at what waits, see "E-mails about contributors' texts".
 
-**Before the merge,** `TERMS_APPROVED` must be `true`. Merge nothing to `main` from this work before that: the release would stop, and so would every release after it. Also look up in the Supabase dashboard, under the organisation's **Usage**, how much room is left in the storage, which Fulcrum shares. One text can have 50 pictures of at most 5 MB.
+**Before the merge,** `TERMS_APPROVED` must be `true`. Merge nothing to `main` from this work before that: the release would stop, and so would every release after it. Also look up in the Supabase dashboard, under the organisation's **Usage**, how much room is left in the storage, which Fulcrum shares. One text can have 50 pictures of at most 5 MB. And look up in Resend how many e-mails the account may send in a day and in a month, and how many Fulcrum sends. Torgny can send at most 100 in 24 hours: 50 from the contact form, 20 invitations, 10 for new passwords and 20 about texts. If that and Fulcrum's do not fit, lower Torgny's own numbers in a new migration before the merge, first the 20 about texts, see "E-mails about contributors' texts".
 
 **After the release,** the product owner tries it with one test person, who has an address that has no account. Do it in a private window: following a link signs out whoever is signed in, and text that is not saved in another tab is lost.
 
 1. Invite the person in **Skribenter → Tillgång**, and check that the e-mail arrives and not among the junk mail.
 2. Choose a password with the link, and accept the terms. Write a text, add a picture to it, look at it in **Förhandsgranska**, and submit it. Take it back and submit it again. Write another draft with a picture and delete it with **Radera**.
-3. Check that an editor sees the text and its picture in **Inkommet**. Return it with a comment, and check that the test person sees the comment. Submit it again, and then decline it. Do not publish it: a text that has been public cannot be taken away with the statements below.
+3. Check that an editor sees the text and its picture in **Inkommet**. Return it with a comment, and check that the test person sees the comment. Submit it again, and then decline it. Do not publish it: a text that has been public cannot be taken away with the statements below. Check that the e-mails arrive **within a few minutes**, and not among the junk mail: one to the test person when the text is returned and one when it is declined, and one to `torgny-magasin@auctum.se` for each time the text was submitted. No more than three of those are sent in 24 hours, so a fourth submission gives none. If an e-mail comes only within the hour, the database does not ask `mail` at once: look at `select * from net._http_response order by created desc limit 5;` and at the log of `mail`.
 4. Sign out, press **Glömt lösenordet?**, and choose a new password with the link in the e-mail. Check that the new one works and the old one does not.
 5. Take the person away with this in the SQL editor, with the right address in the first statement. Then delete the account under **Authentication → Users** in the Supabase dashboard. Use it only for the test person.
 
@@ -353,6 +355,7 @@ If a release with new terms is taken back, contributors cannot save: the databas
 begin;
 create temporary table test_person on commit drop as
   select id, profile_id from editorial.contributors where email = 'namn@example.org';
+delete from editorial.outgoing_mail where contributor_id in (select id from test_person);
 alter table editorial.articles disable trigger articles_contributor_guard;
 delete from editorial.articles where from_contributor in (select id from test_person);
 alter table editorial.articles enable trigger articles_contributor_guard;
@@ -371,11 +374,66 @@ The test person's pictures are deleted by the cleaning within two nights.
 
 Invite real contributors only after that, and when the new privacy policy and the terms for contributors are in place.
 
+### E-mails about contributors' texts
+
+Torgny's mailbox gets an e-mail when a text is submitted. The contributor gets one, in their own language, when an editor returns, declines or publishes the text, sets or changes its time, takes it down or removes its time. The e-mails have the headline, never the text or the comment.
+
+Every e-mail is a row in `editorial.outgoing_mail`, saved in the same step as the decision. The database then asks the function `mail` to send, and the job `mail-retry` asks again every hour, at minute 52, while something waits. A newer decision about the same text replaces an e-mail that has not been sent. After three days an e-mail is given up. The address, the name and the headline are removed from the row when the e-mail is sent or given up, and `mail-delete` deletes the row 30 days later. It uses the same key to Resend as the contact form.
+
+The function has no sign-in. It takes a `POST` with one of two actions. Anybody can call it, but it only sends what waits, within the limits:
+
+| Action | Answer |
+|---|---|
+| `{ "action": "send" }` | 202 `{ "outcome": "started" }` |
+| `{ "action": "status" }` | `{ "waiting": true \| false }`: whether an e-mail has waited for more than two hours |
+
+**The limits,** for 24 hours, are so that nobody can use up the others' e-mails:
+
+| What | At most | When it is reached |
+|---|---|---|
+| All e-mails about texts | 20 | They wait until there is room |
+| About submitted texts, from all contributors together | 10 | They wait until there is room. At least 10 are always left for what editors decide |
+| About submitted texts, from one contributor | 3 | No e-mail about that submission, with the code `person_limit`. The text is in Inkommet as usual |
+
+An e-mail counts when it was sent, is on its way, or got no answer. Deleting the text changes nothing. The numbers are at the top of `public.mail_next` in `20261231130000_after_the_decision.sql`; change them in a new migration. The 3 is also written in the page for writing and in Inkommet (`src/editorial/texts.ts`), and in the e-mail itself (`functions/_shared/textMail.ts`). Change it there too.
+
+**What waits, and why:**
+
+```sql
+select id, kind, created_at, tried_at, failure
+from editorial.outgoing_mail
+where sent_at is null and given_up_at is null
+order by created_at;
+```
+
+**How many count now,** and who has submitted most:
+
+```sql
+select c.name, m.kind = 'submitted' as submitted, count(*)
+from editorial.outgoing_mail m
+left join editorial.contributors c on c.id = m.contributor_id
+where editorial.mail_counts(m)
+group by 1, 2
+order by 3 desc;
+```
+
+**When something fails:**
+
+| What you see | What to do |
+|---|---|
+| The monitor says "an e-mail about a text has waited more than two hours" | Look at what waits, as above. The codes mean the same as for the contact form |
+| Something waits without a code, and 20 were sent in 24 hours, or 10 about submitted texts | The limit is reached. They are sent when there is room |
+| `http_429` | Resend's limit is reached, perhaps by Fulcrum |
+| The monitor says "function mail did not answer" | Look at the log of `mail` in the Supabase dashboard, and at whether the latest release deployed it |
+| The fault is corrected | Run `select editorial.retry_mail();` in the SQL editor, or wait for the next hour. An e-mail is tried again when 50 minutes have passed since its latest attempt |
+| An e-mail was given up | It is not sent again. The contributor sees in the tool what was decided. Write to the person if it is important |
+| One person submits and takes back over and over | It takes at most three e-mails in 24 hours, and nobody else's. An editor can remove the person's access in **Skribenter → Tillgång** |
+
 ### Contributors' pictures
 
 A contributor's own pictures are in the storage `contributor-pictures`, which is closed, and not with Torgny's own in `images`. Their address on the site is `/bilder/` with the ids of the text and the picture. `netlify.toml` sends it to the function `pictures`, which asks the database at every request whether a published article shows the picture right now. The answer is 404 to everything else, whatever the reason. In the tool, the contributor and the editors open the files with their sign-in. A picture is saved near the readers for two minutes and in the browser for three, so it can be seen for up to five minutes after it stops being public.
 
-The job `pictures-clean` asks the same function every night, at 03:41 UTC, to delete files that are more than a day old and that no text, article or kept version uses. Files of a deleted text go at once. Each run has a row in `editorial.picture_cleanings`, with `succeeded` when it is done. To start it by hand, run `select editorial.start_picture_cleaning();` in the SQL editor. Nothing happens if one has succeeded in the last 20 hours or begun in the last hour.
+The job `pictures-clean` asks the same function every night, at 03:41 UTC, to delete files that are more than a day old and that no text, article or kept version uses. Files of a deleted text go at once. It also deletes the files in `images` that a deleted article left, which are listed in `editorial.image_deletions`, an hour after they were listed and only if nothing uses them then. Each run has a row in `editorial.picture_cleanings`, with `succeeded` when it is done. To start it by hand, run `select editorial.start_picture_cleaning();` in the SQL editor. Nothing happens if one has succeeded in the last 20 hours or begun in the last hour.
 
 **When something fails:**
 
@@ -411,6 +469,7 @@ The job `pictures-clean` asks the same function every night, at 03:41 UTC, to de
 - `20261231100000_contributor_entry.sql`: the terms for contributors, and links for a forgotten password. It adds the tables `editorial.terms_versions` and `editorial.terms_acceptances`, three columns, and the functions `access_forgot` and `contributor_accept_terms`, and changes the functions of `20261231090000_contributor_writing.sql`, which it is released together with. It stops with an error if the database may not end sign-ins. Leave both in place after a rollback.
 - `20261231110000_contributor_decisions.sql`: what editors decide about contributors' texts, and contributors' profiles. It adds columns to `editorial.contributor_texts`, `editorial.review_records`, `editorial.articles` and `editorial.contributors`, and seven functions. It also adds `contributors.visible_from`, and changes the public read rule for contributors so that a profile is hidden until that time. Every profile that exists, and every one that the older tool adds, is visible at once, so the site and functions that are live before the release keep working. It is released together with the two before it. Leave it in place after a rollback.
 - `20261231120000_contributor_pictures.sql`: contributors' own pictures, and deleting a draft. It adds the closed storage `contributor-pictures` with its rules, the table `editorial.picture_cleanings`, the job `pictures-clean`, two functions for contributors and four for the function `pictures`, and changes functions of the three before it, which it is released together with. It also adds rules that keep wide storage rules, such as another product's, away from these files. Existing files, articles and rules are not changed, so the site and functions that are live before the release keep working. Leave it in place after a rollback: the job goes on deleting files that nothing uses.
+- `20261231130000_after_the_decision.sql`: e-mails about contributors' texts, and what happens when a text is taken down, archived or deleted. It adds the table `editorial.outgoing_mail`, one column in `editorial.contributor_texts`, two kinds in `editorial.review_records`, the jobs `mail-retry` and `mail-delete`, one function for contributors and three for the function `mail`, and changes functions of the four before it, which it is released together with. `editorial.article_removals` and `editorial.image_deletions` may now have rows without an editor. Torgny's own articles work as before. Leave it in place after a rollback.
 
 `seed.sql` loads separate local-only rows for the database tests; it never runs in production.
 
@@ -453,6 +512,6 @@ A release applies the migrations, then deploys the function, then the site, so e
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. `contributor_writing.test.sql` tries who can call each function for contributors, the links, the limit for invitations, saving and submitting, and that no function that editors had before can reach a contributor's article. `contributor_entry.test.sql` tries the terms, whose account an invitation belongs to, links for a forgotten password, and that earlier sign-ins end when a new one is chosen. No test calls the AI service, Wikimedia or Resend. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. `contributor_writing.test.sql` tries who can call each function for contributors, the links, the limit for invitations, saving and submitting, and that no function that editors had before can reach a contributor's article. `contributor_entry.test.sql` tries the terms, whose account an invitation belongs to, links for a forgotten password, and that earlier sign-ins end when a new one is chosen. `after_the_decision.test.sql` tries which decision gives which e-mail, the three limits, the new attempts, taking down, going on with a text and deleting it, and who can call each function. No test calls the AI service, Wikimedia or Resend. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.
