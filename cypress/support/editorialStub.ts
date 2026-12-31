@@ -487,6 +487,11 @@ Cypress.Commands.add('stubEditorial', () => {
   };
   const profileOfContributor = () =>
     stub.access.find((person) => person.contributor_id === CONTRIBUTOR.id)?.profile_id ?? null;
+  const leadImageOf = (row: Row): Row => ({
+    lead_image_url: row.lead_image_url ?? null,
+    lead_image_alt: row.lead_image_alt ?? null,
+    lead_image_credit: row.lead_image_credit ?? null,
+  });
   /** Makes the articles of texts that wait. A test can put such a text in `texts` itself. */
   function submitWaiting() {
     for (const { id, state, content } of stub.texts) {
@@ -498,14 +503,20 @@ Cypress.Commands.add('stubEditorial', () => {
         ...{ state: 'draft', published_at: null, released_at: null, released_by: null },
         ...{ format: format ?? 'column', sections: section ? [section] : [] },
         ...{ coverage_area: null, topic: null, contributor_id: profileOfContributor() },
-        ...{ lead_image_url: null, lead_image_alt: null, saved_by: null, from_contributor: true },
+        ...{ saved_by: null, from_contributor: true },
+        ...leadImageOf(content as Row),
       });
     }
   }
   const ownText = (text: Row): Row => {
     const { kind, at, comment } = newestRecord(text.id) ?? {};
     const last = kind ? { kind, at, comment } : null;
-    return { changed_by_editor: false, publish_at: null, record: last, ...text };
+    return {
+      ...{ changed_by_editor: false, publish_at: null, record: last },
+      ...{ article_address: null, delete_on: null, once_public: false },
+      ...text,
+      content: { ...(text.content as Row), ...leadImageOf(text.content as Row) },
+    };
   };
   function withSubmission(row: Row): Row {
     const text = stub.texts.find(({ id }) => id === row.id);
@@ -526,8 +537,9 @@ Cypress.Commands.add('stubEditorial', () => {
     const article = articles.get(id as string);
     if (!text || !article) return;
     const { language, headline, standfirst, body } = article;
-    const content = { ...(text.content as Row), language, headline, standfirst, body };
-    text.changed_by_editor = JSON.stringify(content) !== JSON.stringify(text.content);
+    const before = { ...(text.content as Row), ...leadImageOf(text.content as Row) };
+    const content = { ...before, language, headline, standfirst, body, ...leadImageOf(article) };
+    text.changed_by_editor = JSON.stringify(content) !== JSON.stringify(before);
     Object.assign(text, { content, state: kind === 'taken_back' ? 'draft' : kind });
     text.revision = Number(text.revision) + 1;
     record(id, kind, by, { comment });
@@ -680,7 +692,7 @@ Cypress.Commands.add('stubEditorial', () => {
       giveProfile(args.p_contributor, args.p_id);
       return { outcome: 'saved', contributor: asProfile(row) };
     },
-    editorial_access: () => stub.access,
+    editorial_access: () => stub.access.map((row) => ({ may_change_profile: true, ...row })),
     contributor_texts: () => stub.texts.map(ownText),
     contributor_text: (args) =>
       stub.texts.filter(({ id }) => id === args.p_id).map(ownText)[0] ?? null,
@@ -703,8 +715,29 @@ Cypress.Commands.add('stubEditorial', () => {
       const problems = ['language', 'headline', 'standfirst', 'body']
         .filter((field) => !content[field])
         .map((field) => ({ field, reason: 'missing', detail: null }));
+      if (content.lead_image_url && !content.lead_image_alt) {
+        problems.push({ field: 'lead_image_alt', reason: 'image_alt_missing', detail: null });
+      }
+      if (/!\[\s*\]\(/.test(String(content.body))) {
+        problems.push({ field: 'body', reason: 'image_alt_missing', detail: null });
+      }
       if (problems.length > 0) return { outcome: 'problems', problems };
       return { outcome: 'submitted', text: ownText(keepText(args.p_id, content, 'waiting')) };
+    },
+    contributor_picture_room: (args) => ({
+      outcome: stub.texts.some(({ id }) => id === args.p_id) ? 'ok' : 'not_found',
+    }),
+    contributor_delete: (args) => {
+      const place = stub.texts.findIndex(({ id }) => id === args.p_id);
+      const text = stub.texts[place];
+      if (!text) return { outcome: 'not_found' };
+      if (text.once_public) return { outcome: 'once_public' };
+      if (text.state !== 'draft' && text.state !== 'returned') {
+        return { outcome: 'state_changed', text: ownText(text) };
+      }
+      if (text.revision !== args.p_revision) return { outcome: 'conflict' };
+      stub.texts.splice(place, 1);
+      return { outcome: 'deleted' };
     },
     editorial_analyses: () => ({
       sources: [
@@ -980,6 +1013,10 @@ Cypress.Commands.add('stubEditorial', () => {
               name: CONTRIBUTOR.name,
               contributor_id: CONTRIBUTOR.id,
               language: 'sv',
+              byline: {
+                ...{ name: CONTRIBUTOR.name, slug: null, role: null },
+                ...{ portrait_url: null, portrait_alt: null },
+              },
               terms: {
                 version: CONTRIBUTOR_TERMS_VERSION,
                 first: false,
@@ -1073,6 +1110,22 @@ Cypress.Commands.add('stubEditorial', () => {
     fixture: '../../public/images/sample/turbines.webp,null',
     headers: { 'content-type': 'image/webp', 'access-control-allow-origin': '*' },
   });
+  // Contributors' own pictures (US-0201). Only a request with a sign-in gets one.
+  cy.intercept('POST', '**/storage/v1/object/contributor-pictures/**', (req) => {
+    const body = req.body as string | ArrayBuffer;
+    stub.uploads.push(typeof body === 'string' ? body : new TextDecoder('latin1').decode(body));
+    req.reply({ Key: 'contributor-pictures/x', Id: 'x' });
+  }).as('addPicture');
+  cy.intercept('GET', '**/storage/v1/object/contributor-pictures/**', (req) => {
+    if (!String(req.headers.authorization).startsWith('Bearer ')) {
+      req.reply({ statusCode: 400, body: { statusCode: '404', error: 'not_found' } });
+      return;
+    }
+    req.reply({
+      fixture: '../../public/images/sample/turbines.webp,null',
+      headers: { 'content-type': 'image/webp', 'access-control-allow-origin': '*' },
+    });
+  }).as('openPicture');
 
   return cy.wrap(stub, { log: false });
 });
