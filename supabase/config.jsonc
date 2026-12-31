@@ -489,6 +489,12 @@
     "contact": {
       "verify_jwt": false
     },
+    // Readers' browsers fetch contributors' published pictures from this one, without a key, and so does the
+    // database every night when files that nothing uses are to be deleted
+    // (functions/_shared/picturesHandler.ts).
+    "pictures": {
+      "verify_jwt": false
+    },
     // Whoever has the link in an invitation calls this one without a sign-in. For inviting, the function
     // asks Supabase Auth who the caller is, and the database whether the caller is an editor
     // (functions/_shared/accessHandler.ts).

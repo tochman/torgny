@@ -592,11 +592,18 @@ $w$, $w$    lead_image_url = n.lead_image_url,
 $w$)
 ) as changed (words, added);
 
--- Submitting asks editorial.picture_problems, instead of refusing every new picture.
+-- Submitting asks editorial.picture_problems, instead of refusing every new picture. In this order, since the function is
+-- checked after each change: the variable goes last.
 select pg_temp.change('public.contributor_submit(uuid, uuid, integer)', words, new_words)
 from (values
-  ($w$  v_body text;
-$w$, ''),
+  ($w$    -- No other picture is allowed until contributors can add their own (writing BR5.2). One line says it.
+    select 5, 0, 'body', 'image_not_allowed', null where v_body ~ '!\[[^\]]*\]\(' or v_body ~ '(^|\n)\s*!\['
+    union all
+    select 6, 0, 'lead_image_url', 'image_not_allowed', null
+    where t.lead_image_url is not null and t.lead_image_url is distinct from w.lead_image_url
+$w$, $w$    -- One line for each kind of problem (pictures BR3.1, BR3.2).
+    select 5, picture.nth, picture.field, picture.reason, null from editorial.picture_problems(t, w) as picture
+$w$),
   ($w$  -- The text without the pictures that the article already has.
   select coalesce(string_agg(
     case
@@ -616,14 +623,8 @@ $w$, ''),
   ) as part;
 
 $w$, ''),
-  ($w$    -- No other picture is allowed until contributors can add their own (writing BR5.2). One line says it.
-    select 5, 0, 'body', 'image_not_allowed', null where v_body ~ '!\[[^\]]*\]\(' or v_body ~ '(^|\n)\s*!\['
-    union all
-    select 6, 0, 'lead_image_url', 'image_not_allowed', null
-    where t.lead_image_url is not null and t.lead_image_url is distinct from w.lead_image_url
-$w$, $w$    -- One line for each kind of problem (pictures BR3.1, BR3.2).
-    select 5, picture.nth, picture.field, picture.reason, null from editorial.picture_problems(t, w) as picture
-$w$)
+  ($w$  v_body text;
+$w$, '')
 ) as changed (words, new_words);
 
 -- A text also says where it is on the site, which day it is deleted, and whether it has been public (pictures BR4.3, BR4.4).
