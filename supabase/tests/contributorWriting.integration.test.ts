@@ -13,14 +13,19 @@ import { EMPTY_PROFILE } from '../../src/editorial/profile';
 import {
   askForPassword,
   choosePassword,
+  connectProfile,
   decideOnText,
+  getDeclinedText,
   getRecords,
   inviteContributor,
   listAccess,
   listPastSubmissions,
   listWaiting,
   openLink,
+  previewRemoval,
+  removeAccess,
   resendInvitation,
+  restoreAccess,
   saveProfile,
 } from '../../src/resources/accessResource';
 import {
@@ -2284,6 +2289,765 @@ describe('from an invitation to what an editor sees, with a real Supabase', () =
       });
       expect(response.status).toBe(200);
       expect(await response.json()).toEqual({ waiting: false });
+    });
+
+    // Time is moved in the rows, and the nights are run for real, since they save along the way.
+    describe('when somebody leaves (US6.1, US6.2)', () => {
+      const PICTURES = 'contributor-pictures';
+      beforeAll(() => {
+        // As Fulcrum's, with the columns that Torgny asks (C12).
+        sql(`create schema fulcrum;
+             create table fulcrum.readers (user_id uuid);
+             create table fulcrum.invitations (email text);
+             delete from editorial.code_mails`);
+      });
+      afterAll(() => {
+        sql('drop schema fulcrum cascade; delete from editorial.code_mails');
+      });
+
+      const night = () => {
+        sql('call editorial.clean_texts()');
+        sql('call editorial.clean_people()');
+      };
+      /** A night in a process of its own, so that others can go on meanwhile. */
+      const nightBeside = (step: 'texts' | 'people') =>
+        new Promise<void>((resolve, reject) => {
+          const query = `call editorial.clean_${step}()`;
+          const process = spawn('psql', [local.database, '-v', 'ON_ERROR_STOP=1', '-c', query]);
+          process.on('error', reject);
+          process.on('exit', (code) =>
+            code === 0 ? resolve() : reject(new Error(`psql ended with ${code}`)),
+          );
+        });
+      const cleanAccounts = async () => {
+        expect(await ask({ action: 'clean' })).toEqual({ outcome: 'started' });
+        await Promise.all(afterwards.splice(0));
+      };
+      const status = async () => (await ask({ action: 'status' })) as unknown;
+      const settled = { late: false, uncertain_account: false };
+
+      const leftAgo = (id: string, time: string) =>
+        void sql(`update editorial.contributors set removed_at = now() - interval '${time}'
+                  where id = '${id}' and removed_at is not null`);
+      const isThere = (id: string) => count(`editorial.contributor_texts where id = '${id}'`) === 1;
+      const isErased = (id: string) =>
+        count(`editorial.contributors where id = '${id}' and erased_at is null`) === 0;
+      const accountOf = (email: string) =>
+        sql(`select id from auth.users where email = '${email}'`);
+      const isInvited = async (id: string) =>
+        data(await listAccess()).find(({ contributorId }) => contributorId === id);
+      const take = (id: string) => as(editor, async () => data(await removeAccess(id)));
+      const giveBack = (id: string) => as(editor, async () => data(await restoreAccess(id)));
+      /** A contributor whose account Torgny made. */
+      async function leaver(name: string) {
+        const writer = await writerWithProfile(name);
+        sql(`update auth.users set raw_app_meta_data = raw_app_meta_data
+               || jsonb_build_object('torgny_contributor', '${writer.id}')
+             where email = '${writer.account.email}'`);
+        return writer;
+      }
+      async function saveDraft(writer: Writer, id: string, headline = 'Ett utkast') {
+        const content: TextContent = { ...EMPTY_TEXT, headline };
+        const revision = data(await getOwnText(id))?.revision ?? null;
+        const saved = data(await saveOwnText({ contributorId: writer.id, id, revision, content }));
+        expect(saved).toMatchObject({ outcome: 'saved' });
+      }
+      /** Drafts straight into the database. Gives their ids. */
+      function drafts(writer: string, number: number): string[] {
+        const ids = Array.from({ length: number }, () => randomUUID());
+        sql(`insert into editorial.contributor_texts (id, contributor_id, language, headline)
+             select id, '${writer}', 'sv', 'Utkast' from unnest('{${ids.join(',')}}'::uuid[]) as id`);
+        return ids;
+      }
+      /** Everything in the public rows, and in the profiles that readers see. */
+      const readers = () =>
+        sql(`select md5(coalesce(string_agg(row, '' order by row), '')) from (
+               select p::text as row from public.articles p where p.published_at is not null
+               union all
+               select c::text from public.contributors c where c.visible_from <= now()) as rows`);
+
+      it('takes everything at once, gives it back within 30 days, and deletes on day 31 (BR1.2 to BR3.4)', async () => {
+        const writer = await leaver('Den som har en text i varje läge');
+        const text = {
+          draft: randomUUID(),
+          waiting: randomUUID(),
+          returned: randomUUID(),
+          declined: randomUUID(),
+          scheduled: randomUUID(),
+        };
+        const picture = await as(writer.account, async () => {
+          await saveDraft(writer, text.draft);
+          const added = data(await addPicture(writer.id, text.draft, new Blob(['En bild'])));
+          if (added.outcome !== 'stored') throw new Error(added.outcome);
+          for (const state of ['waiting', 'returned', 'declined', 'scheduled'] as const) {
+            await sendIn(writer, text[state], `Läge ${state} ${run}`);
+          }
+          return added.address.slice('/bilder/'.length);
+        });
+        await as(editor, async () => {
+          for (const [kind, id] of [
+            ['return', text.returned],
+            ['decline', text.declined],
+          ] as const) {
+            const { revision } = await articleOf(id);
+            expect(data(await decideOnText(kind, id, revision, 'Skäl'))).toEqual({
+              outcome: 'done',
+            });
+          }
+          await accept(text.scheduled, tomorrow());
+        });
+        const published = await publishedText(writer, `Läge publicerad ${run}`);
+        const down = await publishedText(writer, `Läge avpublicerad ${run}`);
+        const working = await publishedText(writer, `Läge ändrad ${run}`);
+        await as(editor, async () => {
+          for (const { id } of [down, working]) {
+            expect(await takeDown(id)).toMatchObject({ outcome: 'done' });
+          }
+        });
+        await as(writer.account, () => saveDraft(writer, working.id, `Ingen har läst ${run}`));
+        const everyText = [...Object.values(text), published.id, down.id, working.id];
+        const seen = readers();
+
+        const files = () => count(`storage.objects where name = '${picture}'`);
+        const opens = async () =>
+          (await writer.client.storage.from(PICTURES).download(picture)).error === null;
+        const saving = () =>
+          writer.client.rpc('contributor_save', {
+            p_contributor: writer.id,
+            p_id: randomUUID(),
+            p_revision: null,
+            p_content: wholeText,
+          });
+        expect(await opens()).toBe(true);
+
+        // The question, with every text in one line.
+        expect(await as(editor, async () => data(await previewRemoval(writer.id)))).toMatchObject({
+          toTakeBack: 1,
+          toDelete: 4,
+          toKeep: 2,
+          unsubmittedChanges: true,
+          declined: 0,
+          published: 1,
+          scheduled: 1,
+        });
+        expect(await take(writer.id)).toBe('removed');
+        expect(await take(writer.id)).toBe('state_changed');
+        // The person is still signed in, and is refused everything.
+        expect((await saving()).error?.code).toBe('42501');
+        expect(await opens()).toBe(false);
+        expect(await forget(writer.account.email)).toBe(0);
+        expect(textState(text.waiting)).toBe('draft');
+        expect(kindsOf(text.waiting)).toBe('submitted,access_removed');
+
+        // Day 29: the night does nothing, and everything comes back.
+        leftAgo(writer.id, '29 days 23 hours');
+        night();
+        expect(await giveBack(writer.id)).toBe('active');
+        await as(writer.account, async () => {
+          const texts = data(await listOwnTexts());
+          expect(texts.map(({ id }) => id).sort()).toEqual([...everyText].sort());
+          expect(texts.find(({ id }) => id === text.waiting)).toMatchObject({
+            state: 'draft',
+            record: { kind: 'access_removed' },
+          });
+        });
+        expect(await opens()).toBe(true);
+        expect((await saving()).error).toBeNull();
+        expect(readers()).toBe(seen);
+
+        // Day 31 after another removal.
+        expect(await take(writer.id)).toBe('removed');
+        leftAgo(writer.id, '31 days');
+        night();
+        expect(everyText.filter(isThere).sort()).toEqual(
+          [text.scheduled, published.id, down.id, working.id].sort(),
+        );
+        await as(editor, async () => {
+          expect(await articleOf(working.id)).toMatchObject({
+            content: { headline: `Läge ändrad ${run}` },
+          });
+          expect(await articleOf(down.id)).toMatchObject({ state: 'draft' });
+        });
+        expect(tablesWith(`Ingen har läst ${run}`)).toEqual([]);
+        expect(readers()).toBe(seen);
+
+        // The file goes with the next cleaning of pictures.
+        sql(`update editorial.picture_cleanings
+             set began = now() - interval '2 days', succeeded = now() - interval '2 days';
+             update storage.objects set created_at = now() - interval '2 days' where name = '${picture}'`);
+        expect(files()).toBe(1);
+        await askPictures('', { method: 'POST', body: JSON.stringify({ action: 'clean' }) });
+        expect(files()).toBe(0);
+      });
+
+      it('forgets the person after 12 months, and the account too (BR3.5, BR3.8)', async () => {
+        const word = `zorvex${run}`;
+        const writer = await leaver(`Nils ${word}`);
+        sql(
+          `update editorial.contributors set email = '${word}@example.org' where id = '${writer.id}'`,
+        );
+        const id = randomUUID();
+        await as(writer.account, () => sendIn(writer, id, `En ${word} rubrik`));
+        await as(editor, async () => {
+          const { revision } = await articleOf(id);
+          expect(data(await decideOnText('return', id, revision, `Varför ${word}?`))).toEqual({
+            outcome: 'done',
+          });
+        });
+        expect(tablesWith(word)).toEqual(
+          expect.arrayContaining([
+            'editorial.contributor_texts',
+            'editorial.contributors',
+            'editorial.outgoing_mail',
+            'editorial.review_records',
+            'public.contributors',
+          ]),
+        );
+        await take(writer.id);
+        leftAgo(writer.id, '11 months 27 days');
+        night();
+        expect(isThere(id)).toBe(false);
+        expect(isErased(writer.id)).toBe(false);
+        await cleanAccounts();
+        expect(accountOf(writer.account.email)).not.toBe('');
+
+        leftAgo(writer.id, '12 months 2 days');
+        night();
+        expect(isErased(writer.id)).toBe(true);
+        expect(tablesWith(word)).toEqual([]);
+        await cleanAccounts();
+        expect(accountOf(writer.account.email)).toBe('');
+        expect((await signIn(writer.account.email, writer.account.password)).ok).toBe(false);
+        expect(await status()).toEqual(settled);
+      });
+
+      it('gives the same address the old profile, and editors go on with the old articles (NFR7.94)', async () => {
+        const name = `Åter ${run}`;
+        const writer = await leaver(name);
+        const { id, slug } = await publishedText(writer, `Förr ${run}`);
+        const profile = sql(
+          `select profile_id from editorial.contributors where id = '${writer.id}'`,
+        );
+        await take(writer.id);
+        leftAgo(writer.id, '12 months 2 days');
+        night();
+        await cleanAccounts();
+        expect(isErased(writer.id)).toBe(true);
+        expect(data(await getArticleBySlug(slug))).toMatchObject({ contributor: { name } });
+
+        const { email, password } = writer.account;
+        const newId = await invite(email, name);
+        expect(newId).not.toBe(writer.id);
+        expect(data(await choosePassword(codeSentTo(email), password))).toEqual({
+          outcome: 'done',
+          email,
+        });
+        await as(writer.account, async () => {
+          expect(data(await whoAmI())).toMatchObject({ contributorId: newId });
+          await acceptNewest();
+          expect(data(await listOwnTexts())).toEqual([]);
+        });
+        await as(editor, async () => {
+          expect(data(await connectProfile(newId, profile))).toBe('done');
+          const old = await articleOf(id);
+          expect(old.submission.contributorName).toBe(name);
+          const content = { ...old.content, standfirst: 'Rättad ingress.' };
+          const request = { id, revision: old.revision, content, slugProposed: false };
+          expect(data(await saveArticle(request))).toMatchObject({ outcome: 'saved' });
+          await accept(id);
+          expect(await takeDown(id)).toMatchObject({ outcome: 'done' });
+          await accept(id);
+        });
+        expect(data(await getArticleBySlug(slug))).toMatchObject({
+          standfirst: 'Rättad ingress.',
+          contributor: { name },
+        });
+      });
+
+      it('deletes no account that somebody else uses, or when that is uncertain (BR3.8)', async () => {
+        const reader = await leaver('Den som läser Fulcrum');
+        const guest = await leaver('Den som är inbjuden till Fulcrum');
+        const former = await leaver('Den som var redaktör');
+        const theirs = await writerWithProfile('Den som hade kontot förut');
+        const people = [reader, guest, former, theirs];
+        sql(`insert into fulcrum.readers values ('${accountOf(reader.account.email)}');
+             insert into fulcrum.invitations values ('${guest.account.email.toUpperCase()}')`);
+        for (const { id } of people) await take(id);
+        // Nobody can be an editor and a contributor at once, but one after the other.
+        sql(`select editorial.add_editor('${former.account.email}', 'Var redaktör')`);
+        sql(`select editorial.remove_editor('${former.account.email}')`);
+        for (const { id } of people) leftAgo(id, '12 months 2 days');
+        night();
+
+        const kept = () => people.map(({ account }) => accountOf(account.email) !== '');
+        sql('alter table fulcrum.invitations rename column email to address');
+        const alone = await leaver('Den som ingen annan har');
+        await take(alone.id);
+        leftAgo(alone.id, '12 months 2 days');
+        night();
+        await cleanAccounts();
+        expect(accountOf(alone.account.email)).not.toBe('');
+        expect(await status()).toMatchObject({ uncertain_account: true });
+
+        sql('alter table fulcrum.invitations rename column address to email');
+        await cleanAccounts();
+        expect(accountOf(alone.account.email)).toBe('');
+        expect(kept()).toEqual([true, true, true, true]);
+        expect(people.every(({ id }) => isErased(id))).toBe(true);
+        expect(await status()).toEqual(settled);
+        // Whoever has an account in Fulcrum still gets in there.
+        data(await signIn(reader.account.email, reader.account.password));
+        expect(data(await whoAmI())).toEqual({ role: 'none' });
+        await signOut();
+      });
+
+      const invitedAgo = (id: string, time: string) =>
+        void sql(`update editorial.contributors set invited_at = now() - interval '${time}' where id = '${id}';
+                  update editorial.access_links set made_at = now() - interval '${time}',
+                    sent_at = now() - interval '${time}', valid_until = now() - interval '${time}' + interval '7 days'
+                  where contributor_id = '${id}'`);
+
+      it('forgets an invitation that nobody used for 12 months, with the account of an interrupted try (BR3.6)', async () => {
+        const { email, password } = person();
+        const id = await invite(email);
+        expect(await accounts.make(email, password, id)).toMatchObject({ outcome: 'made' });
+        invitedAgo(id, '11 months 27 days');
+        night();
+        expect(await as(editor, () => isInvited(id))).toMatchObject({ state: 'invited' });
+
+        invitedAgo(id, '12 months 2 days');
+        night();
+        expect(isErased(id)).toBe(true);
+        await cleanAccounts();
+        expect(accountOf(email)).toBe('');
+        expect(tablesWith(email)).toEqual([]);
+      });
+
+      it('takes back the text of somebody who never used a new invitation (ID R-01)', async () => {
+        const writer = await leaver('Den som bjöds in igen');
+        const [id = ''] = waitingTexts(writer.id, 1);
+        sql(`update editorial.contributors set accepted_at = null, invited_at = now() - interval '12 months 2 days'
+             where id = '${writer.id}'`);
+        night();
+        expect(textState(id)).toBe('draft');
+        await as(editor, async () => {
+          expect(await isInvited(writer.id)).toMatchObject({ state: 'removed' });
+          const records = data(await getRecords(id))?.records ?? [];
+          expect(records.at(-1)).toMatchObject({ kind: 'access_removed', own: false });
+          expect(records.at(-1)?.by).toBeUndefined();
+        });
+        // The 30 days begin now.
+        leftAgo(writer.id, '31 days');
+        night();
+        expect(isThere(id)).toBe(false);
+      });
+
+      it('deletes nothing after access was given back, also when no invitation is sent (ND R-01)', async () => {
+        const writer = await leaver('Den som får tillbaka det');
+        const [id = ''] = drafts(writer.id, 1);
+        const colleague = await signedInElsewhere(await anotherEditor());
+        await take(writer.id);
+        leftAgo(writer.id, '11 months');
+        // The account is gone, so the person has to be invited, and nobody does it.
+        sql(`update editorial.contributors set account_id = null where id = '${writer.id}'`);
+        const restoring = await rpc(colleague, 'editorial_restore_access', {
+          p_contributor: writer.id,
+        });
+        expect(restoring).toEqual({ outcome: 'must_be_invited' });
+        night();
+        expect(isThere(id)).toBe(true);
+        expect(await as(editor, () => isInvited(writer.id))).toMatchObject({
+          state: 'invited',
+          wasSent: false,
+        });
+        // "Send again" is what is left to do.
+        await resend(writer.id);
+        expect(mails.at(-1)?.to).toEqual([writer.account.email]);
+      });
+
+      it('deletes an account when the second person who had it is forgotten too (ND R-04)', async () => {
+        const first = await leaver('Den som hade adressen först');
+        const { email } = first.account;
+        await take(first.id);
+        leftAgo(first.id, '12 months 2 days');
+        night();
+        expect(isErased(first.id)).toBe(true);
+
+        const second = await invite(email);
+        await cleanAccounts();
+        expect(accountOf(email)).not.toBe('');
+        await as(first.account, async () => {
+          expect(data(await whoAmI())).toMatchObject({ contributorId: second });
+          await acceptNewest();
+        });
+        await cleanAccounts();
+        expect(accountOf(email)).not.toBe('');
+
+        await take(second);
+        leftAgo(second, '12 months 2 days');
+        night();
+        await cleanAccounts();
+        expect(accountOf(email)).toBe('');
+        expect(await status()).toEqual(settled);
+      });
+
+      it('goes on past a text that cannot be deleted, says that it is late, and takes it the next night (NFR7.97, NFR7.116)', async () => {
+        const writer = await leaver('Den vars text sitter fast');
+        const ids = drafts(writer.id, 5);
+        const stuck = ids[2] ?? '';
+        await take(writer.id);
+        leftAgo(writer.id, '32 days');
+        sql(`create function editorial.stuck_in_test() returns trigger language plpgsql
+               as $$ begin raise exception 'made to fail'; end; $$;
+             create trigger stuck_in_test before delete on editorial.contributor_texts
+               for each row when (old.id = '${stuck}') execute function editorial.stuck_in_test()`);
+        const lastRun = () =>
+          sql(`select succeeded_at is not null, deleted from editorial.cleaning_runs
+               where step = 'texts' order by id desc limit 1`);
+        try {
+          night();
+        } finally {
+          sql('drop function editorial.stuck_in_test() cascade');
+        }
+        expect(ids.filter(isThere)).toEqual([stuck]);
+        expect(lastRun()).toBe('f|4');
+        expect(await status()).toEqual({ ...settled, late: true });
+        night();
+        expect(ids.filter(isThere)).toEqual([]);
+        expect(lastRun()).toBe('t|1');
+        expect(await status()).toEqual(settled);
+      });
+
+      it('lets people save while two nights at once delete 100 texts once each (NFR7.110, NFR7.111, NFR7.115)', async () => {
+        const writer = await leaver('Den som hade hundra texter');
+        const other = await contributor('Den som sparar under natten');
+        const ids = drafts(writer.id, 100);
+        await take(writer.id);
+        leftAgo(writer.id, '31 days');
+        const last = () => Number(sql('select coalesce(max(id), 0) from editorial.cleaning_runs'));
+        const before = last();
+
+        let isDone = false;
+        const started = Date.now();
+        const nights = Promise.all([nightBeside('texts'), nightBeside('texts')]).finally(
+          () => (isDone = true),
+        );
+        const saves: number[] = [];
+        do {
+          const began = Date.now();
+          const saved = await other.client.rpc('contributor_save', {
+            p_contributor: other.id,
+            p_id: randomUUID(),
+            p_revision: null,
+            p_content: wholeText,
+          });
+          expect(saved.data).toMatchObject({ outcome: 'saved' });
+          saves.push(Date.now() - began);
+        } while (!isDone);
+        await nights;
+        const slowest = Math.max(...saves);
+        const whole = Date.now() - started;
+        times.push(`the slowest of ${saves.length} saves during two nights: ${slowest} ms`);
+        times.push(`two nights at once with 100 texts: ${whole} ms`);
+        expect(slowest).toBeLessThan(1_000);
+        expect(whole).toBeLessThan(60_000);
+        expect(ids.filter(isThere)).toEqual([]);
+        expect(
+          sql(
+            `select count(*), count(succeeded_at), sum(deleted) from editorial.cleaning_runs where id > ${before}`,
+          ),
+        ).toBe('2|2|100');
+      });
+
+      it('forgets 20 people in one night within a minute (NFR7.111)', async () => {
+        const people = writersWithProfiles(20).map(({ id }) => id);
+        const list = `'{${people.join(',')}}'::uuid[]`;
+        sql(
+          `update editorial.contributors set removed_at = now() - interval '13 months' where id = any (${list})`,
+        );
+        await timed('a night with 20 people', 60_000, nightBeside('people'));
+        expect(people.every(isErased)).toBe(true);
+      });
+
+      it('answers within a second about somebody with 100 texts, of which 20 wait (NFR7.109)', async () => {
+        const [writer] = writersWithProfiles(1);
+        const id = writer?.id ?? '';
+        const waiting = waitingTexts(id, 20);
+        drafts(id, 80);
+        // Somebody who only has a row has no account, so the last answer would be an invitation.
+        sql(`insert into editorial.terms_acceptances (contributor_id, version)
+             select '${id}', max(version) from editorial.terms_versions`);
+        await as(editor, async () => {
+          const asked = data(await quick('the question before a removal', previewRemoval(id)));
+          expect(asked).toMatchObject({ toTakeBack: 20, toDelete: 100 });
+          expect(data(await quick('remove access', removeAccess(id)))).toBe('removed');
+          expect(data(await quick('the list of people', listAccess())).length).toBeGreaterThan(20);
+        });
+        expect(waiting.every((text) => textState(text) === 'draft')).toBe(true);
+        const colleague = await signedInElsewhere(await anotherEditor());
+        const back = rpc(colleague, 'editorial_restore_access', { p_contributor: id });
+        expect(await quick('give access back', back)).toEqual({ outcome: 'must_be_invited' });
+        sql(`delete from editorial.review_records where text_id = any ('{${waiting.join(',')}}'::uuid[]);
+             select count(editorial.delete_text(t.id)) from editorial.contributor_texts t where t.contributor_id = '${id}'`);
+      });
+
+      describe('at the same moment as something else, 20 times (NFR7.113, NFR7.114)', () => {
+        let writer: Writer;
+        let editors: SupabaseClient[];
+        beforeAll(async () => {
+          writer = await leaver('Den som tas bort mitt i något');
+          editors = [
+            await signedInElsewhere(await anotherEditor()),
+            await signedInElsewhere(await anotherEditor()),
+          ];
+        });
+        type Call = () => PromiseLike<{ data: unknown; error: { code?: string } | null }>;
+        const own = () => ({ p_contributor: writer.id });
+        const remove: Call = () => editors[0]!.rpc('editorial_remove_access', own());
+        const back = () => {
+          sql(`update editorial.contributors set removed_at = null, accepted_at = coalesce(accepted_at, now())
+               where id = '${writer.id}'`);
+        };
+        /** One of the two is turned around every other time. Refused is an answer, a deadlock is not. */
+        async function together(round: number, one: Call, other: Call) {
+          const both = [one, other];
+          if (round % 2 === 1) both.reverse();
+          const answers = await Promise.all(both.map((call) => call()));
+          for (const { error } of answers) expect([undefined, '42501']).toContain(error?.code);
+          return round % 2 === 1 ? answers.reverse() : answers;
+        }
+        const nothingWaits = () =>
+          expect(
+            count(`editorial.contributor_texts t join editorial.contributors c on c.id = t.contributor_id
+                   where c.removed_at is not null and t.state = 'waiting'`),
+          ).toBe(0);
+
+        it.each<[string, () => Call]>([
+          [
+            'a submission',
+            () => {
+              const [id] = drafts(writer.id, 1);
+              sql(
+                `update editorial.contributor_texts set standfirst = 'Kort.', body = 'Ett ord.' where id = '${id}'`,
+              );
+              return () =>
+                writer.client.rpc('contributor_submit', { ...own(), p_id: id, p_revision: 1 });
+            },
+          ],
+          [
+            'a save',
+            () => {
+              const [id] = drafts(writer.id, 1);
+              const args = { ...own(), p_id: id, p_revision: 1, p_content: wholeText };
+              return () => writer.client.rpc('contributor_save', args);
+            },
+          ],
+          [
+            'a publication',
+            () => {
+              const [id] = waitingTexts(writer.id, 1);
+              const args = { p_id: id, p_revision: 1, p_action: 'publish' };
+              return () => editors[1]!.rpc('editorial_publish', args);
+            },
+          ],
+          ['another removal', () => () => editors[1]!.rpc('editorial_remove_access', own())],
+        ])('removes access together with %s', async (_what, prepare) => {
+          for (let round = 0; round < 20; round += 1) {
+            back();
+            const [removing] = await together(round, remove, prepare());
+            expect(['removed', 'state_changed']).toContain(
+              (removing?.data as { outcome: string }).outcome,
+            );
+            expect(
+              count(`editorial.contributors where id = '${writer.id}' and removed_at is not null`),
+            ).toBe(1);
+            nothingWaits();
+          }
+        });
+
+        it('removes access together with accepted terms, a used link and an invitation', async () => {
+          const editorId = sql(`select id from auth.users where email = '${editor.email}'`);
+          const version = sql('select max(version) from editorial.terms_versions');
+          const { email, password } = writer.account;
+          for (let round = 0; round < 20; round += 1) {
+            back();
+            sql(`delete from editorial.terms_acceptances where contributor_id = '${writer.id}';
+                 delete from editorial.code_mails;
+                 delete from editorial.access_links where contributor_id = '${writer.id}'
+                   or account_id = '${accountOf(email)}'`);
+            const accept: Call = () =>
+              writer.client.rpc('contributor_accept_terms', { ...own(), p_version: version });
+            await together(round, remove, accept);
+            expect(
+              count(`editorial.contributors where id = '${writer.id}' and removed_at is not null`),
+            ).toBe(1);
+
+            back();
+            expect(await forget(email)).toBe(1);
+            const code = codeSentTo(email);
+            const useLink = async () => {
+              const answer = await ask({ action: 'use', code, password });
+              expect(['done', 'invalid', 'busy']).toContain(answer.outcome);
+              return { data: answer, error: null };
+            };
+            await together(round, remove, useLink);
+            // Used up or stopped: either way it opens nothing more.
+            expect(await ask({ action: 'open', code })).toEqual({ outcome: 'invalid' });
+
+            back();
+            const inviting = async () => {
+              const again = { id: randomUUID(), name: 'X', email, language: 'sv' as const };
+              const mark = `${randomUUID()}${randomUUID()}`.replaceAll('-', '');
+              const answer = await around.repository.invite(editorId, again, mark);
+              expect(['already_active', 'was_removed']).toContain(answer.outcome);
+              return { data: answer, error: null };
+            };
+            await together(round, remove, inviting);
+            nothingWaits();
+          }
+        });
+
+        it('gives access back, or deletes, while the night runs, and never both (BR2.3)', async () => {
+          let kept = 0;
+          for (let round = 0; round < 20; round += 1) {
+            back();
+            const [id = ''] = drafts(writer.id, 1);
+            expect((await remove()).error).toBeNull();
+            leftAgo(writer.id, '31 days');
+            const wasAccepted = sql(`select editorial.has_accepted_terms('${writer.id}')`);
+            const night: Call = async () => {
+              await nightBeside('texts');
+              return { data: null, error: null };
+            };
+            const restore: Call = () => editors[1]!.rpc('editorial_restore_access', own());
+            const [restored] = await together(round, restore, night);
+            expect(restored?.data).toEqual({
+              outcome: wasAccepted === 't' ? 'active' : 'must_be_invited',
+            });
+            if (isThere(id)) {
+              kept += 1;
+              // It was given back first, so no later night takes it either.
+              sql('call editorial.clean_texts()');
+              expect(isThere(id)).toBe(true);
+            }
+          }
+          times.push(`given back before the night came to the text in ${kept} of 20`);
+        });
+
+        it('deletes for good together with a save (BR4.2)', async () => {
+          const administrator = await anotherEditor();
+          sql(`select editorial.allow_admin('${administrator.email}', true)`);
+          const client = await signedInElsewhere(administrator);
+          back();
+          for (let round = 0; round < 20; round += 1) {
+            const [id = ''] = waitingTexts(writer.id, 1);
+            for (const [name, args] of [
+              ['editorial_publish', { p_id: id, p_revision: 1, p_action: 'publish' }],
+              ['editorial_unpublish', { p_id: id, p_revision: articleRevision(id) }],
+            ] as const) {
+              const revision = articleRevision(id);
+              const answer = await rpc(editors[0]!, name, { ...args, p_revision: revision });
+              expect(answer).toMatchObject({ outcome: 'done' });
+            }
+            const deletion = {
+              p_id: id,
+              p_revision: articleRevision(id),
+              p_reason: '',
+              p_contributor_state: 'unchanged',
+            };
+            const save = { ...own(), p_id: id, p_revision: textRevision(id), p_content: wholeText };
+            const [deleting, saving] = await together(
+              round,
+              () => client.rpc('editorial_delete', deletion),
+              () => writer.client.rpc('contributor_save', save),
+            );
+            const outcomes = [deleting, saving].map(
+              (answer) => (answer?.data as { outcome: string }).outcome,
+            );
+            // Whoever was first decides, and what somebody has just written is never deleted unseen.
+            expect([
+              ['done', 'not_found'],
+              ['state_changed', 'saved'],
+            ]).toContainEqual(outcomes);
+            expect(isThere(id)).toBe(outcomes[1] === 'saved');
+          }
+        });
+      });
+
+      it('lets only the last of several links for a password work, 20 times (BR6.1)', async () => {
+        const { account } = await contributor('Den som ber om många länkar');
+        for (let round = 0; round < 20; round += 1) {
+          sql(`delete from editorial.code_mails;
+               delete from editorial.access_links where account_id = '${accountOf(account.email)}'`);
+          const before = mails.length;
+          await Promise.all([1, 2, 3].map(() => askForPassword(account.email, 'sv')));
+          await Promise.all(afterwards.splice(0));
+          const codes = mails
+            .slice(before)
+            .map(({ text }) => /#kod=([\w-]{43})\s/.exec(text)?.[1] ?? '');
+          expect(codes).toHaveLength(3);
+          const working = [];
+          for (const code of codes) {
+            if (data(await openLink(code)) !== 'invalid') working.push(code);
+          }
+          expect(working).toHaveLength(1);
+        }
+      });
+
+      it('lets an administrator delete a text that has been public, whoever has it (BR4.1)', async () => {
+        const administrator = await anotherEditor();
+        sql(`select editorial.allow_admin('${administrator.email}', true)`);
+        const writer = await leaver('Den vars texter raderas');
+        const down = async (state: string) => {
+          const { id, slug } = await publishedText(writer, `Radera ${state} ${run}`);
+          await as(editor, async () =>
+            expect(await takeDown(id)).toMatchObject({ outcome: 'done' }),
+          );
+          return { id, slug };
+        };
+        const again = async (state: string) => {
+          const text = await down(state);
+          await as(writer.account, () => sendIn(writer, text.id, `Igen ${state} ${run}`));
+          return text;
+        };
+        const decide = (kind: 'return' | 'decline', id: string) =>
+          as(editor, async () =>
+            expect(
+              data(await decideOnText(kind, id, (await articleOf(id)).revision, 'Skäl')),
+            ).toEqual({ outcome: 'done' }),
+          );
+        const unchanged = await down('oändrad');
+        const working = await down('ändrad');
+        await as(writer.account, () => saveDraft(writer, working.id, 'Mer'));
+        const waiting = await again('väntar');
+        const returned = await again('returnerad');
+        await decide('return', returned.id);
+        const declined = await again('avböjd');
+        await decide('decline', declined.id);
+        const states = { unchanged, working, waiting, returned, declined };
+
+        // Editors read a declined one as it was declined (BR4.3).
+        await as(editor, async () => {
+          expect(data(await getDeclinedText(declined.id))).toMatchObject({
+            content: { headline: `Igen avböjd ${run}` },
+          });
+          expect(data(await getDeclinedText(returned.id))).toBeNull();
+        });
+        for (const [state, { id, slug }] of Object.entries(states)) {
+          const remove = async (held: string) =>
+            data(await deleteArticle(id, articleRevision(id), '', held as 'working'));
+          expect(await as(editor, () => remove(state))).toEqual({ outcome: 'not_allowed' });
+          await as(administrator, async () => {
+            // Somebody was first: the page says another state than the one it is in.
+            const other = state === 'working' ? 'returned' : 'working';
+            expect(await remove(other)).toMatchObject({ outcome: 'state_changed' });
+            expect(isThere(id)).toBe(true);
+            expect(await remove(state)).toEqual({ outcome: 'done', imagesLeft: false });
+          });
+          expect(isThere(id)).toBe(false);
+          expect((await getArticleBySlug(slug)).ok).toBe(false);
+        }
+      });
     });
   });
 
