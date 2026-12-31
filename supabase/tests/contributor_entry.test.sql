@@ -169,6 +169,7 @@ select results_eq(
 select is(
   pg_temp.does('own', 'select public.tool_me()'),
   jsonb_build_object('role', 'contributor', 'contributor_id', pg_temp.writer('own'), 'name', 'Skribent own', 'language', 'en',
+    'byline', '{"name": "Skribent own", "slug": null, "role": null, "portrait_url": null, "portrait_alt": null}'::jsonb,
     'terms', jsonb_build_object('must_accept', true, 'version', pg_temp.newest()::text, 'first', true)),
   'BR1.2: the tool gets to know which version, and that it is the first time'
 );

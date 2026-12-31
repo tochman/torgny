@@ -161,7 +161,7 @@ select results_eq(
   'NFR1.2, BR6.1, BR6.4: only editors see what waits and who has access'
 );
 select results_eq(
-  $$ select who, pg_temp.attempt(who, 'select public.tool_me() - ''contributor_id'' - ''terms''')
+  $$ select who, pg_temp.attempt(who, 'select public.tool_me() - ''contributor_id'' - ''terms'' - ''byline''')
      from unnest(array['visitor', 'nobody', 'gone', 'blocked', 'anna', 'both', 'karin']) as who $$,
   $$ values ('visitor', '42501'), ('nobody', 'answered {"role": "none"}'), ('gone', 'answered {"role": "none"}'),
        ('blocked', 'answered {"role": "none"}'), ('anna', 'answered {"name": "Anna Redaktör", "role": "editor"}'),
@@ -346,7 +346,7 @@ select results_eq(
 select is(
   pg_temp.save('karin', 1, null, '{"headline": " Därför\nbehövs byn ", "standfirst": "", "body": "Ett.\r\n\r\nTvå."}') #- '{text,saved_at}',
   jsonb_build_object('outcome', 'saved', 'text', jsonb_build_object('id', pg_temp.id(1), 'revision', 1, 'state', 'draft',
-    'changed_by_editor', false, 'publish_at', null, 'record', null, 'content',
+    'changed_by_editor', false, 'publish_at', null, 'record', null, 'article_address', null, 'delete_on', null, 'once_public', false, 'content',
     '{"language": "sv", "headline": "Därför behövs byn", "standfirst": null, "body": "Ett.\n\nTvå.", "suggested_format": null,
       "suggested_section": null, "lead_image_url": null, "lead_image_alt": null, "lead_image_credit": null}'::jsonb)),
   'BR4.3: a draft is saved, however little is written, with tidy lines'
@@ -596,6 +596,12 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('contributor_text', 'nils', '$A', pg_temp.id(21), 'Vanligt av Nils'),
   ('contributor_save', 'nils', 'pg_temp.writer(''nils''), $A, $R, pg_temp.content()', pg_temp.id(21), '"saved"'),
   ('contributor_submit', 'nils', 'pg_temp.writer(''nils''), $A, $R', pg_temp.id(21), '"submitted"'),
+  ('contributor_picture_room', 'nils', 'pg_temp.writer(''nils''), $A', pg_temp.id(21), '"ok"'),
+  ('contributor_delete', 'nils', 'pg_temp.writer(''nils''), $A, $R', pg_temp.id(21), '"deleted"'),
+  ('public_picture', 'service', '$A, ''x.jpg''', pg_temp.id(12), 'false'),
+  ('pictures_to_delete', 'service', '', null, '"names"'),
+  ('pictures_deleted', 'service', '0, 0', null, '^answered'),
+  ('pictures_late', 'service', '', null, 'false'),
   ('access_invite', 'service', 'pg_temp.person(''anna''), gen_random_uuid(), ''Ny'', ''writing-new@example.org'', ''sv'', pg_temp.fingerprint(''z'')',
     null, '"send"'),
   ('access_resend', 'service', 'pg_temp.person(''anna''), pg_temp.writer(''left''), pg_temp.fingerprint(''z'')', null, '"send"'),
@@ -734,7 +740,6 @@ select results_eq(
   $$ select nr, pg_temp.write(statement) from unnest(array[
        'update editorial.articles set headline = ''x'' where id = $A',
        'update editorial.articles set from_contributor = null, origin = ''editorial'' where id = $A',
-       'delete from editorial.articles where id = $A',
        'insert into public.articles (id, slug, language, headline, body, contributor_id)
           values ($A, ''x'', ''sv'', ''x'', ''x'', ''c9000000-0000-4000-8000-000000000001'')',
        'insert into editorial.article_analyses (article_id, analysis_id, linked_by)
@@ -744,8 +749,8 @@ select results_eq(
        'insert into editorial.article_translations (translation_id, original_id, mark, marked_by, translation_text, original_text)
           values ($A, $B, ''reviewed'', pg_temp.person(''anna''), ''x'', ''x'')'
      ]) with ordinality as writes (statement, nr) $$,
-  $$ select nr, '22023 A contributor''s article cannot be changed like this: ' || pg_temp.id(20) from generate_series(1::bigint, 7) as nr $$,
-  'BR6.3: an article that its contributor holds cannot be changed, deleted, published or linked, whoever tries'
+  $$ select nr, '22023 A contributor''s article cannot be changed like this: ' || pg_temp.id(20) from generate_series(1::bigint, 6) as nr $$,
+  'BR6.3: an article that its contributor holds cannot be changed, published or linked, whoever tries'
 );
 
 -- Long lists (NFR7.4) ---------------------------------------------------------------------------------------------------

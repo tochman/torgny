@@ -173,7 +173,7 @@ select is(
 );
 select is_empty(
   $$ select p.proname from pg_proc p
-     where p.pronamespace = 'editorial'::regnamespace and p.proname not in ('is_editor', 'may_remove_image')
+     where p.pronamespace = 'editorial'::regnamespace and p.proname not in ('is_editor', 'may_remove_image', 'may_open_picture', 'may_add_picture')
        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute')) $$,
   'NFR1.28: none of the functions inside can be called'
 );
@@ -195,6 +195,7 @@ select is(pg_temp.act('anna', 'return', 1, E' Skriv om\r\nslutet. \n'), '{"outco
 select is(
   pg_temp.act('karin', 'read', 1) #- '{saved_at}' #- '{content}',
   jsonb_build_object('id', pg_temp.id(1), 'revision', 2, 'state', 'returned', 'changed_by_editor', false, 'publish_at', null,
+    'article_address', null, 'delete_on', null, 'once_public', false,
     'record', jsonb_build_object('kind', 'returned', 'at', now(), 'comment', E'Skriv om\nslutet.', 'publish_at', null)),
   'BR2.4, BR3.2: the contributor reads the comment, and not who wrote it'
 );
@@ -602,7 +603,7 @@ select results_eq(
   $$ values ('whose', 'refused refused refused refused'), ('nobody''s', 'refused refused refused refused'),
        ('another''s byline', 'refused refused refused refused'), ('no byline', 'written written written written'),
        ('content', 'written refused refused written'), ('to the editors', 'written written written written'),
-       ('deleting', 'refused refused refused refused'), ('publishing', 'written refused refused written'),
+       ('deleting', 'refused written refused refused'), ('publishing', 'written refused refused written'),
        ('publishing as ours', 'refused refused refused refused'), ('an analysis', 'refused refused refused refused'),
        ('a translation', 'refused refused refused written') $$,
   'NFR1.32: the guard, for a text that waits, is returned, declined and published'
@@ -669,9 +670,9 @@ select results_eq(
   $$ select p.proname::text collate "default" from pg_proc p
      where p.pronamespace in ('public'::regnamespace, 'editorial'::regnamespace) and (p.prosecdef or p.pronamespace = 'editorial'::regnamespace)
        and p.prosrc ~ 'public\.contributors\y' order by 1 $$,
-  $$ values ('draft_finish'), ('editorial_connect_profile'), ('editorial_contributors'), ('editorial_delete'), ('editorial_list'),
+  $$ values ('byline_json'), ('draft_finish'), ('editorial_connect_profile'), ('editorial_contributors'), ('editorial_delete'), ('editorial_list'),
        ('editorial_save_contributor'), ('editorial_save_profile'), ('is_hidden_profile'), ('set_visible_from') $$,
-  'NFR2.3: these read profiles past the rule for readers. A new one must be for editors only, or repeat the rule'
+  'NFR2.3: these read profiles past the rule for readers. A new one must be for editors only, for the person''s own, or repeat the rule'
 );
 
 -- Many texts (NFR7.31) ------------------------------------------------------------------------------------------------------------
