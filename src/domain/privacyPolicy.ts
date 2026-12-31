@@ -5,11 +5,20 @@
 // statement here untrue must change the text too (NFR1): a new provider, cookie or key in the browser,
 // something new that is stored or logged, or another time for how long it is kept.
 //
+// The times for contributors are what the database does: editorial.texts_end and editorial.a_year_after in
+// supabase/migrations/20261231140000_leaving.sql. PrivacyPage.test.tsx compares them.
+//
 // To change it: change both languages, raise `version` by one, set `appliesFrom` to the day when the
 // new text is published, and update PrivacyPage.test.tsx.
 import { COMPANY, CONTACT_EMAIL } from '../app/contact';
 import type { Language } from './article';
 import type { EditorialLineText } from './editorialLine';
+
+/**
+ * Whether the product owner has approved this version. Until then the deploy job in .github/workflows/ci.yml
+ * releases nothing.
+ */
+export const PRIVACY_APPROVED = false;
 
 export interface PrivacyPolicy {
   version: number;
@@ -20,8 +29,8 @@ export interface PrivacyPolicy {
 }
 
 export const PRIVACY_POLICY: PrivacyPolicy = {
-  version: 2,
-  appliesFrom: '2026-12-30',
+  version: 3,
+  appliesFrom: '2026-12-31',
   texts: {
     sv: {
       title: 'Integritetspolicy',
@@ -46,6 +55,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
           points: [
             'Ditt val av språk, om du byter språk.',
             'Din läslista, om du sparar en artikel. När du öppnar listan skickas artiklarnas adresser till vår server för att visa dem. Vi sparar dem inte där.',
+            'Din inloggning, om du skriver för Torgny eller arbetar i redaktionen, tills du loggar ut.',
             'Inget av detta kräver samtycke, eftersom det behövs för en funktion som du själv har valt. Du tar bort det genom att rensa webbläsarens data för webbplatsen.',
             'Torgny använder inga egna kakor. Servern som levererar bilder och artiklar kan skicka en säkerhetskaka från Cloudflare, som skiljer människor från robotar och gäller i ungefär 30 minuter.',
           ],
@@ -53,6 +63,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         {
           heading: 'När du skriver till oss',
           points: [
+            'Det här gäller mejl och kontaktformuläret.',
             'Vi får det du skriver och, om du anger dem, ditt namn och din mejladress. Vi använder det för att svara dig, bedöma din idé eller text och rätta fel.',
             'Skriver du i kontaktformuläret sparas meddelandet i vår databas hos Supabase och skickas till vår brevlåda med tjänsten Resend. Kopian i databasen tas bort automatiskt efter 12 månader. Resend sparar mejlet i upp till 30 dagar.',
             'Meddelandena läses av den på Auctum Solutions AB som ansvarar för Torgny. Brevlådan finns hos one.com.',
@@ -64,8 +75,28 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         {
           heading: 'När du skriver för Torgny',
           points: [
-            'Vi visar ditt namn, din text och, om du vill, en presentation och en bild. De finns kvar tills vi tar bort dem.',
+            'En redaktör bjuder in dig och skriver in ditt namn, din mejladress, språket för mejlen och din profil. Utan namn och mejladress kan du inte skriva för Torgny.',
+            'Du får ett konto med din mejladress och ett lösenord. Tjänsten Fulcrum använder samma inloggning, så har du redan ett konto där är det samma konto.',
+            'Vi sparar dina texter och bilder, när du skickade in dem, redaktörernas beslut och kommentarer, och vilka villkor du har godkänt och när. Redaktörerna ser inte ett utkast förrän du skickar in det.',
+            'Vi mejlar dig inbjudan, länkar för lösenord och besked om dina texter. När du skickar in en text får Torgnys brevlåda ett mejl med ditt namn och textens rubrik.',
+            'När din första text publiceras visar vi ditt namn och en profil som presenterar dig. En bild av dig är frivillig.',
             'Vi kan använda AI-tjänsten Anthropic för att föreslå bilder, beskriva bilder och skriva utkast till artiklar. Då skickas artikelns rubrik och ingress, bilden med dess titel och beskrivning, eller det underlag som utkastet bygger på. Anthropic tar normalt bort det inom 30 dagar.',
+            'Rättslig grund: avtalet med dig, alltså villkoren för skribenter. Innan du har godkänt dem, och för att spara besluten om dina texter, är grunden vårt berättigade intresse av att ge ut magasinet.',
+          ],
+        },
+        {
+          heading: 'Så länge sparar vi det du skriver',
+          points: [
+            'Utkast och texter som du har fått tillbaka: tills du tar bort dem, eller 30 dagar efter att din tillgång har tagits bort.',
+            'Texter som vi har tackat nej till: 12 månader efter beslutet, eller 30 dagar efter att din tillgång har tagits bort om det är tidigare.',
+            'Texter som har godkänts eller varit publicerade tas inte bort av sig själva. De finns kvar tills en administratör tar bort dem. Ändringar som du inte har skickat in tas bort 30 dagar efter att din tillgång har tagits bort.',
+            'Bilder: högst två dygn efter att texten har tagits bort eller bilden inte längre används.',
+            'Namn, mejladress, beslut och kommentarer: 12 månader efter att din tillgång har tagits bort. Kontot tas bort samtidigt, om det gjordes för Torgny och inte används till något annat.',
+            'En inbjudan som inte används: 12 månader efter att den senast skickades. Har du skrivit för Torgny tidigare kan det ta 12 månader till.',
+            'Uppgifter om en länk för att logga in: 30 dagar efter att den slutade gälla. Den senaste inbjudan sparas lika länge som ditt namn.',
+            'Mejl om dina texter: din mejladress sparas i högst tre dagar i kön för utskick, och Resend sparar mejlet i upp till 30 dagar. Mejlen i Torgnys brevlåda tar vi bort senast efter 12 månader.',
+            'Publicerade texter finns kvar med ditt namn och din profil. Uppgiften om vilka villkor du har godkänt finns också kvar, men efter 12 månader utan namn och mejladress.',
+            'Det som har tagits bort kan finnas i säkerhetskopior hos Supabase i upp till 7 dagar.',
           ],
         },
         {
@@ -74,11 +105,11 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         },
         {
           heading: 'Vilka får uppgifterna?',
-          text: 'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, som finns i Stockholm), Resend (skickar meddelanden från kontaktformuläret), one.com (mejlen) och Anthropic (AI-hjälp till redaktionen). Vi säljer inga uppgifter. Netlify, Supabase, Resend och Anthropic kan behandla uppgifter utanför EU, bland annat i USA. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify och Resend och EU:s standardavtalsklausuler för Supabase, Resend och Anthropic.',
+          text: 'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, kontona och bilderna, som finns i Stockholm), Resend (skickar meddelanden från kontaktformuläret, inbjudningar, länkar för lösenord och besked om texter), one.com (mejlen) och Anthropic (AI-hjälp till redaktionen). Vi säljer inga uppgifter. Netlify, Supabase, Resend och Anthropic kan behandla uppgifter utanför EU, bland annat i USA. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify och Resend och EU:s standardavtalsklausuler för Supabase, Resend och Anthropic.',
         },
         {
           heading: 'Dina rättigheter',
-          text: `Du kan begära att få veta vilka uppgifter vi har om dig, få dem rättade eller borttagna, begära att vi begränsar användningen och invända mot den. Mejla ${CONTACT_EMAIL}, så svarar vi inom en månad. Vi fattar inga automatiska beslut om dig. Är du missnöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.`,
+          text: `Du kan begära att få veta vilka uppgifter vi har om dig, få dem rättade eller borttagna, begära att vi begränsar användningen och invända mot den. Skriver du för Torgny kan du också få ut det du har lämnat till oss i en fil. Mejla ${CONTACT_EMAIL}, så svarar vi inom en månad. Vi fattar inga automatiska beslut om dig. Är du missnöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.`,
         },
         {
           heading: 'Ändringar',
@@ -109,6 +140,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
           points: [
             'Your choice of language, if you change it.',
             "Your reading list, if you save an article. When you open the list, the articles' addresses are sent to our server to show them. We do not store them there.",
+            'Your sign-in, if you write for Torgny or work as an editor, until you sign out.',
             "None of this requires consent, because it is needed for a function you have chosen yourself. You remove it by clearing your browser's data for the site.",
             'Torgny sets no cookies of its own. The server that delivers images and articles may send a security cookie from Cloudflare, which tells people from robots and lasts about 30 minutes.',
           ],
@@ -116,6 +148,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         {
           heading: 'When you write to us',
           points: [
+            'This applies to e-mail and the contact form.',
             'We receive what you write and, if you give them, your name and e-mail address. We use it to answer you, consider your idea or text and correct errors.',
             'If you use the contact form, your message is saved in our database at Supabase and sent to our mailbox with the service Resend. The copy in the database is deleted automatically after 12 months. Resend keeps the e-mail for up to 30 days.',
             'The messages are read by the person at Auctum Solutions AB who is responsible for Torgny. The mailbox is at one.com.',
@@ -127,8 +160,28 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         {
           heading: 'When you write for Torgny',
           points: [
-            'We show your name, your text and, if you wish, a presentation and a picture. They remain until we remove them.',
+            'An editor invites you and enters your name, your e-mail address, the language of the e-mails and your profile. Without a name and an e-mail address you cannot write for Torgny.',
+            'You get an account with your e-mail address and a password. The service Fulcrum uses the same sign-in, so if you already have an account there, it is the same account.',
+            "We store your texts and pictures, when you submitted them, the editors' decisions and comments, and which terms you have accepted and when. The editors do not see a draft until you submit it.",
+            "We e-mail you the invitation, links for passwords and decisions about your texts. When you submit a text, Torgny's mailbox receives an e-mail with your name and the text's headline.",
+            'When your first text is published, we show your name and a profile that presents you. A picture of you is voluntary.',
             "We may use the AI service Anthropic to suggest images, describe images and write drafts of articles. We then send it the article's headline and introduction, the image with its title and description, or the material that the draft is based on. Anthropic normally deletes this within 30 days.",
+            'Legal basis: the agreement with you, that is, the terms for contributors. Before you have accepted them, and for storing the decisions about your texts, the basis is our legitimate interest in publishing the magazine.',
+          ],
+        },
+        {
+          heading: 'How long we keep what you write',
+          points: [
+            'Drafts and texts that have been returned to you: until you delete them, or 30 days after your access has been removed.',
+            'Texts that we have declined: 12 months after the decision, or 30 days after your access has been removed if that is earlier.',
+            'Texts that have been accepted or published are not deleted automatically. They remain until an administrator deletes them. Changes that you have not submitted are deleted 30 days after your access has been removed.',
+            'Pictures: at most two days after the text has been deleted or the picture is no longer used.',
+            'Name, e-mail address, decisions and comments: 12 months after your access has been removed. The account is deleted at the same time, if it was made for Torgny and is not used for anything else.',
+            'An invitation that is not used: 12 months after it was last sent. If you have written for Torgny before, it may take another 12 months.',
+            'Details of a link for signing in: 30 days after it stopped being valid. The latest invitation is kept for as long as your name.',
+            "E-mails about your texts: your e-mail address is kept for at most three days in the queue for sending, and Resend keeps the e-mail for up to 30 days. We delete the e-mails in Torgny's mailbox after 12 months at the latest.",
+            'Published texts remain with your name and your profile. The record of which terms you have accepted also remains, but after 12 months without your name and e-mail address.',
+            'What has been deleted may remain in backups at Supabase for up to 7 days.',
           ],
         },
         {
@@ -137,11 +190,11 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         },
         {
           heading: 'Who receives the data?',
-          text: "Our providers: Netlify (the website), Supabase (the database, which is in Stockholm), Resend (sends messages from the contact form), one.com (e-mail) and Anthropic (AI help for the editors). We do not sell any data. Netlify, Supabase, Resend and Anthropic may process data outside the EU, including in the USA. This is based on the EU-U.S. Data Privacy Framework for Netlify and Resend and the EU's standard contractual clauses for Supabase, Resend and Anthropic.",
+          text: "Our providers: Netlify (the website), Supabase (the database, the accounts and the pictures, which are in Stockholm), Resend (sends messages from the contact form, invitations, links for passwords and decisions about texts), one.com (e-mail) and Anthropic (AI help for the editors). We do not sell any data. Netlify, Supabase, Resend and Anthropic may process data outside the EU, including in the USA. This is based on the EU-U.S. Data Privacy Framework for Netlify and Resend and the EU's standard contractual clauses for Supabase, Resend and Anthropic.",
         },
         {
           heading: 'Your rights',
-          text: `You can ask what data we have about you, have it corrected or deleted, ask us to restrict how we use it and object to its use. E-mail ${CONTACT_EMAIL} and we will answer within one month. We make no automated decisions about you. If you are not satisfied, you can complain to the Swedish Authority for Privacy Protection, imy.se.`,
+          text: `You can ask what data we have about you, have it corrected or deleted, ask us to restrict how we use it and object to its use. If you write for Torgny, you can also receive what you have given us in a file. E-mail ${CONTACT_EMAIL} and we will answer within one month. We make no automated decisions about you. If you are not satisfied, you can complain to the Swedish Authority for Privacy Protection, imy.se.`,
         },
         {
           heading: 'Changes',

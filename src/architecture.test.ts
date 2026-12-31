@@ -117,6 +117,14 @@ describe('architecture: the editor tool is loaded on demand', () => {
     expect(page.filter(isTool)).toEqual([]);
   });
 
+  it('no other public page carries the privacy policy (leaving NFR8.9)', () => {
+    const policy = './domain/privacyPolicy.ts';
+    expect([...loadedWith('./app/App.tsx')]).not.toContain(policy);
+    const page = [...loadedWith('./pages/PrivacyPage.tsx')];
+    expect(page).toContain(policy);
+    expect(page.filter(isTool)).toEqual([]);
+  });
+
   it('nothing in the site imports the AI library, which belongs to a function (drafts NFR3, NFR6)', () => {
     const users = Object.entries(sources)
       .filter(([path]) => path !== './architecture.test.ts')

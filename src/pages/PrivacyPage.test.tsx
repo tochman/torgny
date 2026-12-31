@@ -1,10 +1,11 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
+import leaving from '../../supabase/migrations/20261231140000_leaving.sql?raw';
 import { CONTACT_EMAIL } from '../app/contact';
 import { PRIVACY_POLICY } from '../domain/privacyPolicy';
 import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
 import { renderWithProviders } from '../test/render';
-import { PrivacyPage } from './PrivacyPage';
+import PrivacyPage from './PrivacyPage';
 
 // The approved statements that bind the company, written out again so that a change to them is noticed
 // (US-1002 NFR1): who is responsible, how long things are
@@ -19,6 +20,7 @@ const APPROVED = {
       'Det som sparas i din webbläsare',
       'När du skriver till oss',
       'När du skriver för Torgny',
+      'Så länge sparar vi det du skriver',
       'Det vi publicerar',
       'Vilka får uppgifterna?',
       'Dina rättigheter',
@@ -34,10 +36,26 @@ const APPROVED = {
       'Leder det du skriver inte till en publicerad text tar vi bort mejlet senast 12 månader efter vår sista kontakt. Publicerar vi din text sparar vi mejlen så länge texten finns på webbplatsen.',
       'Rättslig grund: vårt berättigade intresse av att svara dig och ge ut magasinet.',
       'Skicka inte känsliga uppgifter som vi inte behöver. Vi kan inte lova källskydd för det du skickar till oss.',
-      'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, som finns i Stockholm), Resend (skickar meddelanden från kontaktformuläret), one.com (mejlen) och Anthropic (AI-hjälp till redaktionen). Vi säljer inga uppgifter. Netlify, Supabase, Resend och Anthropic kan behandla uppgifter utanför EU, bland annat i USA. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify och Resend och EU:s standardavtalsklausuler för Supabase, Resend och Anthropic.',
-      'Du kan begära att få veta vilka uppgifter vi har om dig, få dem rättade eller borttagna, begära att vi begränsar användningen och invända mot den. Mejla torgny-magasin@auctum.se, så svarar vi inom en månad. Vi fattar inga automatiska beslut om dig. Är du missnöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.',
+      // What a contributor is promised (leaving BR5.2, BR5.3).
+      'Din inloggning, om du skriver för Torgny eller arbetar i redaktionen, tills du loggar ut.',
+      'Det här gäller mejl och kontaktformuläret.',
+      'En redaktör bjuder in dig och skriver in ditt namn, din mejladress, språket för mejlen och din profil. Utan namn och mejladress kan du inte skriva för Torgny.',
+      'När din första text publiceras visar vi ditt namn och en profil som presenterar dig. En bild av dig är frivillig.',
+      'Rättslig grund: avtalet med dig, alltså villkoren för skribenter. Innan du har godkänt dem, och för att spara besluten om dina texter, är grunden vårt berättigade intresse av att ge ut magasinet.',
+      'Utkast och texter som du har fått tillbaka: tills du tar bort dem, eller 30 dagar efter att din tillgång har tagits bort.',
+      'Texter som vi har tackat nej till: 12 månader efter beslutet, eller 30 dagar efter att din tillgång har tagits bort om det är tidigare.',
+      'Texter som har godkänts eller varit publicerade tas inte bort av sig själva. De finns kvar tills en administratör tar bort dem. Ändringar som du inte har skickat in tas bort 30 dagar efter att din tillgång har tagits bort.',
+      'Bilder: högst två dygn efter att texten har tagits bort eller bilden inte längre används.',
+      'Namn, mejladress, beslut och kommentarer: 12 månader efter att din tillgång har tagits bort. Kontot tas bort samtidigt, om det gjordes för Torgny och inte används till något annat.',
+      'En inbjudan som inte används: 12 månader efter att den senast skickades. Har du skrivit för Torgny tidigare kan det ta 12 månader till.',
+      'Uppgifter om en länk för att logga in: 30 dagar efter att den slutade gälla. Den senaste inbjudan sparas lika länge som ditt namn.',
+      'Mejl om dina texter: din mejladress sparas i högst tre dagar i kön för utskick, och Resend sparar mejlet i upp till 30 dagar. Mejlen i Torgnys brevlåda tar vi bort senast efter 12 månader.',
+      'Publicerade texter finns kvar med ditt namn och din profil. Uppgiften om vilka villkor du har godkänt finns också kvar, men efter 12 månader utan namn och mejladress.',
+      'Det som har tagits bort kan finnas i säkerhetskopior hos Supabase i upp till 7 dagar.',
+      'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, kontona och bilderna, som finns i Stockholm), Resend (skickar meddelanden från kontaktformuläret, inbjudningar, länkar för lösenord och besked om texter), one.com (mejlen) och Anthropic (AI-hjälp till redaktionen). Vi säljer inga uppgifter. Netlify, Supabase, Resend och Anthropic kan behandla uppgifter utanför EU, bland annat i USA. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify och Resend och EU:s standardavtalsklausuler för Supabase, Resend och Anthropic.',
+      'Du kan begära att få veta vilka uppgifter vi har om dig, få dem rättade eller borttagna, begära att vi begränsar användningen och invända mot den. Skriver du för Torgny kan du också få ut det du har lämnat till oss i en fil. Mejla torgny-magasin@auctum.se, så svarar vi inom en månad. Vi fattar inga automatiska beslut om dig. Är du missnöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.',
     ],
-    version: 'Version 2, gäller från 30 december 2026.',
+    version: 'Version 3, gäller från 31 december 2026.',
   },
   en: {
     title: 'Privacy policy',
@@ -48,6 +66,7 @@ const APPROVED = {
       'What is stored in your browser',
       'When you write to us',
       'When you write for Torgny',
+      'How long we keep what you write',
       'What we publish',
       'Who receives the data?',
       'Your rights',
@@ -62,10 +81,22 @@ const APPROVED = {
       'If what you write does not lead to a published text, we delete the e-mail no later than 12 months after our last contact. If we publish your text, we keep the e-mails for as long as the text is on the site.',
       'Legal basis: our legitimate interest in answering you and publishing the magazine.',
       'Please do not send sensitive details that we do not need. We cannot promise source protection for what you send us.',
-      "Our providers: Netlify (the website), Supabase (the database, which is in Stockholm), Resend (sends messages from the contact form), one.com (e-mail) and Anthropic (AI help for the editors). We do not sell any data. Netlify, Supabase, Resend and Anthropic may process data outside the EU, including in the USA. This is based on the EU-U.S. Data Privacy Framework for Netlify and Resend and the EU's standard contractual clauses for Supabase, Resend and Anthropic.",
-      'You can ask what data we have about you, have it corrected or deleted, ask us to restrict how we use it and object to its use. E-mail torgny-magasin@auctum.se and we will answer within one month. We make no automated decisions about you. If you are not satisfied, you can complain to the Swedish Authority for Privacy Protection, imy.se.',
+      'Your sign-in, if you write for Torgny or work as an editor, until you sign out.',
+      'Legal basis: the agreement with you, that is, the terms for contributors. Before you have accepted them, and for storing the decisions about your texts, the basis is our legitimate interest in publishing the magazine.',
+      'Drafts and texts that have been returned to you: until you delete them, or 30 days after your access has been removed.',
+      'Texts that we have declined: 12 months after the decision, or 30 days after your access has been removed if that is earlier.',
+      'Texts that have been accepted or published are not deleted automatically. They remain until an administrator deletes them. Changes that you have not submitted are deleted 30 days after your access has been removed.',
+      'Pictures: at most two days after the text has been deleted or the picture is no longer used.',
+      'Name, e-mail address, decisions and comments: 12 months after your access has been removed. The account is deleted at the same time, if it was made for Torgny and is not used for anything else.',
+      'An invitation that is not used: 12 months after it was last sent. If you have written for Torgny before, it may take another 12 months.',
+      'Details of a link for signing in: 30 days after it stopped being valid. The latest invitation is kept for as long as your name.',
+      "E-mails about your texts: your e-mail address is kept for at most three days in the queue for sending, and Resend keeps the e-mail for up to 30 days. We delete the e-mails in Torgny's mailbox after 12 months at the latest.",
+      'Published texts remain with your name and your profile. The record of which terms you have accepted also remains, but after 12 months without your name and e-mail address.',
+      'What has been deleted may remain in backups at Supabase for up to 7 days.',
+      "Our providers: Netlify (the website), Supabase (the database, the accounts and the pictures, which are in Stockholm), Resend (sends messages from the contact form, invitations, links for passwords and decisions about texts), one.com (e-mail) and Anthropic (AI help for the editors). We do not sell any data. Netlify, Supabase, Resend and Anthropic may process data outside the EU, including in the USA. This is based on the EU-U.S. Data Privacy Framework for Netlify and Resend and the EU's standard contractual clauses for Supabase, Resend and Anthropic.",
+      'You can ask what data we have about you, have it corrected or deleted, ask us to restrict how we use it and object to its use. If you write for Torgny, you can also receive what you have given us in a file. E-mail torgny-magasin@auctum.se and we will answer within one month. We make no automated decisions about you. If you are not satisfied, you can complain to the Swedish Authority for Privacy Protection, imy.se.',
     ],
-    version: 'Version 2, applies from 30 December 2026.',
+    version: 'Version 3, applies from 31 December 2026.',
   },
 };
 
@@ -117,6 +148,44 @@ describe.each(['sv', 'en'] as const)('PrivacyPage in %s (US-1002)', (language) =
       `${window.location.origin}/integritetspolicy`,
     );
   });
+});
+
+it('promises the times that the database keeps (leaving NFR4.31)', () => {
+  /** What the one function in the migration that has the time adds to a day. */
+  const added = (name: string) =>
+    new RegExp(`function editorial\\.${name}\\([^$]*\\$\\$[^$]*interval '([^']+)'`).exec(
+      leaving,
+    )?.[1];
+  const [days, inDays] = added('texts_end')?.split(' ') ?? [];
+  const [months, inMonths] = added('a_year_after')?.split(' ') ?? [];
+  expect([inDays, inMonths]).toEqual(['days', 'months']);
+  const links =
+    /least\(l\.used_at, l\.stopped_at, l\.valid_until\) < now\(\) - interval '(\d+) days'/;
+  const linkDays = links.exec(leaving)?.[1];
+
+  const heading = {
+    sv: 'Så länge sparar vi det du skriver',
+    en: 'How long we keep what you write',
+  };
+  const points = (['sv', 'en'] as const).map(
+    (language) =>
+      PRIVACY_POLICY.texts[language].sections.find((one) => one.heading === heading[language])
+        ?.points ?? [],
+  );
+  for (const [drafts, declined, kept, , person, invitation, link] of points) {
+    expect(drafts).toMatch(new RegExp(`\\b${days} (?:dagar|days)`));
+    expect(declined).toMatch(
+      new RegExp(`\\b${months} (?:månader|months).*\\b${days} (?:dagar|days)`),
+    );
+    expect(kept).toMatch(new RegExp(`\\b${days} (?:dagar|days)`));
+    expect(person).toMatch(new RegExp(`\\b${months} (?:månader|months)`));
+    expect(invitation).toMatch(new RegExp(`\\b${months} (?:månader|months).*\\b${months} `));
+    expect(link).toMatch(new RegExp(`\\b${linkDays} (?:dagar|days)`));
+  }
+});
+
+it('no longer says that a presentation is voluntary (leaving BR5.3)', () => {
+  expect(JSON.stringify(PRIVACY_POLICY)).not.toMatch(/om du vill, en presentation|if you wish, a/);
 });
 
 it('says the same in both languages: as many sections and points (US-1002 FR1.1)', () => {

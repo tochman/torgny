@@ -12,7 +12,6 @@ import { ContributorsPage } from '../pages/ContributorsPage';
 import { EditorialLinePage } from '../pages/EditorialLinePage';
 import { HomePage } from '../pages/HomePage';
 import { NotFoundPage } from '../pages/NotFoundPage';
-import { PrivacyPage } from '../pages/PrivacyPage';
 import { ReadingListPage } from '../pages/ReadingListPage';
 import { SearchPage } from '../pages/SearchPage';
 import { SectionPage } from '../pages/SectionPage';
@@ -58,6 +57,13 @@ const ContributorTermsPage = lazy(() =>
     return { default: LoadFailed };
   }),
 );
+// The same for the privacy policy (US-0201, leaving NFR8.9).
+const PrivacyPage = lazy(() =>
+  import('../pages/PrivacyPage').catch((error: unknown) => {
+    console.error('[App] the privacy policy could not be loaded', error);
+    return { default: LoadFailed };
+  }),
+);
 
 export function AppRoutes() {
   return (
@@ -83,7 +89,14 @@ export function AppRoutes() {
         <Route path="laslista" element={<ReadingListPage />} />
         <Route path="om-torgny" element={<AboutPage />} />
         <Route path="redaktionell-linje" element={<EditorialLinePage />} />
-        <Route path="integritetspolicy" element={<PrivacyPage />} />
+        <Route
+          path="integritetspolicy"
+          element={
+            <Suspense fallback={null}>
+              <PrivacyPage />
+            </Suspense>
+          }
+        />
         <Route
           path="skribentvillkor"
           element={

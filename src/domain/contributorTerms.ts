@@ -12,8 +12,8 @@ import type { Language } from './article';
 import type { EditorialLineText } from './editorialLine';
 
 /**
- * Whether a lawyer and the product owner have approved the text. It is a proposal until then, and the deploy
- * job in .github/workflows/ci.yml releases nothing.
+ * Whether the product owner has approved the text. It is a proposal until then, and the deploy job in
+ * .github/workflows/ci.yml releases nothing.
  */
 export const TERMS_APPROVED = false;
 
