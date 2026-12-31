@@ -169,16 +169,15 @@ describe('Writing for Torgny', () => {
     get('edit-headline').should('have.value', 'Därför behövs byn');
   });
 
-  it('shows editors what waits, to read and not to change (US4.1)', () => {
+  it('shows editors what waits, on the page for articles (US4.1)', () => {
     addText('waiting');
     cy.visit('/redaktion');
     cy.signInAsEditor();
     get('nav-inbox').should('contain.text', 'Inkommet, 1 text väntar').click();
     get('inbox-row').should('have.length', 1).and('contain.text', CONTRIBUTOR.name);
     get('inbox-row-link').click();
-    get('text-to-read').should('contain.text', 'Ett viktigt ord.').and('have.attr', 'lang', 'sv');
-    get('text-to-read').find('strong').should('have.text', 'viktigt');
-    cy.get('main').find('input, textarea, select, button').should('not.exist');
+    get('submission-panel').should('contain.text', CONTRIBUTOR.name);
+    get('edit-body').should('contain.value', 'Ett **viktigt** ord.').and('have.attr', 'lang', 'sv');
     cy.then(() => {
       expect(stub.calls.filter(({ name }) => name.startsWith('contributor_'))).to.have.length(0);
     });
@@ -276,7 +275,7 @@ describe('Writing for Torgny', () => {
       get('inbox-row').should('be.visible');
       check();
       get('inbox-row-link').click();
-      get('submission-about').should('be.visible');
+      get('submission-panel').should('be.visible');
       check();
       cy.then(() => {
         stub.access.push({
