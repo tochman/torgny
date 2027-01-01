@@ -253,29 +253,29 @@
   - The invitation is in Swedish and in English, because every text on the site exists in both languages.
 - **Dependencies:** US-0205
 
-**US-0214: Learn how to write for Torgny** 🚧 In progress
+**US-0214: Learn how to write for Torgny** 🚀 Deployed
 
 - As a **writer or contributor**, in order to **know how to join, write and get my text published without asking for help**, I would like to **read a PDF guidebook and watch a video that show the full process**.
 
 - **Epic:** EPIC-02
-- **Status:** In progress since 2027-01-01.
+- **Status:** Deployed 2027-01-01 (PR #46). Played automatically in Chromium; not tried in Firefox.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **Content:** The guidebook and the video both show the full process in order: getting in touch, the invitation, choosing a password and accepting the terms, writing and adding pictures, previewing, submitting, the editors' decision, changing a returned text, and what happens after publication.
-  - [ ] **Content:** They explain what affects the writer: who decides what is published, that Torgny cannot pay for texts today, the limits in the tool, and where the terms and the privacy policy are.
-  - [ ] **User experience:** Given a writer opens the guidebook, when they look for a step, then they find it through a table of contents, with pictures of the real tool.
-  - [ ] **User experience:** The guidebook is a PDF that can be read on a phone, printed, and used with a screen reader.
-  - [ ] **User experience:** The video has a Swedish voice-over made with ElevenLabs, and Swedish subtitles, so that it can be followed without sound.
-  - [ ] **Technical/product behaviour:** The pictures and recordings use made-up people and texts. No real person's name, address or unpublished text is shown.
-  - [ ] **Technical/product behaviour:** The voice is one that Torgny may use publicly, and does not imitate a real person without their consent.
-  - [ ] **Technical/product behaviour:** The sources (text, script, pictures and recordings) are kept, so that both can be updated when the tool changes. Both show which date they describe.
-  - [ ] **Business:** The product owner approves the guidebook, the script and the finished video before they are published.
-- **To decide:**
-  - Where they are found: openly on `/skribenter`, in the invitation e-mail, in the tool, or in all three.
-  - Whether there is an English version too. Every text on the site exists in both languages; the voice-over is asked for in Swedish.
-  - Where the video is hosted, and what that means for the privacy policy.
-  - How long the video is, and whether it is one film or one short film for each step.
+  - [x] **Content:** The guidebook and the video both show the full process in order: getting in touch, the invitation, choosing a password and accepting the terms, writing and adding pictures, previewing, submitting, the editors' decision, changing a returned text, and what happens after publication.
+  - [x] **Content:** They explain what affects the writer: who decides what is published, that Torgny cannot pay for texts today, the limits in the tool, and where the terms and the privacy policy are.
+  - [x] **User experience:** Given a writer opens the guidebook, when they look for a step, then they find it through a table of contents, with pictures of the real tool.
+  - [x] **User experience:** The guidebook is a PDF that can be read on a phone, printed, and used with a screen reader.
+  - [x] **User experience:** The video has a Swedish voice-over made with ElevenLabs, and Swedish subtitles, so that it can be followed without sound.
+  - [x] **Technical/product behaviour:** The pictures and recordings use made-up people and texts. No real person's name, address or unpublished text is shown.
+  - [x] **Technical/product behaviour:** The voice is one that Torgny may use publicly, and does not imitate a real person without their consent.
+  - [x] **Technical/product behaviour:** The sources (text, script, pictures and recordings) are kept, so that both can be updated when the tool changes. Both show which date they describe.
+  - [x] **Business:** The product owner approves the guidebook, the script and the finished video before they are published.
+- **Decided 2027-01-01:**
+  - They are found in all three places: openly on `/skribenter`, in the invitation e-mail and in the tool.
+  - The guidebook and the voice are in Swedish. The films also have English subtitles.
+  - The films are on Torgny's own site, so the privacy policy stays as it is.
+  - Four short films, one for each part of the process, instead of one.
 - **Dependencies:** US-0201, US-0210, US-0213, US-0601
 
 
