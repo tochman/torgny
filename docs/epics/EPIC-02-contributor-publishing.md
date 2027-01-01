@@ -6,7 +6,7 @@
 
 > Self-publishing, contributor profiles, audience building and contributor tools. Contributor publishing is a central growth mechanism: contributors need a credible place to publish, build an audience and bring readers to the wider publication.
 
-**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206, US-0207, US-0208, US-0209, US-0210, US-0211, US-0212, US-0213
+**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206, US-0207, US-0208, US-0209, US-0210, US-0211, US-0212, US-0213, US-0214
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -252,6 +252,31 @@
   - The menu item is still "Skribenter" ("Contributors" in English).
   - The invitation is in Swedish and in English, because every text on the site exists in both languages.
 - **Dependencies:** US-0205
+
+**US-0214: Learn how to write for Torgny** 📋 Planned
+
+- As a **writer or contributor**, in order to **know how to join, write and get my text published without asking for help**, I would like to **read a PDF guidebook and watch a video that show the full process**.
+
+- **Epic:** EPIC-02
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Content:** The guidebook and the video both show the full process in order: getting in touch, the invitation, choosing a password and accepting the terms, writing and adding pictures, previewing, submitting, the editors' decision, changing a returned text, and what happens after publication.
+  - [ ] **Content:** They explain what affects the writer: who decides what is published, that Torgny cannot pay for texts today, the limits in the tool, and where the terms and the privacy policy are.
+  - [ ] **User experience:** Given a writer opens the guidebook, when they look for a step, then they find it through a table of contents, with pictures of the real tool.
+  - [ ] **User experience:** The guidebook is a PDF that can be read on a phone, printed, and used with a screen reader.
+  - [ ] **User experience:** The video has a Swedish voice-over made with ElevenLabs, and Swedish subtitles, so that it can be followed without sound.
+  - [ ] **Technical/product behaviour:** The pictures and recordings use made-up people and texts. No real person's name, address or unpublished text is shown.
+  - [ ] **Technical/product behaviour:** The voice is one that Torgny may use publicly, and does not imitate a real person without their consent.
+  - [ ] **Technical/product behaviour:** The sources (text, script, pictures and recordings) are kept, so that both can be updated when the tool changes. Both show which date they describe.
+  - [ ] **Business:** The product owner approves the guidebook, the script and the finished video before they are published.
+- **To decide:**
+  - Where they are found: openly on `/skribenter`, in the invitation e-mail, in the tool, or in all three.
+  - Whether there is an English version too. Every text on the site exists in both languages; the voice-over is asked for in Swedish.
+  - Where the video is hosted, and what that means for the privacy policy.
+  - How long the video is, and whether it is one film or one short film for each step.
+- **Dependencies:** US-0201, US-0210, US-0213, US-0601
 
 
 ## Outstanding product decisions

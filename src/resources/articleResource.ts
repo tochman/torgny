@@ -74,10 +74,8 @@ function httpStatusOf(error: unknown): number | undefined {
 }
 
 declare global {
-  interface Window {
-    /** The page's first request, sent by index.html before this code had been fetched. */
-    torgnyEarly?: { body: string; response: Promise<Response | null> };
-  }
+  /** The page's first request, sent by index.html before this code had been fetched. */
+  var torgnyEarly: { body: string; response: Promise<Response | null> } | undefined;
 }
 
 /** An early answer older than this is not used: the content can have changed. */
@@ -85,9 +83,10 @@ const EARLY_ANSWER_MS = 30_000;
 
 /** The answer to index.html's request, once, if it asked for the same. Otherwise undefined. */
 async function earlyAnswer(body: InvokeBody): Promise<unknown> {
-  const early = window.torgnyEarly;
+  // Also runs without a window: in the tests against a real Supabase.
+  const early = globalThis.torgnyEarly;
   if (!early || early.body !== JSON.stringify(body)) return undefined;
-  delete window.torgnyEarly;
+  globalThis.torgnyEarly = undefined;
   if (performance.now() > EARLY_ANSWER_MS) return undefined;
   try {
     const response = await early.response;

@@ -38,7 +38,7 @@ describe('the first request, sent by index.html (NFR3)', () => {
   });
   afterEach(() => {
     cleanup();
-    delete window.torgnyEarly;
+    window.torgnyEarly = undefined;
     window.localStorage.clear();
     window.history.replaceState(null, '', '/');
     vi.unstubAllGlobals();
