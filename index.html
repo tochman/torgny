@@ -8,6 +8,49 @@
     <!-- Every page asks the articles function first: open that connection early (NFR3). -->
     <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
     <title>Torgny</title>
+    <!-- Asks for the page's content while the code is still on its way, so that the first picture comes
+         sooner (NFR3). src/resources/articleResource.ts uses the answer if it is what the page asks for,
+         and otherwise asks by itself. src/earlyRequest.test.tsx checks that they agree. -->
+    <script>
+      (function () {
+        var path = location.pathname;
+        var page = /^\/(politik|eu|sverige|analys|debatt|ideer)$/.exec(path);
+        var article = /^\/articles\/([a-z0-9-]+)$/.exec(path);
+        if (location.search || !(page || article || path === '/')) return;
+        var language = null;
+        try {
+          language = localStorage.getItem('torgny.interfaceLanguage');
+        } catch (error) {
+          // Without storage the browser's own languages decide.
+        }
+        if (language !== 'sv' && language !== 'en') {
+          var tags = navigator.languages.join().toLowerCase();
+          language = /(^|,)en\b/.test(tags) && !/(^|,)sv\b/.test(tags) ? 'en' : 'sv';
+        }
+        var ask = { action: 'home' };
+        if (article) ask = { action: 'get', slug: article[1] };
+        if (page) {
+          ask = { action: 'list' };
+          if (page[1] === 'sverige') ask.coverage = 'sverige';
+          else ask.section = page[1];
+          ask.limit = 9;
+          ask.offset = 0;
+        }
+        if (!article) ask.reader_language = language;
+        var body = JSON.stringify(ask);
+        var key = '%VITE_SUPABASE_ANON_KEY%';
+        window.torgnyEarly = {
+          body: body,
+          response: fetch('%VITE_SUPABASE_URL%'.replace(/\/+$/, '') + '/functions/v1/articles', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key, apikey: key },
+            body: body,
+          }).catch(function () {
+            return null;
+          }),
+        };
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

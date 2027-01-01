@@ -6,18 +6,18 @@
 
 > Self-publishing, contributor profiles, audience building and contributor tools. Contributor publishing is a central growth mechanism: contributors need a credible place to publish, build an audience and bring readers to the wider publication.
 
-**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206, US-0207, US-0208, US-0209, US-0210, US-0211, US-0212, US-0213
+**Stories:** US-0201, US-0202, US-0203, US-0204, US-0205, US-0206, US-0207, US-0208, US-0209, US-0210, US-0211, US-0212, US-0213, US-0214
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
 ## User Stories
 
-**US-0201: Create and publish a contribution** ✅ Done
+**US-0201: Create and publish a contribution** 🚀 Deployed
 
 - As a **registered contributor**, in order to **ensure that I can share my ideas with readers on Torgny**, I would like to **write and publish an article or opinion piece**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, not yet released (PR #44). 11 quality targets can only be checked on the live site. The product owner approved the terms for contributors and the privacy policy on 2026-12-31.
+- **Status:** Deployed 2026-12-31 (PR #44). 11 quality targets can only be checked on the live site. The product owner approved the terms for contributors and the privacy policy on 2026-12-31.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -47,12 +47,12 @@
 - **Needed before it can go live:** a new version of the privacy policy (US-1002) and short terms for contributors. **Changed 2026-12-31:** both are written after good practice in the EU and Sweden and go live without a lawyer's check. They are reviewed in late January 2027. The product owner accepts that risk.
 - **Dependencies:** US-0205, US-0401, US-0601, US-0603, US-1002
 
-**US-0202: Publish in my chosen language** ✅ Done
+**US-0202: Publish in my chosen language** 🚀 Deployed
 
 - As a **contributor**, in order to **ensure that I can contribute in the language in which I express myself best**, I would like to **write in Swedish or English**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44).
+- **Status:** Deployed 2026-12-31, built as part of US-0201 (PR #44).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -114,12 +114,12 @@
 - **Moved:** the contributor editing permitted fields and controlling optional ones, to US-0212.
 - **Dependencies:** TBD
 
-**US-0206: Share my published work** ✅ Done
+**US-0206: Share my published work** 🚀 Deployed
 
 - As a **contributor**, in order to **ensure that I can bring readers from my own networks to Torgny**, I would like to **share a public link to my article**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, not yet released (PR #44). Live since US-0111: stable addresses, and previews with title, summary and image. New: the preview of a contributor's text says who wrote it, and contributors can copy the link in Mina texter. The site has no sitemap.
+- **Status:** Deployed 2026-12-31 (PR #44). Live since US-0111: stable addresses, and previews with title, summary and image. New: the preview of a contributor's text says who wrote it, and contributors can copy the link in Mina texter. The site has no sitemap.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -180,11 +180,11 @@
   - [ ] A series contains only contributions the owner is authorized to associate with it. Removing an article from a series does not delete the article or change its authorship.
 - **Dependencies:** TBD
 
-**US-0210: Save and manage contribution drafts** ✅ Done
+**US-0210: Save and manage contribution drafts** 🚀 Deployed
 
 - As a **contributor**, in order to **work on an article over time**, I would like to **save, reopen and manage unpublished drafts**.
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44).
+- **Status:** Deployed 2026-12-31, built as part of US-0201 (PR #44).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -252,6 +252,31 @@
   - The menu item is still "Skribenter" ("Contributors" in English).
   - The invitation is in Swedish and in English, because every text on the site exists in both languages.
 - **Dependencies:** US-0205
+
+**US-0214: Learn how to write for Torgny** 📋 Planned
+
+- As a **writer or contributor**, in order to **know how to join, write and get my text published without asking for help**, I would like to **read a PDF guidebook and watch a video that show the full process**.
+
+- **Epic:** EPIC-02
+- **Status:** Draft — not yet reviewed
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Acceptance Criteria:**
+  - [ ] **Content:** The guidebook and the video both show the full process in order: getting in touch, the invitation, choosing a password and accepting the terms, writing and adding pictures, previewing, submitting, the editors' decision, changing a returned text, and what happens after publication.
+  - [ ] **Content:** They explain what affects the writer: who decides what is published, that Torgny cannot pay for texts today, the limits in the tool, and where the terms and the privacy policy are.
+  - [ ] **User experience:** Given a writer opens the guidebook, when they look for a step, then they find it through a table of contents, with pictures of the real tool.
+  - [ ] **User experience:** The guidebook is a PDF that can be read on a phone, printed, and used with a screen reader.
+  - [ ] **User experience:** The video has a Swedish voice-over made with ElevenLabs, and Swedish subtitles, so that it can be followed without sound.
+  - [ ] **Technical/product behaviour:** The pictures and recordings use made-up people and texts. No real person's name, address or unpublished text is shown.
+  - [ ] **Technical/product behaviour:** The voice is one that Torgny may use publicly, and does not imitate a real person without their consent.
+  - [ ] **Technical/product behaviour:** The sources (text, script, pictures and recordings) are kept, so that both can be updated when the tool changes. Both show which date they describe.
+  - [ ] **Business:** The product owner approves the guidebook, the script and the finished video before they are published.
+- **To decide:**
+  - Where they are found: openly on `/skribenter`, in the invitation e-mail, in the tool, or in all three.
+  - Whether there is an English version too. Every text on the site exists in both languages; the voice-over is asked for in Swedish.
+  - Where the video is hosted, and what that means for the privacy policy.
+  - How long the video is, and whether it is one film or one short film for each step.
+- **Dependencies:** US-0201, US-0210, US-0213, US-0601
 
 
 ## Outstanding product decisions

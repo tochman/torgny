@@ -1,11 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FORMATS } from '../domain/article';
 import { makeSummary } from '../test/factories';
 import { renderWithProviders, stubReducedMotion } from '../test/render';
+import type { ArticleFeed } from '../resources/useArticle';
 import { ArticleCard } from './ArticleCard';
+import { ArticleFeedList } from './ArticleFeedList';
 import { ContentLabel } from './ContentLabel';
 import { EmptyState } from './EmptyState';
 import { FormatFilter } from './FormatFilter';
@@ -111,6 +113,16 @@ describe('TreatedImage (FR3.1–FR3.3)', () => {
     expect(image).not.toHaveAttribute('crossorigin');
     render(<TreatedImage src="/images/sample/riksdag.webp" alt="Riksdagen" />);
     expect(screen.getByRole('img', { name: 'Riksdagen' })).not.toHaveAttribute('crossorigin');
+  });
+
+  it('offers smaller files when it knows the width, and the picture itself if they fail (NFR3)', () => {
+    render(<TreatedImage src="/images/riksdag.webp" alt="Riksdagen" sizes="100vw" />);
+    const image = screen.getByRole('img', { name: 'Riksdagen' });
+    expect(image.getAttribute('srcset')).toContain('/.netlify/images?');
+    expect(image).toHaveAttribute('sizes', '100vw');
+    fireEvent.error(image);
+    expect(image).not.toHaveAttribute('srcset');
+    expect(image).toHaveAttribute('src', '/images/riksdag.webp');
   });
 
   it('fades the text-side edge into the card when asked', () => {
@@ -237,6 +249,50 @@ describe('FormatFilter (FR8.2)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Alla' }));
     expect(onSelect).toHaveBeenCalledWith('all');
+  });
+});
+
+describe('ArticleFeedList (NFR3)', () => {
+  const pictures = ['/images/a.webp', '/images/b.webp'];
+  const show = () => {
+    const feed: ArticleFeed = {
+      state: 'ready',
+      articles: pictures.map((leadImageUrl, index) => makeSummary({ id: `${index}`, leadImageUrl })),
+      total: 2,
+      hasMore: false,
+      isLoadingMore: false,
+      loadMoreFailed: false,
+      loadMore: vi.fn(),
+      reload: vi.fn(),
+    };
+    const { container } = renderWithProviders(<ArticleFeedList feed={feed} leadFirst empty={null} />);
+    return [...container.querySelectorAll('img')] as [HTMLImageElement, HTMLImageElement];
+  };
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  it('fetches the other pictures when the lead picture is shown', () => {
+    const [lead, other] = show();
+    expect(lead).toHaveAttribute('src', pictures[0]);
+    wait(1_000);
+    expect(other).not.toHaveAttribute('src');
+    expect(other).not.toHaveAttribute('srcset');
+    fireEvent.load(lead);
+    wait(100);
+    expect(other).toHaveAttribute('src', pictures[1]);
+  });
+
+  it('does not wait for a lead picture that fails or never comes', () => {
+    const [lead, other] = show();
+    fireEvent.error(lead); // the smaller file
+    fireEvent.error(lead); // the picture itself
+    wait(100);
+    expect(other).toHaveAttribute('src', pictures[1]);
+    cleanup();
+    const [, second] = show();
+    wait(3_000);
+    expect(second).toHaveAttribute('src', pictures[1]);
   });
 });
 

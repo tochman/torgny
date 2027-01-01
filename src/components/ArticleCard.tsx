@@ -13,6 +13,9 @@ export interface ArticleCardProps {
   showContributor?: boolean;
   headingLevel?: 2 | 3;
   priority?: boolean;
+  /** See TreatedImage. */
+  holdPicture?: boolean;
+  onPictureSettled?: () => void;
 }
 
 /**
@@ -26,6 +29,8 @@ export function ArticleCard({
   showContributor = true,
   headingLevel = 3,
   priority = false,
+  holdPicture,
+  onPictureSettled,
 }: ArticleCardProps) {
   const reducedMotion = useReducedMotion();
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
@@ -49,7 +54,14 @@ export function ArticleCard({
           src={article.leadImageUrl}
           alt={article.leadImageAlt}
           ratio={isLead ? '16 / 10' : '4 / 3'}
+          sizes={
+            isLead
+              ? '(min-width: 1024px) 55vw, 100vw'
+              : '(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw'
+          }
           priority={priority}
+          hold={holdPicture}
+          onSettled={onPictureSettled}
           motifKey={article.slug}
         />
       )}

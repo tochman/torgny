@@ -25,6 +25,7 @@ export function LeadStory({ article }: { article: ArticleSummary }) {
             src={article.leadImageUrl}
             alt={article.leadImageAlt}
             priority
+            sizes="(min-width: 768px) max(50vw, 800px), 100vw"
             objectPosition="50% 40%"
             motifKey={article.slug}
             fadeEdge="left-md"

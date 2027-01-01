@@ -2,7 +2,7 @@
 // check (NFR3). It runs the real request handler over the sample site data, so the
 // pages render as they do in production. Run with: node scripts/articles-stub-server.ts
 // Local only: it binds to 127.0.0.1 and holds no secrets.
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { handleArticlesRequest } from '../supabase/functions/_shared/articleHandler.ts';
 import {
@@ -49,6 +49,24 @@ const repository = createInMemoryRepository({
   ),
 });
 
+// Netlify's image service (src/lib/pictureSizes.ts). The smaller pictures were made by the real service, so that
+// their size is right. A size that is not saved here is answered with the whole picture, which is slower.
+const IMAGES_PATH = '/.netlify/images';
+
+function sendSmallerPicture(query: URLSearchParams, res: ServerResponse) {
+  const name = /^\/images\/sample\/([a-z-]+)\.webp$/.exec(query.get('url') ?? '')?.[1];
+  if (!name) {
+    send(res, 404, { error: 'Not found.' });
+    return;
+  }
+  const size = [query.get('w'), query.get('h')].filter((side) => /^\d+$/.test(side ?? '')).join('x');
+  const smaller = new URL(`./lighthouse-pictures/${name}-${size}.webp`, import.meta.url);
+  const isSaved = existsSync(smaller);
+  if (!isSaved) console.warn(`articles stub: no ${name}-${size}.webp, sending the whole picture`);
+  res.writeHead(200, { 'Content-Type': 'image/webp' });
+  res.end(readFileSync(isSaved ? smaller : new URL(`../public/images/sample/${name}.webp`, import.meta.url)));
+}
+
 async function sendPicture(path: string, res: ServerResponse) {
   const { response } = await handlePicturesRequest(new Request(`http://127.0.0.1${path}`), {
     repository: picturesRepository,
@@ -88,6 +106,10 @@ const server = createServer((req, res) => {
       console.error('articles stub: a picture failed', error);
       res.destroy();
     });
+    return;
+  }
+  if (req.method === 'GET' && path === IMAGES_PATH) {
+    sendSmallerPicture(new URL(req.url ?? '', 'http://127.0.0.1').searchParams, res);
     return;
   }
   if (path !== PATH) {

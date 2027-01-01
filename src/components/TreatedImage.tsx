@@ -1,7 +1,8 @@
 import { useContext, useState, type CSSProperties, type SyntheticEvent } from 'react';
 import { cachedImageStyle, detectImageStyle, type ImageStyle } from '../lib/imageStyle';
 import { HALFTONE_CORNER, MOTIFS, motifFor } from '../lib/imageTreatment';
-import { PictureAddress } from './pictureAddress';
+import { pictureSrcSet } from '../lib/pictureSizes';
+import { PictureAddress, type ShownPicture } from './pictureAddress';
 
 export interface TreatedImageProps {
   src: string;
@@ -10,8 +11,14 @@ export interface TreatedImageProps {
   kind?: 'photo' | 'portrait';
   /** CSS aspect ratio such as "4 / 3", reserving space while loading (FR3.3). Omit when the parent sizes the image. */
   ratio?: string;
+  /** How wide the image is shown, as in the `sizes` attribute. Given, a small screen gets a smaller file (NFR3). */
+  sizes?: string;
   /** The largest image above the fold: load it eagerly with high priority (NFR3). */
   priority?: boolean;
+  /** Not fetched yet: a more important picture goes first. The space is kept. */
+  hold?: boolean;
+  /** Called when the picture has loaded, or cannot be shown. */
+  onSettled?: () => void;
   /** Visible on first load but not the main image: load eagerly at normal priority. */
   eager?: boolean;
   objectPosition?: string;
@@ -55,7 +62,10 @@ export function TreatedImage({
   alt = '',
   kind = 'photo',
   ratio,
+  sizes,
   priority = false,
+  hold = false,
+  onSettled,
   eager = false,
   objectPosition,
   className = '',
@@ -63,23 +73,32 @@ export function TreatedImage({
   motifKey,
   fadeEdge,
 }: TreatedImageProps) {
-  const shown = useContext(PictureAddress)(src);
+  const address = useContext(PictureAddress)(src);
+  const shown: ShownPicture = hold ? {} : address;
   const [style, setStyle] = useState<ImageStyle | undefined>(() => cachedImageStyle(src));
   const [checkedSrc, setCheckedSrc] = useState(src);
+  // Without an answer from the image service the picture itself is shown.
+  const [smallerFailed, setSmallerFailed] = useState(false);
   // A host that refuses CORS gets one plain retry; its image is then treated as a photo.
   const [corsRefused, setCorsRefused] = useState(false);
   if (checkedSrc !== src) {
     setCheckedSrc(src);
     setStyle(cachedImageStyle(src));
+    setSmallerFailed(false);
     setCorsRefused(false);
   }
 
+  const srcSet =
+    sizes && !smallerFailed && shown.src === src ? pictureSrcSet(src, ratio) : undefined;
   const crossOrigin = !corsRefused && isCrossOrigin(src) ? 'anonymous' : undefined;
   const onLoad = (event: SyntheticEvent<HTMLImageElement>) => {
     setStyle(detectImageStyle(event.currentTarget, src));
+    onSettled?.();
   };
   const onError = () => {
-    if (crossOrigin) setCorsRefused(true);
+    if (srcSet) setSmallerFailed(true);
+    else if (crossOrigin) setCorsRefused(true);
+    else onSettled?.();
   };
 
   const pretreated = style === 'torgny';
@@ -98,6 +117,9 @@ export function TreatedImage({
       data-image-style={style ?? 'checking'}
     >
       <img
+        // Before src, so that the browser does not begin with the large file.
+        sizes={srcSet && sizes}
+        srcSet={srcSet}
         src={shown.src}
         alt={alt}
         crossOrigin={crossOrigin}

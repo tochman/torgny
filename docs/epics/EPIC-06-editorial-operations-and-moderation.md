@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0601: Review and manage submitted contributions** ✅ Done
+**US-0601: Review and manage submitted contributions** 🚀 Deployed
 
 - As an **editor**, in order to **ensure that Torgny can maintain clear publication standards**, I would like to **review submitted contributions**.
 
 - **Epic:** EPIC-06
-- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44). Every contribution needs an editor's approval, and nobody can publish without it.
+- **Status:** Deployed 2026-12-31, built as part of US-0201 (PR #44). Every contribution needs an editor's approval, and nobody can publish without it.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

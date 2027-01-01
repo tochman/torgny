@@ -12,5 +12,5 @@ Object.defineProperty(navigator, 'languages', {
 afterEach(() => {
   cleanup();
   // Each test starts with no stored interface language (Swedish by the browser's language).
-  window.localStorage.clear();
+  if (typeof window !== 'undefined') window.localStorage.clear();
 });
