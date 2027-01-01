@@ -2,6 +2,9 @@ import { SECTIONS } from '../domain/article';
 import type { SectionPageKey } from '../pages/SectionPage';
 import type { MessageKey } from '../i18n/dictionaries';
 
+/** The invitation to write, with the films and the guide for contributors (US-0213, US-0214). */
+export const CONTRIBUTORS_PATH = '/skribenter';
+
 export interface NavItem {
   to: string;
   labelKey: MessageKey;
@@ -20,7 +23,7 @@ export const NAV_ITEMS: NavItem[] = [
     labelKey: `section.${section}` as MessageKey,
     testId: `nav-${section}`,
   })),
-  { to: '/skribenter', labelKey: 'nav.contributors', testId: 'nav-skribenter' },
+  { to: CONTRIBUTORS_PATH, labelKey: 'nav.contributors', testId: 'nav-skribenter' },
 ];
 
 export const SEARCH_PATH = '/sok';

@@ -296,7 +296,13 @@ export function BodyField({ value, onChange, language, errors, articleId, store 
 
   return (
     <div className="flex flex-col gap-2.5">
-      <Field label={text('edit.body')} name="body" hint={text('edit.bodyHint')} errors={errors}>
+      <Field
+        label={text('edit.body')}
+        name="body"
+        // A contributor is told the limit before it is reached (US-0214 FR4.3).
+        hint={store ? `${text('edit.bodyHint')} ${text('edit.bodyLimit')}` : text('edit.bodyHint')}
+        errors={errors}
+      >
         {(control) => (
           <>
             <div role="group" aria-label={text('format.group')} className="flex flex-wrap gap-1.5">

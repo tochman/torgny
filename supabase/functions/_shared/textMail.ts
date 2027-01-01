@@ -48,7 +48,7 @@ const WORDS: Record<Language, Words> = {
       declined: {
         subject: () => 'Beslut om din text',
         says: () =>
-          'Redaktionen har beslutat att inte publicera din text. Det finns en kommentar till beslutet i Torgnys verktyg.',
+          'Redaktionen har avböjt din text. Det finns en kommentar till beslutet i Torgnys verktyg.',
       },
       published: {
         subject: () => 'Din text är publicerad',
@@ -57,7 +57,8 @@ const WORDS: Record<Language, Words> = {
       },
       time_set: {
         subject: ({ day }) => `Din text publiceras ${day}`,
-        says: ({ time }) => `Din text är antagen. Den publiceras i Torgny den ${time}, svensk tid.`,
+        says: ({ time }) =>
+          `Din text är schemalagd. Den publiceras i Torgny den ${time}, svensk tid.`,
       },
       time_changed: {
         subject: ({ day }) => `Din text publiceras ${day}`,
@@ -84,7 +85,7 @@ const WORDS: Record<Language, Words> = {
       declined: {
         subject: () => 'A decision about your text',
         says: () =>
-          "The editors have decided not to publish your text. There is a comment about the decision in Torgny's tool.",
+          "The editors have declined your text. There is a comment about the decision in Torgny's tool.",
       },
       published: {
         subject: () => 'Your text is published',
@@ -94,7 +95,7 @@ const WORDS: Record<Language, Words> = {
       time_set: {
         subject: ({ day }) => `Your text will be published on ${day}`,
         says: ({ time }) =>
-          `Your text is accepted. It will be published in Torgny on ${time}, Swedish time.`,
+          `Your text is scheduled. It will be published in Torgny on ${time}, Swedish time.`,
       },
       time_changed: {
         subject: ({ day }) => `Your text will be published on ${day}`,

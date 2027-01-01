@@ -28,8 +28,18 @@ const submitted = (changes: Partial<TextMail> = {}) =>
 const TOLD = [
   ['returned', 'sv', 'Din text har fått en kommentar', 'Kommentaren finns i Torgnys verktyg'],
   ['returned', 'en', 'Your text has a comment', "The comment is in Torgny's tool"],
-  ['declined', 'sv', 'Beslut om din text', 'Det finns en kommentar till beslutet'],
-  ['declined', 'en', 'A decision about your text', 'There is a comment about the decision'],
+  [
+    'declined',
+    'sv',
+    'Beslut om din text',
+    'Redaktionen har avböjt din text. Det finns en kommentar till beslutet',
+  ],
+  [
+    'declined',
+    'en',
+    'A decision about your text',
+    'The editors have declined your text. There is a comment about the decision',
+  ],
   [
     'published',
     'sv',
@@ -46,13 +56,13 @@ const TOLD = [
     'time_set',
     'sv',
     'Din text publiceras 1 juli 2027',
-    'antagen. Den publiceras i Torgny den 1 juli 2027 klockan 00:30, svensk tid.',
+    'Din text är schemalagd. Den publiceras i Torgny den 1 juli 2027 klockan 00:30, svensk tid.',
   ],
   [
     'time_set',
     'en',
     'Your text will be published on 1 July 2027',
-    'accepted. It will be published in Torgny on 1 July 2027 at 00:30, Swedish time.',
+    'Your text is scheduled. It will be published in Torgny on 1 July 2027 at 00:30, Swedish time.',
   ],
   [
     'time_changed',

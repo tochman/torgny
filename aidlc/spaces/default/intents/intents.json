@@ -206,5 +206,13 @@
     "scope": "classic",
     "status": "complete",
     "request": "057c03fd"
+  },
+  {
+    "uuid": "01a2d075-ac9f-7dda-97e2-c5a1d494e60a",
+    "slug": "writers-guide",
+    "dirName": "270101-writers-guide",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "1f45351e"
   }
 ]

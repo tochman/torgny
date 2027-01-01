@@ -1,6 +1,6 @@
 # API Documentation
 
-There are six APIs: the content API for readers, the database functions of the editor tool, the function that receives analyses from other sites, the function that has drafts written, the function that finds images on Wikimedia Commons, and the function behind the contact form. None of them is for contributors.
+The APIs are the content API for readers, the database functions of the tool (for editors and for contributors), and seven more edge functions: for analyses from other sites, drafts, images on Wikimedia Commons, the contact form, invitations and passwords, e-mails about texts, and contributors' pictures.
 
 ## Content API
 
@@ -19,16 +19,18 @@ Every query for articles in `supabase/functions/articles/index.ts` filters `stat
 | `{ "action": "filters", "section"?, "coverage"? }` | `{ "filters" }` | Distinct `formats`, `coverage_areas`, `topics` and `languages` among the published articles in that scope. Without a scope: all published articles. |
 | `{ "action": "home" }` | `{ "home" }` | The slots below, each `null` when empty. Takes only `reader_language`. |
 | `{ "action": "related", "slug" }` | `{ "related": { "articles", "contributors" } }` | Up to three of each. First the same topic, then the same contributor. Leaves out the article itself, its opposing side and its linked translation or original, and with a `reader_language` also the other language of an external analysis. Articles that can be read in that language then come first. 404 when the article is not published. |
-| `{ "action": "contributor", "slug" }` | `{ "contributor" }` | 404 when unknown |
-| `{ "action": "contributors" }` | `{ "contributors" }` | Everyone, by name, with article counts. Nothing on the site asks for it since US-0213 replaced the list on `/skribenter`; the editor tool uses `editorial_contributors`. |
+| `{ "action": "contributor", "slug" }` | `{ "contributor" }` | 404 when unknown or hidden |
+| `{ "action": "contributors" }` | `{ "contributors" }` | Everyone who is visible, by name, with article counts. Nothing on the site asks for it since US-0213 replaced the list on `/skribenter`; the tool uses `editorial_contributors`. |
 | `{ "action": "search_contributors", "q" }` | `{ "contributors" }` | Matching contributors |
 | `{ "action": "saved", "slugs" }` | `{ "saved" }` | Those of 1 to 50 addresses that are public, for the reading list. Each has `slug`, `versions` and an `article` summary. The addresses come from the reader's browser and are not stored. |
 
-Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 200 characters. The editor tool keeps that limit, but the table does not: a longer slug that is entered directly can never be opened.
+Slugs match `^[a-z0-9]+(-[a-z0-9]+)*$` and are at most 200 characters. The tool keeps that limit, but the table does not: a longer slug that is entered directly can never be opened.
 
 `q` is 2 to 100 characters after cleaning, and cannot be combined with `contributor`. It also finds an external analysis by the name of its source. Two linked language versions that both match are one hit and count once in `total`: the one in the reader's language, or without one the better match, or the original when they are equal. The two languages of an external analysis are two hits.
 
 `reader_language` (`sv` or `en`) can be sent with every action except `get` and `filters`, which do not use it. Of two published language versions that both match, only the one in that language is then given and counted. Another value gives 400, "Unknown reader language." Without it, each version is an article of its own. `list` ignores it when `language` is given. The site always sends it.
+
+The homepage, the sections and the articles are asked for by a script in `index.html` before the code is loaded. `articleResource.ts` uses that answer only when it is the same request.
 
 ### Allowed values
 
@@ -88,28 +90,46 @@ The log gets the name of the action and the database's error. For `saved`, and f
 
 ## Editor tool functions
 
-Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the editor's own sign-in. Every one except `editorial_me` refuses a caller who is not an editor right now. There are thirty-three. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions".
+Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the person's own sign-in. The tool begins with `tool_me`, which answers who it is: `editor` with a name; `contributor` with name, id, language, byline and the terms to accept, if any; or `none`.
+
+There are forty-five `editorial_*` functions. Every one except `editorial_me` refuses a caller who is not an editor right now. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions". A function about one article answers `state_changed` or `not_found` when a contributor holds it.
 
 About articles and contributors:
 
 | Function | Arguments | Answer |
 |---|---|---|
 | `editorial_me` | none | The editor's name, or `null`. Nothing about rights. |
-| `editorial_list` | none | Every article, archived ones included, with `language`, `state`, `archived`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. It does not say which articles are linked as translations. |
-| `editorial_get` | `p_id` | One working version, or `null`. Also who created, saved and last released it, whether it is archived and whether the caller may delete it, `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. A perspective piece has `draft`: its analysis, `written_from`, `newest_version`, `flagged`, `claims`, `marked_claims`, `model`, `line_version` and `attitudes` (version and when it was saved, or null). It has neither the published text nor the kept versions. |
+| `editorial_list` | none | Every article that editors may see in the list, archived ones included, with `language`, `state`, `archived`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. A contributor's text is there once it has been accepted. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. It does not say which articles are linked as translations. |
+| `editorial_get` | `p_id` | One working version, or `null`. Also who created, saved and last released it, whether it is archived and whether the caller may delete it, `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. A perspective piece has `draft`: its analysis, `written_from`, `newest_version`, `flagged`, `claims`, `marked_claims`, `model`, `line_version` and `attitudes` (version and when it was saved, or null). A contributor's text says whose it is and what was suggested. It has neither the published text nor the kept versions. |
 | `editorial_versions` | `p_id` | Every kept version of an article, newest first: `id`, `action`, `at`, `publish_at`, `actor` (null for an imported one) and `content` without `provenance`. An empty list for an unknown article or one that was never published. Works for an archived one. |
-| `editorial_save` | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected` or `not_found` |
+| `editorial_save` | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected`, `state_changed` or `not_found` |
 | `editorial_publish` | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update`. Each keeps a copy of the version. |
-| `editorial_unpublish` | `p_id`, `p_revision` | As `editorial_publish`. Sets the public row to `draft` without a date and records `unpublished` or `unscheduled`; the working version is untouched. `state_changed` for a draft. |
+| `editorial_unpublish` | `p_id`, `p_revision` | As `editorial_publish`. Sets the public row to `draft` without a date and records `unpublished` or `unscheduled`; the working version is untouched, except that a contributor's text goes back to the contributor. `state_changed` for a draft. |
 | `editorial_discard` | `p_id`, `p_revision` | As `editorial_publish`. Replaces the working version with the public one. |
 | `editorial_archive` | `p_id`, `p_revision`, `p_reason` | `done` with the article, `conflict`, `already_archived` or `not_found`. Takes the public row down. |
 | `editorial_restore` | `p_id`, `p_revision`, `p_reason` | `done` with the article as a draft, `conflict`, `not_archived` or `not_found`. Out of the archive; nothing to do with versions. |
-| `editorial_delete` | `p_id`, `p_revision`, `p_reason` | `done` with `images`, the files the tool shall now remove, `conflict`, `not_allowed` for an editor who is not an administrator, `not_archived` or `not_found` |
+| `editorial_delete` | `p_id`, `p_revision`, `p_reason` | `done` with `images`, the files the tool shall now remove, `conflict`, `not_allowed` for an editor who is not an administrator, `not_archived` or `not_found`. Made anew in `20261231140000`, also for a contributor's text that is not archived. |
 | `editorial_translation` | `p_id` | `done` with `translation` (role, the other article with its state, mark, who and when, and whether either text has changed since) or `null` and then `originals`, the articles it can be linked to; or `not_found` |
 | `editorial_set_translation` | `p_article`, `p_original`, `p_mark` | As `editorial_translation`, or `archived`, `origin_protected` (an external analysis), `already_linked` or `same_language`. Also sets the mark again. Applies at once, without a revision. |
 | `editorial_remove_translation` | `p_article` | As `editorial_translation`, or `archived`. Works from either side. |
-| `editorial_contributors` | none | Every contributor |
+| `editorial_contributors` | none | Every profile, hidden ones too |
 | `editorial_save_contributor` | `p_id`, `p_updated_at`, `p_contributor` | `saved`, `conflict` (without who), `problems` or `not_found` |
+
+About contributors' texts and access (US-0201):
+
+| Function | Arguments | Answer |
+|---|---|---|
+| `editorial_waiting` | none | The texts that wait for a decision, the oldest first |
+| `editorial_past_submissions` | `p_before_at`, `p_before_id` | 20 at a time of those that left the list without being published, from the last 12 months |
+| `editorial_records` | `p_id` | `done` with every submission and decision about a text and its comments, or `not_found` |
+| `editorial_return`, `editorial_decline` | `p_id`, `p_revision`, `p_comment` | `done`, `comment_missing`, `conflict`, `state_changed` or `not_found`. A comment is at most 2,000 characters. |
+| `editorial_declined_text` | `p_id` | `done` with the article, only to read, or `not_found` |
+| `editorial_access` | none | Everybody who is or has been invited: name, address, language, state (`invited`, `active`, `removed`), profile and the latest invitation |
+| `editorial_removal_preview` | `p_contributor` | What would happen to the person's texts |
+| `editorial_remove_access` | `p_contributor` | `done` or `not_found`. Applies at once. |
+| `editorial_restore_access` | `p_contributor` | `active`, `must_be_invited`, `is_editor`, `state_changed` or `not_found` |
+| `editorial_connect_profile` | `p_contributor`, `p_profile` | `done`, `profile_taken`, `has_texts` or `not_found` |
+| `editorial_save_profile` | `p_contributor`, `p_id`, `p_updated_at`, `p_profile` | As `editorial_save_contributor`, and `has_texts`. A new profile is hidden until the person's first text is public. |
 
 About reports and corrections (`20261228090000_article_corrections.sql`). All but the first answer `done` with the same fields as it, for the article:
 
@@ -149,15 +169,15 @@ About the attitudes to the parties (`20261222090000_party_attitudes.sql`):
 - Publishing an external analysis is refused with a problem in the field `analysis`: `not_selected`, `new_version`, `withdrawn` or `no_schedule`.
 - A conflict has `changed_at` and `changed_by`. An article is compared by its `revision`, a contributor by its `updated_at`, the attitudes by their `version`.
 - A save that is sent again with the same content after a lost answer gives `saved`.
-- `editorial_save` accepts any contributor and either of the origins `editorial` and `contributor`, and records the caller as `created_by` and `saved_by`. `editorial_save_contributor` requires name, role, language and presentation, gives the profile its address when it is created, and makes it public at once.
+- `editorial_save` accepts any contributor and either of the origins `editorial` and `contributor` for the editors' own articles, and records the caller as `created_by` and `saved_by`. On a text that a contributor submitted, byline and origin are protected. `editorial_save_contributor` requires name, role, language and presentation, gives the profile its address when it is created, and makes it public at once.
 - The results of a change are in a field `outcome`, with status 200. Problems name the `field` and the `reason`.
 - Lists are one JSON value and not rows, because the API cuts off long lists of rows (`max_rows` is 1000).
 - `state` is `draft`, `scheduled` or `published`, computed by `editorial.state_of` from the public row. An archived article is a `draft` with `archived` true. Changing it raises 22023.
 - Longest allowed texts: headline 300, standfirst 2,000, body 200,000, topic 200, image address 2,000, alt text 1,000 and credit 300 characters. An external analysis is kept as it is, also when it is longer.
 
-How `src/resources/editorialResource.ts` reads a failure:
+How the tool reads a failure (`editorialCalls.ts`):
 
-| HTTP | Error in the tool | What the editor sees |
+| HTTP | Error in the tool | What the person sees |
 |---|---|---|
 | 401 | `session_ended` | The sign-in form over the page; what is written stays |
 | 403 | `no_access` | A page that says that the account has no access |
@@ -165,9 +185,27 @@ How `src/resources/editorialResource.ts` reads a failure:
 | 5xx or no answer within 60 seconds | `network` | A message and another try |
 | 200 in the wrong form | `invalid_data` | A message and another try |
 
-A refusal by `require_editor` (42501) becomes 403 and so `no_access`, which replaces the whole tool with the no-access page. That is why a right for some editors is answered as an outcome instead.
+A refusal by `require_editor` or `require_contributor` (42501) becomes 403 and so `no_access`, which replaces the whole tool with the no-access page. That is why a right for some editors is answered as an outcome instead.
 
 The tool also uses Supabase's own API for signing in with e-mail and password, for uploading to the bucket `images`: JPEG or WebP, at most 5 MB, with a random name `<uuid>.jpg` or `.webp`, cached for a year, and for removing the files that a permanent delete has listed. An upload gives back the public address, which is what the article stores. When an upload is refused, the tool asks `editorial_me` whether the person is still an editor.
+
+### Functions for contributors
+
+Called in the same way, from `contributorResource.ts`. All but the two that read take the contributor's id in `p_contributor` and refuse when somebody else is signed in. Each works only on the caller's own texts.
+
+| Function | Further arguments | Answer |
+|---|---|---|
+| `contributor_accept_terms` | `p_version` | `accepted` or `newer_version` |
+| `contributor_texts` | none | Own texts, the last changed first |
+| `contributor_text` | `p_id` | One, or `null` |
+| `contributor_save` | `p_id`, `p_revision`, `p_content` | `saved`, `problems`, `conflict`, `state_changed`, `terms_required` or `not_found` |
+| `contributor_submit` | `p_id`, `p_revision` | `submitted`, or as above |
+| `contributor_take_back` | `p_id` | `taken_back`, `state_changed` or `not_found` |
+| `contributor_delete` | `p_id`, `p_revision` | `deleted`, `once_public`, `conflict`, `state_changed` or `not_found` |
+| `contributor_opened` | `p_id` | `done` or `not_found`. The notice of a text taken down then goes away. |
+| `contributor_picture_room` | `p_id` | `ok`, `text_full` (50 files), `day_full` (100 in 24 hours), `state_changed`, `terms_required` or `not_found` |
+
+The state of a text in these answers is `draft`, `waiting`, `returned`, `declined`, `scheduled` or `published`. The table has `accepted` for the last two. Pictures are uploaded to the bucket `contributor-pictures` under `<text>/<uuid>.jpg` or `.webp`, and the text holds `/bilder/<text>/<file>`. What the fields may hold and what is needed to submit is in `developer-scan.md` of the intent writers-guide.
 
 ### What a kept version holds
 
@@ -257,7 +295,7 @@ How the tool uses it: `requestDraft` in `editorialResource.ts`. An `outcome` tha
 |---|---|
 | `{ "action": "search", "words", "offset"? }` | `found` with up to 12 `results` and `next`. A file without a free licence or a readable author is `available: false`. |
 | `{ "action": "pick", "title", "language" }` | `picked` with `url`, `credit`, `sourceUrl`, `alt` and `noHelp`. The file is copied to the bucket `images`. A PNG comes back as data, and the tool uploads it in another format. |
-| `{ "action": "suggest", "articleId" }` | `suggested` with up to three search words |
+| `{ "action": "suggest", "articleId" }` | `suggested` with up to three search words. Only for the editors' own articles. |
 
 Other outcomes: `busy`, `not_found`, `not_free`, `not_allowed`, `too_large`, `not_stored`, and `no_help` with a reason. The cost of the AI help counts in the same monthly budget as drafts.
 
@@ -278,23 +316,45 @@ What leaves Torgny: the search words or the file's title to Wikimedia Commons, f
 - Through Resend: `POST https://api.resend.com/emails`, with an `Idempotency-Key`. Failures are recorded as `no_key`, `unreachable` or `http_<status>`.
 - The site calls it with `sendContactMessage` in `contactResource.ts` and a limit of 15 seconds. Everything but `received` and `limit` becomes `failed`.
 
+## Invitations and passwords
+
+`POST {VITE_SUPABASE_URL}/functions/v1/access`. The logic is in `supabase/functions/_shared/accessHandler.ts`, which was searched and not read in full. A request is at most 4,096 bytes.
+
+| Body | Who | Answer |
+|---|---|---|
+| `{ "action": "invite", "id", "name", "email", "language" }` | An editor's sign-in | `sent`, `not_sent` (the person is saved all the same), `limit`, `busy`, `is_editor`, or that the address is known already. 401 or 403 `refused`, 400 `invalid`. |
+| `{ "action": "resend", "contributor_id" }` | An editor's sign-in | The same, or `state_changed`. The earlier link stops. |
+| `{ "action": "open", "code" }` | Anybody with the code | Whether the link works and what it is for. Does not use it up. |
+| `{ "action": "use", "code", "password" }` | Anybody with the code | `done` with the address, `invalid`, `password_refused` with a reason, `account_exists` or `busy` |
+| `{ "action": "forgot", "email", "language" }` | Anybody | Always `received`, before anything is looked up |
+| `{ "action": "status" }` | Anybody | `late`: a deletion is more than 26 hours late. `uncertain_account`: it cannot be told whether Fulcrum uses an account. |
+| `{ "action": "clean" }` | The job `accounts-clean`; harmless for others | 202 `started` |
+
+## E-mails about texts
+
+`POST {VITE_SUPABASE_URL}/functions/v1/mail`, at most 1,000 bytes. `send` takes at most 20 waiting e-mails, one at a time, and `status` says whether one has waited more than two hours. Anybody may call; the database decides what is due and holds the limits. Called by the database after a submission or decision and by the job `mail-retry`.
+
+## Contributors' pictures
+
+`GET /bilder/<text>/<file>` on the site, which Netlify passes to the function `pictures`. A picture in a text that is public right now is given with 180 seconds in browsers and 120 at Netlify. Everything else is 404 with the header `X-Torgny-Pictures: none` and is not cached; 502 when the storage fails. `POST` with `clean` starts the nightly cleaning, and `late` says whether none has succeeded for three days.
+
 ## What the functions have in common
 
-From the scan for US-1013 on 2026-12-30, updated after the contact form was built. `contact` is the only function that anybody may call and that stores something. `articles` is public and only reads, and the other three check a signature, a key or an editor's sign-in.
+Updated on 2027-01-01. `contact` is the only function with which anybody can make Torgny store something new, and `access` the only one with which anybody can have an e-mail sent to somebody with access (`forgot`).
 
-| | `articles` | `feed` | `write-draft` | `commons-images` | `contact` |
-|---|---|---|---|---|---|
-| Platform's key check (`config.jsonc:470-492`) | On, by default | Off | Off | Off | Off |
-| Database key | anon | service role | service role | service role | service role |
-| Largest request | No limit: `req.json()` (`articles/index.ts:284-309`) | 2,000 bytes | 1,000 bytes | 2,000 bytes | 40,000 bytes |
-| Work after the answer | No | Yes, `EdgeRuntime.waitUntil` | Yes (`write-draft/index.ts:60`) | No | Yes |
-| A missing secret | None needed | The notification is refused | 200 with `not_set_up` (`draftHandler.ts:160-161`) | 200 with `no_help` | The message is saved, and tried again for three days |
+| | `articles` | `feed` | `write-draft` | `commons-images` | `contact` | `access` | `mail` | `pictures` |
+|---|---|---|---|---|---|---|---|---|
+| Platform's key check (`config.jsonc:470-510`) | On, by default | Off | Off | Off | Off | Off | Off | Off |
+| Database key | anon | service role | service role | service role | service role | service role | service role | service role |
+| Largest request | No limit | 2,000 bytes | 1,000 bytes | 2,000 bytes | 40,000 bytes | 4,096 bytes | 1,000 bytes | 1,000 bytes |
+| Work after the answer | No | Yes, `EdgeRuntime.waitUntil` | Yes | No | Yes | Yes, for `forgot` and `clean` | Yes | Yes, for `clean` |
+| A missing secret | None needed | The notification is refused | 200 with `not_set_up` | 200 with `no_help` | The message is saved, and tried again for three days | `not_sent` | Tried again for 71 hours | None needed |
 
-- `write-draft` and `commons-images` check the sign-in with Supabase Auth and get the account's id. Each then asks a database function that takes the id, `draft_material` or `commons_caller`, and answers 403 when the person is not an editor.
+- `write-draft`, `commons-images` and the two invitations check the sign-in with Supabase Auth and get the account's id. Each then asks a database function that takes the id and answers 403 when the person is not an editor.
 - CORS is the same block, copied in the functions that browsers call: any origin, the headers `authorization, x-client-info, apikey, content-type`, and `POST, OPTIONS`.
 - The anon key is in the site's code, so the platform's key check stops nobody who has read it. It is no protection against spam.
 - A result that is not an error is 200 with `outcome`. An error is `{ "error": "<word>" }` with 400, 401, 403, 405 or 500, and never says more.
-- None reads the caller's IP address, and none answers 429. Only `contact` limits how often it is used, for everybody together and in the database.
+- None reads the caller's IP address, and none answers 429. `contact`, `access` and `mail` have limits for everybody together, in the database.
 - Supabase stops a function after 400 seconds, according to `20261219090000_perspective_drafts.sql:117-126`.
 
 ## Browser addresses
@@ -309,19 +369,24 @@ From the scan for US-1013 on 2026-12-30, updated after the contact form was buil
 | `/laslista` | The articles saved in this browser |
 | `/skribenter` | The invitation to write for Torgny (US-0213), with a `mailto:` link. Lists nobody. |
 | `/skribenter/:slug` | Contributor profile |
+| `/skribentvillkor` | The terms for contributors, with their version. Linked from the tool and the invitation e-mail. |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section, with the company, the address, a link to the invitation (US-1007) and the contact form (US-1013) |
 | `/integritetspolicy` | The privacy policy, with its version and date (US-1002) |
-| `/redaktion` | Editor tool: sign-in, then all articles; accepts `?q=`, `?status=` (`draft`, `scheduled`, `published`, `changes`, `archived`), `?lang=`, `?format=`, `?by=` (contributor) and `?attention=1`. Archived articles are shown only when chosen. |
-| `/redaktion/artiklar/:id` | Editor tool: one article; `ny` instead of the id starts a new one |
-| `/redaktion/analyser` | Editor tool: received analyses; accepts `?q=`, `?status=` and `?decision=` |
-| `/redaktion/analyser/:id` | Editor tool: one analysis |
-| `/redaktion/skribenter` | Editor tool: contributors |
-| `/redaktion/anmalningar` | Editor tool: all reports and corrections; can show only the open reports |
-| `/redaktion/partier` | Editor tool: the attitudes to the parties |
+| `/bilder/<text>/<file>` | A contributor's picture, see above |
+| `/redaktion/losenord#kod=…` | Choosing a password with a link; without a sign-in |
+| `/redaktion` | Sign-in, then all articles for an editor, or the person's own texts for a contributor. For editors it accepts `?q=`, `?status=` (`draft`, `scheduled`, `published`, `changes`, `archived`), `?lang=`, `?format=`, `?by=` (contributor) and `?attention=1`. Archived articles are shown only when chosen. |
+| `/redaktion/texter/:id` | Contributor: one text; `ny` instead of the id starts a new one |
+| `/redaktion/artiklar/:id` | Editor: one article; `ny` instead of the id starts a new one |
+| `/redaktion/inkommet`, `/redaktion/inkommet/:id` | Editor: contributors' texts that wait, and one of them |
+| `/redaktion/analyser` | Editor: received analyses; accepts `?q=`, `?status=` and `?decision=` |
+| `/redaktion/analyser/:id` | Editor: one analysis |
+| `/redaktion/skribenter` | Editor: profiles, invitations and access |
+| `/redaktion/anmalningar` | Editor: all reports and corrections; can show only the open reports |
+| `/redaktion/partier` | Editor: the attitudes to the parties |
 | anything else | Not found, marked `noindex` |
 
-Addresses are the same in both interface languages. The editor tool is marked `noindex` and is not linked from the site.
+Addresses are the same in both interface languages. The tool is marked `noindex` and is not linked from the site.
 
 Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level. A request with a `Range` header, as Facebook sends, gets the whole page with status 200 since US-0002 (see "A shared link" in `architecture.md`). On public pages an edge function (`src/preview/edge.ts`) adds the page's title, text and image to that file for link previews. For an article it asks the content API's `get`; a 404, an error or no answer within 1.5 seconds gives the general preview without a canonical address. Its answers are not cached.
 
@@ -337,11 +402,11 @@ Fixed pages always get Swedish tags from the server, which cannot see the reader
 
 `ArticleRepository` in `supabase/functions/_shared/articleHandler.ts` is what the handler needs from storage: find an article or summary, the other side of a pair and the other language of an analysis (`findPublishedLanguageVersion(analysisId, language)`, at most one), the links of own articles (`findTranslations(ids)`), the corrections of one article (`findCorrections(id)`), when it was first published and last updated (`findDates(id)`), the other version of either kind (`findLanguageVersions(ids)`), list and search published summaries, filter options, newest active ad, find, list and search contributors, and count their articles (`countPublishedByContributor(ids, readerLanguage)`). Every implementation must return published rows only.
 
-The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions. The handler for drafts has `DraftRepository`, with `material`, `start`, `writing`, `finish` and `fail`, implemented in `draftRepository.ts`.
+The feed handler has an interface of its own, with the sources, the known versions, storing, failures and the check of the hourly key. `feedRepository.ts` implements it through the `feed_*` functions. The handler for drafts has `DraftRepository`, with `material`, `start`, `writing`, `finish` and `fail`, implemented in `draftRepository.ts`. The others follow the same pattern.
 
 ## Database access
 
-The public roles can select published `articles` whose date has come, published `ads` within their period, and all `contributors`, every column of them. They can also run the functions below, which follow the same policies, except `article_translations`, `article_corrections` and `article_dates`, which check by themselves. Supabase's own REST interface is therefore also reachable with the anon key, under the same rules. No insert, update or delete policy exists for these tables.
+The public roles can select published `articles` whose date has come, published `ads` within their period, and `contributors` whose `visible_from` has come, every column of them. They can also run the functions below, which follow the same policies, except `article_translations`, `article_corrections` and `article_dates`, which check by themselves. Supabase's own REST interface is therefore also reachable with the anon key, under the same rules. No insert, update or delete policy exists for these tables.
 
 | Function | Does |
 |---|---|
@@ -393,6 +458,18 @@ And those that `contact` uses, in `20261230090000_contact_messages.sql`:
 | `contact_result` | `p_id`, `p_failure` | Records that a message was sent, or a code for why not |
 | `contact_waiting` | none | Whether a message has waited more than two hours |
 
+And those for contributors, in the migrations of US-0201:
+
+| Function | Used by | Does |
+|---|---|---|
+| `access_invite`, `access_resend`, `access_forgot` | `access` | Checks who asks and the limits, and stores the fingerprint of a new link |
+| `access_sent` | `access` | Records that the e-mail was sent, or why not |
+| `access_open`, `access_reserve`, `access_finish`, `access_release` | `access` | Whether a link works; holds it for 60 seconds while an account is made; uses it up; lets go of it |
+| `access_accounts_to_delete`, `access_account_check`, `access_account_done`, `access_status` | `access` | Accounts of people whose data is gone, and whether a deletion is late |
+| `mail_next`, `mail_result`, `mail_waiting` | `mail` | The next e-mail within the limits, how it went, and whether one has waited too long |
+| `public_picture` | `pictures` | Whether anybody may open a picture right now |
+| `pictures_to_delete`, `pictures_deleted`, `pictures_late` | `pictures` | The nightly cleaning |
+
 ### The private schema
 
 `editorial` is not exposed by the API, and no role, `service_role` included, can read or write its tables. Only functions that run with the owner's rights reach them.
@@ -400,7 +477,7 @@ And those that `contact` uses, in `20261230090000_contact_messages.sql`:
 | Table | Holds |
 |---|---|
 | `editors` | Who is an editor: `user_id` (no foreign key to `auth.users`, so the row outlives the account), name, when added and removed, `may_change_attitudes` and `is_admin` |
-| `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. `first_published_at` locks the address. `archived_at` marks an archived article. No state column. |
+| `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `from_contributor` and `held_by` (`editors` or `contributor`) are for submitted texts. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. `first_published_at` locks the address. `archived_at` marks an archived article. No state column. |
 | `article_events` | What happened to an article, with a copy of each published version. `article_id` is required; the actions are a fixed list (`imported`, `published`, `scheduled`, `changes_published`, `unscheduled`, `unpublished`, `changes_discarded`), all about publication. Indexed by article and newest first. |
 | `article_translations` | Which article is a translation of which: `translation_id` (key), `original_id` (unique), `mark`, `marked_by`, `marked_at`, and a fingerprint of each text at that time |
 | `article_removals` | Every archive, restore and delete: article id without a key, address, headline, who, when and why. Rows are only added, and outlive the article. |
@@ -420,6 +497,14 @@ And those that `contact` uses, in `20261230090000_contact_messages.sql`:
 | `draft_budget` | One row with the highest cost in US dollars for a calendar month. Changed in the SQL editor. |
 | `party_attitudes` | Every version of the attitudes: `version`, all eight parties with a step, who saved and when. Rows are only added. |
 | `contact_messages` | Messages from the contact form: reason, message, name and address if given, language, when it came, was last tried and was sent, and a code for the last failure. Deleted after 12 months by the job `contact-delete`. |
+| `contributors` | People who may write: name, address, language of the e-mails, account, profile, who invited, when removed and when erased |
+| `access_links` | Links in e-mails: a fingerprint, for whom, what for, when sent, held and used |
+| `code_mails` | When e-mails with links were sent, for the limits |
+| `contributor_texts` | The contributor's copy of each text, with its state (`draft`, `waiting`, `returned`, `declined`, `accepted`) and a revision |
+| `review_records` | Each submission, decision and comment, who and when |
+| `terms_versions`, `terms_acceptances` | The versions of the terms and whether they must be accepted, and who accepted which when |
+| `outgoing_mail` | E-mails about texts that wait, and for a while those that were sent, for the limits |
+| `picture_cleanings`, `cleaning_runs` | How the nightly jobs went |
 
 An administrator runs `editorial.add_editor`, `editorial.remove_editor`, `editorial.allow_attitudes`, `editorial.allow_admin` and `editorial.import_articles` in the SQL editor. The last one gives articles that were entered directly in the database a working version and a first copy. `remove_editor` also takes away both rights. The deploy runs `editorial.set_feed_address`.
 
@@ -431,26 +516,30 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 
 For a function that only the backend may call, `20261224090000_commons_images.sql:535-551` is the short model: revoke from `public`, `anon` and `authenticated` by name, then grant to `service_role`. Since `service_role` has no access to the tables in `editorial`, such a function is also the only way for an edge function to write there.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. `source_analyses.test.sql` covers the `feed_*` functions, `perspective_drafts.test.sql` the `draft_*` functions, `party_attitudes.test.sql` the attitudes, `article_archive.test.sql` archive and delete, `article_versions.test.sql` the kept versions, `article_translations.test.sql` the links between translations, `article_corrections.test.sql` reports and corrections, `commons_images.test.sql` the image functions, and `contact_messages.test.sql` the `contact_*` functions. A new `public` function with another prefix is not covered by any of them.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. Each other group has a test file of its own: `source_analyses` (`feed_*`), `perspective_drafts` (`draft_*`), `party_attitudes`, `article_archive`, `article_versions`, `article_translations`, `article_corrections`, `commons_images`, `contact_messages`, `contributor_writing` (also `access_*`, `contributor_*` and `tool_me`), `contributor_entry`, `contributor_decisions`, `contributor_pictures`, `after_the_decision` (`mail_*`) and `leaving`. A new `public` function with another prefix is not covered by any of them.
 
 ### Personal data in the database
 
-Only `editorial.contact_messages` holds anything about readers. A contributor's row has no e-mail address and no link to an account.
+Only `editorial.contact_messages` holds anything about readers. The address and account of a contributor are in the private schema, never in the profile.
 
 | Table | Personal data | Who can read it |
 |---|---|---|
 | `editorial.contact_messages` | `message`, `name`, `email`, `language` and times | Nobody through the API; the function `contact`, and an administrator of the project in the SQL editor |
-| `public.contributors` | `name`, `role`, `bio`, `portrait_url`, `portrait_alt`, `topics`, `language` | Everybody, every row, also a contributor without published articles |
+| `editorial.contributors` | Name, e-mail address, account, and when invited and removed | Editors, in "Tillgång"; the person, name only |
+| `editorial.contributor_texts` and the bucket `contributor-pictures` | What the person has written and added | The person. Editors see what has been submitted, in their own copy. |
+| `editorial.review_records` | Comments and who decided | Editors. The person sees the comment, not who. |
+| `editorial.terms_acceptances`, `access_links`, `code_mails`, `outgoing_mail` | When terms were accepted and links sent; an e-mail's contents while it waits | Nobody through the API |
+| `public.contributors` | `name`, `role`, `bio`, `portrait_url`, `portrait_alt`, `topics`, `language` | Everybody, from `visible_from`; editors always |
 | `public.articles` | `contributor_id`, the deprecated `author_name`, `lead_image_credit` and `lead_image_source_url` (the photographer), and people named in the text or in `provenance` | Everybody, once published and due |
 | `public.ads` | `sponsor_name`, which can be a person | Everybody, while published and within its period |
 | `editorial.editors` | `user_id`, `name`, `added_at`, `removed_at` and the rights | Editors see names in the tool |
-| `created_by`, `saved_by`, `actor`, `requested_by`, `marked_by`, `published_by`, `withdrawn_by`, `linked_by`, `handled_by`, `removed_by`, `decided_by`, `reviewed_by` in the other tables of `editorial` | Which editor did what, with a time beside it | Editors, where the tool shows it |
+| `created_by`, `saved_by`, `actor`, `requested_by`, `marked_by`, `published_by`, `withdrawn_by`, `linked_by`, `handled_by`, `removed_by`, `decided_by`, `reviewed_by`, `invited_by` in the other tables of `editorial` | Which editor did what, with a time beside it | Editors, where the tool shows it |
 | `editorial.article_events.content` | Kept versions, with the people named in them | Editors |
 | `editorial.article_reports.summary`, notes and reasons | Free text by an editor, which by rule never says who reported | Editors |
 | `editorial.analysis_versions.content` | Received analyses, which can name politicians | Editors |
 | `auth.users` (Supabase's own) | E-mail address and a hash of the password of each account. Common with Fulcrum. | The service; an administrator of the project |
 
-How long: contact messages 12 months, everything else until somebody deletes it. `editorial_delete` is the only function that removes an article's data, and no function deletes a contributor, an editor or an analysis. See "Personal Data Today" in `architecture.md`.
+How long: contact messages 12 months, contributors' data as in `business-overview.md`, everything else until somebody deletes it. No function deletes an editor or an analysis. See "Personal Data Today" in `architecture.md`.
 
 ### What the database requires of an article
 
@@ -469,8 +558,8 @@ How long: contact messages 12 months, everything else until somebody deletes it.
 
 These are the rules of `public.articles`. A working version needs only a headline and an address. The tool's functions check the rest when an article is published, and are stricter than the table. For an external analysis they check the decision, the version and any withdrawal instead of the text and the contributor. Analyses that an article only builds on are not checked, and neither is a missing coverage area.
 
-`body_word_count` and `search_vector` are generated. `updated_at` is set by a trigger on every update. Other triggers refuse changes to an archived article. A contributor with articles cannot be deleted.
+`body_word_count` and `search_vector` are generated. `updated_at` is set by a trigger on every update. Other triggers refuse changes to an archived article, and to what is protected on a contributor's text. A contributor with articles cannot be deleted.
 
 ### What a delete clears
 
-Only the two keys of `editorial.article_translations` delete in cascade, and the two `paired_article_id` columns are set to null when the public row they point at is deleted. No other key in the project does either. `editorial_delete` therefore names each table it clears, `article_events` with the kept versions among them. A new table that points at an article must be added there, or cascade, or have no key and outlive it, as reports and corrections do. Details are in `architecture.md` under "Archive and Delete".
+Which keys cascade or are set to null is in `dependencies.md`. Of those that point at an article, only the two of `editorial.article_translations` cascade, and the two `paired_article_id` columns are set to null when the public row they point at is deleted. `editorial_delete` therefore names each table it clears, `article_events` with the kept versions among them. A new table that points at an article must be added there, or cascade, or have no key and outlive it, as reports and corrections do. Details are in `architecture.md` under "Archive and Delete".

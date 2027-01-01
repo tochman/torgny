@@ -307,6 +307,54 @@ describe('writing a text (US2.1, US3.1)', () => {
     expect(await navigator.clipboard.readText()).toContain('Därför behövs byn till');
   });
 
+  it.each([
+    [
+      'sv',
+      ['Högst 300 tecken.', 'Högst 2 000 tecken.', 'Högst 200 000 tecken.'],
+      'Högst 50 bilder i en text, och 100 uppladdade bilder per dygn.',
+    ],
+    [
+      'en',
+      ['At most 300 characters.', 'At most 2,000 characters.', 'At most 200,000 characters.'],
+      'At most 50 images in a text, and 100 uploaded images in 24 hours.',
+    ],
+  ] as const)(
+    'tells the limits before they are reached: %s (US-0214 FR4.3)',
+    async (language, [forHeadline, forStandfirst, forBody], forPictures) => {
+      window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+      openNew();
+      const described = (testId: string, limit: string) =>
+        expect(screen.getByTestId(testId)).toHaveAccessibleDescription(
+          expect.stringContaining(limit),
+        );
+      described('edit-headline', forHeadline);
+      described('edit-standfirst', forStandfirst);
+      described('edit-body', forBody);
+      described('lead-image', forPictures);
+      await userEvent.click(screen.getByTestId('format-image'));
+      described('image-file', forPictures);
+    },
+  );
+
+  it('says how long a text may be when it is too long (US-0214 FR4.3)', async () => {
+    resource.saveOwnText.mockImplementation(() =>
+      answered({
+        outcome: 'problems',
+        problems: ['headline', 'standfirst', 'body'].map((field) => ({
+          field,
+          reason: 'too_long',
+        })),
+      }),
+    );
+    await openStored();
+    await userEvent.type(headline(), '!');
+    await save();
+    const list = await screen.findByTestId('problem-list');
+    expect(list).toHaveTextContent('Rubriken får ha högst 300 tecken.');
+    expect(list).toHaveTextContent('Ingressen får ha högst 2 000 tecken.');
+    expect(list).toHaveTextContent('Texten får ha högst 200 000 tecken.');
+  });
+
   it('asks before the page is left with unsaved changes', async () => {
     await openStored();
     const leaving = () => !fireEvent(window, new Event('beforeunload', { cancelable: true }));

@@ -3,13 +3,13 @@
 ## Application shell
 
 - **Location**: `src/main.tsx`, `src/app/`
-- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to the reading list, About, Contact and the privacy policy (the menu has the same except Contact), language switch, and the contact address and the company's details (`contact.ts`). Loads the editor tool on demand, outside the public header and footer.
+- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to the reading list, About, Contact and the privacy policy (the menu has the same except Contact), language switch, and the contact address and the company's details (`contact.ts`). Loads the tool on demand, outside the public header and footer, and also the pages for the privacy policy and the terms for contributors, so that no other page carries their text.
 - **Uses**: Pages, Editor tool, Interface language, Shared components
 
 ## Pages
 
 - **Location**: `src/pages/`
-- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, reading list, about, editorial line, privacy policy and not found. About, contributors, editorial line and privacy policy are text pages that load nothing. `PrivacyPage` fills in the policy's version and date. `/skribenter` (`ContributorsPage`) lists nobody: it invites readers to write for Torgny, with an e-mail link (US-0213, live 2026-12-29). Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section: the company and the address (US-1007), a link to the invitation, and the contact form (US-1013). `ContributorPage` shows a profile with the contributor's published articles; it has no tie to an account.
+- **Does**: one component per kind of page: home, article (with the link for reporting an error below the text), section, search, contributor, contributors, reading list, about, editorial line, privacy policy, terms for contributors and not found. About, contributors, editorial line, privacy policy and terms are text pages that load nothing. `/skribenter` (`ContributorsPage`) lists nobody: it invites readers to write for Torgny, with an e-mail link (US-0213), and says nothing about the tool. Each data page handles loading, error, empty and ready, and every page sets its metadata. `ArticlePage` shows `NotFoundPage` for `not_found` and a retry for every other error. The About page holds the contact section: the company and the address (US-1007), a link to the invitation, and the contact form (US-1013). `ContributorPage` shows a visible profile with the contributor's published articles.
 - **Uses**: Resource layer, Shared components, Document metadata hook, Interface language
 
 ## Shared components
@@ -22,8 +22,8 @@
   - Forms: `SearchForm`, and `ContactForm` with its reasons, message, name and address, the hidden field against robots, and its states for sending, received, limit and failure
   - Homepage, where article cards name an article's language when it is not the reader's: `LeadStory`, `BigQuestionCard`, `OpposingViewsCard`, `NewsCard`, `ContributorCard`, `AdCard`
   - Feedback: `Skeleton`, `StatusMessage`, `EmptyState`
-  - Basics: `ContentLabel`, `TreatedImage`
-  - Text pages: `TextPage`, which draws the editorial line and the privacy policy and makes links of the contact address and `imy.se`
+  - Basics: `ContentLabel`, `TreatedImage`, `pictureAddress.ts`
+  - Text pages: `TextPage`, which draws the editorial line, the privacy policy and the terms, also in the tool, and makes links of the contact address and `imy.se`
 - **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` and `ContactForm` also use the Resource layer. `ContactForm` shares the check of a message with the Contact edge function. `ContactForm`, `ReportError` and `TextPage` use the contact address in the Application shell.
 
 `ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards. `ArticleView` links to the opposing side with `PairLink` and to the other language of an external analysis with `LanguageVersionLink`. `TranslationInfo` shows how a translation was made and links to the other version of an own article. All three take no space when there is nothing to show, and neither do the line by the date and the section that `ArticleView` has for corrections. `ArticleCard` has a link to the other language below a search hit that has one. List cards name the article's language through `ArticleMeta`; the homepage cards only set `lang`.
@@ -31,24 +31,29 @@
 ## Editor tool
 
 - **Location**: `src/editorial/`, `src/styles/editorial.css`
-- **Does**:
-  - Sign-in, sign-out and the page for accounts without access: `session.tsx`, `SignInForm`
+- **Does**: what editors and contributors share, and the editors' pages
+  - Entry, sign-in and the page without access: `EditorialApp.tsx`, `session.tsx`, `SignInForm`. An editor gets `EditorPages.tsx`, a contributor `ContributorPages.tsx`; neither loads the other's. `Frame.tsx` is the bar around both.
   - List of articles with state, search and filters: `ArticleListPage`
   - Writing: `ArticleEditPage`, `ArticleFields`, `BodyField`, `ImageUpload`, `CommonsSearch`, `ArticlePreview`
   - Earlier versions, one at a time compared with the form (never with each other) and put back in it: `VersionsDialog`, `versions.ts`
   - Linking a translation to its original, with a mark for how it was made: `TranslationLink`
   - Publishing, scheduling, discarding and unpublishing: `PublishPanel`, which asks with `ConfirmDialog` before discarding or unpublishing
-  - Archiving, taking out of the archive and permanent deletion: `ArchiveSection`
+  - Archiving, taking out of the archive and permanent deletion: `ArchiveSection`, `DeleteForGood`
   - Reports of errors and corrections to readers, for one article and for all: `CorrectionsSection`, `ReportsPage`, `correctionsModel.ts`
-  - Contributors: `ContributorsPage`, `ContributorDialog`
+  - Contributors' submitted texts: `InboxPage`, `SubmissionPanel`, `DecisionDialog`, `Records`, and `HeldTextPage` and `DeclinedTextPage` for texts that are not the editors' now
+  - Profiles and access: `ContributorsPage`, `ContributorDialog`, `AccessSection`, `InviteDialog`, `RemoveAccessDialog`, `ProfileChoice`, `ProfileDialog`
   - Attitudes to the parties: `AttitudesPage`, `attitudesModel.ts`
-  - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`, `stockholmTime.ts`
-  - Types and checks of every answer: `model.ts`
-- **Uses**: Resource layer, Shared components (`ArticleView`, `AnalysisText`), Domain module, Interface language, Document metadata hook, Source analysis pages
+  - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`, `stockholmTime.ts`, `menuLink.ts`, `useRouteId.ts`, `useSaveKeys.ts`
+  - Types and checks of every answer: `model.ts`, `contributorModel.ts`
+- **Uses**: Resource layer, Shared components (`ArticleView`, `AnalysisText`, `TextPage`), Domain module, Interface language, Document metadata hook, Source analysis pages, Contributor pages
 
-An article has one language, chosen in the form and locked while the article is linked to its other version. The link is shown on the article's page, not in the list.
+An article has one language, chosen in the form and locked while the article is linked to its other version. The link is shown on the article's page, not in the list. Saving is by hand, with a warning for unsaved text.
 
-It is for editors only: a signed-in person who is not one sees a page without access. Sign-in is with e-mail and password, without a page for an invitation or a forgotten password. Saving is by hand, with a warning for unsaved text. `ContributorDialog` makes a profile public when it is saved. Which parts are free of the editor's rights is in `code-structure.md` under "What a writer's view could share".
+## Contributor pages
+
+- **Location**: in `src/editorial/`: `ContributorPages.tsx`, `PasswordPage.tsx`, `AskForPassword.tsx`, `TermsToAccept.tsx`, `MyTextsPage.tsx`, `WriteTextPage.tsx`, `WritingParts.tsx`, `DeleteTextDialog.tsx`, `PrivatePictures.tsx`, `contributorModel.ts`
+- **Does**: everything a contributor meets in the tool: choosing and recovering a password, accepting the terms, the list of own texts, writing with pictures and preview, submitting, taking back, the editors' comment, deleting, and copying the link to a published text. `PrivatePictures` shows pictures that are not public with the person's own sign-in; the editors use it too. The screens, labels and limits are described one by one in the scan of the intent writers-guide, `developer-scan.md`.
+- **Uses**: Editor tool (its shared parts), Resource layer, Shared components, Domain module (the terms), Access edge function (the rules for passwords)
 
 ## Source analysis pages
 
@@ -59,28 +64,29 @@ It is for editors only: a signed-in person who is not one sees a page without ac
 ## Domain module
 
 - **Location**: `src/domain/`
-- **Does**: the editorial line for the site, the privacy policy with its version and date (`privacyPolicy.ts`, which takes the contact address from the Application shell), content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion` (external analyses) or `translation` (own articles), and a list of `corrections`. A summary has `otherLanguage` only as a search hit.
-- **Uses**: nothing
+- **Does**: the editorial line for the site, the privacy policy with its version and date (`privacyPolicy.ts`) and the terms for contributors with theirs (`contributorTerms.ts`), both with a mark for whether they are approved, content types, allowed values, validating mappers, provenance, the check of which addresses can be links, reading time, search text cleaning, and the parsers for article bodies and for the text of an analysis. An article body supports subheadings, pull quotes, lists, figures, bold, italics and links. `Article` has at most one `languageVersion` (external analyses) or `translation` (own articles), and a list of `corrections`. A summary has `otherLanguage` only as a search hit.
+- **Uses**: the contact address in the Application shell, for the policy and the terms
 
 ## Resource layer
 
 - **Location**: `src/resources/`
 - **Does**:
-  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributorSearch`, `useSavedArticles`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request. The client for these pages (`supabaseClient.ts`) has no sign-in, stores nothing and sets no time limit.
+  - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributorSearch`, `useSavedArticles`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache, except that the first request of a page can begin in `index.html` before the code is loaded. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request. The client for these pages (`supabaseClient.ts`) has no sign-in, stores nothing and sets no time limit.
   - For the contact form: `contactResource.ts` sends a message and answers `received`, `limit` or `failed`, within 15 seconds. It never logs what was written.
-  - For the editor tool: `editorialResource.ts` signs in, calls the `editorial_*` functions (articles, their versions, archive, reports and corrections, contributors, analyses, drafts and attitudes), asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`. Each call is one line through `call()` with a mapper. It turns 401 into `session_ended`, 403 into `no_access`, other 4xx into `invalid`, and the rest into `network`.
-- **Uses**: Domain module, Articles edge function over HTTP, Editorial schema and functions over HTTP, Article versions function, Article translations schema and functions, Article corrections schema and functions, Article dates function, Article archive schema and functions, Source analysis schema and functions, Draft schema and functions, Party attitudes schema and functions, Write-draft edge function, Commons images edge function and Contact edge function over HTTP
+  - For editors: `editorialResource.ts` signs in, calls the `editorial_*` functions, asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`
+  - For contributors and access: `contributorResource.ts` (own texts and pictures) and `accessResource.ts` (who the person is, invitations, passwords, waiting texts). `editorialCalls.ts` holds the call that all three use: 401 becomes `session_ended`, 403 `no_access`, other 4xx `invalid`, and the rest `network`.
+- **Uses**: Domain module, the functions of every component below over HTTP
 
 ## Interface language
 
 - **Location**: `src/i18n/`
-- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; without a choice it guesses English or Swedish from the browser, and does not store the guess. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the language part stores nothing else; the public site's only other stored item is the reading list, `torgny.readingList` (`src/lib/readingList.ts`). The editor tool has its own texts and also stores the editor's session, as `torgny.editorial`, and which folding sections are open. The Resource layer sends the language with its requests, and it decides which of two language versions is shown.
+- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; without a choice it guesses English or Swedish from the browser, and does not store the guess. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the language part stores nothing else; the public site's only other stored item is the reading list, `torgny.readingList` (`src/lib/readingList.ts`). The tool has its own texts and also stores the session, as `torgny.editorial`, and which folding sections are open. The Resource layer sends the language with its requests, and it decides which of two language versions is shown.
 - **Uses**: nothing
 
 ## Image treatment and motion helpers
 
 - **Location**: `src/lib/`
-- **Does**: detects images already in Torgny's style, draws the treatment for the rest, and provides motion classes that respect reduced motion. `backGuard.ts` in the same folder lets the editor tool stop the browser's back button, and `readingList.ts` keeps the articles that a reader has saved, in the browser only.
+- **Does**: detects images already in Torgny's style, draws the treatment for the rest, chooses sizes of pictures (`pictureSizes.ts`), and provides motion classes that respect reduced motion. `backGuard.ts` in the same folder lets the tool stop the browser's back button, and `readingList.ts` keeps the articles that a reader has saved, in the browser only.
 - **Uses**: nothing
 
 ## Document metadata hook
@@ -92,7 +98,7 @@ It is for editors only: a signed-in person who is not one sees a page without ac
 ## Link previews
 
 - **Location**: `src/preview/edge.ts`, `src/preview/linkPreview.ts`
-- **Does**: a Netlify edge function in front of every public page (not `/redaktion`, assets, images or the wordmark) that writes title, description, language, image and canonical address for shared links, for Facebook and others (`og:image`) and for X (`twitter:image`). For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. Fixed pages are always described in Swedish. Only images on the site or in the Supabase bucket are used, through Netlify's image service. Answers are not cached. When a part of a page is asked for with `Range`, as Facebook does, the function removes that header and sends the whole page (US-0002, live 2026-12-29). The page is sent as it is if anything fails, and also when Netlify's answer is not status 200. It sends nothing about the reader to Supabase and logs only the kind of error.
+- **Does**: a Netlify edge function in front of every public address (not `/redaktion`, `/assets/`, `/images/`, `/bilder/`, `/.netlify/` or the wordmark) that writes title, description, language, image and canonical address for shared links, for Facebook and others (`og:image`) and for X (`twitter:image`). For `/articles/:slug` and `/skribenter/:slug` it calls the content API's `get` or `contributor` with the anon key and a 1.5-second limit; a 404, a failure or a late answer gives the general preview without a canonical address. The call is pinned to the region `eu-central-1`, without failover. An own article with a linked version gets `hreflang` alternates; the other language of an external analysis is not used. A contributor's text says who wrote it. Fixed pages are always described in Swedish. Only images on the site or in the bucket `images` are used, through Netlify's image service. Answers are not cached. When a part is asked for with `Range`, as Facebook does, the function removes that header and sends the whole file (US-0002), also for a file that is not a page. It sends the answer as it is if anything fails, and also when Netlify's answer is not status 200. It sends nothing about the reader to Supabase and logs only the kind of error.
 - **Uses**: Domain module, Interface language, Articles edge function over HTTP
 
 ## Page behaviour hooks
@@ -146,8 +152,26 @@ It is for editors only: a signed-in person who is not one sees a page without ac
 ## Contact edge function
 
 - **Location**: `supabase/functions/contact/`, and in `supabase/functions/_shared/`: `contactHandler.ts`, `contactMessage.ts`, `contactRepository.ts`
-- **Does**: takes a message from the contact form, refuses robots and wrong fields, saves the message, answers, and sends it to Torgny's mailbox with Resend. Tries again with what was not sent, and says whether something has waited too long. The sender, the recipient and the Swedish text are fixed, so it sends to nobody else. Logs only ids and codes.
+- **Does**: takes a message from the contact form, refuses robots and wrong fields, saves the message, answers, and sends it to Torgny's mailbox with Resend. Tries again with what was not sent, and says whether something has waited too long. The recipient and the Swedish text are fixed, so it sends to nobody else. Logs only ids and codes.
 - **Uses**: Contact messages schema and functions, Resend
+
+## Access edge function
+
+- **Location**: `supabase/functions/access/`, and in `supabase/functions/_shared/`: `accessHandler.ts`, `accessMail.ts`, `accessRepository.ts`, `passwordRules.ts`, `mailer.ts`
+- **Does**: sends an invitation that an editor asks for, opens a link, makes the account or sets the password that the person chooses, sends a link for a forgotten password, and deletes accounts of people whose data is gone. Never gives out a sign-in, never says why a link does not work or whether an address has an account, and never changes an account that Torgny did not make, except with a link for a new password. `accessMail.ts` holds the words of the e-mails. Logs only ids and codes.
+- **Uses**: Contributor writing schema and functions, Contributor entry schema and functions, Leaving schema and functions, Supabase Auth, Resend
+
+## Mail edge function
+
+- **Location**: `supabase/functions/mail/`, and in `supabase/functions/_shared/`: `mailHandler.ts`, `textMail.ts`, `mailRepository.ts`, `mailer.ts`
+- **Does**: sends the e-mails about contributors' texts that wait in the database, one at a time, when the database calls it after a decision and every hour. `textMail.ts` holds the words, in both languages. Says whether something has waited too long.
+- **Uses**: After the decision schema and functions, Resend
+
+## Pictures edge function
+
+- **Location**: `supabase/functions/pictures/`, and in `supabase/functions/_shared/`: `picturesHandler.ts`, `picturesRepository.ts`
+- **Does**: gives readers the pictures in contributors' published texts at `/bilder/<text>/<file>` on the site, after asking the database whether the picture is public right now, with a few minutes in caches, and deletes files that nothing uses every night
+- **Uses**: Contributor pictures schema and functions, Supabase Storage
 
 ## Editorial line and party attitudes
 
@@ -158,14 +182,50 @@ It is for editors only: a signed-in person who is not one sees a page without ac
 ## Database schema
 
 - **Location**: `supabase/migrations/`
-- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing in these tables connects two rows in different languages. `search_articles` is newest in the migration of Reader language functions. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not. Every row in `contributors` can be read by everybody, and none is linked to an account. No table in `public` holds anything about readers. Which columns hold personal data is in `api-documentation.md`.
+- **Does**: the public tables `articles`, `contributors` and `ads`, their rules, indexes, read policies and `updated_at` triggers, and functions for filter options and search. Articles are indexed by date, section, format, contributor and pair; the search column has no index. `articles.status` is `draft` or `published`, and the read policy shows a row only when it is published and its date has come. `articles.language` is `sv` or `en`, and nothing in these tables connects two rows in different languages. `search_articles` is newest in the migration of Reader language functions. `paired_article_id` is set to null when the article it points at is deleted; `contributor_id` is not. A row in `contributors` can be read by everybody once its `visible_from` has come. No table in `public` holds anything about readers. Which columns hold personal data is in `api-documentation.md`.
 - **Uses**: nothing
 
 ## Editorial schema and functions
 
-- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in the migrations after it up to `20261224090000_commons_images.sql` (see `code-structure.md`)
+- **Location**: `supabase/migrations/20261216090000_editor_tool.sql`, with functions replaced in many migrations after it (see `code-structure.md`)
 - **Does**: the private schema `editorial` with editors, working versions and a record of publications that keeps a copy of every published version; the `public.editorial_*` functions for articles and contributors that check the caller, save with revisions, check, publish, unpublish and discard; the editor check (`is_editor`, `require_editor`), the address lock (`lock_article`, `slug_taken`, an advisory lock while an address is given out), the state (`state_of`), the SQL functions for the administrator (`add_editor`, `remove_editor`, `import_articles`), and the storage bucket `images` with an insert policy for editors only
 - **Uses**: Database schema, Supabase Auth and Storage
+
+## Contributor writing schema and functions
+
+- **Location**: `supabase/migrations/20261231090000_contributor_writing.sql`
+- **Does**: who may write (`editorial.contributors`), links with only a fingerprint of their code (`access_links`), the limit on e-mails (`code_mails`), contributors' own copies of texts (`contributor_texts`) and what has happened to them (`review_records`); `from_contributor` and `held_by` on the working version; the `access_*` functions for invitations; `tool_me`; `contributor_texts`, `contributor_text`, `contributor_save` and `contributor_submit`; `editorial_access` and `editorial_waiting`. Every function for editors about one article now leaves out a text that its writer holds, and triggers keep the byline, the label and the links to analyses and translations of a contributor's text as they are.
+- **Uses**: Editorial schema and functions, Supabase Auth
+
+## Contributor entry schema and functions
+
+- **Location**: `supabase/migrations/20261231100000_contributor_entry.sql`
+- **Does**: the versions of the terms and who has accepted them (`terms_versions`, `terms_acceptances`), `contributor_accept_terms`, the link for a forgotten password (`access_forgot`) with its limits, and the rule that nobody reads or writes before the terms are accepted
+- **Uses**: Contributor writing schema and functions
+
+## Contributor decisions schema and functions
+
+- **Location**: `supabase/migrations/20261231110000_contributor_decisions.sql`
+- **Does**: `editorial_return` and `editorial_decline` with a comment, `contributor_take_back`, `editorial_past_submissions`, `editorial_records`, publishing of a contributor's text, the tie between a person and a profile (`editorial_connect_profile`, `editorial_save_profile`), and `public.contributors.visible_from`, which a trigger sets when the first text becomes public
+- **Uses**: Contributor writing schema and functions, Editorial schema and functions
+
+## Contributor pictures schema and functions
+
+- **Location**: `supabase/migrations/20261231120000_contributor_pictures.sql`
+- **Does**: the private bucket `contributor-pictures` with its policies, who may open and add a file, the limits of 50 and 100, `public_picture` for the Pictures edge function, `contributor_delete`, and the nightly job `pictures-clean`
+- **Uses**: Contributor decisions schema and functions, Supabase Storage, `pg_cron`, `pg_net`
+
+## After the decision schema and functions
+
+- **Location**: `supabase/migrations/20261231130000_after_the_decision.sql`
+- **Does**: the queue `editorial.outgoing_mail`, filled by a trigger on `review_records`, with `mail_next`, `mail_result` and `mail_waiting`, the jobs `mail-retry` and `mail-delete`; taking down a contributor's text or cancelling its time so that it becomes the writer's draft again; `contributor_opened`; and a wider search for where an image is used
+- **Uses**: Contributor decisions schema and functions, Contributor pictures schema and functions, `pg_cron`, `pg_net`
+
+## Leaving schema and functions
+
+- **Location**: `supabase/migrations/20261231140000_leaving.sql`
+- **Does**: taking away and giving back access (`editorial_removal_preview`, `editorial_remove_access`, `editorial_restore_access`), what happens to each text and when, and the nightly jobs `texts-clean`, `people-clean` and `accounts-clean` with a record of their runs (`cleaning_runs`); `editorial_declined_text` and a new `editorial_delete`
+- **Uses**: After the decision schema and functions, Access edge function
 
 ## Article versions function
 
@@ -252,23 +312,26 @@ It is for editors only: a signed-in person who is not one sees a page without ac
 ## Test suites and stubs
 
 - **Location**: `src/test/`, `*.test.ts(x)`, `supabase/tests/`, `cypress/`, `scripts/`
-- **Does**: unit, component, browser, database and integration tests, and the stand-in backends. One stand-in covers the `articles` function and only reads; it runs the real handler over `cypress/fixtures/site.ts`, whose articles are Swedish except two. `SITE_WITH_CORRECTION` adds a correction, `SITE_WITH_TRANSLATION` a linked translation and `SITE_WITH_BOTH_LANGUAGES` an analysis in two languages. Another, `cypress/support/editorialStub.ts`, covers sign-in, the `editorial_*` functions except archive and discard, `write-draft` and image upload, with one editor, one article and two sample analyses, and remembers what is saved and each published version. It does not check rights, and answers 404 for a function it does not know. The contact form is answered with `cy.intercept` in `about.cy.ts`.
+- **Does**: unit, component, browser, database and integration tests, and the stand-in backends.
+  - The `articles` function, which only reads: the real handler over `cypress/fixtures/site.ts`, whose people and texts are made up and mostly Swedish. Used by `cy.stubArticlesApi()` and by `scripts/articles-stub-server.ts` for an ordinary browser. `SITE_WITH_CORRECTION` adds a correction, `SITE_WITH_TRANSLATION` a linked translation and `SITE_WITH_BOTH_LANGUAGES` an analysis in two languages.
+  - The tool, `cypress/support/editorialStub.ts`, only inside Cypress: sign-in, the `editorial_*` functions except discard, `write-draft`, image upload, invitations, passwords, terms, and a contributor's texts from draft to decision, with one editor, one contributor, one article and two sample analyses. It remembers what is saved, and a test can change access, terms, sign-in and what somebody else does. It does not check rights, sends no e-mail, and answers 404 for a function it does not know.
+  - The contact form is answered with `cy.intercept` in `about.cy.ts`.
 - **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. The smoke test also asks for a part of a page as Facebook does, and requires the whole page with a title, an image, and the same image for X, and that `/integritetspolicy` has its own title. It deploys each function with a line of its own (`ci.yml:195-206`) and tells the database where the feed function is, but neither sets nor checks secrets for any function.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, terms or a policy that are not marked as approved, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. It deploys each of the eight functions with a line of its own and tells the database where the feed function is, but neither sets nor checks secrets for any function. The smoke test also asks for a part of a page as Facebook does, and requires the whole page with a title, an image, and the same image for X, and that the policy and the terms have their own titles.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes nine live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage, the invitation page `/skribenter`, the privacy policy and the newest article have the right `og:title` and a `twitter:image` when asked for in part with `Range`, that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification, that `write-draft` refuses a call without a sign-in and that no contact message has waited more than two hours, and opens or closes a GitHub issue. It does not see whether a source is read in time; the editor tool shows that.
+- **Does**: twice a day, probes the live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage, the invitation page `/skribenter`, the terms, the privacy policy and the newest article have the right `og:title` and a `twitter:image` when asked for in part with `Range`, that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification, that `write-draft` refuses a call without a sign-in, that `access` says no to a made-up link and that deletions are not late, that `/bilder/` leads to the function `pictures`, whose cleaning is not late, and that no contact message and no e-mail about a text has waited too long. Opens or closes a GitHub issue. It does not see whether a source is read in time; the tool shows that.
 - **Uses**: the live site and functions
 
 ## Product and design documentation
 
 - **Location**: `docs/`, `assets/design/`
-- **Does**: epics and stories, open questions, design guidelines, legal findings about the responsible publisher. The editorial line is in code, not here.
+- **Does**: epics and stories, open questions, design guidelines, legal findings about the responsible publisher. The editorial line, the policy and the terms are in code, not here.
 - **Uses**: nothing

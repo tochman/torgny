@@ -7,7 +7,8 @@
       "url": [
         "http://localhost:4173/",
         "http://localhost:4173/articles/europas-energipolitik-kraver-nya-prioriteringar",
-        "http://localhost:4173/eu"
+        "http://localhost:4173/eu",
+        "http://localhost:4173/skribenter"
       ],
       "numberOfRuns": 3,
       "settings": {

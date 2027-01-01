@@ -34,6 +34,73 @@ describe('Contributors', () => {
     cy.get('@articlesApi.all').should('have.length', 0);
   });
 
+  it('plays the films with subtitles in the language of the page (US-0214 FR2.3, FR3.5, FR3.6)', () => {
+    // A busy computer can need more than the usual four seconds to start a film or jump in it.
+    const film = (number: number) =>
+      cy.get<HTMLVideoElement>(`[data-testid="film-${number}"]`, { timeout: 15000 });
+    const play = (number: number) =>
+      film(number).then({ timeout: 15000 }, async ([video]) => {
+        video!.muted = true;
+        await video!.play();
+      });
+    const subtitles = (video: HTMLVideoElement) =>
+      [...video.textTracks].filter((track) => track.mode === 'showing').map((t) => t.language);
+
+    cy.visit('/skribenter');
+    cy.get('[data-testid="invitation-terms-link"]').should('have.attr', 'href', '/skribentvillkor');
+    // The pictures are there, but nothing of a film (networkState 1 is idle, readyState 0 is nothing).
+    film(4).should(([video]) => {
+      expect(video!.networkState).to.eq(1);
+      expect(video!.readyState).to.eq(0);
+    });
+    cy.window().then((win) => {
+      const loaded = win.performance.getEntriesByType('resource').map(({ name }) => name);
+      expect(loaded.filter((name) => name.endsWith('.mp4'))).to.deep.eq([]);
+    });
+
+    play(1);
+    film(1).should(([video]) => {
+      expect(video!.currentTime).to.be.greaterThan(0.7);
+      expect(subtitles(video!)).to.deep.eq(['sv']);
+      const cue = video!.textTracks[0]!.cues?.[0] as VTTCue | undefined;
+      expect(cue?.text).to.eq('Vill du skriva för Torgny?');
+    });
+    // One at a time.
+    play(2);
+    film(1).should(([video]) => expect(video!.paused).to.eq(true));
+    // It can be searched in, which needs the server to send a part of the file.
+    film(2).then(([video]) => {
+      video!.currentTime = 40;
+    });
+    film(2).should(([video]) => {
+      expect(video!.seeking).to.eq(false);
+      expect(video!.currentTime).to.be.within(40, 50);
+    });
+
+    cy.get('[data-testid="header-language-switch-en"]').click();
+    film(1).should(([video]) => expect(subtitles(video!)).to.deep.eq(['en']));
+    cy.get('[data-testid="guide-link"]').should(
+      'have.attr',
+      'href',
+      '/guide/skriva-for-torgny.pdf',
+    );
+  });
+
+  it('serves the guide, and a part of a film (US-0214 NFR6)', () => {
+    cy.request({ url: '/guide/skriva-for-torgny.pdf', encoding: 'binary' })
+      .its('headers.content-type')
+      .should('contain', 'application/pdf');
+    cy.request({
+      url: '/guide/film-1.mp4',
+      headers: { Range: 'bytes=0-99' },
+      encoding: 'binary',
+    }).then(({ status, headers, body }) => {
+      expect(status).to.eq(206);
+      expect(headers['content-range']).to.match(/^bytes 0-99\//);
+      expect(body).to.have.length(100);
+    });
+  });
+
   it('shows not found for an unknown contributor (FR9.3)', () => {
     cy.visit('/skribenter/finns-inte');
     cy.get('[data-testid="not-found"]').should('be.visible');
@@ -61,6 +128,9 @@ describe('Contributors', () => {
       cy.checkSeriousA11y();
       cy.visit('/skribenter');
       cy.get('[data-testid="invitation-email-link"]').should('be.visible');
+      cy.checkSeriousA11y();
+      cy.get('[data-testid="header-language-switch-en"]').click();
+      cy.get('html').should('have.attr', 'lang', 'en');
       cy.checkSeriousA11y();
     });
   }

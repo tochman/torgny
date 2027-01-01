@@ -1,15 +1,18 @@
 import { Link } from 'react-router-dom';
 import { CONTACT_EMAIL } from '../app/contact';
-import { PRIVACY_PATH } from '../app/navigation';
+import { CONTRIBUTOR_TERMS_PATH, PRIVACY_PATH } from '../app/navigation';
+import { GuideFilms } from '../components/GuideFilms';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import { useT } from '../i18n/language';
 
 /**
- * Route `/skribenter` (US-0213): an invitation to write for Torgny, with a way to reach the editors.
+ * Route `/skribenter` (US-0213): an invitation to write for Torgny, with a way to reach the editors, and
+ * the films and the guidebook that show how it is done (US-0214).
  * The texts are approved by the product owner (FR1.1). It fetches nothing and lists nobody (FR1.3).
  */
 export function ContributorsPage() {
   const t = useT();
+  const [beforeTerms, afterTerms] = t('invitation.after').split('{terms}');
   useDocumentMeta({
     title: `${t('invitation.title')} – Torgny`,
     description: t('invitation.description'),
@@ -37,6 +40,17 @@ export function ContributorsPage() {
           {t('invitation.howTitle')}
         </h2>
         <p className="m-0 text-lg font-medium">{t('invitation.how')}</p>
+        <p className="m-0 text-lg font-medium">
+          {beforeTerms}
+          <Link
+            to={CONTRIBUTOR_TERMS_PATH}
+            className="font-extrabold underline decoration-accent decoration-3 underline-offset-4"
+            data-testid="invitation-terms-link"
+          >
+            {t('invitation.after.terms')}
+          </Link>
+          {afterTerms}
+        </p>
         <p className="m-0 text-lg font-medium">{t('invitation.payment')}</p>
         <a
           href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t('invitation.subject'))}`}
@@ -57,6 +71,7 @@ export function ContributorsPage() {
           {t('privacy.invitationLink')}
         </Link>
       </section>
+      <GuideFilms />
     </div>
   );
 }

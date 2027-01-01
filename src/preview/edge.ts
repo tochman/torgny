@@ -67,6 +67,8 @@ export const config = {
     '/assets/*',
     '/images/*',
     '/bilder/*',
+    // The films for contributors: a browser asks for them in parts (US-0214 NFR6).
+    '/guide/*',
     '/.netlify/*',
     '/torgny-wordmark.svg',
   ],

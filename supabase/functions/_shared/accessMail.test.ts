@@ -63,6 +63,24 @@ describe('the e-mail to somebody who has a password already (entry BR2.2)', () =
   });
 });
 
+describe('the way to the films and the guide (US-0214 FR3.2)', () => {
+  it.each([
+    ['sv', 'Så går det till, i fyra korta filmer och en guide', 'Villkoren för skribenter'],
+    [
+      'en',
+      'How it works, in four short films and a guide (in Swedish)',
+      'The terms for contributors',
+    ],
+  ] as const)('is one line before the terms in every invitation: %s', (language, guide, terms) => {
+    for (const mail of ['link', 'sign_in'] as const) {
+      const lines = invitation(language, mail).text.split('\n\n');
+      const at = lines.indexOf(`${guide}: https://torgnymagasin.se/skribenter`);
+      expect(at).toBeGreaterThan(0);
+      expect(lines[at + 1]).toContain(terms);
+    }
+  });
+});
+
 describe('the e-mail with a new password (entry BR3.7)', () => {
   it.each([
     [

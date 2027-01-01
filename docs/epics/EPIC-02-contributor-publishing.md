@@ -253,12 +253,12 @@
   - The invitation is in Swedish and in English, because every text on the site exists in both languages.
 - **Dependencies:** US-0205
 
-**US-0214: Learn how to write for Torgny** 📋 Planned
+**US-0214: Learn how to write for Torgny** 🚧 In progress
 
 - As a **writer or contributor**, in order to **know how to join, write and get my text published without asking for help**, I would like to **read a PDF guidebook and watch a video that show the full process**.
 
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2027-01-01.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

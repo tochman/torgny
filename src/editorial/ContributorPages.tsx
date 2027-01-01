@@ -1,7 +1,12 @@
 // The menu and the pages for contributors. Loaded only when a contributor has signed in: an editor never
 // gets them (US-0201, writing NFR8.3).
 import { Link, Route, Routes, useLocation } from 'react-router-dom';
-import { CONTACT_PATH, CONTRIBUTOR_TERMS_PATH, PRIVACY_PATH } from '../app/navigation';
+import {
+  CONTACT_PATH,
+  CONTRIBUTOR_TERMS_PATH,
+  CONTRIBUTORS_PATH,
+  PRIVACY_PATH,
+} from '../app/navigation';
 import { useT } from '../i18n/language';
 import { Frame, UnknownPage } from './Frame';
 import { menuLinkClass, newButtonClass } from './menuLink';
@@ -60,6 +65,10 @@ export default function ContributorPages() {
       </Link>
       <Link to={CONTACT_PATH} data-testid="foot-contact">
         {t('footer.contact')}
+      </Link>
+      {/* In a new tab, so that unsaved text is kept (US-0214 FR3.3). */}
+      <Link to={CONTRIBUTORS_PATH} target="_blank" data-testid="foot-guide">
+        {text('write.guide')} <span className="sr-only">{text('write.newTab')}</span>
       </Link>
     </footer>
   );
