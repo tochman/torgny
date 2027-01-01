@@ -30,40 +30,41 @@ New functions for the writer: `contributor_change`, `contributor_save_change`, `
 
 ### Database
 
-- [x] **Step 1. Check the tools.** Vitest, Cypress and pgTAP as they are set up today. The exact commands are in `unit-test-instructions.md`.
-- [x] **Step 2. The tables and the writer's functions** (FR1, FR2, FR4.2, FR5.3, FR5.4). New migration `20270101090000_published_changes.sql`. Save, submit, take back and delete, only for the writer of a text that is published, with access and accepted terms. A text's answer also says whether there is a change, and when an editor last published a change of their own. A writer can add pictures to a change, with today's limits.
-- [x] **Step 3. The editor's functions** (FR3, FR4.2, FR4.3). Waiting changes come in a list of their own in the answer for Inkommet. Publishing requires an answer about the correction, refuses if the published text or the change is not the one the editor saw, and asks before an editor's unpublished changes are replaced.
-- [x] **Step 4. What happens around it** (FR4.1, FR4.4 to FR4.6, FR1.3, NFR6). Taking down, archiving and removing access take a waiting change back. The nightly cleaning deletes a change 30 days after the access was removed, and the question before a removal says so. Deleting a text or a person's data takes the changes and their history along. The nightly cleaning of pictures keeps those that a change uses. Editors can open a change's pictures only while it waits, and readers never before it is published.
-- [x] **Step 5. The queue of e-mails** (FR5.1, FR5.2). The three new kinds, within the present limits.
-- [x] **Step 6. Database tests.** `supabase/tests/published_changes.test.sql`: each function as a visitor, a signed-in person without the right, another writer and somebody whose access is removed (NFR1, FR1.6); the whole way from start to publication; that the public text, its pictures and its preview are untouched until then (NFR2); and each case in FR4. They run on GitHub with the pull request. Before that, all migrations are tried in an empty database on this computer, as far as it can stand in for Supabase.
+- [ ] **Step 1. Check the tools.** Vitest, Cypress and pgTAP as they are set up today. The exact commands are in `unit-test-instructions.md`.
+- [ ] **Step 2. The tables and the writer's functions** (FR1, FR2, FR4.2, FR5.3, FR5.4). New migration `20270101090000_published_changes.sql`. Save, submit, take back and delete, only for the writer of a text that is published, with access and accepted terms. A text's answer also says whether there is a change, and when an editor last published a change of their own. A writer can add pictures to a change, with today's limits.
+- [ ] **Step 3. The editor's functions** (FR3, FR4.2, FR4.3). Waiting changes come in a list of their own in the answer for Inkommet. Publishing requires an answer about the correction, refuses if the published text or the change is not the one the editor saw, and asks before an editor's unpublished changes are replaced.
+- [ ] **Step 4. What happens around it** (FR4.1, FR4.4 to FR4.6, FR1.3, NFR6). Taking down, archiving and removing access take a waiting change back. The nightly cleaning deletes a change 30 days after the access was removed, and the question before a removal says so. Deleting a text or a person's data takes the changes and their history along. The nightly cleaning of pictures keeps those that a change uses. Editors can open a change's pictures only while it waits, and readers never before it is published.
+- [ ] **Step 5. The queue of e-mails** (FR5.1, FR5.2). The three new kinds, within the present limits.
+- [ ] **Step 6. Database tests.** `supabase/tests/published_changes.test.sql`: each function as a visitor, a signed-in person without the right, another writer and somebody whose access is removed (NFR1, FR1.6); the whole way from start to publication; that the public text, its pictures and its preview are untouched until then (NFR2); and each case in FR4. They run on GitHub with the pull request. Before that, all migrations are tried in an empty database on this computer, as far as it can stand in for Supabase.
 
 ### E-mails
 
-- [x] **Step 7. The words** (FR5.1). `supabase/functions/_shared/textMail.ts`, and the kinds in the files that fetch and send them. All three say that the text is published the whole time.
-- [x] **Step 8. Tests for the e-mails.** `textMail.test.ts` and the tests of the files that send them, in both languages.
+- [ ] **Step 7. The words** (FR5.1). `supabase/functions/_shared/textMail.ts`, and the kinds in the files that fetch and send them. All three say that the text is published the whole time.
+- [ ] **Step 8. Tests for the e-mails.** `textMail.test.ts` and the tests of the files that send them, in both languages.
 
 ### Calls to the database
 
-- [x] **Step 9. Model and calls.** `src/editorial/contributorModel.ts`, `src/resources/contributorResource.ts` and the editors' resource. Answers that lack the new fields are understood too (C1).
-- [x] **Step 10. Tests for them.** The test files beside each.
+- [ ] **Step 9. Model and calls.** `src/editorial/contributorModel.ts`, `src/resources/contributorResource.ts` and the editors' resource. Answers that lack the new fields are understood too (C1).
+- [ ] **Step 10. Tests for them.** The test files beside each.
 
 ### The tool
 
-- [x] **Step 11. The writer's pages** (FR1, FR2, FR4.2, FR4.4, FR5.3 to FR5.5, NFR3 to NFR5). `MyTextsPage.tsx` and `WriteTextPage.tsx` get the labels, the button and the notices. A new page `ChangeTextPage.tsx` has the fields, the explanation, the comparison and the states waiting, sent back and taken down. The comparison in `VersionsDialog.tsx` is moved out so that both can use it. All words in `texts.ts`, in Swedish and English.
-- [x] **Step 12. Tests for the writer's pages.**
-- [x] **Step 13. The editor's pages** (FR3, FR4.2, FR4.3, NFR3, NFR5). `InboxPage.tsx` lists the changes. A new page `ReviewChangePage.tsx` shows the explanation, the differences, the fields to adjust, the question about a correction, and the buttons to publish and return. The text's history shows the changes too, and the question before an access is removed mentions them.
-- [x] **Step 14. Tests for the editor's pages.**
-- [x] **Step 15. Browser tests.** `cypress/e2e/published-changes.cy.ts`: the writer's and the editor's way by keyboard alone, axe in both languages, and no sideways scrolling from 320 to 1920 pixels (NFR3, NFR4).
+- [ ] **Step 11. The writer's pages** (FR1, FR2, FR4.2, FR4.4, FR5.3 to FR5.5, NFR3 to NFR5). `MyTextsPage.tsx` and `WriteTextPage.tsx` get the labels, the button and the notices. A new page `ChangeTextPage.tsx` has the fields, the explanation, the comparison and the states waiting, sent back and taken down. The comparison in `VersionsDialog.tsx` is moved out so that both can use it. All words in `texts.ts`, in Swedish and English.
+- [ ] **Step 12. Tests for the writer's pages.**
+- [ ] **Step 13. The editor's pages** (FR3, FR4.2, FR4.3, NFR3, NFR5). `InboxPage.tsx` lists the changes. A new page `ReviewChangePage.tsx` shows the explanation, the differences, the fields to adjust, the question about a correction, and the buttons to publish and return. The text's history shows the changes too, and the question before an access is removed mentions them.
+- [ ] **Step 14. Tests for the editor's pages.**
+- [ ] **Step 15. Browser tests.** `cypress/e2e/published-changes.cy.ts`: the writer's and the editor's way by keyboard alone, axe in both languages, and no sideways scrolling from 320 to 1920 pixels (NFR3, NFR4).
 
 ### The guidebook and film 4
 
-- [x] **Step 16. Pictures and text** (FR6.1). The screen is photographed in the finished tool. `docs/guide/guide.html` explains how a published text is changed, and the PDF is printed again.
-- [x] **Step 17. Film 4** (FR6.1, FR6.2, C2). The approved passage of 152 characters is read once by Malin, for about 150 credits. The film, both subtitle files, the script and the length on `/skribenter` are updated. The film is checked from beginning to end.
-- [x] **Step 18. Tests for the guidebook.** `src/guide/guide.test.ts` with the new labels and limits.
+- [ ] **Step 16. Pictures and text** (FR6.1). The screen is photographed in the finished tool. `docs/guide/guide.html` explains how a published text is changed, and the PDF is printed again.
+- [ ] **Step 17. Film 4** (FR6.1, FR6.2, C2). The approved passage of 152 characters is read once by Malin, for about 150 credits. The film, both subtitle files, the script and the length on `/skribenter` are updated. The film is checked from beginning to end.
+- [ ] **Step 18. Tests for the guidebook.** `src/guide/guide.test.ts` with the new labels and limits.
 
 ### Finishing
 
-- [x] **Step 19. Written record.** `code-summary.md` and `traceability.json`, and the story's criteria.
+- [ ] **Step 19. Written record.** `code-summary.md` and `traceability.json`, and the story's criteria.
+- [x] **Step 20. Correct the database test** (NFR1), added after the first run on GitHub. The comparison of the two tables' names and rights says which sorting rules apply, as older tests do.
 
 ## Not proved before the release
 
