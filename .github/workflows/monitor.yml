@@ -90,6 +90,25 @@ jobs:
           # The terms for contributors (US-0201).
           check_preview /skribentvillkor 'Villkor för skribenter' || { ok=false; detail="$detail the terms failed;"; }
 
+          # The guidebook and the films for writers (US-0214). A missing file is answered with a page and 200,
+          # so the type is checked too. 206 is needed to play a film in Safari, and to jump in one.
+          check_guide () {
+            local file="$1" type="$2" answer
+            for attempt in 1 2 3; do
+              answer=$(curl --silent --output /dev/null --max-time 15 -H 'Range: bytes=0-99' \
+                --write-out '%{http_code} %{content_type}' "$SITE_URL/guide/$file") || answer="000"
+              if [ "$answer" = "206 $type" ]; then
+                echo "guide $file: ok (attempt $attempt)"; return 0
+              fi
+              echo "guide $file: $answer (attempt $attempt)"; sleep 10
+            done
+            return 1
+          }
+          check_guide skriva-for-torgny.pdf application/pdf || { ok=false; detail="$detail the guidebook for writers failed;"; }
+          for number in 1 2 3 4; do
+            check_guide "film-$number.mp4" video/mp4 || { ok=false; detail="$detail film $number for writers failed;"; }
+          done
+
           # The app must render, not just serve its shell: a build without the backend
           # address returns 200 with an empty page (incident 2026-12-14). Headless Chrome
           # runs the app and must produce the homepage headline.

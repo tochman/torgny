@@ -2,7 +2,7 @@
 
 ## Status
 
-The build works, and every test passes except two older keyboard tests that are known to fail on macOS. CI has not run yet.
+The build works, and every test passes in CI.
 
 ## Tests
 
@@ -29,16 +29,15 @@ The floor is 80% of the lines in `src/`. The result is 96.4%.
 | T11 | NFR7 | At least 80% of the lines in `src/` | 96.4% | `npm run test:coverage` | build-and-test | Met |
 | T12 | NFR7 | No test calls ElevenLabs | None does | No test has its address | build-and-test | Met |
 | T13 | C1 | The script is at most 3,300 characters | 2,476 credits used | ElevenLabs, per piece | build-and-test | Met |
-| T14 | Testing contract | The existing tests stay green | All but two keyboard tests here, which CI decides; database tests need CI | `test-results.md` | build-and-test | Unverified |
+| T14 | Testing contract | The existing tests stay green | All passed in CI: unit, browser and database tests | CI run 53132890316 | build-and-test | Met |
 
 ## Readiness
 
 - Build-ready: yes.
 - Test-ready: yes.
-- Deployment-ready: when CI has passed.
+- Deployment-ready: yes, apart from T10, which the product owner decides on.
 
 ## Outstanding
 
 - T10: the films have not been tried in Safari or Firefox.
-- T14: CI has not run.
 - The product owner has approved the finished guidebook and films (FR6.2). The release is a separate decision.
