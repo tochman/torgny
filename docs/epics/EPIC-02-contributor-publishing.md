@@ -196,20 +196,20 @@
   - [x] Drafts are not included in public search, feeds, author profiles or share previews.
 - **Dependencies:** US-0201, US-0202, US-0401
 
-**US-0211: Edit a published contribution** 🚧 In progress
+**US-0211: Edit a published contribution** 🚀 Deployed
 
 - As a **contributor**, in order to **correct or improve my published work**, I would like to **submit or make edits to an article after publication**.
 - **Epic:** EPIC-02
-- **Status:** In progress since 2027-01-01.
+- **Status:** Deployed 2027-01-01 (PR #47). Not tried with real e-mails, a screen reader, Safari or Firefox.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] The contributor can edit only contributions they are authorized to manage.
-  - [ ] The system applies the publication and review rules that govern the contributor's account and the contribution.
-  - [ ] Readers are not shown a partially saved edit as a completed publication.
-  - [ ] A material change can be distinguished from a minor correction where the editorial policy requires it.
-  - [ ] The published contribution retains its stable URL, authorship and content-origin classification after an approved edit.
-  - [ ] The contributor receives a clear result when an edit is saved, rejected or requires editorial review.
+  - [x] The contributor can edit only contributions they are authorized to manage.
+  - [x] The system applies the publication and review rules that govern the contributor's account and the contribution.
+  - [x] Readers are not shown a partially saved edit as a completed publication.
+  - [x] A material change can be distinguished from a minor correction where the editorial policy requires it.
+  - [x] The published contribution retains its stable URL, authorship and content-origin classification after an approved edit.
+  - [x] The contributor receives a clear result when an edit is saved, rejected or requires editorial review.
 - **Decided 2027-01-01:**
   - The writer explains what is changed and why. An editor publishes the change, or sends it back with a comment. Readers see the published text as usual until then.
   - Before publishing, the editor chooses whether readers need a visible correction.
