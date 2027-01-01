@@ -99,14 +99,14 @@ About articles and contributors:
 | Function | Arguments | Answer |
 |---|---|---|
 | `editorial_me` | none | The editor's name, or `null`. Nothing about rights. |
-| `editorial_list` | none | Every article that editors may see in the list, archived ones included, with `language`, `state`, `archived`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. A contributor's text is there once it has been accepted. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. It does not say which articles are linked as translations. |
-| `editorial_get` | `p_id` | One working version, or `null`. Also who created, saved and last released it, whether it is archived and whether the caller may delete it, `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. A perspective piece has `draft`: its analysis, `written_from`, `newest_version`, `flagged`, `claims`, `marked_claims`, `model`, `line_version` and `attitudes` (version and when it was saved, or null). A contributor's text says whose it is and what was suggested. It has neither the published text nor the kept versions. |
-| `editorial_versions` | `p_id` | Every kept version of an article, newest first: `id`, `action`, `at`, `publish_at`, `actor` (null for an imported one) and `content` without `provenance`. An empty list for an unknown article or one that was never published. Works for an archived one. |
+| `editorial_list` | none | Every article that editors may see in the list, archived ones included, with `language`, `state`, `archived`, `has_changes`, `flagged`, `written_with_ai` and dates, the most recently changed first. A contributor's text is there once it has been accepted, with `contributor_state` when its writer holds it. `has_changes` includes changed sources. `flagged`: a linked analysis is withdrawn, or a perspective piece was written from an older version, and nobody has handled it. It does not say which articles are linked as translations. |
+| `editorial_get` | `p_id` | One working version, or `null`. Also who created, saved and last released it, whether it is archived and whether the caller may delete it, `analysis` (id, version and source name, for an external analysis), `provenance` as it would be now, and `sources_changed`. A perspective piece has `draft`: its analysis, `written_from`, `newest_version`, `flagged`, `claims`, `marked_claims`, `model`, `line_version` and `attitudes` (version and when it was saved, or null). A contributor's text says whose it is, what was suggested, whether the person has access and whether it has been public. It has neither the published text nor the kept versions. |
+| `editorial_versions` | `p_id` | Every kept version of an article, newest first: `id`, `action`, `at`, `publish_at`, `actor` (null for an imported one) and `content` without `provenance`. An empty list for an unknown article, one that was never published or one that a contributor holds. Works for an archived one. |
 | `editorial_save` | `p_id`, `p_revision`, `p_article` | `saved`, `conflict`, `problems`, `slug_taken`, `slug_locked`, `origin_protected`, `state_changed` or `not_found` |
-| `editorial_publish` | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish`, `schedule`, `reschedule`, `update`. Each keeps a copy of the version. |
-| `editorial_unpublish` | `p_id`, `p_revision` | As `editorial_publish`. Sets the public row to `draft` without a date and records `unpublished` or `unscheduled`; the working version is untouched, except that a contributor's text goes back to the contributor. `state_changed` for a draft. |
+| `editorial_publish` | `p_id`, `p_revision`, `p_action`, `p_publish_at` | `done`, `conflict`, `problems`, `time_passed`, `time_invalid`, `state_changed` or `not_found`. Actions: `publish` (a draft or scheduled article), `schedule` (a draft), `reschedule` (a scheduled one), `update` (a published or scheduled one). Each keeps a copy of the version. For a contributor's text it also writes what was published to the writer's copy, and records a decision, except for `update`. |
+| `editorial_unpublish` | `p_id`, `p_revision` | As `editorial_publish`. Sets the public row to `draft` without a date and records `unpublished` or `unscheduled`; the working version is untouched, except that a contributor's text goes back to the contributor as last published. `state_changed` for a draft. |
 | `editorial_discard` | `p_id`, `p_revision` | As `editorial_publish`. Replaces the working version with the public one. |
-| `editorial_archive` | `p_id`, `p_revision`, `p_reason` | `done` with the article, `conflict`, `already_archived` or `not_found`. Takes the public row down. |
+| `editorial_archive` | `p_id`, `p_revision`, `p_reason` | `done` with the article, `conflict`, `already_archived`, `state_changed` while a contributor's text waits, or `not_found`. Takes the public row down. |
 | `editorial_restore` | `p_id`, `p_revision`, `p_reason` | `done` with the article as a draft, `conflict`, `not_archived` or `not_found`. Out of the archive; nothing to do with versions. |
 | `editorial_delete` | `p_id`, `p_revision`, `p_reason` | `done` with `images`, the files the tool shall now remove, `conflict`, `not_allowed` for an editor who is not an administrator, `not_archived` or `not_found`. Made anew in `20261231140000`, also for a contributor's text that is not archived. |
 | `editorial_translation` | `p_id` | `done` with `translation` (role, the other article with its state, mark, who and when, and whether either text has changed since) or `null` and then `originals`, the articles it can be linked to; or `not_found` |
@@ -119,10 +119,10 @@ About contributors' texts and access (US-0201):
 
 | Function | Arguments | Answer |
 |---|---|---|
-| `editorial_waiting` | none | The texts that wait for a decision, the oldest first |
+| `editorial_waiting` | none | The texts that wait for a decision, the oldest first. One entry for each text, with whether it has been submitted before. |
 | `editorial_past_submissions` | `p_before_at`, `p_before_id` | 20 at a time of those that left the list without being published, from the last 12 months |
 | `editorial_records` | `p_id` | `done` with every submission and decision about a text and its comments, or `not_found` |
-| `editorial_return`, `editorial_decline` | `p_id`, `p_revision`, `p_comment` | `done`, `comment_missing`, `conflict`, `state_changed` or `not_found`. A comment is at most 2,000 characters. |
+| `editorial_return`, `editorial_decline` | `p_id`, `p_revision`, `p_comment` | `done`, `comment_missing`, `conflict`, `state_changed` or `not_found`. A comment is at most 2,000 characters. Only for a text that waits; the contributor then holds the article, and editors can no longer open it. |
 | `editorial_declined_text` | `p_id` | `done` with the article, only to read, or `not_found` |
 | `editorial_access` | none | Everybody who is or has been invited: name, address, language, state (`invited`, `active`, `removed`), profile and the latest invitation |
 | `editorial_removal_preview` | `p_contributor` | What would happen to the person's texts |
@@ -182,7 +182,7 @@ How the tool reads a failure (`editorialCalls.ts`):
 | 401 | `session_ended` | The sign-in form over the page; what is written stays |
 | 403 | `no_access` | A page that says that the account has no access |
 | Other 4xx | `invalid` | A message on the page |
-| 5xx or no answer within 60 seconds | `network` | A message and another try |
+| 5xx or no answer within 60 seconds, 15 for a contributor's pages | `network` | A message and another try |
 | 200 in the wrong form | `invalid_data` | A message and another try |
 
 A refusal by `require_editor` or `require_contributor` (42501) becomes 403 and so `no_access`, which replaces the whole tool with the no-access page. That is why a right for some editors is answered as an outcome instead.
@@ -193,19 +193,19 @@ The tool also uses Supabase's own API for signing in with e-mail and password, f
 
 Called in the same way, from `contributorResource.ts`. All but the two that read take the contributor's id in `p_contributor` and refuse when somebody else is signed in. Each works only on the caller's own texts.
 
-| Function | Further arguments | Answer |
-|---|---|---|
-| `contributor_accept_terms` | `p_version` | `accepted` or `newer_version` |
-| `contributor_texts` | none | Own texts, the last changed first |
-| `contributor_text` | `p_id` | One, or `null` |
-| `contributor_save` | `p_id`, `p_revision`, `p_content` | `saved`, `problems`, `conflict`, `state_changed`, `terms_required` or `not_found` |
-| `contributor_submit` | `p_id`, `p_revision` | `submitted`, or as above |
-| `contributor_take_back` | `p_id` | `taken_back`, `state_changed` or `not_found` |
-| `contributor_delete` | `p_id`, `p_revision` | `deleted`, `once_public`, `conflict`, `state_changed` or `not_found` |
-| `contributor_opened` | `p_id` | `done` or `not_found`. The notice of a text taken down then goes away. |
-| `contributor_picture_room` | `p_id` | `ok`, `text_full` (50 files), `day_full` (100 in 24 hours), `state_changed`, `terms_required` or `not_found` |
+| Function | Further arguments | Answer | For a published text |
+|---|---|---|---|
+| `contributor_accept_terms` | `p_version` | `accepted` or `newer_version` | |
+| `contributor_texts` | none | Own texts, the last changed first | Listed, with its public address |
+| `contributor_text` | `p_id` | One, or `null` | The whole text as last published |
+| `contributor_save` | `p_id`, `p_revision`, `p_content` | `saved`, `problems`, `conflict`, `state_changed`, `terms_required` or `not_found` | `state_changed` |
+| `contributor_submit` | `p_id`, `p_revision` | `submitted`, or as above | `state_changed` |
+| `contributor_take_back` | `p_id` | `taken_back`, `state_changed` or `not_found` | `state_changed` |
+| `contributor_delete` | `p_id`, `p_revision` | `deleted`, `once_public`, `conflict`, `state_changed` or `not_found` | `state_changed` |
+| `contributor_opened` | `p_id` | `done` or `not_found`. The notice of a text taken down then goes away. | |
+| `contributor_picture_room` | `p_id` | `ok`, `text_full` (50 files), `day_full` (100 in 24 hours), `state_changed`, `terms_required` or `not_found` | `state_changed` |
 
-The state of a text in these answers is `draft`, `waiting`, `returned`, `declined`, `scheduled` or `published`. The table has `accepted` for the last two. Pictures are uploaded to the bucket `contributor-pictures` under `<text>/<uuid>.jpg` or `.webp`, and the text holds `/bilder/<text>/<file>`. What the fields may hold and what is needed to submit is in `developer-scan.md` of the intent writers-guide.
+The state of a text in these answers is `draft`, `waiting`, `returned`, `declined`, `scheduled` or `published`. The table has `accepted` for the last two. An answer about a text also has its `revision`, its record of submissions and decisions, `publish_at`, `article_address`, `delete_on`, `once_public`, `taken_down_at` and `take_down_unseen`, made by `editorial.contributor_text_json`. Pictures are uploaded to the bucket `contributor-pictures` under `<text>/<uuid>.jpg` or `.webp`, and the text holds `/bilder/<text>/<file>`. What the fields may hold and what is needed to submit is in `developer-scan.md` of the intent writers-guide.
 
 ### What a kept version holds
 
@@ -334,9 +334,19 @@ What leaves Torgny: the search words or the file's title to Wikimedia Commons, f
 
 `POST {VITE_SUPABASE_URL}/functions/v1/mail`, at most 1,000 bytes. `send` takes at most 20 waiting e-mails, one at a time, and `status` says whether one has waited more than two hours. Anybody may call; the database decides what is due and holds the limits. Called by the database after a submission or decision and by the job `mail-retry`.
 
+| Kind | To | After the record |
+|---|---|---|
+| `submitted` | Torgny's mailbox, in Swedish | `submitted` |
+| `returned`, `declined` | The writer | `returned`, `declined` |
+| `published`, `time_set` | The writer | `accepted`, for a text that is public at once or has a time |
+| `time_changed` | The writer | `time_changed` |
+| `not_published` | The writer | `taken_down`, `time_cancelled` |
+
+Nothing is sent after `taken_back` or `access_removed`, or when an editor publishes changes, which makes no record. In 24 hours at most 20 are sent in all, at most 10 of them `submitted`, and at most 3 `submitted` about one contributor's texts. Over the last limit the e-mail is given up, and the text is in the inbox all the same. Only one e-mail waits for each text; a newer one replaces it.
+
 ## Contributors' pictures
 
-`GET /bilder/<text>/<file>` on the site, which Netlify passes to the function `pictures`. A picture in a text that is public right now is given with 180 seconds in browsers and 120 at Netlify. Everything else is 404 with the header `X-Torgny-Pictures: none` and is not cached; 502 when the storage fails. `POST` with `clean` starts the nightly cleaning, and `late` says whether none has succeeded for three days.
+`GET /bilder/<text>/<file>` on the site, which Netlify passes to the function `pictures`. A picture in a text that is public right now is given with 180 seconds in browsers and 120 at Netlify. Only pictures that the published version uses are given, so one that was added later stays private until the change is published. Everything else is 404 with the header `X-Torgny-Pictures: none` and is not cached; 502 when the storage fails. `POST` with `clean` starts the nightly cleaning, and `late` says whether none has succeeded for three days.
 
 ## What the functions have in common
 
@@ -367,16 +377,17 @@ Updated on 2027-01-01. `contact` is the only function with which anybody can mak
 | `/sverige` | Articles with coverage area Sweden; accepts the same filters except coverage. No other coverage area has a page. |
 | `/sok` | Search; accepts `?q=` and the section filters |
 | `/laslista` | The articles saved in this browser |
-| `/skribenter` | The invitation to write for Torgny (US-0213), with a `mailto:` link. Lists nobody. |
+| `/skribenter` | The invitation to write for Torgny (US-0213), with a `mailto:` link, and since US-0214 four films, the guidebook and a link to the terms. Lists nobody. |
 | `/skribenter/:slug` | Contributor profile |
-| `/skribentvillkor` | The terms for contributors, with their version. Linked from the tool and the invitation e-mail. |
+| `/skribentvillkor` | The terms for contributors, with their version. Linked from the invitation, the tool and the invitation e-mail. |
 | `/redaktionell-linje` | The editorial line. Not found while a changed line waits for approval. |
 | `/om-torgny` | About Torgny; `#kontakt` is the contact section, with the company, the address, a link to the invitation (US-1007) and the contact form (US-1013) |
 | `/integritetspolicy` | The privacy policy, with its version and date (US-1002) |
 | `/bilder/<text>/<file>` | A contributor's picture, see above |
+| `/guide/skriva-for-torgny.pdf`, `/guide/film-<1-4>.mp4`, `.webp`, `.sv.vtt`, `.en.vtt` | Files: the guidebook, and each film with its still picture and subtitles. They can be fetched in parts. |
 | `/redaktion/losenord#kod=…` | Choosing a password with a link; without a sign-in |
 | `/redaktion` | Sign-in, then all articles for an editor, or the person's own texts for a contributor. For editors it accepts `?q=`, `?status=` (`draft`, `scheduled`, `published`, `changes`, `archived`), `?lang=`, `?format=`, `?by=` (contributor) and `?attention=1`. Archived articles are shown only when chosen. |
-| `/redaktion/texter/:id` | Contributor: one text; `ny` instead of the id starts a new one |
+| `/redaktion/texter/:id` | Contributor: one text, to write in as a draft or returned, otherwise to read; `ny` instead of the id starts a new one |
 | `/redaktion/artiklar/:id` | Editor: one article; `ny` instead of the id starts a new one |
 | `/redaktion/inkommet`, `/redaktion/inkommet/:id` | Editor: contributors' texts that wait, and one of them |
 | `/redaktion/analyser` | Editor: received analyses; accepts `?q=`, `?status=` and `?decision=` |
@@ -468,7 +479,7 @@ And those for contributors, in the migrations of US-0201:
 | `access_accounts_to_delete`, `access_account_check`, `access_account_done`, `access_status` | `access` | Accounts of people whose data is gone, and whether a deletion is late |
 | `mail_next`, `mail_result`, `mail_waiting` | `mail` | The next e-mail within the limits, how it went, and whether one has waited too long |
 | `public_picture` | `pictures` | Whether anybody may open a picture right now |
-| `pictures_to_delete`, `pictures_deleted`, `pictures_late` | `pictures` | The nightly cleaning |
+| `pictures_to_delete`, `pictures_deleted`, `pictures_late` | `pictures` | The nightly cleaning. A file is kept while the writer's copy, the working version, the public row or a kept version names it, and for 24 hours after it was added. |
 
 ### The private schema
 
@@ -477,7 +488,7 @@ And those for contributors, in the migrations of US-0201:
 | Table | Holds |
 |---|---|
 | `editors` | Who is an editor: `user_id` (no foreign key to `auth.users`, so the row outlives the account), name, when added and removed, `may_change_attitudes` and `is_admin` |
-| `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `from_contributor` and `held_by` (`editors` or `contributor`) are for submitted texts. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. `first_published_at` locks the address. `archived_at` marks an archived article. No state column. |
+| `articles` | Working versions. `created_by`, `saved_by` and `contributor_id` may be null. `from_contributor`, `held_by` (`editors` or `contributor`) and `accepted_at` are for submitted texts. `analysis_id` and `analysis_version` say which version an external analysis publishes, at most one article for each language. `first_published_at` locks the address. `archived_at` marks an archived article, which a contributor cannot hold. No state column. |
 | `article_events` | What happened to an article, with a copy of each published version. `article_id` is required; the actions are a fixed list (`imported`, `published`, `scheduled`, `changes_published`, `unscheduled`, `unpublished`, `changes_discarded`), all about publication. Indexed by article and newest first. |
 | `article_translations` | Which article is a translation of which: `translation_id` (key), `original_id` (unique), `mark`, `marked_by`, `marked_at`, and a fingerprint of each text at that time |
 | `article_removals` | Every archive, restore and delete: article id without a key, address, headline, who, when and why. Rows are only added, and outlive the article. |
@@ -500,8 +511,8 @@ And those for contributors, in the migrations of US-0201:
 | `contributors` | People who may write: name, address, language of the e-mails, account, profile, who invited, when removed and when erased |
 | `access_links` | Links in e-mails: a fingerprint, for whom, what for, when sent, held and used |
 | `code_mails` | When e-mails with links were sent, for the limits |
-| `contributor_texts` | The contributor's copy of each text, with its state (`draft`, `waiting`, `returned`, `declined`, `accepted`) and a revision |
-| `review_records` | Each submission, decision and comment, who and when |
+| `contributor_texts` | The contributor's copy of each text, one row, with its state (`draft`, `waiting`, `returned`, `declined`, `accepted`), a revision, whether an editor changed it and whether the notice of a take-down has been seen |
+| `review_records` | Each submission, decision and comment, who and when: `submitted`, `taken_back`, `returned`, `declined`, `accepted`, `time_changed`, `time_cancelled`, `taken_down`, `access_removed`. A comment belongs to `returned` and `declined` only. |
 | `terms_versions`, `terms_acceptances` | The versions of the terms and whether they must be accepted, and who accepted which when |
 | `outgoing_mail` | E-mails about texts that wait, and for a while those that were sent, for the limits |
 | `picture_cleanings`, `cleaning_runs` | How the nightly jobs went |

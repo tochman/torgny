@@ -263,9 +263,15 @@ describe('the pictures', () => {
     shot('18-publicerad');
     narrow('18-publicerad');
     get('text-row-link').click();
-    get('ask-for-change').should('be.visible');
+    get('change-text').should('be.visible');
     withoutFocus();
     shot('27-publicerad-text');
+    get('change-text').click();
+    get('edit-body').invoke('val', '').type(CONTENT.body.replace('tisdag', 'onsdag'), { delay: 0 });
+    get('edit-explanation').type('Mötet var på en onsdag. Jag hade skrivit fel dag.', { delay: 0 });
+    withoutFocus();
+    get('edit-explanation').scrollIntoView({ offset: { top: -200, left: 0 } });
+    shot('29-forklara-andringen');
   });
 
   it('a draft again', () => {

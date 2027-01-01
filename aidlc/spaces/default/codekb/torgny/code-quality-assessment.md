@@ -4,19 +4,20 @@ This assessment comes from reading the code. No test, build or linter was run. L
 
 ## Summary
 
-The code is small, consistent and well tested for its size. The tool, the receipt of analyses and contributors' texts have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, functions in the database whose whole text is in no file, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. For personal data, the code collects little about readers and has rules for how long messages and contributors' data are kept; the rest has none. For accounts, the project's Auth is shared with another product. For a guide for writers, the same facts stand in five places with different words.
+The code is small, consistent and well tested for its size. The tool, the receipt of analyses and contributors' texts have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, functions in the database whose whole text is in no file, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. A contributor's text has room for one content and one state, so a change cannot wait beside the published text. For personal data, the code collects little about readers and has rules for how long messages and contributors' data are kept; the rest has none. For accounts, the project's Auth is shared with another product. The guide for writers repeats what the code says, and a test compares only a part of it.
 
 ## Tests
 
 | Kind | Where | Covers |
 |---|---|---|
-| Unit and component | `src/**/*.test.ts(x)` | Mappers, allowed values that agree with the handler and database, resource layer, hooks, language, pages, components, image and motion helpers, link previews, and the tool with earlier versions, archive, image search, the review of analyses, the attitudes, and every part for contributors |
+| Unit and component | `src/**/*.test.ts(x)` | Mappers, allowed values that agree with the handler and database, resource layer, hooks, language, pages, components, image and motion helpers, link previews, the films for writers, and the tool with earlier versions, archive, image search, the review of analyses, the attitudes, and every part for contributors |
+| The guide | `src/guide/guide.test.ts` | That labels, limits and e-mails marked in the guidebook are those of the code, its contents, and the size and lengths of the files. Not ordinary sentences, pictures, or what is said in the films. |
 | Handlers | `supabase/functions/_shared/*.test.ts` | Articles: every action, validation, hidden drafts, the other language of an analysis, generic 500. Feed: format, signatures, time limits, fetching, the hourly read, a second source. Drafts: the request and its refusals, the prompt, the check of the answer, cost, and the line with its version. Commons images, contact, access, mail and pictures have tests of their own for handler and repository, and the e-mails for their words (not read). |
 | Architecture | `src/architecture.test.ts` | Supabase imports stay in `src/resources/`; public pages never load the tool; contributors never load the editors' pages, nor the other way round; the terms and the policy come only with their own pages; only the tool uses `partyAttitudes`; nothing in the site imports the AI library; no file gives a party an attitude |
 | Database | `supabase/tests/*.test.sql` | Read policies, no public inserts, constraints, search, sample content. For the tool: who may do what (every `editorial_*` called as a visitor, a stranger, a removed, deleted and blocked user, and an editor, who must be refused by none), saving, publishing, scheduling, unpublishing, discarding and the record with its copies. For dates: what counts as an update, and that readers get only two times, of public articles. For versions: which copies are listed, in which order and to whom. For translations: the link, its mark, what readers get, and the pair as one search hit. For the reader's language: which version is given in lists, counts and search. For the archive: archive, restore, delete, the administrator right, images and the record. For analyses: access, versions, failures, links, withdrawal, the hourly job, decisions, marks, publishing, languages and what readers see. For drafts: access, refusals, budget, locked label and source, and the flag. For the attitudes: the right, versions, conflicts, and a draft started without the new parameter. For Commons: the new field through save, publish and discard, and the shared budget. For the contact form: who can reach messages, repeated ones, the limits, new attempts, the alert and deletion. For contributors, six files: links and limits, terms, saving and submitting, decisions and profiles, pictures, e-mails, and what goes when somebody leaves |
-| Integration | `editorTool.integration.test.ts`, `feed.integration.test.ts`, `contributorWriting.integration.test.ts` in `supabase/tests/` | The code of the tool, the feed and the writer against a local Supabase, with an invented answer instead of Claude's, from a signed notification to what a reader gets, and a contributor's path. The tool's test runs until an editor's access is taken away. |
-| Browser | `cypress/e2e/` | Homepage, article, section, search, reading list, about, privacy policy, contributor profile, the invitation to write, shell, the editor tool, its analyses and the attitudes, and six specs for contributors; axe at 390 and 1440 px on public pages and at every tested width in the tool; no sideways scroll at 320, 834, 1280 and 1920 px |
-| Speed | `lighthouserc.json` | Largest paint within 2.5 s and layout shift within 0.1 on the homepage, the lead article and `/eu` |
+| Integration | `editorTool.integration.test.ts`, `feed.integration.test.ts`, `contributorWriting.integration.test.ts` in `supabase/tests/` | The code of the tool, the feed and the writer against a local Supabase, with an invented answer instead of Claude's, from a signed notification to what a reader gets, and a contributor's path with races repeated 20 times. The tool's test runs until an editor's access is taken away. |
+| Browser | `cypress/e2e/` | Homepage, article, section, search, reading list, about, privacy policy, contributor profile, the invitation to write with the guide's files, shell, the editor tool, its analyses and the attitudes, and six specs for contributors; axe at 390 and 1440 px on public pages and at every tested width in the tool; no sideways scroll at 320, 834, 1280 and 1920 px |
+| Speed | `lighthouserc.json` | Largest paint within 2.5 s and layout shift within 0.1 on the homepage, the lead article, `/eu` and `/skribenter` |
 
 How they run: `checks` runs the unit tests with coverage, `e2e` Cypress, `lighthouse` the speed check, and `database` pgTAP and the integration tests. All four must pass before a deploy. The database jobs need Docker locally; this machine has none, so they run in CI on a pull request.
 
@@ -27,7 +28,7 @@ Patterns for a new test in the tool:
 - **Browser**: `cy.stubEditorial()` answers in place of Supabase and records every call, for an editor and a contributor (`cy.signInAsEditor()`, `cy.signInAsContributor()`). For public pages, `cy.stubArticlesApi({ site })` takes other sample data; `SITE_WITH_BOTH_LANGUAGES` has one analysis in two languages and `SITE_WITH_TRANSLATION` an own article with a linked translation, published an hour after it. `SITE_WITH_CORRECTION` has an article with a correction.
 - **Dates**: in pgTAP `now()` stands still within a transaction, so events in one test share a time. `makeArticle` and `makeArticleRow` have an `updatedAt` one day after `publishedAt`, and most Cypress articles have an `updated_at` earlier than `published_at`, so a page that showed `updated_at` as it is would change many tests. The stand-in for the tool has a fixed `NOW`.
 - **Reader's language**: tests start in Swedish, because `src/test/setup.ts` clears localStorage and makes the browser ask for Swedish. `window.localStorage.setItem(LANGUAGE_STORAGE_KEY, 'en')` before rendering, or a click on `header-language-switch-en`, gives English. In the handler tests, `linked(translation, original)` gives `fakeRepository` a link.
-- **A text page**: `AboutPage.test.tsx` and `ContributorsPage.test.tsx` write out the approved texts in both languages and compare every paragraph, so a text cannot change by accident. `PrivacyPage.test.tsx` writes out the binding statements, the version and the exact links, and compares the shape of the two languages. `contributor.cy.ts:18-35` checks that such a page asks the function for nothing.
+- **A text page**: `AboutPage.test.tsx` and `ContributorsPage.test.tsx` write out the approved texts in both languages and compare every paragraph, so a text cannot change by accident. `PrivacyPage.test.tsx` writes out the binding statements, the version and the exact links, and compares the shape of the two languages. `contributor.cy.ts` checks that such a page asks the function for nothing.
 
 Work that calls another service is tested without the network: `handleFeedRequest` gets `fetch`, the clock, the log, the secrets and the storage from outside, and the functions after it do the same. `feed.integration.test.ts` uses the same seam with a fake source and the real database. No test calls Claude, so how well it follows the line and the attitudes is judged only by the editor who reads the draft, and none calls Wikimedia or Resend.
 
@@ -47,6 +48,7 @@ Gaps:
 - Nothing tests text resizing.
 - No test looks at the whole public site for a cookie, a new stored item or a request to a new host. What the privacy policy says about them can therefore become untrue without a warning. One statement is guarded: `articleHandler.test.ts:1450-1490` checks that search words are not logged when a search fails.
 - No e-mail can be looked at as the recipient sees it. Only its words are tested.
+- The films have been tried by hand in Chromium and Safari, not in Firefox.
 
 Some tests describe the product as it is and fail when it changes on purpose:
 
@@ -57,9 +59,10 @@ Some tests describe the product as it is and fail when it changes on purpose:
   - `AboutPage.test.tsx:114` onwards: the page promises nothing that does not exist, and no source protection
   - `about.cy.ts:43-127`: the form in both languages, sent with the keyboard alone, and what was written is kept when it fails. `:151-187` checks axe and widths.
   - `ReportError.test.tsx:18-39`, `article.cy.ts:194`: the link on an article
-  - `ContributorsPage.test.tsx:58-88`, `contributor.cy.ts:24-27`: the invitation's address, subject and only links
+  - `ContributorsPage.test.tsx:69-101`: the invitation's address and subject, and that its only links are the terms, the e-mail, the policy and the guide
 - The privacy policy: `PrivacyPage.test.tsx`, `privacy.cy.ts`, the title in `linkPreview.test.ts`, the smoke test and the monitor. The company's name, number, address and e-mail are written out in the first. The title of the terms is in the smoke test and the monitor too.
-- The invitation on `/skribenter`: `ContributorsPage.test.tsx`, `contributor.cy.ts:18-35`, the title in `linkPreview.test.ts`, which is "Skriv för Torgny", and the title the monitor looks for (`monitor.yml:87`). The label in the navigation: `App.test.tsx` ("Skribenter") and `language.test.tsx:148` ("Contributors"). The link on the About page: `AboutPage.test.tsx:23, 40` and `about.cy.ts:21`. The heading in search: `SearchPage.test.tsx:116`.
+- The invitation on `/skribenter`: `ContributorsPage.test.tsx`, `contributor.cy.ts`, the title in `linkPreview.test.ts`, which is "Skriv för Torgny", and the title the monitor looks for (`monitor.yml`). The label in the navigation: `App.test.tsx` ("Skribenter") and `language.test.tsx:148` ("Contributors"). The link on the About page: `AboutPage.test.tsx:23, 40` and `about.cy.ts:21`. The heading in search: `SearchPage.test.tsx:116`.
+- The guide: a changed label, limit in a named migration, or e-mail that the guidebook shows fails `guide.test.ts`. So does a file made again with another size or length.
 - `shell.cy.ts:29-67`: every header item fits from 305 px in both languages. The navigation has seven items from 1280 px, so a longer label there may not fit.
 - `editorTool.integration.test.ts:113`: a visitor who tries to sign up is refused.
 - `session.test.tsx`: the order of the tool's menu, and what a signed-in person without access sees.
@@ -90,7 +93,7 @@ Some tests describe the product as it is and fail when it changes on purpose:
 
 ## Documentation
 
-The READMEs, API table and design guidelines are good, and comments explain why rather than what. Migrations open with how their parts fit together, and the SQL calls for an administrator are written out in them (`add_editor` in `20261216090000`, `allow_attitudes` in `20261222090000`, `allow_admin` in `20261223090000`). `supabase/README.md` explains the tool, the analyses and their decisions, how to add an editor, how to recover a text, and release and rollback, and for contributors: invitations and sign-in, people who leave, requests about personal data, the e-mails and the pictures. The migration `20261217090000` explains at its top how to add a source and its secret. These places are out of date:
+The READMEs, API table and design guidelines are good, and comments explain why rather than what. Migrations open with how their parts fit together, and the SQL calls for an administrator are written out in them (`add_editor` in `20261216090000`, `allow_attitudes` in `20261222090000`, `allow_admin` in `20261223090000`). `supabase/README.md` explains the tool, the analyses and their decisions, how to add an editor, how to recover a text, and release and rollback, and for contributors: invitations and sign-in, people who leave, requests about personal data, the e-mails and the pictures. `docs/guide/README.md` tells how the guidebook and the films are made again. The migration `20261217090000` explains at its top how to add a source and its secret. These places are out of date:
 
 - `supabase/README.md:43`, under "Where things are", says that nobody can delete an image. An administrator can since `20261223090000`.
 - The list of migrations in `supabase/README.md` lacks `20261223090000_article_archive.sql`, and `20261231090000_contributor_writing.sql` has no line of its own.
@@ -104,23 +107,38 @@ The READMEs, API table and design guidelines are good, and comments explain why 
 
 ## Technical debt
 
-### Before a guide for writers is made
+### Before a contributor can change a published text
 
-From the scan for US-0214 on 2027-01-01. The facts are in `developer-scan.md` of the intent writers-guide and in `architecture.md` under "Static Files and a Film".
+From the scan for US-0211 on 2027-01-01. The facts, with lines, are in `developer-scan.md` of the intent edit-published-text and in `architecture.md` under "A Contributor's Text After Publication".
 
 | Issue | Where | Effect |
 |---|---|---|
-| The public page tells only about e-mail | `invitation.*`, `dictionaries.ts:190-203` | Nothing about the invitation, the account, the tool or the terms; a guide would be the first public text about them |
-| It asks for a kind of text that cannot be chosen | `invitation.what` against `SUGGESTED_FORMATS` in `contributorModel.ts` | "Debattartikel" and "kommentar" are not formats: they are Analys, Krönika, Förklaring and Intervju |
-| One step, several words | `texts.ts`, `textMail.ts`, `contributorTerms.ts`, `privacyPolicy.ts` | "Avböjd", "tackar nej" and "beslutat att inte publicera"; "Returnerad" and "fått tillbaka"; "Schemalagd", "antagen" and "godkänd" |
+| One row, one state and one revision for each text | `editorial.contributor_texts` | No place for a change beside the published copy |
+| A submission writes over the editors' working version | `contributor_submit`, `20261231110000:649-666` | Changes that an editor has saved but not published would be lost without a question |
+| `held_by` means two things: who may edit, and whether editors see the article | `editorial.is_open`, lists, translations, versions | A public text that its writer holds would be closed for corrections, take-down and archive |
+| A public text that is not `accepted` counts as taken down | `editorial.text_fate`, `clean_text` in `20261231140000` | The night jobs have no case for a public text with a change that waits |
+| Files are found by naming the places that can hold them | `pictures_to_delete`, `may_open_picture`, `erase_person`, `delete_text` | A change kept in a new place loses its pictures the next night, or is left behind when a person goes |
+| `update` of a text that waits is not refused | `editorial.publish_article`, `editorial_publish` | It would accept the text without a record or an e-mail. By reading; the tool does not offer it. |
+| The writer's copy changes without notice when an editor publishes changes | `20261231110000:1001-1006` | The writer finds another text than they left, and nothing says so |
+| The language of a linked text can be changed by a submission | `contributor_submit` against the lock of `20261226090000` | After a take-down, a resubmission in the other language ends in an unexpected error. By reading, not tried. |
+| The e-mails assume a text that is not public | `textMail.ts` | Five of seven would mislead about a change |
+| The guidebook and film 4 say that it cannot be done | `docs/guide/` | No test notices sentences. A new voice and new subtitles are manual work. |
+
+### The guide and the words for writers
+
+What the scan for US-0214 found and that piece of work did not change, and what the guide itself added:
+
+| Issue | Where | Effect |
+|---|---|---|
+| The guide repeats what the code says | `docs/guide/`, `public/guide/` | `guide.test.ts` covers marked labels, limits and e-mails. Sentences, pictures, voice and subtitles can go out of date in silence. |
+| Limits are read from named migration files | `src/guide/guide.test.ts:36-60` | A limit that a new migration changes is not noticed |
+| One step, several words | `contributorTerms.ts`, `privacyPolicy.ts` against `texts.ts` and `textMail.ts` | "Tackar nej" in terms and policy, "Avböjd" in the tool and the e-mail |
 | The terms leave out exceptions | `contributorTerms.ts` against `editorial.text_fate` | A declined text goes after 12 months, but not if it has been public, and earlier if the person leaves. The policy says so. |
 | Who reads the mail | `invitation.how`, `privacyPolicy.ts` | "Redaktionen läser allt" on one page, one person on the other |
-| A former writer is told about editors | `access` texts for `no_access` in `texts.ts` | "Kontot är inte upplagt som redaktör" |
-| Limits are shown only when they are passed | `PasswordPage.tsx`, `WriteTextPage.tsx`, `ImageUpload.tsx` | 72 characters in a password, 50 and 100 pictures, and the length of texts, where not even the number is given. The project's rule is that a limit is explained. |
+| A former writer is told about editors | The text for `no_access`, `texts.ts:38` | "Kontot är inte upplagt som redaktör" |
+| The longest password is told only when it is passed | `texts.ts:826, 833` | The project's rule is that a limit is explained. The limits for texts and pictures are told since US-0214. |
 | Some things come without an e-mail | `editorial.queue_mail` | Nothing confirms a submission, or tells that access was removed or given back |
 | Editors can open a draft that is not submitted | `editorial.take_down` against `privacyPolicy.ts` | After a text is taken down it is the writer's draft, but editors can open and publish it until the writer saves. The policy says that they do not see a draft before it is submitted. |
-| `Range` is removed for files too | `edge.ts:17-31, 64-72` | A film outside the excluded addresses cannot be searched in |
-| A guide repeats what the code says | Labels in `texts.ts`, limits in migrations | It goes out of date when they change, and no test would tell |
 
 ### Personal data
 
@@ -146,9 +164,9 @@ From the scan for US-1007 on 2026-12-29, corrected since. Where each part stands
 | Issue | Where | Effect |
 |---|---|---|
 | `TextPage` knows two links by heart | `TextPage.tsx:5-9` | A page with several addresses, subjects or links between pages needs a change there or a layout of its own |
-| The address is written in two places | `src/app/contact.ts:5`, `MAILBOX` in `_shared/mailer.ts` | The deploy checks only the first for a placeholder (`ci.yml:141-147`) |
+| The address is written in three places | `src/app/contact.ts:5`, `MAILBOX` in `_shared/mailer.ts`, `editorial.queue_mail` (`20261231130000:211-212`) | The deploy checks only the first for a placeholder (`ci.yml:141-147`) |
 | Contact cannot be reached from the menu | `SiteMenu.tsx:16-21` | Readers must go to the footer or the About page |
-| All mail comes to one mailbox, told apart only by its subject | `contactHandler.ts`, `textMail.ts`, `ReportError.tsx`, `ContributorsPage.tsx:42` | Privacy requests, with a promised answer within a month, can be missed |
+| All mail comes to one mailbox, told apart only by its subject | `contactHandler.ts`, `textMail.ts`, `ReportError.tsx`, `ContributorsPage.tsx` | Privacy requests, with a promised answer within a month, can be missed |
 | The privacy policy describes how contact works today | `privacyPolicy.ts` | A new address, mailbox, reader or provider needs a new version of the policy |
 
 ### The contact form and what sends e-mail
@@ -187,7 +205,7 @@ Most of what the scan of 2026-12-21 found was solved by US-0609. What remains:
 | The same text can be kept several times | `editorial_publish`; every `reschedule` adds a copy | The list of versions shows them all |
 | All versions are sent with their whole text | `editorial_versions` | Fine at today's size; heavier for an article that is updated often |
 | The newest copy can differ from what is published | `20261221090000_drafts_as_analysis.sql:78-82` changed the format of published articles without an event | Comparing with the newest copy instead of `public.articles` can mislead |
-| Overwritten working text is lost | `editorial_save`, `editorial_discard` | The tool asks before a version replaces text that is in no kept version |
+| Overwritten working text is lost | `editorial_save`, `editorial_discard`, `contributor_submit` | The tool asks before a version replaces text that is in no kept version |
 | What a contributor submitted is not kept apart from what an editor made of it | `contributor_submit`, `editorial.hand_back` | The writer is told that an editor has changed the text, but nobody can see where |
 | The list of actions is closed | `article_events_action_check`, `20261216090000_editor_tool.sql:83` | A new kind of event there needs a changed constraint, and `editorial.last_change` would report it as the latest change |
 | "Restore" and "version" have several meanings | See "Naming" in `code-structure.md` | New names must be chosen with care |
@@ -199,8 +217,8 @@ US-0607 and US-0108 solved most of what the scans for them found. What remains i
 | Issue | Where | Effect |
 |---|---|---|
 | `updated_at` changes on any row update | `20261214130000_create_articles.sql:36-50` | Cannot be shown as the date of a change. Readers get `changed_at` instead, from `changes_published`. |
-| Nothing says whether a change was small or material | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | By decision, every published change counts as an update. Only a correction says what it was. |
-| A corrected text and its correction are two steps | `PublishPanel.tsx`, `CorrectionsSection.tsx` | One can be forgotten, and nothing ties them together. The publish panel does not mention corrections. |
+| Nothing says whether a change was small or material | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | By decision, every published change counts as an update. Only a correction says what it was. US-0211 asks for the two to be told apart where the policy requires it. |
+| A corrected text and its correction are two steps | `PublishPanel.tsx`, `CorrectionsSection.tsx` | One can be forgotten, and nothing ties them together. The publish panel does not mention corrections; the section for corrections warns about changes that are not published. |
 | An update can be published without a difference | `editorial_publish` | It becomes `changes_published` all the same, and readers see "Uppdaterad". The tool offers it only when something differs. |
 | `first_published_at` is filled late for a scheduled article | `editorial.lock_article` | Empty until the next change in the tool, although the article is public |
 | A change on the day of publication has the same date | `DATE_OPTIONS`, `language.ts:37-41` | No style shows both date and time |
@@ -240,7 +258,7 @@ Built in `20261223090000_article_archive.sql`. What remains:
 
 | Issue | Where | Effect |
 |---|---|---|
-| The tool refuses an unknown state | `ARTICLE_STATES` and `isState` in `src/editorial/model.ts` | A new state in `editorial_list` would fail the whole list in a tool that is already open. The archive is a separate field for that reason. |
+| The tool refuses an unknown state | `ARTICLE_STATES` and `isState` in `src/editorial/model.ts`, and the states in `contributorModel.ts` | A new state would fail the whole list in a tool that is already open. The archive is a separate field for that reason. |
 | A new table that points at an article must be added to the delete | `editorial_delete`, newest in `20261231140000_leaving.sql` | Only the link between translations cascades, so a forgotten table of another kind stops every permanent delete |
 | The guard names the columns it lets through | `refuse_archived_change`, `20261223090000_article_archive.sql:111-114` | A new column that points at another article cannot be cleared on an archived one until it is added there |
 | Images are linked by text only | `lead_image_url` and the body in the article tables and contributors' texts, `article_events.content`, `public.contributors.portrait_url` | "Used only by this article" is worked out by searching every address in every text and copy |
@@ -299,7 +317,7 @@ Line numbers here are from earlier scans and may have moved.
 | Retry button is repeated | `ArticleFeedList`, `App.tsx` and four pages | Changes must be made in each |
 | Unused code | `arrowMotion` and `LINK_HOVER` in `src/lib/motion.ts` | Small clutter. `Ad.body` is also fetched but never shown. Since US-0213 nothing on the site calls the function's action `contributors`. |
 
-Link previews come from a Netlify edge function (`src/preview/edge.ts`). It sends every answer but status 200 on without a preview and without a log line (`edge.ts:32-36`), so a fault there leaves no trace in the log; the smoke test and the monitor look for it.
+Link previews come from a Netlify edge function (`src/preview/edge.ts`). It sends every answer but status 200 on without a preview and without a log line, so a fault there leaves no trace in the log; the smoke test and the monitor look for it.
 
 The code has no TODO, FIXME or HACK comments in the site, the functions, the tests or the migrations. When last counted it had two `react-hooks/exhaustive-deps` suppressions, both in `src/resources/useArticle.ts`, and two lint suppressions for type declarations in `cypress/support/`. Two `ponytail:` notes mark deliberate simplifications: `src/preview/linkPreview.ts:316`, where the tags are found with regular expressions as `index.html` writes them, and `src/editorial/ReportsPage.tsx:48`, where every report is loaded at once.
 
@@ -308,7 +326,7 @@ The code has no TODO, FIXME or HACK comments in the site, the functions, the tes
 - The browser holds only the public anon key and, for an editor or contributor, their own session. No secrets are in the repository.
 - Readers' identity is not used anywhere: the code sets no cookies, and no function reads or stores an IP address. What the hosting services log by themselves is outside the repository.
 - Public roles can only read. Drafts and scheduled articles are kept out by the read policy, and drafts also by each query.
-- Readers can read every column of a published row in `public.articles` past the content API, and of a visible profile in `public.contributors`. A new column there is public from the start.
+- Readers can read every column of a published row in `public.articles` past the content API, and of a visible profile in `public.contributors`. A new column there is public from the start, so a change that waits must never be kept there.
 - Editorial content, contributors' texts and received analyses are in a private schema. Each of the tool's functions checks the caller in the database at every request, so a removed editor or contributor is refused at once. The tests call every function as a visitor, a stranger and a removed person.
 - Editors and contributors reach different copies of a text, and a contributor's functions give only the person's own.
 - Links in e-mails hold 32 random bytes, only their fingerprint is stored, and the code is in the part of the address that is not sent to servers. They can be used once, and answers never say whether an address has an account.

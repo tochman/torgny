@@ -50,6 +50,33 @@ describe('a contributor’s own texts (US2.1)', () => {
     rows.forEach(([, words], index) => expect(shown[index]).toHaveTextContent(words));
   });
 
+  it('shows where a change to a published text is (US-0211 FR5.3)', async () => {
+    const at = '2027-01-09T13:05:00Z';
+    const rows = [
+      ['draft', 'Ändring ej inskickad', 'Ändring sparad 9 januari 2027'],
+      ['waiting', 'Ändring väntar', 'Ändring inskickad 9 januari 2027'],
+      ['returned', 'Ändring returnerad', 'Ändring returnerad 9 januari 2027'],
+    ] as const;
+    resource.listOwnTexts.mockImplementation(() =>
+      answered(
+        rows.map(([state], index) => ({
+          ...text,
+          id: `t-${index}`,
+          state: 'published',
+          publishAt: '2027-01-03T07:00:00Z',
+          change: { state, at, closed: false },
+        })),
+      ),
+    );
+    renderAsContributor(<MyTextsPage />);
+    const shown = await screen.findAllByTestId('text-row');
+    rows.forEach(([, label, time], index) => {
+      expect(shown[index]).toHaveTextContent(time);
+      expect(within(shown[index]!).getByTestId('change-state')).toHaveTextContent(label);
+      expect(within(shown[index]!).getByTestId('text-state')).toHaveTextContent('Publicerad');
+    });
+  });
+
   it('says which texts are drafts again, until each is opened (after BR3.6)', async () => {
     const at = '2026-12-31T08:00:00Z';
     const publishAt = '2027-01-02T07:00:00Z';

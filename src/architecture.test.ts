@@ -92,10 +92,13 @@ describe('architecture: the editor tool is loaded on demand', () => {
     const entrance = [...loadedWith('./editorial/EditorialApp.tsx')];
     const forContributors = [...loadedWith('./editorial/ContributorPages.tsx')];
     const forEditors = [...loadedWith('./editorial/EditorPages.tsx')];
-    const contributorsOwn = ['MyTextsPage', 'WriteTextPage', 'ContributorPages'];
+    const contributorsOwn = [
+      ...['MyTextsPage', 'WriteTextPage', 'ContributorPages', 'ChangeTextPage', 'KeptChange'],
+    ];
     const editorsOwn = [
       ...['EditorPages', 'ArticleEditPage', 'ArticleListPage', 'ContributorsPage', 'ReportsPage'],
       ...['AnalysesPage', 'AttitudesPage', 'InboxPage', 'SubmissionPanel', 'AccessSection'],
+      'ReviewChangePage',
     ];
     const named = (names: string[]) => names.map((name) => `./editorial/${name}.tsx`);
     expect(forContributors).toEqual(expect.arrayContaining(named(contributorsOwn)));

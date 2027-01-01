@@ -45,6 +45,40 @@ describe('what was decided about a text (decisions BR3.1)', () => {
     expect(screen.getByTestId('record')).toHaveTextContent(words);
   });
 
+  it('has what was decided about changes in the same list, by time (US-0211)', async () => {
+    const change = { id: 1, by: 'Anna Ek', own: false };
+    resource.getRecords.mockImplementation(() =>
+      answered({
+        records: [makeRecord({ at }), makeRecord({ id: 2, at: later, kind: 'taken_down' })],
+        changes: [
+          { ...change, kind: 'submitted', by: 'Nils Prov', at: '2026-12-31T10:00:00Z' },
+          { ...change, id: 2, kind: 'returned', at: '2027-01-01T10:00:00Z', comment: 'Källa?' },
+        ],
+      }),
+    );
+    show();
+    const shown = (await screen.findAllByTestId('record')).map((row) => row.textContent);
+    expect(shown).toEqual([
+      expect.stringContaining('skickade in texten'),
+      'Nils Prov skickade in en ändring 31 december 2026 kl. 11:00.',
+      'Anna Ek returnerade ändringen 1 januari 2027 kl. 11:00.Källa?',
+      expect.stringContaining('avpublicerade texten'),
+    ]);
+  });
+
+  it.each([
+    ['taken_back', 'Anna Ek tog tillbaka ändringen'],
+    ['published', 'Anna Ek publicerade ändringen'],
+    [
+      'closed',
+      'Anna Ek avpublicerade texten 30 december 2026 kl. 11:00, medan en ändring väntade.',
+    ],
+    ['access_removed', 'Ändringen togs tillbaka 30 december 2026 kl. 11:00, när skribentens'],
+  ] as const)('says what happened to a change: %s (US-0211)', (kind, words) => {
+    renderAsEditor(<Records changes={[{ id: 1, kind, at, by: 'Anna Ek', own: true }]} />);
+    expect(screen.getByTestId('record')).toHaveTextContent(words);
+  });
+
   it('shows a comment as it was written, never as code', async () => {
     const comment = 'Rad ett\n<b>två</b>';
     resource.getRecords.mockImplementation(() =>

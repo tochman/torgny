@@ -1,6 +1,6 @@
 # Technology Stack
 
-Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scans since 2026-12-22 only the CI file and the version ranges in `package.json` were re-read, last on 2027-01-01; no package has been added since.
+Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scans since 2026-12-22 only the CI file and the version ranges in `package.json` were re-read, last earlier on 2027-01-01; no package has been added since. The scan for US-0211 the same day re-read neither.
 
 ## Languages and runtimes
 
@@ -11,6 +11,7 @@ Versions are those locked in `package-lock.json` unless noted. They come from th
 | Deno | 2, in the Supabase edge runtime | Edge functions |
 | PostgreSQL | 17 | Database, and the tool's backend in SQL and PL/pgSQL |
 | SQL | | Migrations, seed, pgTAP tests |
+| Python | 3, by hand only | Making the films for writers, see "Tools for the guide" |
 
 ## Site
 
@@ -25,9 +26,9 @@ Versions are those locked in `package-lock.json` unless noted. They come from th
 | Fontsource Source Serif 4 | 5.3.2 | Article text |
 | Vite, `@vitejs/plugin-react` | 8.4.3, 6.3.1 | Development server and build |
 
-No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The tool's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library.
+No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The tool's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library. Films are shown with the browser's own `<video>` element and subtitles in WebVTT.
 
-There is also no library or service for analytics, tracking, advertising, cookie consent or captcha (checked 2026-12-30, also in `supabase/`), and none for making a PDF, recording a screen, playing or editing video, or speech (`package.json`, 2027-01-01). E-mail is sent with Resend's HTTP API and `fetch`, without a library. From the browser, the tool's calls (60 seconds) and the contact form's (15 seconds) have a time limit; the public pages' reads have none.
+There is also no library or service for analytics, tracking, advertising, cookie consent or captcha (checked 2026-12-30, also in `supabase/`), and none for making a PDF, recording a screen, playing or editing video, or speech (`package.json`, 2027-01-01). E-mail is sent with Resend's HTTP API and `fetch`, without a library. From the browser, the tool's calls (60 seconds, 15 for a contributor's pages) and the contact form's (15 seconds) have a time limit; the public pages' reads have none.
 
 ## Backend
 
@@ -73,20 +74,24 @@ Platform knowledge, not checked in this repository: in Supabase, a file in Stora
 | Vitest, `@vitest/coverage-v8` | 5.1.2 | Unit, component and integration tests |
 | Testing Library: React, user-event, jest-dom | 16.3.3, 14.6.15, 8.0.0 | Component tests |
 | jsdom | 31.3.0 | Browser stand-in for Vitest |
-| Cypress | 15.21.2 | Browser tests. Can take screenshots; recording of video is turned off in `cypress.config.ts`. |
+| Cypress | 15.21.2 | Browser tests, and by hand the pictures for the guide. Recording of video is turned off in `cypress.config.ts`. |
 | axe-core, cypress-axe | 4.14.1, 1.7.0 | Accessibility checks |
 | pgTAP | from the Supabase local stack | Database tests |
-| Lighthouse CI | 0.17.0 | Loading speed and layout shift, with the Chrome of the CI machine |
+| Lighthouse CI | 0.17.0 | Loading speed and layout shift on the homepage, an article, `/eu` and `/skribenter`, with the Chrome of the CI machine |
 | ESLint, typescript-eslint | 10.17.0, 8.75.0 | Linting |
 | Prettier | 3.10.3 | Formatting |
 
-Cypress and Lighthouse CI are the only tools here that drive a browser.
+Cypress and Lighthouse CI are the only tools in CI that drive a browser.
+
+### Tools for the guide
+
+Used by hand when the guidebook or the films are made again (`docs/guide/README.md`), and needed neither by the site, the tests nor CI: Google Chrome for the PDF and the pictures, Python 3 and `ffmpeg` for the films, `cwebp` for the still pictures, and ElevenLabs for the voice. They are not in `package.json`, no versions are pinned, and nothing in the repository calls ElevenLabs. The finished files are in the repository.
 
 ## Hosting and operations
 
 | Service | Used for |
 |---|---|
-| Netlify | Static site, the way to contributors' pictures at `/bilder/`, one edge function for link previews and the image service for their pictures. Through `netlify-cli` 26.2.0 pinned in CI. |
+| Netlify | Static site with the guidebook and the films, the way to contributors' pictures at `/bilder/`, one edge function for link previews and the image service for their pictures. Through `netlify-cli` 26.2.0 pinned in CI. |
 | Supabase | Database, sign-in, file storage, edge functions and the scheduled jobs |
 | GitHub Actions | Checks, deploy, monitoring twice a day |
 | GitHub Issues | Monitoring alerts, labelled `monitor-alert` |
@@ -109,6 +114,7 @@ Values are never in the repository.
 | `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | Deploy. The last is also written into `netlify.toml` before the site is deployed. |
 | `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID` | Deploy |
 | `ARTICLES_STUB_PORT` | Local stub server, 54321 by default |
+| `CHROME` | Another Chrome than the usual one, for making the guide |
 
 In the deploy, each secret is given to the single steps that need it, never to the whole job. A function's own secret takes effect without a release, and no step checks that it is there.
 

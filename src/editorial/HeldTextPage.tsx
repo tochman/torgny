@@ -92,7 +92,7 @@ export function HeldTextPage({
         <h2 id="records-title" className="m-0 text-2xl font-black">
           {text('records.title')}
         </h2>
-        <Records records={records} />
+        <Records records={records} changes={data.held.changes} />
       </section>
       {data.held.canDelete && revision !== undefined && (
         <DeleteForGood

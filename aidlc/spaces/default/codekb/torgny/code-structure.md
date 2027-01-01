@@ -17,15 +17,16 @@ Line numbers outside the files named in `reverse-engineering-timestamp.md` as an
 | `src/preview/` | The Netlify edge function that writes link previews; bundled by `vite.edge.config.ts` |
 | `src/lib/` | Image detection, treatment and sizes, motion, text helpers, a guard for the browser's back button, the reading list |
 | `src/styles/` | Tailwind setup and design tokens; `editorial.css` belongs to the tool |
+| `src/guide/` | One test, which compares the guidebook and the films with the code |
 | `src/test/` | Test data, render helpers, test of the sample content migration; `editorial*` files for the tool |
 | `supabase/functions/<name>/` | The entry of each of the eight functions: `articles` (with its database queries), `feed`, `write-draft`, `commons-images`, `contact`, `access`, `mail`, `pictures` |
 | `supabase/functions/_shared/` | The logic of the eight functions, the checks of a contact message and of a password that the site uses too, the words of the e-mails, the editorial line, the list of parties, and their tests |
 | `supabase/migrations/`, `supabase/tests/` | Schema, sample content, pgTAP tests and three integration tests |
 | `cypress/` | Browser tests, sample site data, in-memory repository, stand-in for the tool's backend |
 | `scripts/` | Stand-in for the function `articles`, used by Lighthouse |
-| `docs/` | Epics, features, design guidelines, legal note |
+| `docs/` | Epics, features, design guidelines, legal note, and `guide/` with the sources of the guidebook and the films |
 | `assets/design/` | Design references; not shipped |
-| `public/` | Wordmark and sample images with credits. See "Static Files and a Film" in `architecture.md`. |
+| `public/` | Wordmark, sample images with credits, and `guide/` with the guidebook and the films. See "Static Files and a Film" in `architecture.md`. |
 
 ## Entry points
 
@@ -60,6 +61,7 @@ Line numbers outside the files named in `reverse-engineering-timestamp.md` as an
 - **Only added**: records (`article_events`, `article_removals`, `review_records`, decisions, links, marks, draft runs, attitude versions) get new rows; a removal is a date on the row. The exceptions are `editorial_delete`, which removes an archived article with its events and links, the link to a translation, which is one row that is changed or removed, and what goes at night when a contributor's text or person is deleted.
 - **A right answers, it does not refuse**: a function that needs more than being an editor answers `not_allowed` (`editorial_save_attitudes`, `editorial_delete`), so that the access test and the tool's "no access" page stay for people who are not editors.
 - **Every save says whose it is**: a contributor's functions take the contributor's id and refuse it when somebody else is signed in, so that a tab left open cannot save in another person's name.
+- **Rows are locked in one order**: the counter of e-mails, the advisory lock on addresses, the article with its public row, the contributor's text, the person, then account and link, and the queue of e-mails last. A new function that takes more than one must follow it.
 - **Comments cite requirements**: `FR`, `NFR` and `BR` ids refer to the requirements of earlier AI-DLC work. The same number means different things in different files; "review FR" means the review of analyses, "drafts FR" perspective pieces, "languages FR" language versions of analyses, "translations FR" the link between own articles (US-0103), "attitudes FR" the attitudes to the parties, "archive FR" archive and delete, "commons FR" the image search, "corrections FR" reports and corrections (US-0607), "versions FR" earlier versions of an article and "US-0613 FR" the redesign. In US-0201 the words are the parts of that work: "writing", "entry", "decisions", "pictures", "after" and "leaving".
 
 ### Article body
@@ -97,7 +99,7 @@ Received analyses use ordinary Markdown. `src/domain/analysisText.ts` parses the
 - `AttitudesPage.tsx` shows every version of the attitudes and, for an editor with the right, a form for a new one.
 - `stockholmTime.ts` turns Swedish time into a moment and back. Pages show dates with `moment()` from `useTexts()`.
 
-`ArticleListPage.tsx` is the model for a list with states: it loads all rows, filters in the browser and shows 50 at a time. A row shows headline, state, language, format, contributor and labels for what needs attention, and nothing about other languages. `AttitudesPage.tsx` and `InboxPage.tsx` are simpler pages.
+`ArticleListPage.tsx` is the model for a list with states: it loads all rows, filters in the browser and shows 50 at a time. A row shows headline, state, language, format, contributor and labels for what needs attention, and nothing about other languages. The filter `changes` has published articles with changes that are not published. `AttitudesPage.tsx` and `InboxPage.tsx` are simpler pages.
 
 ### The article's page
 
@@ -122,9 +124,11 @@ The side column has the publish panel, `SubmissionPanel` for a contributor's tex
 | `section-corrections` | 990 | `CorrectionsSection`: reports and their outcome, and corrections to readers |
 | `section-history` | 1006 | Who created, last saved and last published, and the button for earlier versions. Shown for archived articles too. |
 
+While a contributor's text waits (`isWaiting`, `:276`), the translation (`:346`), the corrections (`:374`) and the archive (`:1083`) are left out. When `editorial_get` does not find an article because its contributor holds it, the page shows `HeldTextPage` or `DeclinedTextPage` instead (`:625-628`).
+
 An archived article's fields are inside a disabled `fieldset`. The list of all articles is loaded only for an opposing view, to choose the other side among those that are not drafts (`choosablePairs`).
 
-`ArticlePreview.tsx` draws any `ArticleContent` as readers would see it.
+`ArticlePreview.tsx` draws any `ArticleContent` as readers would see it, and with `writer` any of a contributor's.
 
 ### Where the part for contributors stands
 
@@ -144,17 +148,37 @@ Built in US-0201. What each screen says and does is in `developer-scan.md` of th
 
 Limits on where such code can stand, in `src/architecture.test.ts`: only the delayed import of `'../editorial/EditorialApp'` in `App.tsx` may reach the tool or its resources; a contributor's pages never load the editors', nor the other way round; the terms and the policy come only with their own pages; only `editorialClient.ts` may import the full `supabase-js`. There is no autosave. Every one-part address under `/skribenter/` is read as a contributor, so another public page cannot stand there without a route of its own.
 
-### Where a guide and a film could be linked
+### Where a published text is shown to its writer, and changed by editors
 
-From the scan for US-0214. None of this exists.
+From the scan for US-0211 on 2027-01-01. How it works is in `architecture.md` under "A Contributor's Text After Publication".
 
-| Place | Code | Comes with |
-|---|---|---|
-| The invitation page | `ContributorsPage.tsx`, `invitation.*` in both dictionaries | `ContributorsPage.test.tsx` and `contributor.cy.ts`, which fix the texts and the links; approved wording |
-| The invitation e-mail | `accessMail.ts`, two versions in two languages | `accessMail.test.ts` |
-| The tool | The footer in `ContributorPages.tsx`, the empty list in `MyTextsPage.tsx`, the panel in `WritingParts.tsx` | `texts.ts`, and the contributor specs in Cypress |
-| The files | `public/`, or another host | "Static Files and a Film" in `architecture.md` |
-| A page of its own | See "Where a text page goes" | |
+| To change | Places |
+|---|---|
+| When the writer can write | `isWritable`, `contributorModel.ts:149`, used at `WriteTextPage.tsx:96`; the same rule in `contributor_save`, `contributor_submit`, `contributor_delete`, `editorial.picture_room` and `editorial.may_add_picture` |
+| What a published text looks like to its writer | The reading view, `WriteTextPage.tsx:459-517`, with `TextToRead` and, for what cannot be changed, `MailToTorgny` (`:492-496`); the list, `MyTextsPage.tsx:86-122` |
+| The writer's states | The check in `20261231090000:102-104`, `editorial.contributor_text_json`, `contributorModel.ts`, `TextState` in `WritingParts.tsx`, the `write.state.*` texts |
+| The editors' inbox | `editorial_waiting` and `editorial_past_submissions` in `20261231110000`, `InboxPage.tsx` |
+| The decision | `editorial.refuse_text` and `editorial_publish` in `20261231110000`, `SubmissionPanel.tsx`, `DecisionDialog.tsx`, and `PublishPanel.tsx`, which shows other buttons while a text waits |
+| A new kind of record | The checks on `editorial.review_records` (`20261231090000:116-130`, `20261231110000:34-50`, `20261231140000:42-48`), `editorial.queue_mail`, `contributorModel.ts`, `Records.tsx` and the `record.*` texts |
+| Showing what differs | `diffText` in `versions.ts:122`. `Comparison` is private in `VersionsDialog.tsx:77` and compares an `ArticleContent`. |
+| Where text or pictures of a change may be kept | Wherever it is, it must be known to `public.pictures_to_delete`, `editorial.may_open_picture`, `editorial.image_is_used`, `editorial.delete_text`, `editorial_delete`, `editorial.text_fate`, `editorial.clean_text` and `editorial.erase_person` |
+| Tests | `contributor_decisions.test.sql`, `after_the_decision.test.sql`, `contributorWriting.integration.test.ts`, `contributor-writing.cy.ts`, `contributor-decisions.cy.ts`, `editorialStub.ts` |
+| What is said outside the tool | `guide.html:339`, film 4, perhaps the terms and the policy; see "Words that differ" in `business-overview.md` |
+
+### Where the guide and the films are
+
+Built in US-0214, live since 2027-01-01.
+
+| Part | Place |
+|---|---|
+| Sources | `docs/guide/`: `guide.html` (one `<section class="p">` for each page), `script.md`, `subtitles-en.md`, `voice/` with `timing.json`, `shots/`, `capture.cy.ts`, `films.py`. Its `README.md` says how each is made again. |
+| Finished files | `public/guide/`: `skriva-for-torgny.pdf`, and for each film `film-<n>.mp4`, `.webp`, `.sv.vtt`, `.en.vtt` |
+| On the invitation page | `GuideFilms.tsx` in `src/components/`, sizes and lengths in `guideFiles.ts`, texts `guide.*` in both dictionaries |
+| In the tool | `foot-guide` in `ContributorPages.tsx`, `first-guide` in the empty list of `MyTextsPage.tsx`, both in a new tab |
+| In the invitation e-mail | `accessMail.ts`, a line in each version |
+| Tests and checks | `src/guide/guide.test.ts` (labels, limits, e-mails, page numbers, sizes), `GuideFilms.test.tsx`, `contributor.cy.ts`, Lighthouse on `/skribenter`, `check_guide` in `monitor.yml` |
+
+A label in the guidebook is marked with `data-t`, a limit with `data-n` and an e-mail with `data-mail`; the test compares only these. Ordinary sentences, the pictures and the films are not checked. The test reads limits from named migration files, so a limit that a later migration changes must also be given a new place there.
 
 ### Analyses in the tool
 
@@ -199,8 +223,11 @@ Functions that have been replaced. The others stand where they were made. The mi
 | `editorial_delete` (new signature) | `20261231140000` | |
 | `editorial.article_json` | `20261231140000`, where what it was is `any_article_json` | `20261231130000`, `20261231140000` |
 | `editorial.held_state`, `editorial.may_be_deleted`, `editorial.mail_counts`, `editorial.set_visible_from`, `editorial.public_article_changed` | `20261231140000` | |
-| `editorial_save`, `editorial_unpublish`, `editorial_archive`, `editorial.not_there`, `editorial.delete_text` | `20261231130000` | |
-| `editorial_publish` | `20261231110000` | `20261231130000` |
+| `editorial_save`, `editorial_unpublish`, `editorial_archive`, `editorial.not_there`, `editorial.delete_text` | `20261231130000`. `editorial_save` calls `editorial.save_article`, whose body is in `20261224090000`. | |
+| `editorial_publish` | `20261231110000`. It calls `editorial.publish_article`, whose body is in `20261219090000:1012-1103`. | `20261231130000` |
+| `mail_next` | `20261231130000` | `20261231140000` |
+| `editorial.hand_back`, `editorial.record_json` | `20261231110000` | `20261231140000` |
+| `contributor_delete`, `pictures_to_delete`, `editorial.may_open_picture` | `20261231120000` | `20261231130000`, `20261231140000` (`may_open_picture`) |
 | `editorial_waiting`, `editorial.lock_article`, `editorial.conflict`, `editorial.is_open` | `20261231110000` | |
 | `editorial_records`, `editorial_connect_profile`, `editorial_access`, `editorial.contributor_json`, `editorial.contributor_text_json`, `editorial.refuse_contributor_change`, `contributor_submit` | `20261231110000` | `20261231120000` to `20261231140000` |
 | `contributor_save`, `tool_me`, `access_invite`, `access_sent` | `20261231100000` | `20261231110000` to `20261231140000` |
@@ -241,9 +268,9 @@ Functions that have been replaced. The others stand where they were made. The mi
 | Dates on cards | `ArticleMeta.tsx:33`, and `NewsCard.tsx`, which shows only the time of day |
 | The article's fields | `ArticleRow` and `handleGet` in `articleHandler.ts`, `toArticle` and `toCorrection` in `src/domain/article.ts`. `ViewedArticle` leaves out `updatedAt`. `firstPublishedAt` and `changedAt` come from `article_dates` (`articles/index.ts:125`). |
 | Editor's preview | `ArticlePreview.tsx` builds the article for `ArticleView` itself, so anything new on the page must be passed on there too, as `corrections` and the dates are. The dates come from `article_dates` too (`ArticleDates` in `model.ts`). |
-| Publishing changes | `PublishPanel.tsx`: "Publicera ändringar" sends `update` at once, without a question or a note, and says nothing about corrections. The button says "Publicera de nya källorna" when only sources differ. |
-| Which event is written | `editorial_publish`, `20261231110000_contributor_decisions.sql` from line 946 |
-| Corrections and reports in the tool | `CorrectionsSection.tsx` on the article's page, `ReportsPage.tsx` for all articles, `correctionsModel.ts` for the answers |
+| Publishing changes | `PublishPanel.tsx:322-331`: "Publicera ändringar" sends `update` at once, without a question or a note, and says nothing about corrections. The button says "Publicera de nya källorna" when only sources differ. |
+| Which event is written | `editorial.publish_article`, `20261219090000_perspective_drafts.sql:1087-1094` |
+| Corrections and reports in the tool | `CorrectionsSection.tsx` on the article's page, `ReportsPage.tsx` for all articles, `correctionsModel.ts` for the answers. The rule for when a correction is needed is a text, `corrections.guideline`; changes that are not published give a warning there (`:457-464`). |
 | Comparing versions | `VersionsDialog.tsx` compares the chosen kept version with the text in the form (`content`), not two kept versions with each other |
 | A decision with a note | For analyses `editorial_decide` in `20261218090000` and `AnalysisDecision.tsx`: add-only, note of at most 2,000 characters. For contributors' texts `editorial.refuse_text` in `20261231110000` and `DecisionDialog.tsx`, with the same length. |
 | A reason in one line | `ReasonField` in `Dialog.tsx` and `editorial.removal_reason`, at most 1,000 characters |
@@ -259,16 +286,16 @@ From the scan for US-1007 on 2026-12-29, corrected on 2027-01-01.
 
 | Place | What is there |
 |---|---|
-| The address | `CONTACT_EMAIL`, `src/app/contact.ts:5`. Written out again as `MAILBOX` in `_shared/mailer.ts`, which must be changed with it, and in tests. The deploy stops if `contact.ts` contains `example.com` (`ci.yml:141-147`), so an address kept elsewhere is not checked. |
+| The address | `CONTACT_EMAIL`, `src/app/contact.ts:5`. Written out again as `MAILBOX` in `_shared/mailer.ts`, which must be changed with it, in the guidebook (`guide.html`) and in tests. The deploy stops if `contact.ts` contains `example.com` (`ci.yml:141-147`), so an address kept elsewhere is not checked. |
 | Contact section | `AboutPage.tsx:64-87`, id and hash `kontakt`, `tabIndex={-1}`, region named by its heading, test id `about-contact`. Company, address as text, a link to the invitation (`contact-write`), and the form. |
 | The form | `src/components/ContactForm.tsx`, test ids `contact-<field>`, `contact-submit`, `contact-error`, `contact-done` and `contact-privacy-policy`. Reasons, limits and the check are in `supabase/functions/_shared/contactMessage.ts`, shared with the function. |
-| Its texts | `about.contactTitle` and `contact.*`, `dictionaries.ts:252-289` and `:543-579`. `{policy}` is split in the form. Approved wording, changed only with the product owner's approval. |
+| Its texts | `about.contactTitle` and `contact.*` in both parts of `dictionaries.ts`. `{policy}` is split in the form. Approved wording, changed only with the product owner's approval. |
 | The e-mail to the mailbox | `contactHandler.ts`: reasons in Swedish and the layout |
-| Its address | `CONTACT_PATH`, `navigation.ts:31`. Scrolling and focus: `useScrollToNewPage.ts:33-40`. |
-| Footer | `SiteFooter.tsx:33-35`, `footer-contact`, text `footer.contact` (`dictionaries.ts:72`, `:377`) |
+| Its address | `CONTACT_PATH` in `navigation.ts`. Scrolling and focus: `useScrollToNewPage.ts:33-40`. |
+| Footer | `SiteFooter.tsx:33-35`, `footer-contact`, text `footer.contact` |
 | Menu | `MORE_ITEMS`, `SiteMenu.tsx:16-21`: no contact entry. It marks the current page with `NavLink`, which looks at the path and not the section, so an entry with `CONTACT_PATH` would be marked together with About. |
-| Report an error | `ReportError.tsx:14-29`, texts `report.*`, `dictionaries.ts:117-122` and in English from `:417`. Still an e-mail link after US-1013. |
-| Invitation | `ContributorsPage.tsx:41-58`, texts `invitation.*`, `dictionaries.ts:190-203`, `:485-498`. Uses `report.address` for the address as text. |
+| Report an error | `ReportError.tsx:14-29`, texts `report.*`. Still an e-mail link after US-1013. |
+| Invitation | `ContributorsPage.tsx`, texts `invitation.*`. Uses `report.address` for the address as text. |
 | Privacy policy and terms | `privacyPolicy.ts` and `contributorTerms.ts` put the address in the text; `TextPage.tsx:5-9` makes it a link. Only that address and `imy.se` become links, so another address or an address with a subject needs a change there. |
 | The tool | `PasswordPage.tsx`, `AskForPassword.tsx`, `TermsToAccept.tsx` and `WritingParts.tsx`, as e-mail links. E-mails to contributors can be answered to the same mailbox. |
 | The company | `COMPANY` in `contact.ts:11-14`, one text for each language, used by the contact section, the privacy policy and the terms. A change there changes their published text. |
@@ -276,20 +303,22 @@ From the scan for US-1007 on 2026-12-29, corrected on 2027-01-01.
 
 ### Where the contributors page is named and used
 
-From the scan for US-0213 on 2026-12-29, corrected after the invitation was built. `src/editorial/ContributorsPage.tsx` is another component with the same name, for the tool.
+From the scan for US-0213 on 2026-12-29, corrected after the invitation and the guide were built. `src/editorial/ContributorsPage.tsx` is another component with the same name, for the tool.
 
 | Place | What is there |
 |---|---|
-| Page and route | `src/pages/ContributorsPage.tsx`, the route `skribenter` in `App.tsx`. The profile is `skribenter/:slug`. |
-| Header and menu | `NAV_ITEMS`, `navigation.ts:23`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:110` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
+| Page and route | `src/pages/ContributorsPage.tsx`, the route `skribenter` in `App.tsx`, and `CONTRIBUTORS_PATH` in `navigation.ts`. The profile is `skribenter/:slug`. |
+| Header and menu | `NAV_ITEMS` in `navigation.ts`, with `nav.contributors`. Drawn by `SiteHeader.tsx:48` and `SiteMenu.tsx:110` without `end`, so the item is also marked as current on every profile. The footer does not link to the page. |
 | About page | `AboutPage.tsx:60-62`, a link with `invitation.title` as its text, and `:82-84` in the contact section |
-| Title and description | `ContributorsPage.tsx:13-17` in the browser and `linkPreview.ts:124` for shared links, both from `invitation.title` and `invitation.description`. A fixed page's description is not shortened. |
-| Text | The keys `invitation.*` in both dictionaries, approved by the product owner |
+| The tool and the invitation e-mail | See "Where the guide and the films are" |
+| Title and description | `ContributorsPage.tsx` in the browser and `linkPreview.ts:124` for shared links, both from `invitation.title` and `invitation.description`. A fixed page's description is not shortened. |
+| Text | The keys `invitation.*` and `guide.*` in both dictionaries, approved by the product owner. `{terms}` is split in the page and becomes a link to the terms. |
+| Films and guidebook | `GuideFilms.tsx`, last on the page |
 | Data | None: the page fetches nothing and lists nobody. The function's action `contributors` still exists, but nothing on the site calls it. `toContributorList` in `articleResource.ts` is used by the search. |
 | Key kept from the old page | `contributors.title`, the heading above contributor hits in `SearchPage.tsx:66` |
 | Shared parts | `ContributorLink` is used by search and related content |
 | Text page to copy | `AboutPage.tsx`: heading with an accent slash, paragraphs with `max-w-160 text-lg font-medium`, sections with `HEADING` and `LINK`, contact box with `bg-surface-muted p-7`. `ContributorsPage.tsx` is the other one with a layout of its own. A page that is only headings, text and points uses `TextPage`, see below. |
-| Filled-in e-mail | `ContributorsPage.tsx:41-50`: a subject only. `ReportError.tsx:14-29`: subject and body with `encodeURIComponent`, line breaks as CRLF. Both write the address as text for readers without an e-mail program (`report.address`). There is no general helper. |
+| Filled-in e-mail | `ContributorsPage.tsx`: a subject only. `ReportError.tsx:14-29`: subject and body with `encodeURIComponent`, line breaks as CRLF. Both write the address as text for readers without an e-mail program (`report.address`). There is no general helper. |
 
 There is no sitemap, `robots.txt` or structured data.
 
@@ -299,7 +328,7 @@ From the scan for US-1002 on 2026-12-29, corrected on 2027-01-01. The five text 
 
 | Step | Place |
 |---|---|
-| Address | A constant in `navigation.ts:26-37` |
+| Address | A constant in `navigation.ts` |
 | Route | In `App.tsx`, inside `Layout`. A page with much text is loaded on demand, as the policy and the terms are. |
 | Page | A component in `src/pages/` with `useDocumentMeta({ title, description, canonicalUrl })`. `PrivacyPage.tsx` is short. |
 | Text in the dictionaries | Keys in both `sv` and `en`, as `about.*` and `invitation.*`. The types force the same keys. Plain strings, so the component places the links. The policy and the terms have only title and description there (`privacy.*`, `terms.*`). |
@@ -325,7 +354,7 @@ Tests that such a page meets:
 | Place | What is there |
 |---|---|
 | Request and answer | `edge.ts:17-58`: gets the page, without the header `Range` when the request has one (`:17-31`), decides whether it is a page (`:32-36`), sets headers and sends it. The type of Netlify's context (`:7-9`) allows a request as the argument to `next`. |
-| Which addresses | `config` in `edge.ts:61-77`: GET on `/*` except those in `excludedPath` |
+| Which addresses | `config` in `edge.ts`, from line 61: GET on `/*` except those in `excludedPath`, which has `/guide/*` since US-0214 |
 | Texts and image | `previewFor` in `linkPreview.ts`, with `PAGES` for fixed pages, `fromArticle`, `fromContributor` and `ownImage` |
 | Tags | `insertPreview` in the same file. A new meta tag is one line with `meta()`, which adds `data-preview`. The pattern that clears old tags covers `description`, `og:*` and `twitter:*`. `twitter:image` has the same address as `og:image`. |
 | In the browser | `removeServerTags`, `useDocumentMeta.ts:99-105` |
@@ -373,6 +402,7 @@ Words that are easily mixed up:
 - "Writer": in the names of drafts it is the job that has Claude write, never a person.
 - "Restore": `editorial_restore`, `restoreArticle` and the texts `restore.*` take an article out of the archive; `editorial_restore_access` gives a person access again. Earlier versions use `versions.*` in the texts, and `restoreVersion` and `restoredContent` in the code.
 - "Version": `editorial_versions` and `ArticleVersion` are earlier versions of one article; `analysis_versions` those of an analysis; `LanguageVersion` and `language_version` the same external analysis in the other language. For own articles the names are `translation` (on the article) and `other_language` (on a search hit).
+- "Changes": `has_changes`, `changes_published` and "Publicera ändringar" are an editor's saved changes to a published article. `decide.changes` and `changed_by_editor` are about what an editor changed in a contributor's text before a decision.
 - "Origin": where content comes from, not the original of a translation.
 
 "Rättad" and "Rättelser" (`analysisStatus.corrected`, `analysis.changes`, `analysis.correctedOn` in `src/editorial/texts.ts`), with the status `corrected` in `analysisModel.ts`, mean that a source has changed an analysis it sent. A correction of Torgny's own article is `corrections.*` in the tool's texts ("rättelse till läsarna"), `Correction` in `src/domain/article.ts` and `article.corrected` in the public texts.
@@ -398,7 +428,8 @@ Words that are easily mixed up:
 - **A new reason why no draft can be started**: `Refusal` or the handler's answers in `draftHandler.ts`, `DRAFT_ANSWERS` in `analysisModel.ts`, `REFUSED` in `AnalysisDraft.tsx`, and a text. An older open tool cannot read it.
 - **A changed privacy policy**: both languages, `version`, `appliesFrom` and `PRIVACY_APPROVED` in `src/domain/privacyPolicy.ts`, and `PrivacyPage.test.tsx`. Needs the product owner's approval.
 - **Changed terms for contributors**: both languages and the version in `src/domain/contributorTerms.ts`, `TERMS_APPROVED`, and a row in `editorial.terms_versions` with the same day, which says whether everybody must accept them again. Described in `supabase/README.md` under "Invitations and sign-in".
-- **An e-mail about a text**: `textMail.ts`, the kinds in `editorial.queue_mail` and `mail_next`, and `textMail.test.ts`
+- **An e-mail about a text**: `textMail.ts`, the kinds in `editorial.queue_mail` and `mail_next` and the check on `editorial.outgoing_mail` (`20261231130000:61-63`), and `textMail.test.ts`. An e-mail that the guidebook shows must also be changed in `guide.html`, or `guide.test.ts` fails; a new kind has to be added to the list in that test.
+- **A label, limit or e-mail that the guidebook shows**: also `guide.html`, and the PDF built again; see "Where the guide and the films are".
 - **A changed editorial line**: both languages, `version` and `approvedOn` in `editorialLine.ts`, and a new fingerprint in `editorialLine.test.ts`.
 - **Another source**: a row in `editorial.sources` and a secret in Supabase, as described at the top of `20261217090000_source_analyses.sql`. Its coverage area is described at the top of `20261220090000_analysis_languages.sql`.
 - **Another edge function**:
@@ -422,7 +453,7 @@ Words that are easily mixed up:
   - if it is about one article, the question whether editors hold it (`editorial.is_open`, `is_listed` or `is_own`)
 - **Function for contributors**: the same with the prefix `contributor_`, `editorial.require_contributor` and `contributorResource.ts`. `contributor_writing.test.sql` checks who may run those with that prefix.
 - **A right for some editors only**: a boolean column on `editorial.editors`, a SQL function for the administrator like `editorial.allow_attitudes` or `editorial.allow_admin`, clearing it in `editorial.remove_editor`, an outcome `not_allowed` in the function that needs it, and a flag in the answer that the page reads to decide what it offers (`may_change` in `editorial.attitudes_json`). The access test in `editor_tool.test.sql` then still passes for every editor.
-- **A new article state**: `editorial.state_of` and every function that reads it (`has_changes`, `article_json`, `editorial_list`, the checks in `editorial_publish`, `editorial_unpublish`, `editorial_discard`, `publish_problems`, `sources_changed`, `analysis_page`, `analysis_json`), `ARTICLE_STATES` in `model.ts`, `FILTERS` in `ArticleListPage.tsx`, `StateBadge` in `ui.tsx`, `PublishPanel.tsx`, the `state.*` texts, and the Cypress stand-in. An older open tool refuses an unknown state, so it must not reach the list before the tool that reads it. The archive avoided this by being a separate field.
+- **A new article state**: `editorial.state_of` and every function that reads it (`has_changes`, `article_json`, `editorial_list`, the checks in `editorial_publish`, `editorial_unpublish`, `editorial_discard`, `publish_problems`, `sources_changed`, `analysis_page`, `analysis_json`), `ARTICLE_STATES` in `model.ts`, `FILTERS` in `ArticleListPage.tsx`, `StateBadge` in `ui.tsx`, `PublishPanel.tsx`, the `state.*` texts, and the Cypress stand-in. An older open tool refuses an unknown state, so it must not reach the list before the tool that reads it. The archive avoided this by being a separate field. The same holds for a new state of a contributor's text in `contributorModel.ts`.
 - **Function for a background job**: granted to `service_role` only, as `feed_*`, `draft_*`, `access_*` and `mail_*`. `auth.uid()` is empty there: when a person is behind the call, send the id and check it with `editorial.is_editor_now`. `source_analyses.test.sql` expects exactly six functions named `feed_*`, and `perspective_drafts.test.sql` exactly five named `draft_*`.
 - **Page in the tool**: a route and a menu link in `EditorPages.tsx` or `ContributorPages.tsx`, an address in `paths.ts`, and texts in both languages in `src/editorial/texts.ts`. The widths and the accessibility check are in `cypress/e2e/editor.cy.ts`, `analyses.cy.ts` and the specs for contributors.
 - **Public page**: a route in `src/app/App.tsx`, the links in `navigation.ts`, `SiteFooter.tsx` or `SiteMenu.tsx`, texts in both dictionaries, and `useDocumentMeta` for title, description and canonical address. `ContributorPage` in `src/pages/` is an example with data, and `AboutPage` with text only; see "Where a text page goes". A new data hook must also be added to the mock in `App.test.tsx`.

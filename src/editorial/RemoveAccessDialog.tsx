@@ -18,7 +18,8 @@ function useConsequences(): (preview: RemovalPreview) => string[] {
   const { formatDate } = useLanguage();
   return (preview) => {
     const date = formatDate(preview.deleteOn);
-    type Counted = 'takeBack' | 'delete' | 'keep' | 'declined' | 'published' | 'scheduled';
+    type Counted =
+      'takeBack' | 'delete' | 'keep' | 'declined' | 'published' | 'scheduled' | 'written';
     const line = (what: Counted, count: number) =>
       count > 0 && text(`remove.${what}${count === 1 ? 'One' : 'Many'}`, { count, date });
     const { published, scheduled, toKeep } = preview;
@@ -29,6 +30,8 @@ function useConsequences(): (preview: RemovalPreview) => string[] {
       line('keep', toKeep),
       preview.unsubmittedChanges &&
         text(toKeep === 1 ? 'remove.changesOne' : 'remove.changesMany', { date }),
+      // Changes to texts that stay as they are (US-0211 FR4.5).
+      line('written', preview.changes ?? 0),
       line('declined', preview.declined),
       live.length > 0 &&
         text((scheduled || published) === 1 ? 'remove.untouchedOne' : 'remove.untouchedMany', {

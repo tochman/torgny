@@ -2,6 +2,12 @@
 // so that a text never ends up with somebody else who has signed in since (writing NFR1.14).
 import { err, ok } from '../domain/article';
 import {
+  type ChangeOutcome,
+  type WrittenChange,
+  toChangeOutcome,
+  toChangeRow,
+} from '../editorial/changeModel';
+import {
   type DeleteTextOutcome,
   type OwnText,
   type OwnTextSummary,
@@ -87,6 +93,55 @@ export function deleteOwnText(
 ): Answer<DeleteTextOutcome> {
   const args = { p_contributor: contributorId, p_id: id, p_revision: revision };
   return call('contributor_delete', args, toDeleteTextOutcome, PAGE_WAIT_MS);
+}
+
+/** One's own text with the change to it, if there is one, and what readers see now (US-0211). */
+export function getOwnChange(id: string): Answer<ChangeOutcome> {
+  return call('contributor_change', { p_id: id }, toChangeOutcome, PAGE_WAIT_MS);
+}
+
+export interface SaveChangeRequest {
+  contributorId: string;
+  id: string;
+  /** The revision of the change that the page started from; null for a new one. */
+  revision: number | null;
+  content: WrittenChange;
+}
+
+/** Readers see the published text as it is until an editor has published the change. */
+export function saveOwnChange(request: SaveChangeRequest): Answer<ChangeOutcome> {
+  const args = {
+    p_contributor: request.contributorId,
+    p_id: request.id,
+    p_revision: request.revision,
+    p_content: toChangeRow(request.content),
+  };
+  return call('contributor_save_change', args, toChangeOutcome, PAGE_WAIT_MS);
+}
+
+/** Sends the saved revision of a change to the editors. */
+export function submitOwnChange(
+  contributorId: string,
+  id: string,
+  revision: number,
+): Answer<ChangeOutcome> {
+  const args = { p_contributor: contributorId, p_id: id, p_revision: revision };
+  return call('contributor_submit_change', args, toChangeOutcome, PAGE_WAIT_MS);
+}
+
+export function takeBackChange(contributorId: string, id: string): Answer<ChangeOutcome> {
+  const args = { p_contributor: contributorId, p_id: id };
+  return call('contributor_take_back_change', args, toChangeOutcome, PAGE_WAIT_MS);
+}
+
+/** Deletes a change that does not wait. The published text stays. */
+export function deleteOwnChange(
+  contributorId: string,
+  id: string,
+  revision: number,
+): Answer<ChangeOutcome> {
+  const args = { p_contributor: contributorId, p_id: id, p_revision: revision };
+  return call('contributor_delete_change', args, toChangeOutcome, PAGE_WAIT_MS);
 }
 
 /** With the address that the picture has in the text, or why it cannot be added. */

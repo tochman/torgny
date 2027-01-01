@@ -33,6 +33,20 @@ const confirm = () => userEvent.click(screen.getByTestId('remove-confirm'));
 describe('the question before access is removed (US6.1, leaving BR1.2)', () => {
   beforeEach(() => vi.resetAllMocks());
 
+  it.each([
+    [1, '1 ändring av en publicerad text raderas 30 januari 2027. Texten ligger kvar som den är.'],
+    [
+      2,
+      '2 ändringar av publicerade texter raderas 30 januari 2027. Texterna ligger kvar som de är.',
+    ],
+  ])(
+    'says what happens to changes of published texts: %s (US-0211 FR4.5)',
+    async (changes, line) => {
+      open({ changes });
+      expect(await lines()).toEqual([line]);
+    },
+  );
+
   it('says what happens to the texts, one line for each kind', async () => {
     open({
       toTakeBack: 2,

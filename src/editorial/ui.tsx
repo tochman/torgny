@@ -13,6 +13,12 @@ const BUTTONS = {
   accent: 'bg-accent text-ink',
 };
 
+const BUTTON_CLASS =
+  'inline-flex min-h-11 cursor-pointer items-center justify-center border-2 border-ink px-4 py-1.5 text-base font-bold decoration-accent decoration-3 underline-offset-4 hover:underline disabled:cursor-default disabled:border-disabled-border disabled:bg-surface-muted disabled:text-text-muted disabled:no-underline';
+/** For links that look like buttons. */
+export const primaryLinkClass = `${BUTTON_CLASS} ${BUTTONS.primary}`;
+export const secondaryLinkClass = `${BUTTON_CLASS} ${BUTTONS.secondary}`;
+
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   look?: keyof typeof BUTTONS;
   testId: string;
@@ -23,7 +29,7 @@ export function Button({ look = 'secondary', testId, className = '', ...rest }: 
   return (
     <button
       type="button"
-      className={`inline-flex min-h-11 cursor-pointer items-center justify-center border-2 border-ink px-4 py-1.5 text-base font-bold decoration-accent decoration-3 underline-offset-4 hover:underline disabled:cursor-default disabled:border-disabled-border disabled:bg-surface-muted disabled:text-text-muted disabled:no-underline ${BUTTONS[look]} ${className}`}
+      className={`${BUTTON_CLASS} ${BUTTONS[look]} ${className}`}
       data-testid={testId}
       {...rest}
     />

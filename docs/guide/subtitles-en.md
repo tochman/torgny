@@ -42,4 +42,4 @@ Avböjd (Declined) means that the text is not published. Read the comment from t
 
 Publicerad (Published) means that everyone can read your text. Sometimes the editor sets a time, and until then it says Schemalagd (Scheduled). In Mina texter (My texts) you can copy the link and share it.
 
-Once the text is published, you cannot change it yourself. Write to the editors if something needs correcting. There is more in the guide. Good luck with your writing!
+Once the text is published, you can suggest changes. Readers see them only when an editor has approved them. There is more in the guide. Good luck with your writing!

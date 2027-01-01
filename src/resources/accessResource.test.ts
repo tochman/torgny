@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { makeEditorialContributor, makeEditorialRow } from '../test/editorialFactories';
+import {
+  makeEditorialContributor,
+  makeEditorialRow,
+  makeWaitingChangeRow,
+} from '../test/editorialFactories';
 
 const rpc = vi.fn();
 const invoke = vi.fn();
@@ -453,6 +457,117 @@ describe('invitations, links and what waits', () => {
       p_id: 'p-2',
       p_updated_at: null,
       p_profile: expect.objectContaining({ slug: 'sam-dahl', name: 'Sam Dahl' }) as unknown,
+    });
+  });
+
+  it('counts changes to published texts with the texts that wait (US-0211 FR3.1, C1)', async () => {
+    const change = {
+      id: 't-2',
+      contributor_name: 'Nils Prov',
+      headline: 'En rubrik',
+      language: 'sv',
+      submitted_at: '2027-01-09T13:05:00Z',
+      submitted_before: false,
+    };
+    rpc.mockResolvedValueOnce(answer({ count: 0, texts: [], changes: [change] }));
+    expect(await resource.listWaiting()).toMatchObject({
+      ok: true,
+      data: { count: 1, texts: [], changes: [{ id: 't-2', contributorName: 'Nils Prov' }] },
+    });
+  });
+
+  it('opens a change, adjusts it and returns it (US-0211 FR3.2, FR3.3, FR3.6)', async () => {
+    rpc.mockResolvedValueOnce(answer(makeWaitingChangeRow()));
+    const opened = await resource.getWaitingChange('t-1');
+    expect(opened).toMatchObject({
+      ok: true,
+      data: {
+        outcome: 'waiting',
+        waiting: {
+          contributorName: 'Nils Prov',
+          articleRevision: 7,
+          hasChanges: false,
+          change: { revision: 3, content: { body: 'Två bibliotek har stängt.' } },
+          published: { content: { body: 'Tre bibliotek har stängt.' } },
+          records: [{ kind: 'submitted', by: 'Nils Prov' }],
+        },
+      },
+    });
+    rpc.mockResolvedValueOnce(answer(makeWaitingChangeRow({ outcome: 'saved' })));
+    const content = {
+      headline: 'Ny',
+      standfirst: '',
+      body: 'Text.',
+      leadImageUrl: '',
+      leadImageAlt: '',
+      leadImageCredit: '',
+    };
+    expect(await resource.adjustChange('t-1', 3, content)).toMatchObject({
+      data: { outcome: 'waiting' },
+    });
+    // The explanation is the writer's own.
+    expect(rpc).toHaveBeenLastCalledWith('editorial_save_change', {
+      p_id: 't-1',
+      p_revision: 3,
+      p_content: {
+        headline: 'Ny',
+        standfirst: '',
+        body: 'Text.',
+        lead_image_url: '',
+        lead_image_alt: '',
+        lead_image_credit: '',
+      },
+    });
+    const taken = {
+      id: 2,
+      kind: 'taken_back',
+      at: '2027-01-09T13:20:00Z',
+      by: 'Nils Prov',
+      own: false,
+    };
+    rpc.mockResolvedValueOnce(
+      answer({
+        outcome: 'state_changed',
+        contributor_name: 'Nils Prov',
+        record: { ...taken, comment: null },
+      }),
+    );
+    expect(await resource.returnChange('t-1', 3, 'Källa?')).toEqual({
+      ok: true,
+      data: { outcome: 'state_changed', contributorName: 'Nils Prov', record: taken },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_return_change', {
+      p_id: 't-1',
+      p_revision: 3,
+      p_comment: 'Källa?',
+    });
+  });
+
+  it('publishes a change with a correction, or says that readers need none (US-0211 FR3.4)', async () => {
+    const request = { id: 't-1', revision: 3, articleRevision: 7, replace: false };
+    rpc.mockResolvedValue(answer({ outcome: 'done' }));
+    const correction = { whatChanged: 'Två, inte tre.', why: 'Fel räknat.' };
+    expect(await resource.publishChange({ ...request, correction })).toEqual({
+      ok: true,
+      data: { outcome: 'done' },
+    });
+    const args = { p_id: 't-1', p_revision: 3, p_article_revision: 7, p_replace: false };
+    expect(rpc).toHaveBeenLastCalledWith('editorial_publish_change', {
+      ...args,
+      p_correct: true,
+      p_what_changed: 'Två, inte tre.',
+      p_why: 'Fel räknat.',
+    });
+    await resource.publishChange({ ...request, correction: null });
+    expect(rpc).toHaveBeenLastCalledWith('editorial_publish_change', {
+      ...args,
+      p_correct: false,
+      p_what_changed: null,
+      p_why: null,
+    });
+    rpc.mockResolvedValue(answer({ outcome: 'has_changes' }));
+    expect(await resource.publishChange({ ...request, correction })).toMatchObject({
+      data: { outcome: 'has_changes' },
     });
   });
 });

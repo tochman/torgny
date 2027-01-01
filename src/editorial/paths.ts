@@ -15,6 +15,10 @@ export const INBOX_PATH = '/redaktion/inkommet';
 export const submissionPath = (id: string) => `${INBOX_PATH}/${id}`;
 /** A contributor's own text. NEW_ARTICLE stands for one that is not saved yet here too. */
 export const textPath = (id: string) => `/redaktion/texter/${id}`;
+/** A contributor's change to their published text (US-0211). Also in the e-mails, supabase/functions/_shared/textMail.ts. */
+export const changePath = (id: string) => `${textPath(id)}/andring`;
+/** The same change for editors, who decide about it. */
+export const submittedChangePath = (id: string) => `${submissionPath(id)}/andring`;
 /** Where the link in an invitation leads. */
 export const PASSWORD_PATH = '/redaktion/losenord';
 
@@ -31,5 +35,7 @@ export interface PlaceState {
   /** An article was just deleted for good; "images_left": some of its files remain (US-0612 NFR2). */
   deleted?: 'done' | 'images_left';
   /** An editor has just returned or declined this contributor's text (US-0201). */
-  decided?: { kind: 'return' | 'decline'; name: string };
+  decided?: { kind: 'return' | 'decline' | 'change_published' | 'change_returned'; name: string };
+  /** A contributor has just deleted the change to this text, which is as it was (US-0211). */
+  changeDeleted?: boolean;
 }

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMPTY_TEXT, sameText } from '../editorial/contributorModel';
-import { makeTextRow } from '../test/editorialFactories';
+import { makeChangeRow, makeOwnChangeRow, makeTextRow } from '../test/editorialFactories';
 
 const rpc = vi.fn();
 const upload = vi.fn();
@@ -331,5 +331,100 @@ describe("a contributor's own texts", () => {
     const written = { ...content, headline: ' hemlig-rubrik ', body: 'Rad\r\nrad' };
     expect(sameText(written, { ...content, body: 'Rad\nrad' })).toBe(true);
     expect(sameText(written, content)).toBe(false);
+  });
+
+  const written = {
+    headline: 'hemlig-rubrik',
+    standfirst: '',
+    body: 'Text.',
+    leadImageUrl: '',
+    leadImageAlt: '',
+    leadImageCredit: '',
+    explanation: 'Fel årtal.',
+  };
+
+  it('reads a change to a published text, with what readers see now (US-0211 FR1.1)', async () => {
+    rpc.mockResolvedValueOnce(answer({ outcome: 'done', ...makeOwnChangeRow(makeChangeRow()) }));
+    expect(await resource.getOwnChange('t-1')).toMatchObject({
+      ok: true,
+      data: {
+        outcome: 'done',
+        page: {
+          text: { state: 'published', change: { state: 'draft', closed: false } },
+          published: { articleAddress: '/articles/byn', content: { standfirst: 'Kort om byn.' } },
+          change: { revision: 1, content: { explanation: 'Jag räknade fel.', leadImageUrl: '' } },
+        },
+      },
+    });
+    rpc.mockResolvedValueOnce(
+      answer({ outcome: 'done', ...makeOwnChangeRow(null, { published: null }) }),
+    );
+    expect(await resource.getOwnChange('t-1')).toMatchObject({
+      ok: true,
+      data: { page: { published: null, change: null } },
+    });
+  });
+
+  it('saves, submits, takes back and deletes a change (US-0211 FR1, FR2)', async () => {
+    const page = makeOwnChangeRow(makeChangeRow({ state: 'waiting' }));
+    rpc.mockResolvedValueOnce(answer({ outcome: 'saved', ...page }));
+    const request = { contributorId: 'c-1', id: 't-1', revision: null, content: written };
+    expect(await resource.saveOwnChange(request)).toMatchObject({ data: { outcome: 'saved' } });
+    expect(rpc).toHaveBeenLastCalledWith('contributor_save_change', {
+      p_contributor: 'c-1',
+      p_id: 't-1',
+      p_revision: null,
+      p_content: {
+        headline: 'hemlig-rubrik',
+        standfirst: '',
+        body: 'Text.',
+        lead_image_url: '',
+        lead_image_alt: '',
+        lead_image_credit: '',
+        explanation: 'Fel årtal.',
+      },
+    });
+    const args = { p_contributor: 'c-1', p_id: 't-1' };
+    rpc.mockResolvedValueOnce(answer({ outcome: 'submitted', ...page }));
+    expect(await resource.submitOwnChange('c-1', 't-1', 2)).toMatchObject({
+      data: { outcome: 'submitted', page: { records: [{ kind: 'submitted' }] } },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('contributor_submit_change', { ...args, p_revision: 2 });
+    rpc.mockResolvedValueOnce(answer({ outcome: 'taken_back', ...page }));
+    expect(await resource.takeBackChange('c-1', 't-1')).toMatchObject({
+      data: { outcome: 'taken_back' },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('contributor_take_back_change', args);
+    rpc.mockResolvedValueOnce(answer({ outcome: 'deleted' }));
+    expect(await resource.deleteOwnChange('c-1', 't-1', 2)).toEqual({
+      ok: true,
+      data: { outcome: 'deleted' },
+    });
+    expect(rpc).toHaveBeenLastCalledWith('contributor_delete_change', { ...args, p_revision: 2 });
+  });
+
+  it('says why a change was not submitted, and takes no unknown answer for a good one', async () => {
+    const missing = { field: 'explanation', reason: 'missing', detail: null };
+    for (const [given, expected] of [
+      [{ outcome: 'unchanged' }, { outcome: 'unchanged' }],
+      [
+        { outcome: 'problems', problems: [missing] },
+        { outcome: 'problems', problems: [{ field: 'explanation', reason: 'write' }] },
+      ],
+      [
+        { outcome: 'conflict', changed_at: '2027-01-09T14:05:00Z' },
+        { outcome: 'conflict', changedAt: '2027-01-09T14:05:00Z' },
+      ],
+    ] as const) {
+      rpc.mockResolvedValueOnce(answer(given));
+      expect(await resource.submitOwnChange('c-1', 't-1', 2)).toEqual({ ok: true, data: expected });
+    }
+    for (const given of [{ outcome: 'later' }, { outcome: 'saved' }]) {
+      rpc.mockResolvedValueOnce(answer(given));
+      expect(await resource.submitOwnChange('c-1', 't-1', 2)).toEqual({
+        ok: false,
+        error: 'invalid_data',
+      });
+    }
   });
 });

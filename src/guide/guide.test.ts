@@ -7,6 +7,7 @@ import decisions from '../../supabase/migrations/20261231110000_contributor_deci
 import pictures from '../../supabase/migrations/20261231120000_contributor_pictures.sql?raw';
 import afterwards from '../../supabase/migrations/20261231130000_after_the_decision.sql?raw';
 import leaving from '../../supabase/migrations/20261231140000_leaving.sql?raw';
+import changes from '../../supabase/migrations/20270101090000_published_changes.sql?raw';
 import passwordRules from '../../supabase/functions/_shared/passwordRules.ts?raw';
 import { invitationMail } from '../../supabase/functions/_shared/accessMail';
 import type { Mail } from '../../supabase/functions/_shared/mailer';
@@ -37,6 +38,7 @@ const LIMITS: Record<string, number> = {
   headline: found(entry, /char_length\(n\.headline\) > (\d+)/),
   standfirst: found(entry, /char_length\(n\.standfirst\) > (\d+)/),
   body: found(entry, /char_length\(n\.body\) > (\d+)/),
+  explanation: found(changes, /'explanation', p_change\.explanation, (\d+)\)/),
   comment: found(decisions, /char_length\(v_comment\) > (\d+)/),
   'lead-alt': found(pictures, /char_length\(n\.lead_image_alt\) > (\d+)/),
   'lead-credit': found(pictures, /char_length\(n\.lead_image_credit\) > (\d+)/),

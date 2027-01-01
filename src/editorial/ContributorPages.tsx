@@ -1,6 +1,6 @@
 // The menu and the pages for contributors. Loaded only when a contributor has signed in: an editor never
 // gets them (US-0201, writing NFR8.3).
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Link, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import {
   CONTACT_PATH,
   CONTRIBUTOR_TERMS_PATH,
@@ -8,6 +8,7 @@ import {
   PRIVACY_PATH,
 } from '../app/navigation';
 import { useT } from '../i18n/language';
+import { ChangeTextPage } from './ChangeTextPage';
 import { Frame, UnknownPage } from './Frame';
 import { menuLinkClass, newButtonClass } from './menuLink';
 import { MyTextsPage } from './MyTextsPage';
@@ -26,6 +27,16 @@ function TextRoute() {
         <WriteTextPage {...own} />
       </PrivatePictures>
     )
+  );
+}
+
+/** The change to a text that is published (US-0211). */
+function ChangeRoute() {
+  const { id = '' } = useParams();
+  return (
+    <PrivatePictures key={id}>
+      <ChangeTextPage id={id} />
+    </PrivatePictures>
   );
 }
 
@@ -77,6 +88,7 @@ export default function ContributorPages() {
       <Routes>
         <Route index element={<MyTextsPage />} />
         <Route path="texter/:id" element={<TextRoute />} />
+        <Route path="texter/:id/andring" element={<ChangeRoute />} />
         <Route path="*" element={<UnknownPage to={LIST_PATH} back={text('write.back')} />} />
       </Routes>
     </Frame>

@@ -302,7 +302,7 @@ select is(
   (select answer from question),
   jsonb_build_object('outcome', 'done', 'terms_accepted', true, 'has_profile', true,
     'delete_on', ((now() + interval '30 days') at time zone 'Europe/Stockholm')::date, 'to_take_back', 2, 'to_delete', 4, 'to_keep', 6,
-    'unsubmitted_changes', true, 'declined', 1, 'published', 1, 'scheduled', 1),
+    'unsubmitted_changes', true, 'declined', 1, 'published', 1, 'scheduled', 1, 'changes', 0),
   'BR1.2: the question gives every number, and each text is counted once'
 );
 select results_eq(

@@ -78,6 +78,25 @@ const TOLD = [
   ],
   ['not_published', 'sv', 'Din text är inte publicerad', 'Den är ditt utkast igen'],
   ['not_published', 'en', 'Your text is not published', 'It is your draft again'],
+  [
+    'change_returned',
+    'sv',
+    'Din ändring har fått en kommentar',
+    'Din text är publicerad som den var.',
+  ],
+  ['change_returned', 'en', 'Your change has a comment', 'Your text is published as it was.'],
+  [
+    'change_published',
+    'sv',
+    'Din ändring är publicerad',
+    'Texten i Torgny är uppdaterad. Här kan alla läsa den:\nhttps://torgnymagasin.se/articles/byn-vid-vagen\n',
+  ],
+  [
+    'change_published',
+    'en',
+    'Your change is published',
+    'The text in Torgny is updated. Everybody can read it here:\nhttps://torgnymagasin.se/articles/byn-vid-vagen\n',
+  ],
 ] as const;
 
 describe('the e-mails to a contributor (after BR1.2, BR1.3)', () => {
@@ -92,7 +111,10 @@ describe('the e-mails to a contributor (after BR1.2, BR1.3)', () => {
     expect(mail.text).toContain(words);
     const lines = mail.text.split('\n');
     expect(lines).toContain(`${language === 'sv' ? 'Rubrik' : 'Headline'}: ${HEADLINE}`);
-    expect(lines).toContain(`https://torgnymagasin.se/redaktion/texter/${TEXT}`);
+    // The comment about a change is on the page of the change (US-0211).
+    expect(lines).toContain(
+      `https://torgnymagasin.se/redaktion/texter/${TEXT}${kind === 'change_returned' ? '/andring' : ''}`,
+    );
     // How to reach Torgny.
     expect(lines.at(-1)).toContain('torgny-magasin@auctum.se');
   });
@@ -128,6 +150,24 @@ describe('the e-mail to Torgny about a submitted text (after BR1.1)', () => {
         'Torgny får högst tre sådana mejl per dygn om samma skribents texter. Alla texter som väntar finns i Inkommet.',
       ].join('\n'),
     });
+  });
+});
+
+describe('the e-mail to Torgny about a submitted change (US-0211 FR5.1)', () => {
+  it('says that readers see the text as usual, and where to decide', () => {
+    const mail = submitted({ kind: 'change_submitted' });
+    expect(mail.subject).toBe('En ändring väntar på beslut');
+    expect(mail.text.split('\n')).toEqual([
+      'En skribent har skickat in en ändring av en publicerad text. Läsarna ser texten som vanligt tills ni har bestämt.',
+      '',
+      `Rubrik: ${HEADLINE}`,
+      'Skribent: Karin Holm',
+      '',
+      'Läs och besluta här. Du behöver logga in:',
+      `https://torgnymagasin.se/redaktion/inkommet/${TEXT}/andring`,
+      '',
+      'Torgny får högst tre sådana mejl per dygn om samma skribents texter. Alla ändringar som väntar finns i Inkommet.',
+    ]);
   });
 });
 

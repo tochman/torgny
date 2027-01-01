@@ -115,7 +115,7 @@ Built in US-0201, live since 2026-12-31, in the six migrations from `20261231090
 
 **A person.** A row in `editorial.contributors`: invited until the terms are accepted, then active, and removed when `removed_at` is set. It holds the account, the address and the profile (`profile_id`). The profile is a row in `public.contributors`, hidden until `visible_from`, which a trigger sets when the first text becomes public.
 
-**Two copies of a text.** The writer's is in `editorial.contributor_texts`, the editors' in `editorial.articles` with the same id from the first submission. Neither side ever reads the other's.
+**Two copies of a text.** The writer's is in `editorial.contributor_texts`, the editors' in `editorial.articles` with the same id from the first submission. Neither side ever reads the other's. The id is the only link between them and the public row.
 
 | Step | The writer's copy (`state`) | The editors' article (`held_by`) |
 |---|---|---|
@@ -124,7 +124,8 @@ Built in US-0201, live since 2026-12-31, in the six migrations from `20261231090
 | Taken back | `draft` | `contributor` |
 | Returned | Gets the editor's saved text, `returned` | `contributor` |
 | Declined | Gets the editor's saved text, `declined` | `contributor` |
-| Published or given a time | `accepted`, locked | `editors` |
+| Published or given a time | Gets the published text, `accepted`, locked | `editors` |
+| An editor publishes changes later | Gets the published text, `accepted` still. No record and no e-mail. | `editors` |
 | Taken down, or time cancelled | Gets the text, `draft` | `editors` still, until the writer saves a change; then `contributor` |
 
 `editorial.review_records` records each step with who and when, and a comment for a return or a decline. A trigger on it puts an e-mail in `editorial.outgoing_mail`, where at most one waits for each text, and calls the function `mail`. An e-mail holds personal data only while it waits.
@@ -135,21 +136,50 @@ Built in US-0201, live since 2026-12-31, in the six migrations from `20261231090
 
 **What goes at night.** `editorial.text_fate` decides what happens to each text after the access is removed. `texts-clean`, `people-clean`, `accounts-clean` and `pictures-clean` do the work, record their runs, and the monitor asks whether any is late.
 
+### A Contributor's Text After Publication
+
+From the scan for US-0211 on 2027-01-01. A contributor cannot change a published text in the tool today. The file and line of each statement are in `developer-scan.md` of the intent edit-published-text, with the open decisions.
+
+**What the writer can do.** Read the whole text, as last published, on the page where it was written; open and copy its public address; and write an e-mail. `contributor_save`, `contributor_submit` and `contributor_delete` answer `state_changed` for `accepted`, and no picture can be added.
+
+**What already holds for a change**
+
+- A saved change to a public article stays in `editorial.articles` until somebody publishes it. Only `editorial.release` writes the public text, in one step, so readers never see half a change.
+- The publication action `update` keeps the address, the byline, the origin and the publication date, leaves a full copy and moves "Uppdaterad".
+- The action `publish` is refused for an article that is already published. `update` is the only way, and for a contributor's text it makes no record of a decision, so the writer gets no e-mail.
+
+**What is built for a text that is not public**
+
+| Part | What it does | If a public text went through it |
+|---|---|---|
+| One row with one `state` and `revision` in `contributor_texts` | Holds the writer's only copy | There is no place for a change beside the published text |
+| `contributor_submit` | Writes the writer's text over the editors' working version | Changes that an editor has saved but not published are lost |
+| `contributor_save`, and `hand_back` for return, decline and take back | Sets `held_by` to `contributor` | Editors can no longer open, correct, archive or take down the article |
+| `editorial_archive` | Refuses while the text waits | A public text could not be archived while a change waits |
+| `editorial.take_down` | Writes the public text over both copies | A waiting change is lost |
+| `text_fate`, `clean_text`, `remove_access` | Treat every state but `accepted` as not public | A public text with a change would be handled as one that was taken down |
+| `picture_problems` | Allows other pictures only when the working version has them | A picture that is public could be refused |
+| `pictures_to_delete`, `may_open_picture` | Look in the writer's copy, the working version, the public row and the kept copies | Pictures of a change that is kept anywhere else are deleted after a day and cannot be seen by editors |
+| `editorial_delete`, `delete_text`, `erase_person` | Name each table they clear | A new table must be added to them |
+| `outgoing_mail` | One waiting e-mail for each text, a newer one replaces it | The same for a change |
+
+The language of a text that is linked to a translation is locked by a trigger, which answers with an error and not with a list of problems. The editors' page locks the field; the writer's does not. By reading the code this can already happen: a linked text that is taken down and submitted again in another language is refused by the trigger.
+
 ### Static Files and a Film
 
-From the scan for US-0214. What is in `public/` is published at its path, without a fingerprint in the name. Today that is the wordmark and `images/`.
+What is in `public/` is published at its path, without a fingerprint in the name: the wordmark, `images/`, and since 2027-01-01 `guide/` with the guidebook (a PDF of 5.6 MB), four films, their still pictures and their subtitles in Swedish and English (US-0214). They are made by hand from `docs/guide/`, which explains how.
 
 | What | Holds today |
 |---|---|
 | Framing | `X-Frame-Options: DENY` and `frame-ancestors 'none'` for every address, so a file of Torgny's own, such as a PDF, cannot be shown in a frame, not even on the site. It can be opened or downloaded. |
-| Players | No other content security policy, so neither `<video>` nor an outside player is stopped |
-| Parts of a file | The link preview function removes `Range` on every address it stands in front of. A video or PDF there is sent whole each time, and a film cannot be searched in; Safari may refuse it. `/images/*` and the other addresses in `excludedPath` (`edge.ts:64-72`) are not touched. |
+| Players | No other content security policy, so neither `<video>` nor an outside player is stopped. The films are shown with `<video>` in `GuideFilms.tsx`. |
+| Parts of a file | The link preview function removes `Range` on every address it stands in front of. `/guide/*`, `/images/*` and the other addresses in `excludedPath` (`edge.ts`) are not touched, so the films can be played in Safari and searched in. |
 | Caching | `netlify.toml` sets nothing, so Netlify's default applies |
-| A missing file | `index.html` with status 200 |
+| A missing file | `index.html` with status 200. The monitor therefore asks for a part of each file and checks status 206 and the type. |
 | Storage at Supabase | Both buckets refuse anything but JPEG and WebP of at most 5 MB |
 | Release | A change in `public/` runs every check and a full deploy |
-| Speed | Lighthouse does not test `/skribenter` or the tool |
-| Policy | A file on the site adds no recipient of data. An embedded player from another company does, see `business-overview.md`, "Privacy policy". |
+| Speed | Lighthouse tests `/skribenter` since US-0214, not the tool |
+| Policy | A file on the site adds no recipient of data. An embedded player from another company would, see `business-overview.md`, "Privacy policy". |
 
 ### Personal Data Today
 
@@ -305,7 +335,7 @@ Built in US-0103, live since 2026-12-22, in `20261226090000_article_translations
 | Event | What happens to the link |
 |---|---|
 | Save, publish changes, put back a version | Nothing. A trigger refuses to change the language of a linked article (lines 72-91), and the tool locks the field. |
-| The text of either changes after the mark was set | The link holds a fingerprint of both texts, so the tool warns. The mark stays until an editor sets it again. |
+| The text of either changes after the mark was set | The link holds a fingerprint of both working texts, so the tool warns, also before the change is published. The mark stays until an editor sets it again. |
 | Unpublish, archive | The row stays. Readers no longer get the article that is gone; a translation keeps its mark. |
 | Permanent delete of either | The row goes with it, through keys that cascade |
 | Address of the other article | Looked up by id, so a changed address needs nothing |
@@ -385,7 +415,7 @@ An update and a correction from the same day, Swedish time, show only the correc
 
 **Language versions.** Each is an article of its own with its own dates, events and corrections. The answer about the other version has only its address, headline and language, so nothing about its changes can be shown by mistake.
 
-**What comes in from readers.** Messages from the form in the contact section of the About page, which the footer links to, are stored and sent; see "A Message From a Visitor". E-mail links, all to the one address in `contact.ts`, stand on every article, with its headline and address filled in; on the invitation to write, with a subject (US-0213); and, without a subject, in the privacy policy and the terms. How a reader gets to them is under "Finding contact information". A message about an error does not become a report in the tool by itself; an editor enters it.
+**What comes in from readers.** Messages from the form in the contact section of the About page, which the footer links to, are stored and sent; see "A Message From a Visitor". E-mail links, all to the one address in `contact.ts`, stand on every article, with its headline and address filled in; on the invitation to write, with a subject (US-0213); and, without a subject, in the privacy policy and the terms. How a reader gets to them is under "Finding contact information". A message about an error does not become a report in the tool by itself; an editor enters it. The same holds for a contributor who wants to change a published text.
 
 **External analyses.** Their text cannot be changed in the tool, so an error in one can only be put right by a new version from the source. A correction can be published on one, since nothing checks the origin.
 
@@ -416,7 +446,7 @@ E-mail to contributors goes other ways, through `access` and `mail`, with `_shar
 
 ### Texts That Need a Release
 
-From the scan for US-1007 on 2026-12-29. No text on a fixed page can be changed without a release. The contact address, the About page, the invitation, the privacy policy, the terms and the editorial line are all code, as are the words of every e-mail, and no table or tool page holds page text. What editors can change is articles, contributors, corrections and the attitudes to the parties.
+From the scan for US-1007 on 2026-12-29. No text on a fixed page can be changed without a release. The contact address, the About page, the invitation, the privacy policy, the terms and the editorial line are all code, as are the words of every e-mail, and no table or tool page holds page text. The guidebook and the films are files, and are also made again by hand. What editors can change is articles, contributors, corrections and the attitudes to the parties.
 
 The nearest pattern for a value that an authorised editor changes in the tool is the attitudes (US-0713):
 
@@ -450,11 +480,12 @@ What that would cost: today the text pages fetch nothing and work when Supabase 
 | Schema `editorial` | Not exposed by the API. No role has rights on its tables, not even `service_role`, and row level security is on without policies. Four of its functions can be run by a signed-in person, for the storage rules: `is_editor`, `may_remove_image`, `may_open_picture` and `may_add_picture`. |
 | Database functions `editorial_*` | Run with the owner's rights. Only `authenticated` may call them, and each checks the caller against `editorial.editors` and `auth.users` at every request. |
 | Database functions `contributor_*`, `tool_me` | The same, against `editorial.contributors`: a person with access and accepted terms, and only for own texts. `tool_me` says who the person is: editor, contributor or nobody. |
+| Triggers on a contributor's article | `refuse_contributor_change` stands under every function: whose the text is and its origin never change, the public row can be written only while editors hold the article, and its byline must be the working version's |
 | Kept versions | `editorial_versions` gives them to editors, without the sources that readers saw |
 | Rights within the tool | Two, both columns on `editorial.editors`, given and taken in the SQL editor: `may_change_attitudes` with `editorial.allow_attitudes`, and `is_admin` with `editorial.allow_admin`. A function that needs one answers `not_allowed` to an editor without it, rather than refusing the call, so the tool does not say "no access". `remove_editor` clears both. |
 | Database functions `feed_*`, `draft_*`, `contact_*`, `access_*`, `mail_*`, `commons_caller`, `image_help_*` and those for `pictures` | Run with the owner's rights. Only `service_role` may call them. Those behind an editor's request also check that the person is an editor. |
 | Bucket `images` | Anyone can open an image by its address. Only editors can add one. Only an administrator can delete one, and only a file that a permanent delete has listed. Nobody can list or replace through the API. |
-| Bucket `contributor-pictures` | Private. Its writer can open and add a file while the text can be changed, and editors can open those of texts that they hold. |
+| Bucket `contributor-pictures` | Private. Its writer can always open a file, and add one while the text can be changed. Editors can open those of texts that they hold. |
 
 There are two kinds of people in the tool, editors with two extra rights, and contributors. Any other account sees a page without access. A removed person is refused at the next request, although the token is valid for up to an hour. A release stops if public sign-up is open. The tool learns about an editor's extra right only from the answer of the page that needs it (`may_change` in `editorial_attitudes`, and a field in `editorial_get` for deleting).
 
@@ -508,7 +539,7 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 
 **Archived is a mark, not a state.** `editorial.articles.archived_at` holds when it happened. The computed state stays `draft`, because archiving takes the public row down the way `editorial_unpublish` does. An older open tool therefore keeps working and ignores the new field `archived`.
 
-**No changes while archived.** The trigger function `editorial.refuse_archived_change` guards the three tables that every writing function goes through: the working version, the public row and new links to analyses. It raises 22023, except when `archived_at` itself is cleared or a pair is cut. No writing function has to check by itself.
+**No changes while archived.** The trigger function `editorial.refuse_archived_change` guards the three tables that every writing function goes through: the working version, the public row and new links to analyses. It raises 22023, except when `archived_at` itself is cleared or a pair is cut. No writing function has to check by itself. An article that its contributor holds cannot be archived, and a contributor who saves or submits a text takes it out of the archive.
 
 **Delete.** `editorial_delete` is for an administrator and only for an archived article, or a contributor's text that the writer can no longer delete. In one transaction it removes the article's rows and every kept version, keeps the address in `editorial.deleted_slugs`, and lists the images that nothing else uses in `editorial.image_deletions`. The search for other uses includes the text of every other article and its kept versions, so an image that two language versions share stays. A link to a translation is not named there; its keys cascade. Reports and corrections are not named either: they have no key to the article and are kept, with the headline and address from `article_removals`. The tool then removes the files through the Storage API, which a policy allows for listed files only, and `pictures` removes what is left at night. A draft run keeps its cost and loses its claims.
 
@@ -528,6 +559,7 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 | The tool calls database functions directly, not an edge function | Each save or publication is one transaction, and the rules are in one place |
 | Working versions and received analyses live in a private schema, apart from what readers see | Neither can leak through the API. Changes to a published article wait until they are published. |
 | A contributor's text has two copies, one for each side | An editor cannot read a draft before it is submitted, and a writer cannot change what an editor is deciding about. What changes hands is written in each step. |
+| A contributor's text is held by one side at a time | No two people can write over each other, but nobody can work on a change while the text stays open to the other side. See "A Contributor's Text After Publication". |
 | Editors and contributors have functions with different names | The access tests cover each kind, and neither can be called by the other |
 | A link's code stands after `#`, and only its fingerprint is stored | No log or database gives a working link |
 | E-mails about texts are queued by the database in the same transaction as the decision | A decision is never lost or told wrongly because the mail service is down |
@@ -567,9 +599,11 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 | A contact message is saved before it is sent | A mail service that is down loses nothing, but Torgny then holds personal data, with a job that deletes it after 12 months. The link on articles is still an e-mail link. |
 | The limits on the contact form are common to everybody | No IP address is needed, but one person can use up the hour for all |
 | The company's details and the address are constants in `contact.ts` | The contact section, the policy and the terms cannot come apart, but a change there also changes their published text |
+| The guidebook and the films are finished files on Torgny's own site | No other company gets readers' data, and CI needs no tools for them, but they are made again by hand when the tool changes |
 
 ### Improvement Opportunities
 
+- A contributor cannot suggest a change to a published text, and is not told when an editor makes one (US-0211).
 - An article has no id that is common to its language versions, which anything that refers to an article over time would need (US-0106).
 - Readers have no accounts, and closed sign-up is part of what protects an editor's access. See "Accounts Today".
 - Addresses do not carry the interface language.
@@ -580,7 +614,6 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 - Ads can only be entered directly in the database.
 - Secrets for functions are set by hand, and there is no staging environment to try a new source or service in.
 - Nothing decides how long personal data about editors is kept, and no test guards what the privacy policy says about storage and requests, except that search words are not logged.
-- The function for link previews stands in front of files that are not pages, and removes `Range` for them too. See "Static Files and a Film".
 - The same step has different words in the tool, the e-mails, the terms and the policy. See `business-overview.md`.
 
 Details and locations are in `code-quality-assessment.md`.
@@ -727,6 +760,33 @@ sequenceDiagram
 
 Text fallback: the writer writes, adds pictures and saves, and submits when the text is ready. The database puts an e-mail to Torgny's mailbox in the queue and asks the mail function to send it. An editor finds the text in "Inkommet", reads it and may change it. Publishing it, or setting a time, returning it with a comment or declining it with one each puts an e-mail to the writer in the queue. A returned text can be changed and submitted again. Until an editor has decided, the writer can take the text back. The first publication also makes the writer's profile visible.
 
+### How a contributor's published text is changed today
+
+```mermaid
+sequenceDiagram
+  participant W as Writer
+  participant T as Tool
+  participant E as Editor
+  participant D as Database
+  participant P as public.articles
+  W->>T: Opens the published text
+  T-->>W: The text to read, the public address, Skriv till Torgny
+  W->>E: E-mail with what should change
+  E->>T: Changes the article and saves
+  T->>D: editorial_save
+  Note over D,P: Readers still see the old text
+  E->>T: Publicera ändringar
+  T->>D: editorial_publish, update
+  D->>P: The new text, same address and date
+  D->>D: Event changes_published with a copy, and the writer's copy refreshed
+  Note over D,W: No record of a decision and no e-mail
+  opt The error affected understanding
+    E->>T: Publishes a correction
+  end
+```
+
+Text fallback: the writer opens the published text in the tool and can only read it, open its public address and write an e-mail. An editor makes the change in the article and saves it, which readers do not see. When the editor publishes the changes, the public text is replaced in one step with the same address and publication date, a full copy is kept with the event `changes_published`, and the writer's copy in the tool is refreshed. The writer gets no message. If the error affected how the text is understood, the editor also publishes a correction, as a step of its own.
+
 ### Sending a message with the contact form
 
 ```mermaid
@@ -800,7 +860,7 @@ What a change here has to respect:
 
 - A 206 cannot be given the preview as it is: its body may be a part of the file, and `Content-Range` describes the file without the preview. The whole page must be fetched and sent with status 200, as today.
 - `context.next(request)` is documented, with a changed body as the example. That a removed header reaches the file server is not documented; the live checks are what show that it does.
-- `/assets/*`, `/images/*`, `/bilder/*`, `/.netlify/*` and `/torgny-wordmark.svg` never pass the function and can be fetched in parts whatever it does.
+- `/assets/*`, `/images/*`, `/bilder/*`, `/guide/*`, `/.netlify/*` and `/torgny-wordmark.svg` never pass the function and can be fetched in parts whatever it does.
 - An error while a new request is made must not cost the reader the page. `onError: 'bypass'` covers it, but then without a preview.
 - The function sees the reader's request, but passes on only an article's or contributor's address, and logs only the kind of error.
 
@@ -817,6 +877,7 @@ flowchart LR
   AboutTop -->|Skriv för Torgny| Invite[Invitation to write]
   Nav[Header and menu, Skribenter] --> Invite
   Invite -->|beside the address| Policy
+  Invite -->|villkoren| Terms[Terms for contributors]
   Article[Article] --> Report[Link for reporting an error]
   Policy --> Company[Company, organisation number, address]
   About -->|company| Company
@@ -826,12 +887,13 @@ flowchart LR
   Invite -->|subject filled in| Mail
   Report -->|subject, headline and address filled in| Mail
   Policy -->|empty e-mail| Mail
-  ToolFooter[Footer of the contributor's pages] --> Terms[Terms for contributors]
+  ToolFooter[Footer of the contributor's pages] --> Terms
   ToolFooter --> Policy
   ToolFooter --> About
+  ToolFooter -->|Guide för skribenter, new tab| Invite
 ```
 
-Text fallback: the footer on every public page links to the contact section of the About page, to the top of that page and to the privacy policy. The menu links to the About page and the privacy policy but has no entry for contact. "Skribenter" in the header and menu, and a link on the About page, lead to the invitation to write, which also links to the privacy policy. Every article has a link for reporting an error. The invitation, the article's link and the privacy policy open the reader's own mail program with the same address. The invitation fills in a subject, and the article's link a subject, headline and address. The contact section has a form instead, which ends in the same mailbox, and shows the address. It and the privacy policy both say which company is behind Torgny, from one constant. The contact section also links to the invitation, and the form to the policy. In the tool, the contributor's pages have a footer with the terms, the policy and contact; the invitation e-mail also links to the terms, and no public page does.
+Text fallback: the footer on every public page links to the contact section of the About page, to the top of that page and to the privacy policy. The menu links to the About page and the privacy policy but has no entry for contact. "Skribenter" in the header and menu, and a link on the About page, lead to the invitation to write, which also links to the privacy policy and, since US-0214, to the terms for contributors. Every article has a link for reporting an error. The invitation, the article's link and the privacy policy open the reader's own mail program with the same address. The invitation fills in a subject, and the article's link a subject, headline and address. The contact section has a form instead, which ends in the same mailbox, and shows the address. It and the privacy policy both say which company is behind Torgny, from one constant. The contact section also links to the invitation, and the form to the policy. In the tool, the contributor's pages have a footer with the terms, the policy, contact and the guide on the invitation page, which opens in a new tab; the invitation e-mail also links to the terms and the invitation page.
 
 The footer's link carries the section in the address, `/om-torgny#kontakt`. `useScrollToNewPage` scrolls to the section and gives it focus, also when the link is followed on the page itself or opened from outside.
 
@@ -897,10 +959,11 @@ flowchart LR
   Kept -->|compare and put back, unsaved| Form
   Kept -->|permanent delete| Gone[Removed]
   Own[Contributor's copy] -->|submit| Working
-  Working -->|return, decline, take down| Own
+  Working -->|return, decline, take back| Own
+  Public -->|publish, update, take down| Own
 ```
 
-Text fallback: an editor saves the form to the working version, and no copy of what it replaces is kept. Publishing, scheduling or updating writes the working version to the published one and keeps a copy in the same step. Discarding changes goes the other way, from the published version to the working one. An editor can compare a kept version with the form and put it back there, where it is unsaved until the editor saves. A permanent delete removes the kept versions. A contributor's own copy is written to the working version when the text is submitted, and gets the working text when an editor returns, declines or takes down the text.
+Text fallback: an editor saves the form to the working version, and no copy of what it replaces is kept. Publishing, scheduling or updating writes the working version to the published one and keeps a copy in the same step. Discarding changes goes the other way, from the published version to the working one. An editor can compare a kept version with the form and put it back there, where it is unsaved until the editor saves. A permanent delete removes the kept versions. A contributor's own copy is written to the working version when the text is submitted. It gets the working text when an editor returns or declines the text or the writer takes it back, and the published text when the text is published, updated or taken down.
 
 ### Taking an article down
 
@@ -1056,10 +1119,10 @@ flowchart TD
   Func --> Addr[Tell the database where the feed function is]
   Addr --> Site[Build and deploy site]
   Site --> Smoke[Smoke test]
-  Monitor[Monitor twice a day] --> Live[Live site, sign-in form and functions]
+  Monitor[Monitor twice a day] --> Live[Live site, guidebook and films, sign-in form and functions]
 ```
 
-Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address, terms or a policy that are not marked as approved, and an open public sign-up. It then makes an empty file for each migration of Fulcrum, applies Torgny's migrations, deploys the eight functions, tells the database the address that the hourly read calls, writes the project's id in `netlify.toml`, builds and deploys the site, and runs a smoke test. The smoke test also checks that the functions refuse what they should. Separately, a monitor probes the live site, the tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
+Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address, terms or a policy that are not marked as approved, and an open public sign-up. It then makes an empty file for each migration of Fulcrum, applies Torgny's migrations, deploys the eight functions, tells the database the address that the hourly read calls, writes the project's id in `netlify.toml`, builds and deploys the site, and runs a smoke test. The smoke test also checks that the functions refuse what they should. Separately, a monitor probes the live site, the guidebook and the films, the tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
 
 **The shared database.** Fulcrum's migrations are in the same list as Torgny's, and `supabase db push` refuses migrations that it has no file for. The deploy therefore reads the applied migrations whose names begin with `fulcrum` and writes an empty file for each (`ci.yml`, "Accept the migrations of Fulcrum"). Any other unknown migration still stops the deploy. The files exist only in that run. The dates of Fulcrum's migrations are not visible in this repository. Since the push also expects new files to sort last (platform knowledge), a later date there could stop one of Torgny's.
 

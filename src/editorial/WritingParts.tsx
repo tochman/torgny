@@ -4,12 +4,20 @@ import { CONTACT_EMAIL } from '../app/contact';
 import { AnalysisText } from '../components/AnalysisText';
 import { type BodyBlock, parseArticleBody } from '../domain/articleBody';
 import { useLanguage } from '../i18n/language';
-import type { OwnText, TextState as OwnTextState } from './contributorModel';
+import type { ChangeState, OwnText, TextState as OwnTextState } from './contributorModel';
 import type { ArticleContent, Conflict } from './model';
 import { ToolPicture } from './PrivatePictures';
 import { isImageAddress } from './publishCheck';
 import { type TextKey, useTexts } from './texts';
-import { Button, Field, type FieldProps, Message, inputClass, textareaClass } from './ui';
+import {
+  AttentionLabel,
+  Button,
+  Field,
+  type FieldProps,
+  Message,
+  inputClass,
+  textareaClass,
+} from './ui';
 
 interface ChoiceFieldProps<T extends string> extends Omit<FieldProps, 'children'> {
   value: T | '';
@@ -202,7 +210,7 @@ export function MailToTorgny({
   about,
   testId,
 }: {
-  about: 'write.askForChange' | 'write.oncePublic';
+  about: 'write.askForChange' | 'write.askToRemove' | 'write.oncePublic';
   testId: string;
 }) {
   const { text } = useTexts();
@@ -336,4 +344,10 @@ export function TextState({ state }: { state: OwnTextState }) {
       {text(`write.state.${state}`)}
     </span>
   );
+}
+
+/** Where a change to a published text is, beside where the text is (US-0211 FR5.3). */
+export function ChangeLabel({ state }: { state: ChangeState }) {
+  const { text } = useTexts();
+  return <AttentionLabel testId="change-state">{text(`change.state.${state}`)}</AttentionLabel>;
 }

@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LANGUAGES, SECTIONS, err, ok } from '../domain/article';
 import { useT } from '../i18n/language';
 import {
@@ -13,7 +13,6 @@ import {
 } from '../resources/contributorResource';
 import type { EditorialError } from '../resources/editorialResource';
 import { ArticlePreview } from './ArticlePreview';
-import { BodyField } from './BodyField';
 import {
   EMPTY_TEXT,
   type OwnText,
@@ -24,26 +23,27 @@ import {
 } from './contributorModel';
 import { DeleteTextDialog } from './DeleteTextDialog';
 import { useFieldErrors } from './fieldProblems';
-import { ImageUpload, type StoreImage } from './ImageUpload';
+import type { StoreImage } from './ImageUpload';
+import { KeptChange } from './KeptChange';
 import { type Conflict, EMPTY_CONTENT, type Problem } from './model';
-import { LIST_PATH, type PlaceState, textPath } from './paths';
+import { LIST_PATH, type PlaceState, changePath, textPath } from './paths';
 import { Comment } from './Records';
 import { useSession } from './sessionContext';
+import { TextFields } from './TextFields';
 import { type TextKey, useTexts } from './texts';
 import {
   Button,
-  Field,
   LoadError,
   Loading,
   Message,
   PageTitle,
   ProblemList,
-  inputClass,
-  textareaClass,
+  primaryLinkClass,
 } from './ui';
 import { useUnsavedWarning } from './unsaved';
 import { useSaveKeys } from './useSaveKeys';
 import {
+  ChangeLabel,
   ChoiceField,
   ConflictNotice,
   LeftOver,
@@ -90,6 +90,8 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   const [isGone, setIsGone] = useState(false);
   /** A new text was saved by itself, since a picture belongs to a saved one (pictures BR1.4). */
   const [savedForPicture, setSavedForPicture] = useState(false);
+  /** Set by the page for a change to this text, when it has been deleted (US-0211). */
+  const changeDeleted = (useLocation().state as PlaceState | null)?.changeDeleted === true;
   const [previewing, setPreviewing] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -392,8 +394,8 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
   const title = useRef<HTMLDivElement>(null);
   useEffect(() => {
     // The button that was used is gone, and the page is another one now.
-    if (notice) title.current?.focus();
-  }, [notice]);
+    if (notice || (changeDeleted && !loading)) title.current?.focus();
+  }, [notice, changeDeleted, loading]);
 
   const errorsOf = useFieldErrors(problems);
   const heading = (name: string, state?: ReactNode) => (
@@ -450,6 +452,15 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
       )}
     </section>
   );
+  const deletedMessage = changeDeleted && !notice && (
+    <Message kind="info" testId="change-deleted">
+      {text('change.deleted')}
+    </Message>
+  );
+  // The text was taken down, and a change to it is still here to read, copy or delete (US-0211 FR4.4).
+  const keptChange = stored?.change && stored.state !== 'published' && (
+    <KeptChange own={stored} summary={stored.change} />
+  );
   const noticeMessage = notice && (
     <Message kind="info" testId={notice === 'write.submitted' ? 'text-submitted' : 'text-notice'}>
       {text(notice)}
@@ -463,9 +474,13 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
       <div className="flex flex-col gap-6" data-testid="read-text">
         {heading(
           text(state === 'waiting' ? 'inbox.text' : 'write.read'),
-          <TextState state={state} />,
+          <>
+            <TextState state={state} />
+            {stored.change && <ChangeLabel state={stored.change.state} />}
+          </>,
         )}
         {noticeMessage}
+        {deletedMessage}
         {leftOver && (
           <Message kind="error" testId="state-changed">
             {notice !== 'write.publicAgain' && (
@@ -480,6 +495,12 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
           <TextTime of={stored} />
         </p>
         {fromEditors}
+        {keptChange}
+        {stored.changedByEditorsAt && (
+          <Message kind="info" testId="changed-by-editors">
+            {text('change.byEditors', { time: moment(stored.changedByEditorsAt) })}
+          </Message>
+        )}
         {stored.articleAddress && (
           <Link
             to={stored.articleAddress}
@@ -489,10 +510,20 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
             {text('write.openOnSite')}
           </Link>
         )}
-        {state === 'scheduled' || state === 'published' ? (
+        {state === 'published' && (
+          <div className="flex flex-col items-start gap-3">
+            <Link to={changePath(id)} className={primaryLinkClass} data-testid="change-text">
+              {text(stored.change ? 'change.openSaved' : 'change.open')}
+            </Link>
+            <p className="m-0 max-w-200 text-base font-medium">{text('change.about')}</p>
+            <MailToTorgny about="write.askToRemove" testId="ask-to-remove" />
+          </div>
+        )}
+        {state === 'scheduled' && (
           <MailToTorgny about="write.askForChange" testId="ask-for-change" />
-        ) : (
-          stored.oncePublic && <MailToTorgny about="write.oncePublic" testId="once-public" />
+        )}
+        {state !== 'scheduled' && state !== 'published' && stored.oncePublic && (
+          <MailToTorgny about="write.oncePublic" testId="once-public" />
         )}
         {state === 'waiting' && (
           <div className="flex flex-col gap-3">
@@ -527,9 +558,16 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
     <div className="flex flex-col gap-6">
       {heading(
         text(stored ? 'write.edit' : 'write.new'),
-        stored && <TextState state={stored.state} />,
+        stored && (
+          <>
+            <TextState state={stored.state} />
+            {stored.change && <ChangeLabel state={stored.change.state} />}
+          </>
+        ),
       )}
       {noticeMessage}
+      {deletedMessage}
+      {keptChange}
       {stored?.takenDownAt && (
         <p className="m-0 max-w-200 text-base font-bold" data-testid="was-taken-down">
           {text(
@@ -616,101 +654,13 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
               testId="edit-suggested-section"
             />
           </div>
-          <Field
-            label={text('edit.headline')}
-            name="headline"
-            hint={text('edit.headlineLimit')}
-            errors={errorsOf('headline')}
-          >
-            {(control) => (
-              <input
-                {...control}
-                lang={language}
-                value={content.headline}
-                onChange={(event) => change({ headline: event.target.value })}
-                className={`${inputClass} h-14 text-2xl font-black`}
-                data-testid="edit-headline"
-              />
-            )}
-          </Field>
-          <Field
-            label={text('edit.standfirst')}
-            name="standfirst"
-            hint={text('edit.standfirstLimit')}
-            errors={errorsOf('standfirst')}
-          >
-            {(control) => (
-              <textarea
-                {...control}
-                lang={language}
-                rows={3}
-                value={content.standfirst}
-                onChange={(event) => change({ standfirst: event.target.value })}
-                className={textareaClass}
-                data-testid="edit-standfirst"
-              />
-            )}
-          </Field>
-          <BodyField
-            value={content.body}
-            onChange={(body) => change({ body })}
+          <TextFields
+            content={content}
+            onChange={change}
             language={language}
-            errors={errorsOf('body')}
+            errorsOf={errorsOf}
             store={storeLater}
           />
-          <ImageUpload
-            label={text('edit.leadImage')}
-            store={storeLater}
-            name="lead_image_url"
-            url={content.leadImageUrl}
-            // What is said about a picture goes with it.
-            onChange={(leadImageUrl) =>
-              change(
-                leadImageUrl
-                  ? { leadImageUrl }
-                  : { leadImageUrl, leadImageAlt: '', leadImageCredit: '' },
-              )
-            }
-            errors={errorsOf('lead_image_url')}
-            testId="lead-image"
-          />
-          {content.leadImageUrl && (
-            <>
-              <Field
-                label={text('edit.leadImageAlt')}
-                name="lead_image_alt"
-                hint={text('edit.altHint')}
-                errors={errorsOf('lead_image_alt')}
-              >
-                {(control) => (
-                  <input
-                    {...control}
-                    lang={language}
-                    value={content.leadImageAlt}
-                    onChange={(event) => change({ leadImageAlt: event.target.value })}
-                    className={inputClass}
-                    data-testid="edit-lead-image-alt"
-                  />
-                )}
-              </Field>
-              <Field
-                label={text('edit.leadImageCredit')}
-                name="lead_image_credit"
-                hint={text('edit.creditHint')}
-                errors={errorsOf('lead_image_credit')}
-              >
-                {(control) => (
-                  <input
-                    {...control}
-                    value={content.leadImageCredit}
-                    onChange={(event) => change({ leadImageCredit: event.target.value })}
-                    className={inputClass}
-                    data-testid="edit-lead-image-credit"
-                  />
-                )}
-              </Field>
-            </>
-          )}
         </fieldset>
 
         <section

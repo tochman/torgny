@@ -196,6 +196,7 @@ select is(
   pg_temp.act('karin', 'read', 1) #- '{saved_at}' #- '{content}',
   jsonb_build_object('id', pg_temp.id(1), 'revision', 2, 'state', 'returned', 'changed_by_editor', false, 'publish_at', null,
     'article_address', null, 'delete_on', null, 'once_public', false, 'taken_down_at', null, 'take_down_unseen', false,
+    'change', null, 'changed_by_editors_at', null,
     'record', jsonb_build_object('kind', 'returned', 'at', now(), 'comment', E'Skriv om\nslutet.', 'publish_at', null)),
   'BR2.4, BR3.2: the contributor reads the comment, and not who wrote it'
 );
@@ -244,7 +245,7 @@ select is(
   (pg_temp.act('anna', 'get', 1) -> 'submission') - 'records',
   jsonb_build_object('contributor_id', pg_temp.writer('karin'), 'contributor_name', 'Karin Kontonamn', 'state', 'waiting', 'submitted_at', now(),
     'suggested_format', null, 'suggested_section', 'politik', 'profile_missing', true, 'changed', true,
-    'contributor_state', 'waiting', 'has_access', true, 'once_public', false, 'can_delete', false),
+    'contributor_state', 'waiting', 'has_access', true, 'once_public', false, 'can_delete', false, 'changes', '[]'::jsonb),
   'NFR7.40: the page gets whose it is, what was suggested, that a profile is missing and that changes would go along'
 );
 select results_eq(

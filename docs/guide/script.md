@@ -42,4 +42,4 @@ Avböjd betyder att texten inte publiceras. Läs kommentaren från redaktionen. 
 
 Publicerad betyder att alla kan läsa din text. Ibland bestämmer redaktören en tid, och då står det Schemalagd så länge. I Mina texter kan du kopiera länken och dela den.
 
-När texten är publicerad kan du inte ändra den själv. Skriv till redaktionen om något behöver rättas. Mer finns i guiden. Lycka till med skrivandet!
+När texten är publicerad kan du föreslå ändringar. Läsarna ser dem först när en redaktör har godkänt dem. Mer finns i guiden. Lycka till med skrivandet!
