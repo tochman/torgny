@@ -43,10 +43,15 @@ No new packages.
 | The guidebook's tests, after the new page | 9 of 9 |
 | Browser tests: changes 12, writing 11, after the decision 6, leaving 6, decisions 8, pictures 8 | all passed. After the decision and decisions ran before a last small change of a button's style |
 | The new database tests, in a local PostgreSQL 17 with stand-ins for Supabase's own parts | 59 of 59 |
+| The same after Step 20, with rows compared in the same way as on GitHub | 59 of 59 |
 | The other 24 files with database tests, in the same way | 23 passed. `perspective_drafts.test.sql` fails there on unchanged code too, because a stand-in writes numbers differently |
 | Types and lint | clean |
 
-The changed pages of the guidebook and pictures from the whole of film 4 have been looked at. Nobody has listened to the new passage yet.
+The changed pages of the guidebook and pictures from the whole of film 4 have been looked at. The product owner was asked to listen to the new passage.
+
+## Corrected after the first run on GitHub
+
+`published_changes.test.sql` stopped there, because it compared PostgreSQL's own table names with ordinary text without saying which sorting rules apply. It now does, with `collate "default"` on two columns. Only the test changed.
 
 ## Not run
 
@@ -54,4 +59,4 @@ The changed pages of the guidebook and pictures from the whole of film 4 have be
 - Two people who decide or save at exactly the same time, real e-mails, a screen reader, and Firefox.
 - The full unit suite with coverage, and the other browser tests. Build and Test does that.
 
-The story's criteria are ticked in `docs/epics/EPIC-02-contributor-publishing.md` when the product owner has approved the result.
+The product owner approved the tool, the e-mails, the guidebook and film 4 with Malin's passage on 2027-01-01. The story's criteria are ticked in `docs/epics/EPIC-02-contributor-publishing.md` when all tests have passed.

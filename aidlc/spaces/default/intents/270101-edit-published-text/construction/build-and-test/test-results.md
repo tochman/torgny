@@ -4,7 +4,22 @@ Run on 2027-01-01.
 
 ## Results in CI
 
-Not run yet. CI starts with a pull request, and nothing has been pushed.
+Run 53185474194, commit `b595459`, draft pull request #47. One of four jobs failed:
+
+| Job | Result |
+|---|---|
+| Lint, type check, unit tests, build | Passed, 95.6% of the lines |
+| Database tests (pgTAP) | Failed. The 24 older files passed. `published_changes.test.sql` stopped after 7 of 59 tests |
+| The tests of the whole chain | Not run, because they come after the database tests |
+| Browser tests (Cypress, Electron) | Passed, 239 of 239, including the two keyboard tests |
+| Loading (Lighthouse, mobile) | Passed |
+| Deploy | Skipped, as for every pull request |
+
+**The failure:** `could not determine which collation to use for string comparison`, in the test that nobody can read the two new tables themselves.
+
+**Cause:** the test, not the function. PostgreSQL's own table names are compared by other rules than ordinary text, and the test does not say which apply. Older tests do. The local copy compared rows as plain text and hid it. With GitHub's way of comparing, the same error comes here too.
+
+**Tried on a copy of the test:** `collate "default"` on the two columns. All 59 tests pass, compared in GitHub's way.
 
 ## Results on This Computer
 
@@ -43,3 +58,12 @@ The new database tests passed earlier, 59 of 59, in a local PostgreSQL 17 with s
 
 - The database tests in real Supabase, and the tests of the whole chain. They need CI.
 - Real e-mails, two people who save or decide at the same moment, a screen reader, Safari and Firefox.
+
+## Loop-Back Log
+
+### Loop-back 1 — 2027-01-01T19:35:39Z
+
+- **Diagnosis:** `published_changes.test.sql` compares PostgreSQL's own table names with ordinary text, without saying which sorting rules apply.
+- **Root-cause stage:** code-generation, in the test only.
+- **Planned fix:** `collate "default"` on the two columns in that comparison.
+- **Estimated impact:** small effort, no cost, low risk. Nothing but the test changes.

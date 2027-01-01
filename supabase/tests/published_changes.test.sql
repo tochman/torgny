@@ -240,8 +240,8 @@ select is_empty(
   'NFR1: none of the functions inside can be called'
 );
 select results_eq(
-  $$ select c.relname::text, c.relrowsecurity, (select count(*)::integer from pg_policy where polrelid = c.oid),
-       string_agg(pg_temp.attempt(who, format('select count(*) from editorial.%I', c.relname)), ' ')
+  $$ select c.relname::text collate "default", c.relrowsecurity, (select count(*)::integer from pg_policy where polrelid = c.oid),
+       string_agg(pg_temp.attempt(who, format('select count(*) from editorial.%I', c.relname)), ' ') collate "default"
      from pg_class c cross join unnest(array['visitor', 'eva', 'anna', 'service']) as who
      where c.oid in ('editorial.text_changes'::regclass, 'editorial.change_records'::regclass) group by c.oid, c.relname, c.relrowsecurity order by 1 $$,
   $$ values ('change_records', true, 0, '42501 42501 42501 42501'), ('text_changes', true, 0, '42501 42501 42501 42501') $$, 'NFR1: nobody can read the tables themselves'
