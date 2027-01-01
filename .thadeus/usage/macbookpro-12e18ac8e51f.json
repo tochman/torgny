@@ -7013,11 +7013,11 @@
       "totals": {
         "usd": 0,
         "tokens": {
-          "input": 452,
-          "output": 506390,
+          "input": 462,
+          "output": 508967,
           "cacheCreate5m": 2282752,
-          "cacheCreate1h": 1507777,
-          "cacheRead": 51251843
+          "cacheCreate1h": 1514910,
+          "cacheRead": 52670954
         }
       },
       "byStage": {
@@ -7143,22 +7143,22 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 226,
-              "output": 246308,
+              "input": 234,
+              "output": 248348,
               "cacheCreate5m": 1023256,
-              "cacheCreate1h": 646558,
-              "cacheRead": 26424986
+              "cacheCreate1h": 652810,
+              "cacheRead": 27563703
             }
           },
           "byModel": {
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 226,
-                "output": 246308,
+                "input": 234,
+                "output": 248348,
                 "cacheCreate5m": 1023256,
-                "cacheCreate1h": 646558,
-                "cacheRead": 26424986
+                "cacheCreate1h": 652810,
+                "cacheRead": 27563703
               }
             }
           },
@@ -7166,11 +7166,11 @@
             "main": {
               "usd": 0,
               "tokens": {
-                "input": 76,
-                "output": 45824,
+                "input": 84,
+                "output": 47864,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 646558,
-                "cacheRead": 9671601
+                "cacheCreate1h": 652810,
+                "cacheRead": 10810318
               }
             },
             "aidlc-developer-agent": {
@@ -7189,22 +7189,22 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 68,
-              "output": 18456,
+              "input": 70,
+              "output": 18993,
               "cacheCreate5m": 0,
-              "cacheCreate1h": 259410,
-              "cacheRead": 7594132
+              "cacheCreate1h": 260291,
+              "cacheRead": 7874526
             }
           },
           "byModel": {
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 68,
-                "output": 18456,
+                "input": 70,
+                "output": 18993,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 259410,
-                "cacheRead": 7594132
+                "cacheCreate1h": 260291,
+                "cacheRead": 7874526
               }
             }
           },
@@ -7212,11 +7212,11 @@
             "main": {
               "usd": 0,
               "tokens": {
-                "input": 68,
-                "output": 18456,
+                "input": 70,
+                "output": 18993,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 259410,
-                "cacheRead": 7594132
+                "cacheCreate1h": 260291,
+                "cacheRead": 7874526
               }
             }
           }
@@ -7226,11 +7226,11 @@
         "claude-opus-5-6": {
           "usd": 0,
           "tokens": {
-            "input": 452,
-            "output": 506390,
+            "input": 462,
+            "output": 508967,
             "cacheCreate5m": 2282752,
-            "cacheCreate1h": 1507777,
-            "cacheRead": 51251843
+            "cacheCreate1h": 1514910,
+            "cacheRead": 52670954
           }
         }
       },
@@ -7238,11 +7238,11 @@
         "main": {
           "usd": 0,
           "tokens": {
-            "input": 226,
-            "output": 110679,
+            "input": 236,
+            "output": 113256,
             "cacheCreate5m": 0,
-            "cacheCreate1h": 1507777,
-            "cacheRead": 27147516
+            "cacheCreate1h": 1514910,
+            "cacheRead": 28566627
           }
         },
         "aidlc-developer-agent": {
