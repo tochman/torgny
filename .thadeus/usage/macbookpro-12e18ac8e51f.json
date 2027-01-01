@@ -7013,11 +7013,11 @@
       "totals": {
         "usd": 0,
         "tokens": {
-          "input": 462,
-          "output": 508967,
+          "input": 508,
+          "output": 521052,
           "cacheCreate5m": 2282752,
-          "cacheCreate1h": 1514910,
-          "cacheRead": 52670954
+          "cacheCreate1h": 1707187,
+          "cacheRead": 56158448
         }
       },
       "byStage": {
@@ -7143,22 +7143,22 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 234,
-              "output": 248348,
+              "input": 250,
+              "output": 250989,
               "cacheCreate5m": 1023256,
-              "cacheCreate1h": 652810,
-              "cacheRead": 27563703
+              "cacheCreate1h": 765697,
+              "cacheRead": 28431556
             }
           },
           "byModel": {
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 234,
-                "output": 248348,
+                "input": 250,
+                "output": 250989,
                 "cacheCreate5m": 1023256,
-                "cacheCreate1h": 652810,
-                "cacheRead": 27563703
+                "cacheCreate1h": 765697,
+                "cacheRead": 28431556
               }
             }
           },
@@ -7166,11 +7166,11 @@
             "main": {
               "usd": 0,
               "tokens": {
-                "input": 84,
-                "output": 47864,
+                "input": 100,
+                "output": 50505,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 652810,
-                "cacheRead": 10810318
+                "cacheCreate1h": 765697,
+                "cacheRead": 11678171
               }
             },
             "aidlc-developer-agent": {
@@ -7189,22 +7189,22 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 70,
-              "output": 18993,
+              "input": 100,
+              "output": 28437,
               "cacheCreate5m": 0,
-              "cacheCreate1h": 260291,
-              "cacheRead": 7874526
+              "cacheCreate1h": 339681,
+              "cacheRead": 10494167
             }
           },
           "byModel": {
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 70,
-                "output": 18993,
+                "input": 100,
+                "output": 28437,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 260291,
-                "cacheRead": 7874526
+                "cacheCreate1h": 339681,
+                "cacheRead": 10494167
               }
             }
           },
@@ -7212,11 +7212,11 @@
             "main": {
               "usd": 0,
               "tokens": {
-                "input": 70,
-                "output": 18993,
+                "input": 100,
+                "output": 28437,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 260291,
-                "cacheRead": 7874526
+                "cacheCreate1h": 339681,
+                "cacheRead": 10494167
               }
             }
           }
@@ -7226,11 +7226,11 @@
         "claude-opus-5-6": {
           "usd": 0,
           "tokens": {
-            "input": 462,
-            "output": 508967,
+            "input": 508,
+            "output": 521052,
             "cacheCreate5m": 2282752,
-            "cacheCreate1h": 1514910,
-            "cacheRead": 52670954
+            "cacheCreate1h": 1707187,
+            "cacheRead": 56158448
           }
         }
       },
@@ -7238,11 +7238,11 @@
         "main": {
           "usd": 0,
           "tokens": {
-            "input": 236,
-            "output": 113256,
+            "input": 282,
+            "output": 125341,
             "cacheCreate5m": 0,
-            "cacheCreate1h": 1514910,
-            "cacheRead": 28566627
+            "cacheCreate1h": 1707187,
+            "cacheRead": 32054121
           }
         },
         "aidlc-developer-agent": {
