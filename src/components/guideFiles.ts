@@ -4,4 +4,4 @@ export const GUIDE_URL = '/guide/skriva-for-torgny.pdf';
 /** The size of the guidebook in whole megabytes. */
 export const GUIDE_MB = 6;
 /** The length of each film. Film 1 is /guide/film-1.mp4, and so on. */
-export const FILM_SECONDS = [53, 54, 42, 49] as const;
+export const FILM_SECONDS = [53, 54, 42, 50] as const;

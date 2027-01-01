@@ -1,4 +1,4 @@
-// The e-mails about contributors' texts (US-0201, after BR1.1 to BR1.3): fixed words, where only the headline, a name,
+// The e-mails about contributors' texts (US-0201, after BR1.1 to BR1.3) and changes to them (US-0211): fixed words, where only the headline, a name,
 // a time and an address are filled in, as plain text. An e-mail is made only from its row in the queue, so a new attempt
 // is the same request and the mail service sends it once (after BR2.4).
 import type { Language } from './accessRepository.ts';
@@ -6,13 +6,21 @@ import { MAILBOX, MAIL_FROM, type Mail } from './mailer.ts';
 
 const SITE = 'https://torgnymagasin.se';
 
-/** What a contributor is told. Torgny itself is only told about submitted texts. */
-type Told = 'returned' | 'declined' | 'published' | 'time_set' | 'time_changed' | 'not_published';
+/** What a contributor is told. Torgny itself is only told about submitted texts and changes. */
+type Told =
+  | 'returned'
+  | 'declined'
+  | 'published'
+  | 'time_set'
+  | 'time_changed'
+  | 'not_published'
+  | 'change_returned'
+  | 'change_published';
 
 /** An e-mail as public.mail_next gives it. */
 export interface TextMail {
   id: string;
-  kind: 'submitted' | Told;
+  kind: 'submitted' | 'change_submitted' | Told;
   textId: string;
   language: Language;
   recipient: string;
@@ -70,6 +78,16 @@ const WORDS: Record<Language, Words> = {
         says: () =>
           'Din text är inte publicerad i Torgny. Den är ditt utkast igen. Du kan ändra den och skicka in den igen.',
       },
+      change_returned: {
+        subject: () => 'Din ändring har fått en kommentar',
+        says: () =>
+          'Redaktionen har returnerat din ändring med en kommentar. Din text är publicerad som den var. Kommentaren finns i Torgnys verktyg. Där kan du arbeta om ändringen och skicka in den igen.',
+      },
+      change_published: {
+        subject: () => 'Din ändring är publicerad',
+        says: ({ article }) =>
+          `Redaktionen har godkänt din ändring. Texten i Torgny är uppdaterad. Här kan alla läsa den:\n${article}`,
+      },
     },
     headline: 'Rubrik',
     open: 'Öppna texten här. Du behöver logga in:',
@@ -107,6 +125,16 @@ const WORDS: Record<Language, Words> = {
         says: () =>
           'Your text is not published in Torgny. It is your draft again. You can change it and submit it again.',
       },
+      change_returned: {
+        subject: () => 'Your change has a comment',
+        says: () =>
+          "The editors have returned your change with a comment. Your text is published as it was. The comment is in Torgny's tool. There you can work on the change and submit it again.",
+      },
+      change_published: {
+        subject: () => 'Your change is published',
+        says: ({ article }) =>
+          `The editors have approved your change. The text in Torgny is updated. Everybody can read it here:\n${article}`,
+      },
     },
     headline: 'Headline',
     open: 'Open the text here. You need to sign in:',
@@ -130,26 +158,47 @@ function timesOf(publishAt: string | null, language: Language): { day: string; t
 }
 
 /** To Torgny's mailbox, only in Swedish. The limit that it names is the one in public.mail_next. */
-const submittedMail = (mail: TextMail): Mail => ({
+const TO_US = {
+  submitted: {
+    subject: 'En text väntar på beslut',
+    says: 'En skribent har skickat in en text.',
+    path: '',
+    limit:
+      'Torgny får högst tre sådana mejl per dygn om samma skribents texter. Alla texter som väntar finns i Inkommet.',
+  },
+  change_submitted: {
+    subject: 'En ändring väntar på beslut',
+    says: 'En skribent har skickat in en ändring av en publicerad text. Läsarna ser texten som vanligt tills ni har bestämt.',
+    path: '/andring',
+    limit:
+      'Torgny får högst tre sådana mejl per dygn om samma skribents texter. Alla ändringar som väntar finns i Inkommet.',
+  },
+};
+
+const submittedMail = (mail: TextMail, words: (typeof TO_US)['submitted']): Mail => ({
   from: MAIL_FROM,
   to: [mail.recipient],
-  subject: 'En text väntar på beslut',
+  subject: words.subject,
   text: [
-    'En skribent har skickat in en text.',
+    words.says,
     `Rubrik: ${onOneLine(mail.headline)}\nSkribent: ${onOneLine(mail.contributorName ?? '')}`,
-    `Läs och besluta här. Du behöver logga in:\n${SITE}/redaktion/inkommet/${mail.textId}`,
-    'Torgny får högst tre sådana mejl per dygn om samma skribents texter. Alla texter som väntar finns i Inkommet.',
+    `Läs och besluta här. Du behöver logga in:\n${SITE}/redaktion/inkommet/${mail.textId}${words.path}`,
+    words.limit,
   ].join('\n\n'),
 });
 
 export function toTextMail(mail: TextMail): Mail {
-  if (mail.kind === 'submitted') return submittedMail(mail);
+  if (mail.kind === 'submitted' || mail.kind === 'change_submitted') {
+    return submittedMail(mail, TO_US[mail.kind]);
+  }
   const words = WORDS[mail.language];
   const { subject, says } = words.told[mail.kind];
   const filled = {
     ...timesOf(mail.publishAt, mail.language),
     article: `${SITE}${mail.articleAddress ?? ''}`,
   };
+  // The comment about a change is on the page of the change.
+  const page = mail.kind === 'change_returned' ? '/andring' : '';
   return {
     from: MAIL_FROM,
     to: [mail.recipient],
@@ -157,7 +206,7 @@ export function toTextMail(mail: TextMail): Mail {
     text: [
       says(filled),
       `${words.headline}: ${onOneLine(mail.headline)}`,
-      `${words.open}\n${SITE}/redaktion/texter/${mail.textId}`,
+      `${words.open}\n${SITE}/redaktion/texter/${mail.textId}${page}`,
       words.reach,
     ].join('\n\n'),
     reply_to: MAILBOX,

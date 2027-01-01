@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useT } from '../i18n/language';
 import { listPastSubmissions } from '../resources/accessResource';
 import type { PastSubmission, Waiting } from './contributorModel';
-import { type PlaceState, submissionPath } from './paths';
+import { type PlaceState, submissionPath, submittedChangePath } from './paths';
 import { RecordsDialog } from './Records';
 import { useSession } from './sessionContext';
 import { useTexts } from './texts';
@@ -91,11 +91,24 @@ function PastSubmissions() {
   );
 }
 
-/** The submitted texts that wait for a decision, the oldest first (US4.1). The menu shows their number. */
+const DECIDED = {
+  return: 'inbox.returned',
+  decline: 'inbox.declined',
+  change_published: 'review.published',
+  change_returned: 'review.returned',
+} as const;
+
+/** The submitted texts, and changes to published ones, that wait for a decision, the oldest first (US4.1). The menu shows their number. */
 export function InboxPage({ waiting }: { waiting: Loaded<Waiting> }) {
   const t = useT();
   const { text, moment } = useTexts();
   const { data, error, reload } = waiting;
+  // One list, whatever they are: the one that has waited longest comes first (US-0211 FR3.1).
+  const rows = data && [
+    ...data.texts.map((row) => ({ ...row, isChange: false })),
+    ...(data.changes ?? []).map((row) => ({ ...row, isChange: true, profileMissing: false })),
+  ];
+  rows?.sort((a, b) => Date.parse(a.submittedAt) - Date.parse(b.submittedAt));
   // Set by the text's page after a decision, which has taken the editor here.
   const decided = (useLocation().state as PlaceState | null)?.decided;
   const message = useRef<HTMLDivElement>(null);
@@ -122,22 +135,20 @@ export function InboxPage({ waiting }: { waiting: Loaded<Waiting> }) {
       {decided && (
         <div ref={message} tabIndex={-1} className="focus:outline-none">
           <Message kind="info" testId="inbox-decided">
-            {text(decided.kind === 'return' ? 'inbox.returned' : 'inbox.declined', {
-              name: decided.name,
-            })}
+            {text(DECIDED[decided.kind], { name: decided.name })}
           </Message>
         </div>
       )}
       {error && <LoadError title="inbox.failed" error={error} onRetry={reload} />}
       {!data && !error && <Loading />}
-      {data?.texts.length === 0 && (
+      {rows?.length === 0 && (
         <p className="m-0 text-md font-medium" data-testid="inbox-empty">
           {text('inbox.empty')}
         </p>
       )}
-      {data && data.texts.length > 0 && (
+      {rows && rows.length > 0 && (
         <ul className="m-0 list-none border border-border bg-paper px-4 py-0">
-          {data.texts.map(
+          {rows.map(
             ({
               id,
               contributorName,
@@ -146,14 +157,15 @@ export function InboxPage({ waiting }: { waiting: Loaded<Waiting> }) {
               submittedAt,
               submittedBefore,
               profileMissing,
+              isChange,
             }) => (
               <li
-                key={id}
+                key={`${isChange ? 'change' : 'text'}-${id}`}
                 className="flex flex-col gap-1 border-b border-border-soft py-4 last:border-b-0"
                 data-testid="inbox-row"
               >
                 <Link
-                  to={submissionPath(id)}
+                  to={isChange ? submittedChangePath(id) : submissionPath(id)}
                   lang={language}
                   className="self-start text-xl font-black wrap-anywhere"
                   data-testid="inbox-row-link"
@@ -167,8 +179,11 @@ export function InboxPage({ waiting }: { waiting: Loaded<Waiting> }) {
                     text('write.submittedAt', { time: moment(submittedAt) }),
                   ].join(' · ')}
                 </span>
-                {(submittedBefore || profileMissing) && (
+                {(isChange || submittedBefore || profileMissing) && (
                   <span className="flex flex-wrap gap-2">
+                    {isChange && (
+                      <AttentionLabel testId="inbox-change">{text('change.label')}</AttentionLabel>
+                    )}
                     {submittedBefore && (
                       <AttentionLabel testId="inbox-again">{text('inbox.again')}</AttentionLabel>
                     )}

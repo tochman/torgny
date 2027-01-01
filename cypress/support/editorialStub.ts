@@ -56,6 +56,13 @@ export interface EditorialStub {
   texts: Row[];
   /** What was done with them, the newest last (US-0201 decisions). Each has a `text_id`. */
   records: Row[];
+  /**
+   * Changes to published texts (US-0211): `text_id`, `state`, `revision`, `content` and `explanation`. What readers
+   * see is the text's own content.
+   */
+  changes: Row[];
+  /** What was done with them, the newest last. Each has a `text_id`. */
+  changeRecords: Row[];
   /** Another editor decides about a text that waits. */
   decideAsSomebodyElse: (id: string, kind: 'returned' | 'declined', comment: string) => void;
   /** The people who can write for Torgny, or are invited to. Their `profile_id` is their byline. */
@@ -225,6 +232,8 @@ Cypress.Commands.add('stubEditorial', () => {
     calls: [],
     texts: [],
     records: [],
+    changes: [],
+    changeRecords: [],
     decideAsSomebodyElse: (id, kind, comment) => {
       submitWaiting();
       handBack(id, kind, 'Erik Lund', comment);
@@ -554,8 +563,63 @@ Cypress.Commands.add('stubEditorial', () => {
     return {
       ...{ changed_by_editor: false, publish_at: null, record: last },
       ...{ article_address: null, delete_on: null, once_public: false },
+      change: changeSummary(text.id),
       ...text,
       content: { ...(text.content as Row), ...leadImageOf(text.content as Row) },
+    };
+  };
+  // Changes to published texts (US-0211).
+  const changeOf = (id: unknown) => stub.changes.find(({ text_id }) => text_id === id);
+  function changeSummary(id: unknown): Row | null {
+    const change = changeOf(id);
+    return change ? { state: change.state, at: NOW, closed: change.closed === true } : null;
+  }
+  const changeRecord = (text_id: unknown, kind: string, by: string, comment: unknown = null) =>
+    stub.changeRecords.push({
+      ...{ id: stub.changeRecords.length + 1, text_id, kind, at: NOW, by, comment },
+      own: by === EDITOR.name,
+    });
+  const changeRecordsOf = (id: unknown) =>
+    stub.changeRecords.filter(({ text_id }) => text_id === id);
+  const shownParts = (row: Row): Row => ({
+    ...{ headline: row.headline, standfirst: row.standfirst, body: row.body },
+    ...leadImageOf(row),
+  });
+  const seenByReaders = (text: Row): Row => ({
+    language: (text.content as Row).language,
+    article_address: '/articles/en-inskickad-text',
+    changed_by_editors_at: text.changed_by_editors_at ?? null,
+    content: shownParts(text.content as Row),
+  });
+  const changeJson = (change: Row): Row => ({
+    ...{ state: change.state, revision: change.revision, saved_at: NOW },
+    ...{ published_changed: change.published_changed === true, changed_by_editor: false },
+    ...{ explanation: change.explanation, content: shownParts(change.content as Row) },
+  });
+  const ownChange = (id: unknown, outcome: string): Row => {
+    const text = stub.texts.find((item) => item.id === id);
+    if (!text) return { outcome: 'not_found' };
+    const change = changeOf(id);
+    return {
+      outcome,
+      text: ownText(text),
+      published: text.state === 'published' ? seenByReaders(text) : null,
+      change: change ? changeJson(change) : null,
+      records: changeRecordsOf(id),
+    };
+  };
+  const waitingChange = (id: unknown): Row => {
+    const text = stub.texts.find((item) => item.id === id);
+    const change = changeOf(id);
+    const records = changeRecordsOf(id);
+    if (!text || records.length === 0) return { outcome: 'not_found' };
+    const about = { contributor_name: CONTRIBUTOR.name, record: records.at(-1) };
+    if (change?.state !== 'waiting') return { outcome: 'state_changed', ...about };
+    return {
+      ...{ outcome: 'done', ...about, records, submitted_at: NOW, article_revision: 1 },
+      has_changes: change.has_changes === true,
+      published: seenByReaders(text),
+      change: changeJson(change),
     };
   };
   function withSubmission(row: Row): Row {
@@ -711,7 +775,69 @@ Cypress.Commands.add('stubEditorial', () => {
     },
     editorial_waiting: () => {
       const waiting = stub.texts.filter(({ state }) => state === 'waiting').reverse();
-      return { count: waiting.length, texts: waiting.map(waitingText) };
+      const changes = stub.changes
+        .filter(({ state }) => state === 'waiting')
+        .map(({ text_id, content }) => ({
+          ...{ id: text_id, headline: (content as Row).headline, language: 'sv' },
+          ...{ contributor_name: CONTRIBUTOR.name, submitted_at: NOW, submitted_before: false },
+        }));
+      return { count: waiting.length, texts: waiting.map(waitingText), changes };
+    },
+    contributor_change: (args) => ownChange(args.p_id, 'done'),
+    contributor_save_change: (args) => {
+      const { explanation, ...content } = args.p_content as Row;
+      const now = changeOf(args.p_id);
+      if (now && now.revision !== args.p_revision) return { outcome: 'conflict', changed_at: NOW };
+      if (now) Object.assign(now, { content, explanation, revision: Number(now.revision) + 1 });
+      else {
+        const text_id = args.p_id;
+        stub.changes.push({ text_id, state: 'draft', revision: 1, content, explanation });
+      }
+      return ownChange(args.p_id, 'saved');
+    },
+    contributor_submit_change: (args) => {
+      const change = changeOf(args.p_id);
+      if (!change) return ownChange(args.p_id, 'state_changed');
+      if (!change.explanation) {
+        return {
+          outcome: 'problems',
+          problems: [{ field: 'explanation', reason: 'missing', detail: null }],
+        };
+      }
+      change.state = 'waiting';
+      changeRecord(args.p_id, 'submitted', CONTRIBUTOR.name);
+      return ownChange(args.p_id, 'submitted');
+    },
+    contributor_take_back_change: (args) => {
+      Object.assign(changeOf(args.p_id) ?? {}, { state: 'draft' });
+      changeRecord(args.p_id, 'taken_back', CONTRIBUTOR.name);
+      return ownChange(args.p_id, 'taken_back');
+    },
+    contributor_delete_change: (args) => {
+      stub.changes = stub.changes.filter(({ text_id }) => text_id !== args.p_id);
+      return { outcome: 'deleted' };
+    },
+    editorial_change: (args) => waitingChange(args.p_id),
+    editorial_save_change: (args) => {
+      const change = changeOf(args.p_id);
+      if (change) {
+        Object.assign(change, { content: args.p_content, revision: Number(change.revision) + 1 });
+      }
+      return { ...waitingChange(args.p_id), outcome: 'saved' };
+    },
+    editorial_return_change: (args) => {
+      Object.assign(changeOf(args.p_id) ?? {}, { state: 'returned' });
+      changeRecord(args.p_id, 'returned', EDITOR.name, args.p_comment);
+      return { outcome: 'done' };
+    },
+    editorial_publish_change: (args) => {
+      const change = changeOf(args.p_id);
+      const text = stub.texts.find(({ id }) => id === args.p_id);
+      if (!change || !text) return waitingChange(args.p_id);
+      text.content = { ...(text.content as Row), ...(change.content as Row) };
+      stub.changes = stub.changes.filter((item) => item !== change);
+      changeRecord(args.p_id, 'published', EDITOR.name);
+      return { outcome: 'done' };
     },
     editorial_past_submissions: () => ({
       more: false,

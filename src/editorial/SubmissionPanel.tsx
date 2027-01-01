@@ -67,10 +67,10 @@ export function SubmissionPanel({
           </Button>
         </div>
       )}
-      {submission.records.length > 1 && (
+      {submission.records.length + (submission.changes?.length ?? 0) > 1 && (
         <div className="flex flex-col gap-2.5">
           <h2 className="m-0 text-lg font-extrabold">{text('records.title')}</h2>
-          <Records records={submission.records} />
+          <Records records={submission.records} changes={submission.changes} />
         </div>
       )}
       {writing && (

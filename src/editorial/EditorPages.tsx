@@ -27,6 +27,7 @@ import {
 } from './paths';
 import { PrivatePictures } from './PrivatePictures';
 import { ReportsPage } from './ReportsPage';
+import { ReviewChangePage } from './ReviewChangePage';
 import { useSession } from './sessionContext';
 import { useTexts } from './texts';
 import { type Loaded, useLoaded } from './useLoaded';
@@ -117,6 +118,16 @@ function SubmissionRoute({ onDecided }: { onDecided: () => void }) {
   );
 }
 
+/** A contributor's change to a published text (US-0211). */
+function ReviewChangeRoute({ onDecided }: { onDecided: () => void }) {
+  const { id = '' } = useParams();
+  return (
+    <PrivatePictures key={id}>
+      <ReviewChangePage id={id} onDecided={onDecided} />
+    </PrivatePictures>
+  );
+}
+
 /** The profiles, and who has access. Both show the same profiles. */
 function PeopleRoute() {
   const profiles = useLoaded(listEditorialContributors);
@@ -149,6 +160,7 @@ export default function EditorPages() {
         <Route path="artiklar/:id" element={<ArticleRoute onDecided={reload} />} />
         <Route path="inkommet" element={<InboxPage waiting={waiting} />} />
         <Route path="inkommet/:id" element={<SubmissionRoute onDecided={reload} />} />
+        <Route path="inkommet/:id/andring" element={<ReviewChangeRoute onDecided={reload} />} />
         <Route path="skribenter" element={<PeopleRoute />} />
         <Route path="analyser" element={<AnalysesPage />} />
         <Route path="analyser/:id" element={<AnalysisRoute />} />

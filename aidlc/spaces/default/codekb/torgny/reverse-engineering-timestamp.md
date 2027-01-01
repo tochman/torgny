@@ -3,59 +3,107 @@
 ## Run Record
 
 - Date: 2027-01-01
-- Commit: b16a12cc00a2eee6e6a8aae82a4ea2e237e8b950
-- Intent: writers-guide
+- Commit: 35519814747fbb5771de7337c6b426636f4053be
+- Intent: edit-published-text
 
-Focused scan for a guidebook and a film for writers (US-0214): the writer's path from the invitation page to a published, returned or declined text, with what the editor does and the e-mails; how the screens can be shown with made-up people; where links and files could go and what holds for static files; what the policy and the terms say that a video host would affect; and which tools the project has. It updates the store from the scan for US-0201 (intent contributor-publishing), which was made before contributor publishing was built. What the store said about contributors, accounts, functions, scheduled jobs, e-mail, pictures and personal data is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans, shortened in places, and line numbers there may have moved. Project files were read only, and the working tree had uncommitted changes to documents. Nothing was run, and neither the live site nor any service's dashboard was looked at.
+Focused scan for letting a contributor change a text after it is published, through an editor (US-0211): the life of a contributor's text, what an editor's change does after publication, what stops the writer today, what must keep working while a text is public, what is promised in words, and which parts can be reused. It updates the store from the scan for US-0214 (intent writers-guide), which was made before the guidebook and the films existed; they are live since 2027-01-01, and what the store said about them is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans, and line numbers there may have moved. Project files were read only, and the working tree had uncommitted changes to documents. Nothing was run, and neither the live site nor any service was looked at.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: writers-guide
-fingerprint: a98653255d22b8a65ebefe00ecea866f094314fb
+intent: edit-published-text
+fingerprint: 4d37526d4cef0f7def4ecd043596c776dfea0c32
 analyzed:
   paths:
+    - src/editorial/MyTextsPage.tsx
+    - src/editorial/WriteTextPage.tsx
+    - src/editorial/WritingParts.tsx
+    - src/editorial/HeldTextPage.tsx
+    - src/editorial/DeclinedTextPage.tsx
+    - src/editorial/ContributorPages.tsx
+    - src/editorial/InboxPage.tsx
+    - src/editorial/SubmissionPanel.tsx
+    - src/editorial/DecisionDialog.tsx
+    - src/editorial/ArticleEditPage.tsx
+    - src/editorial/PublishPanel.tsx
+    - src/editorial/CorrectionsSection.tsx
+    - src/editorial/VersionsDialog.tsx
+    - src/editorial/ArchiveSection.tsx
+    - src/editorial/PrivatePictures.tsx
+    - src/editorial/BodyField.tsx
+    - src/editorial/ImageUpload.tsx
+    - src/editorial/ArticlePreview.tsx
+    - src/editorial/Records.tsx
+    - src/editorial/contributorModel.ts
+    - src/editorial/correctionsModel.ts
+    - src/editorial/versions.ts
+    - src/editorial/paths.ts
+    - src/editorial/unsaved.ts
+    - src/resources/contributorResource.ts
+    - src/resources/editorialCalls.ts
+    - src/domain/contributorTerms.ts
+    - src/guide/guide.test.ts
+    - docs/guide/script.md
+    - docs/guide/README.md
+    - docs/guide/subtitles-en.md
+    - supabase/functions/_shared/textMail.ts
+    - supabase/functions/mail/
+    - supabase/functions/pictures/
+    - supabase/migrations/20261216090000_editor_tool.sql
+    - supabase/migrations/20261223090000_article_archive.sql
+    - supabase/migrations/20261225090000_article_versions.sql
+    - supabase/migrations/20261226090000_article_translations.sql
+    - supabase/migrations/20261228090000_article_corrections.sql
+    - supabase/migrations/20261229090000_article_dates.sql
+    - supabase/migrations/20261231090000_contributor_writing.sql
+    - supabase/migrations/20261231100000_contributor_entry.sql
+    - supabase/migrations/20261231110000_contributor_decisions.sql
+    - supabase/migrations/20261231120000_contributor_pictures.sql
+    - supabase/migrations/20261231130000_after_the_decision.sql
+    - supabase/migrations/20261231140000_leaving.sql
+  components:
+    - Contributor writing schema and functions
+    - Contributor entry schema and functions
+    - Contributor decisions schema and functions
+    - Contributor pictures schema and functions
+    - After the decision schema and functions
+    - Leaving schema and functions
+    - Editorial schema and functions
+    - Article versions function
+    - Article translations schema and functions
+    - Article corrections schema and functions
+    - Article dates function
+    - Article archive schema and functions
+shallow:
+  paths:
+    - docs/guide/guide.html
+    - public/guide/
+    - src/components/guideFiles.ts
+    - src/components/GuideFilms.tsx
+    - supabase/tests/contributor_decisions.test.sql
+    - supabase/tests/after_the_decision.test.sql
+    - supabase/tests/contributorWriting.integration.test.ts
     - src/pages/ContributorsPage.tsx
     - src/pages/ContributorTermsPage.tsx
     - src/pages/PrivacyPage.tsx
-    - src/domain/contributorTerms.ts
     - src/domain/privacyPolicy.ts
     - src/app/App.tsx
     - src/app/navigation.ts
     - src/components/ContactForm.tsx
     - src/i18n/dictionaries.ts
     - src/editorial/EditorialApp.tsx
-    - src/editorial/ContributorPages.tsx
     - src/editorial/Frame.tsx
     - src/editorial/SignInForm.tsx
     - src/editorial/PasswordPage.tsx
     - src/editorial/TermsToAccept.tsx
-    - src/editorial/MyTextsPage.tsx
-    - src/editorial/WriteTextPage.tsx
-    - src/editorial/WritingParts.tsx
-    - src/editorial/BodyField.tsx
-    - src/editorial/ImageUpload.tsx
     - src/editorial/imageFile.ts
-    - src/editorial/PrivatePictures.tsx
     - src/editorial/DeleteTextDialog.tsx
-    - src/editorial/HeldTextPage.tsx
-    - src/editorial/DeclinedTextPage.tsx
     - src/editorial/InviteDialog.tsx
-    - src/editorial/InboxPage.tsx
-    - src/editorial/DecisionDialog.tsx
-    - src/editorial/SubmissionPanel.tsx
-    - src/editorial/contributorModel.ts
-    - src/editorial/paths.ts
     - src/editorial/texts.ts
     - supabase/functions/_shared/accessMail.ts
-    - supabase/functions/_shared/textMail.ts
     - supabase/functions/_shared/passwordRules.ts
-    - supabase/migrations/20261231090000_contributor_writing.sql
-    - supabase/migrations/20261231100000_contributor_entry.sql
-    - supabase/migrations/20261231110000_contributor_decisions.sql
-    - supabase/migrations/20261231130000_after_the_decision.sql
     - cypress/support/editorialStub.ts
     - cypress/fixtures/site.ts
     - cypress/e2e/contributor-entry.cy.ts
@@ -67,39 +115,20 @@ analyzed:
     - index.html
     - lighthouserc.json
     - .github/workflows/ci.yml
-  components:
-    - Contributor writing schema and functions
-    - Contributor entry schema and functions
-    - Contributor decisions schema and functions
-    - After the decision schema and functions
-    - Continuous integration and deployment
-shallow:
-  paths:
     - src/editorial/AskForPassword.tsx
     - src/editorial/EditorPages.tsx
     - src/resources/accessResource.ts
-    - src/resources/contributorResource.ts
-    - supabase/migrations/20261231120000_contributor_pictures.sql
-    - supabase/migrations/20261231140000_leaving.sql
     - supabase/functions/_shared/accessHandler.ts
     - supabase/functions/_shared/mailHandler.ts
     - supabase/functions/_shared/picturesHandler.ts
     - supabase/functions/access/
-    - supabase/functions/mail/
-    - supabase/functions/pictures/
     - supabase/migrations/20261214130000_create_articles.sql
     - supabase/migrations/20261215090000_content_model.sql
     - supabase/migrations/20261215120000_finish_partial_stories.sql
     - supabase/migrations/20261215150000_reader_discovery.sql
-    - supabase/migrations/20261216090000_editor_tool.sql
     - supabase/migrations/20261218090000_analysis_review.sql
-    - supabase/migrations/20261223090000_article_archive.sql
     - supabase/migrations/20261224090000_commons_images.sql
-    - supabase/migrations/20261225090000_article_versions.sql
-    - supabase/migrations/20261226090000_article_translations.sql
     - supabase/migrations/20261227090000_reader_language.sql
-    - supabase/migrations/20261228090000_article_corrections.sql
-    - supabase/migrations/20261229090000_article_dates.sql
     - supabase/migrations/20261230090000_contact_messages.sql
     - supabase/config.jsonc
     - supabase/README.md
@@ -119,26 +148,19 @@ shallow:
     - src/editorial/session.tsx
     - src/editorial/sessionContext.ts
     - src/editorial/session.test.tsx
-    - src/editorial/ArticleEditPage.tsx
     - src/editorial/ArticleFields.tsx
     - src/editorial/ArticleListPage.tsx
-    - src/editorial/ArticlePreview.tsx
-    - src/editorial/PublishPanel.tsx
-    - src/editorial/ArchiveSection.tsx
     - src/editorial/formatting.ts
     - src/editorial/ContributorsPage.tsx
     - src/editorial/ContributorDialog.tsx
     - src/editorial/Dialog.tsx
     - src/editorial/model.ts
-    - src/editorial/unsaved.ts
     - src/editorial/useLoaded.ts
     - src/editorial/fieldProblems.ts
     - src/editorial/publishCheck.ts
     - src/editorial/slug.ts
     - src/editorial/stockholmTime.ts
     - src/editorial/ui.tsx
-    - src/editorial/versions.ts
-    - src/editorial/VersionsDialog.tsx
     - src/editorial/TranslationLink.tsx
     - src/editorial/ReportsPage.tsx
     - src/resources/editorialResource.ts
@@ -247,8 +269,6 @@ shallow:
     - cypress/support/inMemoryRepository.ts
     - src/components/ArticleSources.tsx
     - src/components/home/NewsCard.tsx
-    - src/editorial/CorrectionsSection.tsx
-    - src/editorial/correctionsModel.ts
     - src/editorial/CommonsSearch.tsx
     - supabase/migrations/20261220090000_analysis_languages.sql
     - supabase/migrations/20261221090000_drafts_as_analysis.sql

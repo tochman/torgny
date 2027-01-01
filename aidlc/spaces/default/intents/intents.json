@@ -214,5 +214,13 @@
     "scope": "express",
     "status": "complete",
     "request": "1f45351e"
+  },
+  {
+    "uuid": "01a2d159-b227-7749-8093-5bf3983941c0",
+    "slug": "edit-published-text",
+    "dirName": "270101-edit-published-text",
+    "scope": "content-guide",
+    "status": "in-flight",
+    "request": "047417c6"
   }
 ]

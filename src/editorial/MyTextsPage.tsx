@@ -7,7 +7,7 @@ import { NEW_ARTICLE, type PlaceState, textPath } from './paths';
 import { useTexts } from './texts';
 import { ListPage, LoadError, Loading, Message } from './ui';
 import { useLoaded } from './useLoaded';
-import { CopyLink, TextState, TextTime } from './WritingParts';
+import { ChangeLabel, CopyLink, TextState, TextTime } from './WritingParts';
 
 /** A contributor's own texts, the last changed first (US2.1). */
 export function MyTextsPage() {
@@ -84,7 +84,7 @@ export function MyTextsPage() {
       {texts && texts.length > 0 && (
         <ul className="m-0 list-none border border-border bg-paper px-4 py-0">
           {texts.map((own) => {
-            const { id, headline, language, state, articleAddress } = own;
+            const { id, headline, language, state, articleAddress, change } = own;
             return (
               <li
                 key={id}
@@ -104,6 +104,8 @@ export function MyTextsPage() {
                     {language ? t(`language.${language}`) : text('write.noLanguage')}
                     {' · '}
                     <TextTime of={own} />
+                    {change &&
+                      ` · ${text(`change.last.${change.state}`, { time: moment(change.at) })}`}
                   </span>
                   {articleAddress && (
                     <Link
@@ -118,7 +120,10 @@ export function MyTextsPage() {
                   )}
                   {articleAddress && <CopyLink address={articleAddress} headline={headline} />}
                 </span>
-                <TextState state={state} />
+                <span className="flex flex-wrap gap-2">
+                  <TextState state={state} />
+                  {change && <ChangeLabel state={change.state} />}
+                </span>
               </li>
             );
           })}

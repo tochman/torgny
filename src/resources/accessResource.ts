@@ -1,6 +1,12 @@
 // Inviting contributors, choosing a password with the link in an e-mail, and what editors see of what
 // contributors have submitted (US-0201). The code of a link and a password are only sent, never logged.
 import {
+  type ChangeContent,
+  type ReviewOutcome,
+  toChangeRow,
+  toReviewOutcome,
+} from '../editorial/changeModel';
+import {
   type Access,
   type InviteOutcome,
   type LinkState,
@@ -152,6 +158,53 @@ export function decideOnText(
 ): Answer<DecisionOutcome> {
   const args = { p_id: id, p_revision: revision, p_comment: comment };
   return call(`editorial_${kind}`, args, toDecisionOutcome, PAGE_WAIT_MS);
+}
+
+/** A contributor's change that waits, beside what readers see now (US-0211). */
+export function getWaitingChange(id: string): Answer<ReviewOutcome> {
+  return call('editorial_change', { p_id: id }, toReviewOutcome, PAGE_WAIT_MS);
+}
+
+/** Alters a change that waits. The published text and the article are not touched. */
+export function adjustChange(
+  id: string,
+  revision: number,
+  content: ChangeContent,
+): Answer<ReviewOutcome> {
+  const args = { p_id: id, p_revision: revision, p_content: toChangeRow(content) };
+  return call('editorial_save_change', args, toReviewOutcome, PAGE_WAIT_MS);
+}
+
+/** Sends a change back with a comment. */
+export function returnChange(id: string, revision: number, comment: string): Answer<ReviewOutcome> {
+  const args = { p_id: id, p_revision: revision, p_comment: comment };
+  return call('editorial_return_change', args, toReviewOutcome, PAGE_WAIT_MS);
+}
+
+export interface PublishChangeRequest {
+  id: string;
+  /** The change, and the article beside it, that the editor has seen. */
+  revision: number;
+  articleRevision: number;
+  /** What readers are told is corrected, or null when the editor says that they need no correction (FR3.4). */
+  correction: { whatChanged: string; why: string } | null;
+  /** What editors have saved in the article and not published may be replaced (FR4.3). */
+  replace: boolean;
+}
+
+/** Publishes a change together with its correction, or neither. */
+export function publishChange(request: PublishChangeRequest): Answer<ReviewOutcome> {
+  const { id, revision, articleRevision, correction, replace } = request;
+  const args = {
+    p_id: id,
+    p_revision: revision,
+    p_article_revision: articleRevision,
+    p_correct: correction !== null,
+    p_what_changed: correction?.whatChanged ?? null,
+    p_why: correction?.why ?? null,
+    p_replace: replace,
+  };
+  return call('editorial_publish_change', args, toReviewOutcome, PAGE_WAIT_MS);
 }
 
 /** Connects a contributor to a profile that nobody has (decisions BR4.4). */

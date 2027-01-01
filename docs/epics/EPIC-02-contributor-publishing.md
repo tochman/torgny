@@ -196,11 +196,11 @@
   - [x] Drafts are not included in public search, feeds, author profiles or share previews.
 - **Dependencies:** US-0201, US-0202, US-0401
 
-**US-0211: Edit a published contribution** 📋 Planned
+**US-0211: Edit a published contribution** 🚧 In progress
 
 - As a **contributor**, in order to **correct or improve my published work**, I would like to **submit or make edits to an article after publication**.
 - **Epic:** EPIC-02
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2027-01-01.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -210,6 +210,13 @@
   - [ ] A material change can be distinguished from a minor correction where the editorial policy requires it.
   - [ ] The published contribution retains its stable URL, authorship and content-origin classification after an approved edit.
   - [ ] The contributor receives a clear result when an edit is saved, rejected or requires editorial review.
+- **Decided 2027-01-01:**
+  - The writer explains what is changed and why. An editor publishes the change, or sends it back with a comment. Readers see the published text as usual until then.
+  - Before publishing, the editor chooses whether readers need a visible correction.
+  - Changes give e-mails as new texts do, within the same limits.
+  - When an editor changes a published text, its writer sees in the tool that it was changed, and when.
+  - Removing a published text is still asked for by e-mail.
+  - The guidebook and film 4 are corrected in the same release.
 - **Dependencies:** US-0201, US-0210, US-0601, US-0607
 
 **US-0212: Manage my public contributor presentation** 📋 Planned
@@ -258,7 +265,7 @@
 - As a **writer or contributor**, in order to **know how to join, write and get my text published without asking for help**, I would like to **read a PDF guidebook and watch a video that show the full process**.
 
 - **Epic:** EPIC-02
-- **Status:** Deployed 2027-01-01 (PR #46). Played automatically in Chromium; not tried in Firefox.
+- **Status:** Deployed 2027-01-01 (PR #46). The films work in Chromium and in Safari; not tried in Firefox.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

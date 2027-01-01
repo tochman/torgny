@@ -132,6 +132,22 @@ export interface ReviewRecord {
   publishAt?: string;
 }
 
+const CHANGE_KINDS = [
+  'submitted',
+  'taken_back',
+  'returned',
+  'published',
+  /** The text was taken down while the change waited (US-0211 FR4.4). */
+  'closed',
+  /** The contributor lost access while the change waited. */
+  'access_removed',
+] as const;
+
+/** What was done with a contributor's change to a published text, by whom and when (US-0211 FR3.7). */
+export interface ChangeRecord extends Omit<ReviewRecord, 'kind' | 'publishAt'> {
+  kind: (typeof CHANGE_KINDS)[number];
+}
+
 /** What is known about an article that a contributor has submitted. */
 export interface Submission {
   contributorId: string;
@@ -157,6 +173,8 @@ export interface Submission {
   changed: boolean;
   /** The oldest first. */
   records: ReviewRecord[];
+  /** The same for changes to it since it was published. Missing until the database has been updated. */
+  changes?: ChangeRecord[];
 }
 
 export interface EditorialArticle {
@@ -425,6 +443,26 @@ export function toRecords(value: unknown): ReviewRecord[] {
   return value.map(toRecord);
 }
 
+export const isChangeKind = (value: unknown): value is ChangeRecord['kind'] =>
+  (CHANGE_KINDS as readonly unknown[]).includes(value);
+
+export function toChangeRecord(value: unknown): ChangeRecord {
+  const row = asRow(value, 'record');
+  return {
+    id: check(row, 'id', isNumber),
+    kind: check(row, 'kind', isChangeKind),
+    at: check(row, 'at', isString),
+    by: optional(row, 'by'),
+    own: check(row, 'own', isBoolean),
+    comment: optional(row, 'comment'),
+  };
+}
+
+export function toChangeRecords(value: unknown): ChangeRecord[] {
+  if (!Array.isArray(value)) throw new InvalidAnswerError('changes');
+  return value.map(toChangeRecord);
+}
+
 /** Only in answers about a contributor's text. */
 const recordIn = (row: Row): ReviewRecord | undefined =>
   row.record == null ? undefined : toRecord(row.record);
@@ -462,6 +500,7 @@ function toSubmission(value: unknown): Submission | undefined {
     profileMissing: check(row, 'profile_missing', isBoolean),
     changed: check(row, 'changed', isBoolean),
     records: toRecords(row.records),
+    changes: row.changes === undefined ? undefined : toChangeRecords(row.changes),
   };
 }
 

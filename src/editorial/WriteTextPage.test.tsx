@@ -15,6 +15,8 @@ const resource = vi.hoisted(() => ({
   takeBackText: vi.fn(),
   addPicture: vi.fn(),
   deleteOwnText: vi.fn(),
+  getOwnChange: vi.fn(() => new Promise(() => {})),
+  deleteOwnChange: vi.fn(),
 }));
 vi.mock('../resources/contributorResource', () => resource);
 const prepareImage = vi.hoisted(() => vi.fn());
@@ -768,12 +770,50 @@ describe('after a text is submitted (US3.2, US4.3, US4.4)', () => {
     expect(screen.queryByTestId('ask-for-change')).not.toBeInTheDocument();
   });
 
-  it.each([
-    ['scheduled', 'Publiceras 31 december 2026'],
-    ['published', 'Publicerad 31 december 2026'],
-  ] as const)('says where to write about changes: %s', async (state, words) => {
-    await open(makeOwnText({ state, publishAt: at }));
-    expect(screen.getByTestId('read-text')).toHaveTextContent(words);
+  it('says where to write about changes before the text is public', async () => {
+    await open(makeOwnText({ state: 'scheduled', publishAt: at }));
+    expect(screen.getByTestId('read-text')).toHaveTextContent('Publiceras 31 december 2026');
     expect(screen.getByTestId('ask-for-change').querySelector('a')?.href).toMatch(/^mailto:/);
+    expect(screen.queryByTestId('change-text')).not.toBeInTheDocument();
+  });
+
+  it('leads to a change of a published text, and says who can take it away (US-0211 FR1.1)', async () => {
+    await open(makeOwnText({ state: 'published', publishAt: at }));
+    expect(screen.getByTestId('read-text')).toHaveTextContent('Publicerad 31 december 2026');
+    const link = screen.getByRole('link', { name: 'Ändra texten' });
+    expect(link).toHaveAttribute('href', '/redaktion/texter/t-1/andring');
+    expect(screen.getByTestId('ask-to-remove').querySelector('a')?.href).toMatch(/^mailto:/);
+    expect(screen.queryByTestId('changed-by-editors')).not.toBeInTheDocument();
+  });
+
+  it('shows a change that is there, and that editors changed the text (US-0211 FR5.3, FR5.4)', async () => {
+    await open(
+      makeOwnText({
+        state: 'published',
+        publishAt: at,
+        changedByEditorsAt: '2027-01-05T09:12:00Z',
+        change: { state: 'waiting', at, closed: false },
+      }),
+    );
+    expect(screen.getByTestId('change-state')).toHaveTextContent('Ändring väntar');
+    expect(screen.getByRole('link', { name: 'Öppna ändringen' })).toBeInTheDocument();
+    expect(screen.getByTestId('changed-by-editors')).toHaveTextContent(
+      'En redaktör ändrade den publicerade texten 5 januari 2027',
+    );
+  });
+
+  it('keeps a change beside the draft when the text was taken down (US-0211 FR4.4)', async () => {
+    await open(
+      makeOwnText({
+        state: 'draft',
+        oncePublic: true,
+        takenDownAt: at,
+        change: { state: 'draft', at, closed: true },
+      }),
+    );
+    expect(screen.getByTestId('kept-change')).toHaveTextContent(
+      'Ändringen som inte hann publiceras',
+    );
+    expect(headline()).toBeInTheDocument();
   });
 });

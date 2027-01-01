@@ -494,6 +494,16 @@ jobs:
           refused editorial_restore_access "{\"p_contributor\":\"$nobody\"}"
           refused editorial_declined_text "{\"p_id\":\"$nobody\"}"
           refused editorial_delete "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_reason\":null}"
+          # Changes to published texts (US-0211).
+          refused contributor_change "{\"p_id\":\"$nobody\"}"
+          refused contributor_save_change "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_revision\":1,\"p_content\":{}}"
+          refused contributor_submit_change "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_revision\":1}"
+          refused contributor_take_back_change "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\"}"
+          refused contributor_delete_change "{\"p_contributor\":\"$nobody\",\"p_id\":\"$nobody\",\"p_revision\":1}"
+          refused editorial_change "{\"p_id\":\"$nobody\"}"
+          refused editorial_save_change "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_content\":{}}"
+          refused editorial_return_change "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_comment\":\"x\"}"
+          refused editorial_publish_change "{\"p_id\":\"$nobody\",\"p_revision\":1,\"p_article_revision\":1,\"p_correct\":false,\"p_what_changed\":null,\"p_why\":null,\"p_replace\":false}"
 
           # E-mails about contributors' texts (US-0201). This sends nothing. Whether one waits is for the
           # monitor. The names and addresses in the queue are only for the function itself.

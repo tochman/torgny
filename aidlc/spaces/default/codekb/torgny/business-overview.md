@@ -9,7 +9,7 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Contributor | Invited by an editor. Sign in at `/redaktion` to write, save, preview and submit texts with pictures, take a submitted text back, read the editors' comment, change a returned text and submit it again, delete texts that were never public, and copy the link to a published one (US-0201). Sees only their own texts and never publishes. |
+| Contributor | Invited by an editor. Sign in at `/redaktion` to write, save, preview and submit texts with pictures, take a submitted text back, read the editors' comment, change a returned text and submit it again, delete texts that were never public, and read a published one and copy its link (US-0201). Cannot change a published text. Sees only their own texts and never publishes. |
 | Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change, take down, archive and restore articles, to compare an article with its earlier versions and put one back, to link a translation to its original, to find images on Wikimedia Commons, to add and change contributors, to invite people to write and take away or give back their access, to publish, return or decline what they submit, to enter reports of errors and publish corrections, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
 | Administrator in the tool | An editor with the administrator right (US-0612). Can also delete an archived article permanently. |
 | Administrator of Supabase | Add and remove editors, give and take away the administrator right and the right to change the attitudes, enter ads, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
@@ -24,7 +24,7 @@ A visitor can also write to the editors with the form on the About page (US-1013
 - Article pages with byline, date, reading time, language, images with credit, an author presentation, and a link to the other side of an opposing pair. Below the article: up to three related articles and up to three contributors who write about the same topic.
 - Labels that show the format of an article and whether it is by a contributor, an external analysis or sponsored.
 - On an external analysis: a statement before the text about who wrote it with AI and who chose to publish it, a link to the same analysis in the other language when that is published, and a box with its source, dates, version, documents and the sources behind its findings. On an article of Torgny's own that builds on analyses: a box that names them. On one that was drafted with AI, also a statement before the text: Torgny's opinion, written with the help of AI, with a link to the editorial line.
-- An invitation to write for Torgny at `/skribenter`, with an e-mail link (US-0213), and a profile page for each contributor whose profile is visible. No page lists all contributors.
+- An invitation to write for Torgny at `/skribenter`, with an e-mail link (US-0213), four short films and a guidebook (US-0214), and a profile page for each contributor whose profile is visible. No page lists all contributors.
 - Contributor publishing by invitation (US-0201, US-0202, US-0206, US-0210), see below.
 - A reading list of saved articles, kept in the reader's own browser (US-0106).
 - An About page with Torgny's outlook, an explanation of the labels, and a contact section with the company, one e-mail address (US-1007) and a form for writing to the editors (US-1013). It links to the page with the editorial line, `/redaktionell-linje`.
@@ -86,7 +86,7 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 | Working version | The text that editors see and change. Readers see the published version until the changes are published. |
 | Draft, scheduled, published | The states of an article. A published article can also have changes that are not published. Unpublishing means going back to draft. |
 | Archived | A mark on an article, not a state. An archived article is a draft that cannot be changed until it is restored. |
-| Correction | Torgny's own text to readers about what was wrong in an article and has changed. Called "rättelse till läsarna" in the tool. Not the same as a source's correction of an analysis. |
+| Correction | Torgny's own text to readers about what was wrong in an article and has changed. Called "rättelse till läsarna" in the tool. Not the same as a source's correction of an analysis, nor as publishing changes. |
 | Report | What somebody has said is wrong in an article, entered by an editor. Readers never see it. The tool calls it "anmälan". |
 | Restore | To take an article out of the archive. Bringing back an earlier version is called "Lägg tillbaka den här versionen" in the tool. |
 | Data controller | The legal person that decides why and how personal data are handled, "personuppgiftsansvarig". Torgny's is Auctum Solutions AB, according to the privacy policy. Not the same as the responsible publisher, "ansvarig utgivare", who is not appointed either. |
@@ -146,6 +146,8 @@ The path, in short: a person writes to Torgny by e-mail; an editor invites; the 
 | Comment when returning or declining | Required, at most 2,000 characters. The writer does not see who wrote it. |
 | E-mail to Torgny about a submission | At most 3 for one contributor in 24 hours |
 
+Since 2027-01-01 the tool tells the limits for lengths and pictures before they are reached.
+
 How long things are kept:
 
 | What | Until |
@@ -156,15 +158,42 @@ How long things are kept:
 | Name, e-mail address, decisions, account | 12 months after the access was removed. The account only if it was made for Torgny and is not used for anything else. |
 | Invitation that is never used | 12 months after it was last sent |
 
-Limits of what is built: no open registration, no automatic saving, no several authors, no confirmation to the writer that a text has come in, and a writer cannot close the account in the tool.
+Limits of what is built: no open registration, no automatic saving, no several authors, no confirmation to the writer that a text has come in, no change to a published text, and a writer cannot close the account in the tool.
 
-**Words that differ.** The same thing is called "Avböjd" in the tool, "tackar nej" in terms and policy and "beslutat att inte publicera" in the e-mail; "Returnerad" and "fått tillbaka"; "Schemalagd", "antagen" and "godkänd". `/skribenter` tells only about e-mail, not about the account, the tool or the terms, and asks for "debattartikel", which is not a format to choose. The terms give the 12 months for a declined text without the exceptions above.
+**Words that differ.** US-0214 made the e-mails say "avböjt" and "schemalagd", as the tool does. Terms and policy still say "tackar nej". The terms give the 12 months for a declined text without the exceptions above.
+
+## Changing a published text (US-0211)
+
+In progress since 2027-01-01 (`docs/epics/EPIC-02-contributor-publishing.md:199-213`). The wish: a contributor corrects or improves their own text after publication by submitting changes. Decided 2026-12-30: every such change is reviewed by an editor before it is public. Nothing else is decided, and nothing is built.
+
+| Today | |
+|---|---|
+| The writer | Reads the whole published text in the tool, opens it and copies its address. To have something changed they write an e-mail to Torgny, and the tool says so. |
+| An editor | Changes the text in the working version and publishes the changes. Readers see nothing before that. The address, byline, label and date of publication stay, and the article shows "Uppdaterad". |
+| The writer's own copy | Is then replaced with what was published. The writer is not told. |
+| Small and material changes | Nothing in the data tells them apart. An editor decides whether readers also get a correction, by the guideline of US-0607 below. |
+
+What is said in words today:
+
+- The guidebook and the fourth film say that a writer cannot change a published text and shall write to the editors. Both would become wrong, and so would three texts in the tool. No test notices the sentences.
+- No sentence in the terms or the privacy policy becomes false, but neither says what happens to a change that waits or is declined.
+- Five of the seven e-mails would mislead if they were sent about a change, since the text stays public.
+
+The product questions, among them whether one change or several can wait, what return and decline mean, how long a change that was not accepted is kept, and what happens when an editor has changed the text meanwhile, are listed with their options in `developer-scan.md` of the intent edit-published-text, together with each sentence and its place. How it works in the code is in `architecture.md` under "A Contributor's Text After Publication".
+
+EPIC-02 still leaves open whether a contributor can withdraw a contribution. EPIC-06 has a criterion that waits for this story: a contributor edits only their own article, only within what US-0211 allows, and the server refuses everything else (US-0612).
 
 ## Guide for writers (US-0214)
 
-In progress since 2027-01-01 (`docs/epics/EPIC-02-contributor-publishing.md:256-279`). A Swedish PDF guidebook and a video with a Swedish voice from ElevenLabs are to show the whole path above, with pictures of the real tool and made-up people and texts only. Both show the date that they describe, and the product owner approves them before they are published. Nothing is made yet. Open in the story: where they are found, an English version, the video's host and what it means for the privacy policy, and the length.
+Deployed 2027-01-01 (pull request #46). A Swedish guidebook as a PDF and four short films with a Swedish AI voice from ElevenLabs show the whole path above, with pictures of the real tool and made-up people and texts only.
 
-What the code says about files and links is in `architecture.md` under "Static Files and a Film".
+- Found at `/skribenter`, in the tool and in the invitation e-mail. The guidebook and the voice are in Swedish; the films have Swedish and English subtitles.
+- Both show the date that they describe. The product owner approved the guidebook, the script and the films before they were published.
+- The files are on Torgny's own site, so there is no new recipient and the privacy policy stays as it is.
+- The films work in Chromium and Safari, and have not been tried in Firefox. The monitor checks twice a day that the files are there.
+- When the tool changes, pictures, text or voice must be made again by hand. A new voice costs credits. `docs/guide/README.md` tells how.
+
+Where the files are and what a test compares is in `code-structure.md` under "Where the guide and the films are".
 
 ## Privacy policy (US-1002)
 
@@ -305,7 +334,7 @@ Deployed 2026-12-29. `/skribenter` invites people who miss social-liberal debate
 - No page lists all contributors. A profile is reached from bylines, the author box, the homepage card, related contributors and search.
 - US-0110 decided on 2026-12-15 that the About page presents nobody by name and links to the contributors page. That link stays, with the title of the invitation as its text.
 - The link opens an e-mail to `torgny-magasin@auctum.se` with the subject "Jag vill skriva för Torgny" or "I would like to write for Torgny" and no text. The page links to the privacy policy beside the address, "Så hanterar vi dina uppgifter".
-- It was written before contributors had accounts and has not changed since.
+- US-0214 added the films, the guidebook, what happens after the first e-mail and a link to the terms, and made the kinds of text it asks for the same as those that can be chosen in the tool.
 
 Where it touches the code is in `code-structure.md` under "Where the contributors page is named and used".
 
@@ -319,12 +348,13 @@ Deployed 2026-12-18. Decided by the product owner the same day, and built:
 - An archived article is kept until an administrator deletes it. It cannot be changed or published until it is restored, and it comes back as an unpublished draft at the same address.
 - Every archive, restore and delete is recorded with who, when and an optional reason. The record outlives the article.
 - Since US-0103, archiving one of two linked versions hides it from the other's readers, and deleting it removes the link.
+- A contributor's text that waits for a decision cannot be archived.
 
 How it is built is in `architecture.md` under "Archive and Delete".
 
 ## Versions of an article (US-0609)
 
-Deployed 2026-12-22. An editor opens "Historik", chooses an earlier version and sees what differs from the text in the form. "Lägg tillbaka den här versionen" puts the old text in the form, where it is unsaved. Nothing reaches readers until it is saved and published. The address and the label stay as they are. An archived article and an external analysis can be compared but not put back. Ordinary saves are not kept.
+Deployed 2026-12-22. An editor opens "Historik", chooses an earlier version and sees what differs from the text in the form. "Lägg tillbaka den här versionen" puts the old text in the form, where it is unsaved. Nothing reaches readers until it is saved and published. The address and the label stay as they are. An archived article and an external analysis can be compared but not put back. Ordinary saves are not kept. A contributor cannot see earlier versions.
 
 This changed a decision from 2026-12-15 that the tool does not show the copies (`docs/epics/EPIC-06-editorial-operations-and-moderation.md`, Decisions). How it is built is in `architecture.md` under "Article Versions".
 
@@ -334,8 +364,8 @@ This changed a decision from 2026-12-15 that the tool does not show the copies (
 
 | Status on 2027-01-01, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0201, US-0202, US-0205, US-0206, US-0210, US-0213, US-0403, US-0501, US-0502, US-0506, US-0601, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002, US-1007, US-1013 |
-| In progress or partly live | US-0106 (saving an article; released, but still marked in progress), US-0214 (guide for writers), US-0401 (accounts and sign-in), US-0605 (roles) |
+| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0201, US-0202, US-0205, US-0206, US-0210, US-0213, US-0214, US-0403, US-0501, US-0502, US-0506, US-0601, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002, US-1007, US-1013 |
+| In progress or partly live | US-0106 (saving an article; released, but still marked in progress), US-0211 (changing a published text), US-0401 (accounts and sign-in), US-0605 (roles) |
 
 EPIC-02, EPIC-04 and EPIC-06 were read again on 2027-01-01, the others on 2026-12-30. Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms for readers and records of personal data (US-1001, US-1006) are also only planned.
 
@@ -367,4 +397,4 @@ Decided by the product owner:
 - What to do when a cited source cannot be opened or turns out to be wrong.
 - Retention periods and legal hold for archived articles, translations among them (open question "Content lifecycle and retention").
 - Whether a contribution can have several authors, and which verification of a person is needed (EPIC-02, EPIC-04).
-- The questions about the guide for writers, corrections and complaints, saving an article, the privacy policy, and provider details and contact, above.
+- The questions about changing a published text, corrections and complaints, saving an article, the privacy policy, and provider details and contact, above.

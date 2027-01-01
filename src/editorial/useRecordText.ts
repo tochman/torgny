@@ -1,5 +1,12 @@
-import type { ReviewRecord } from './model';
+import type { ChangeRecord, ReviewRecord } from './model';
 import { useTexts } from './texts';
+
+/** The same for a change to a text that is published (US-0211). */
+export function useChangeRecordText(): (record: ChangeRecord) => string {
+  const { text, moment } = useTexts();
+  return ({ kind, at, by }) =>
+    text(`change.record.${kind}`, { name: by ?? text('conflict.somebody'), time: moment(at) });
+}
 
 /** What was done with a contributor's text, by whom and when, in one sentence (US-0201). */
 export function useRecordText(): (record: ReviewRecord) => string {

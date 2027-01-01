@@ -26,25 +26,40 @@ export interface DecisionDialogProps {
   onRefused: (answer: Conflict | StateChanged) => void;
 }
 
-/** Returns a submitted text to its contributor, or declines it for good, with a comment (US4.3, US4.4). */
-export function DecisionDialog({
-  kind,
-  article,
-  submission: { contributorName: name, changed, oncePublic },
+/** sent: there is an answer, and the page shows it. missing: the comment. failed: it can be sent again. */
+export type CommentResult = 'sent' | 'missing' | 'failed';
+
+/** Asks for the comment to a contributor that goes with a decision, also about a change to a published text (US-0211). */
+export function CommentDialog({
+  title,
+  about,
+  more,
+  name,
+  confirm,
   comment,
   onComment,
   onClose,
-  onDone,
-  onRefused,
-}: DecisionDialogProps) {
+  send,
+}: {
+  title: string;
+  /** What the decision means. */
+  about: string;
+  more?: string;
+  /** The contributor, who reads the comment. */
+  name: string;
+  confirm: string;
+  /** Kept by the page, so that it is still there when the dialog is opened again. */
+  comment: string;
+  onComment: (comment: string) => void;
+  onClose: () => void;
+  /** Sends the decision, and leaves the dialog when it is made. */
+  send: (comment: string) => Promise<CommentResult>;
+}) {
   const { text } = useTexts();
-  const { run } = useSession();
   const [working, setWorking] = useState(false);
   const [problems, setProblems] = useState<Problem[]>([]);
   const [failed, setFailed] = useState(false);
   const errorsOf = useFieldErrors(problems);
-
-  const declines = oncePublic ? 'decide.declineOncePublic' : 'decide.declineText';
 
   const refuse = (reason: string) => {
     setProblems([{ field: 'comment', reason }]);
@@ -60,26 +75,15 @@ export function DecisionDialog({
     if (!written) return refuse('missing');
     if ([...written].length > MAX_COMMENT) return refuse('too_long');
     setWorking(true);
-    const result = await run(decideOnText(kind, article.id, article.revision, written));
+    const result = await send(written);
     setWorking(false);
-    // After a lost answer it can be sent again: the same decision twice is one (decisions BR1.4).
-    if (!result.ok) return setFailed(true);
-    switch (result.data.outcome) {
-      case 'done':
-        return onDone();
-      case 'comment_missing':
-        return refuse('missing');
-      case 'conflict':
-      case 'state_changed':
-        return onRefused(result.data);
-      case 'not_found':
-        return setFailed(true);
-    }
+    if (result === 'missing') refuse('missing');
+    setFailed(result === 'failed');
   };
 
   return (
     <Dialog
-      title={text(kind === 'return' ? 'decide.returnTitle' : 'decide.declineTitle', { name })}
+      title={title}
       onClose={working ? undefined : onClose}
       startAtTitle
       testId="decision-dialog"
@@ -89,10 +93,10 @@ export function DecisionDialog({
         noValidate
         className="flex flex-col gap-4.5 text-base font-medium"
       >
-        <p className="m-0">{text(kind === 'return' ? 'decide.returnText' : declines, { name })}</p>
-        {changed && (
+        <p className="m-0">{about}</p>
+        {more && (
           <p className="m-0" data-testid="decision-changes">
-            {text('decide.changes')}
+            {more}
           </p>
         )}
         <Field
@@ -129,10 +133,55 @@ export function DecisionDialog({
             {text('tool.cancel')}
           </Button>
           <Button type="submit" look="primary" aria-disabled={working} testId="decision-send">
-            {text(working ? 'decide.sending' : `submission.${kind}`)}
+            {working ? text('decide.sending') : confirm}
           </Button>
         </div>
       </form>
     </Dialog>
+  );
+}
+
+/** Returns a submitted text to its contributor, or declines it for good, with a comment (US4.3, US4.4). */
+export function DecisionDialog({
+  kind,
+  article,
+  submission: { contributorName: name, changed, oncePublic },
+  onDone,
+  onRefused,
+  ...dialog
+}: DecisionDialogProps) {
+  const { text } = useTexts();
+  const { run } = useSession();
+  const declines = oncePublic ? 'decide.declineOncePublic' : 'decide.declineText';
+
+  const send = async (comment: string): Promise<CommentResult> => {
+    const result = await run(decideOnText(kind, article.id, article.revision, comment));
+    // After a lost answer it can be sent again: the same decision twice is one (decisions BR1.4).
+    if (!result.ok) return 'failed';
+    switch (result.data.outcome) {
+      case 'done':
+        onDone();
+        return 'sent';
+      case 'comment_missing':
+        return 'missing';
+      case 'conflict':
+      case 'state_changed':
+        onRefused(result.data);
+        return 'sent';
+      case 'not_found':
+        return 'failed';
+    }
+  };
+
+  return (
+    <CommentDialog
+      {...dialog}
+      title={text(kind === 'return' ? 'decide.returnTitle' : 'decide.declineTitle', { name })}
+      about={text(kind === 'return' ? 'decide.returnText' : declines, { name })}
+      more={changed ? text('decide.changes') : undefined}
+      name={name}
+      confirm={text(`submission.${kind}`)}
+      send={send}
+    />
   );
 }

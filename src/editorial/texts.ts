@@ -1217,6 +1217,146 @@ const sv = {
   'write.last.access_removed': 'Togs tillbaka {time}, när din tillgång togs bort',
   'delete.changed':
     'Något har ändrats sedan sidan öppnades, så inget raderades. Se hur det är nu innan du försöker igen.',
+
+  // Changing a published text (US-0211)
+  'change.open': 'Ändra texten',
+  'change.openSaved': 'Öppna ändringen',
+  'change.about':
+    'Du skriver en ändring som en redaktör godkänner. Under tiden ser läsarna texten som den är nu.',
+  'write.askToRemove': 'Vill du att texten tas bort? Skriv till',
+  'change.byEditors': 'En redaktör ändrade den publicerade texten {time}. Så här ser den ut nu.',
+  'change.state.draft': 'Ändring ej inskickad',
+  'change.state.waiting': 'Ändring väntar',
+  'change.state.returned': 'Ändring returnerad',
+  'change.last.draft': 'Ändring sparad {time}',
+  'change.last.waiting': 'Ändring inskickad {time}',
+  'change.last.returned': 'Ändring returnerad {time}',
+  'change.title': 'Ändra publicerad text',
+  'change.titleWaiting': 'Din ändring',
+  'change.failed': 'Ändringen kunde inte hämtas.',
+  'change.toText': 'Till texten',
+  'change.none': 'Texten är inte publicerad, och det finns ingen ändring av den.',
+  'change.asUsual':
+    'Läsarna ser den publicerade texten som vanligt tills en redaktör har godkänt ändringen.',
+  'change.explanation': 'Vad har du ändrat, och varför?',
+  'change.explanationHint': 'Måste fyllas i. Bara redaktionen ser det. Högst 2 000 tecken.',
+  'problem.explanation.write': 'Skriv vad du har ändrat, och varför.',
+  'problem.explanation.too_long': 'Förklaringen får ha högst 2 000 tecken.',
+  'change.submit': 'Skicka in ändringen',
+  'change.submitSaves': '”Skicka in ändringen” sparar också.',
+  'change.editorReads': 'En redaktör läser ändringen och kan justera den innan den publiceras.',
+  'change.mailLimit':
+    'Redaktionen får ett mejl när du skickar in, men högst tre per dygn om just dina texter. Skickar du in fler gånger kommer ändringen ändå fram.',
+  'change.compare': 'Visa vad som skiljer',
+  'change.compareTitle': 'Det här skiljer',
+  'change.legend': 'Överstruket tas bort. Understruket på orange är nytt.',
+  'change.same': 'Ändringen är likadan som den publicerade texten.',
+  'change.before': 'Nu:',
+  'change.now': 'Ändringen:',
+  'change.delete': 'Radera ändringen',
+  'change.deleteTitle': 'Radera ändringen?',
+  'change.deleteText':
+    'Det du har skrivit i ändringen försvinner. Det går inte att ångra. Den publicerade texten ligger kvar som den är.',
+  'change.deleteKeptText':
+    'Det du har skrivit i ändringen försvinner. Det går inte att ångra. Texten ligger kvar som den är.',
+  'change.deleted': 'Ändringen är raderad.',
+  'change.notDeleted': 'Ändringen är inte raderad. Försök igen.',
+  'change.deleteNoAnswer':
+    'Vi fick inget svar, så vi vet inte om ändringen är raderad. Försök igen.',
+  'change.submitted': 'Ändringen är inskickad.',
+  'change.waits': 'Den väntar på beslut. Läsarna ser den publicerade texten som vanligt.',
+  'change.takeBack': 'Ta tillbaka ändringen',
+  'change.takenBack': 'Ändringen är tillbakatagen. Du kan arbeta vidare med den.',
+  'change.takeBackFailed': 'Ändringen togs inte tillbaka. Försök igen.',
+  'change.takeBackNoAnswer':
+    'Vi fick inget svar, så vi vet inte om ändringen är tillbakatagen. Försök igen.',
+  'change.yourExplanation': 'Din förklaring',
+  'change.returnedText':
+    'Texten är publicerad som den var. Du kan arbeta om ändringen och skicka in den igen, eller radera den.',
+  'change.changedByEditor': 'En redaktör har justerat ändringen.',
+  'change.publishedChanged':
+    'En redaktör har ändrat den publicerade texten sedan du började. Jämför innan du skickar in, så att inget försvinner av misstag.',
+  'change.unchanged':
+    'Ändringen är likadan som den publicerade texten, så det finns inget att skicka in.',
+  'change.notSubmitted': 'Ändringen är sparad, men inte inskickad.',
+  'change.saveFailed': 'Ändringen sparades inte. Det du skrev finns kvar här.',
+  'change.submitFailed': 'Ändringen skickades inte in. Det du skrev finns kvar här.',
+  'change.saveAgain': 'Ändringen är inte sparad än. Spara igen.',
+  'change.submitAgain': 'Ändringen är inte inskickad än. Skicka in den igen.',
+  'change.savedForPicture': 'Ändringen är sparad, så att bilden kan läggas till.',
+  'change.notWritable':
+    'Ändringen är inte sparad, eftersom den inte längre kan ändras här. Så här är det nu.',
+  'change.gone':
+    'Ändringen finns inte längre. Det du skrev finns kvar här, och du kan spara det som en ny ändring.',
+  'change.first.returned': 'En redaktör hann före: ändringen är returnerad.',
+  'change.first.published': 'En redaktör hann före: ändringen är publicerad.',
+  'change.first.closed': 'En redaktör hann före: texten är avpublicerad.',
+  'change.keptTitle': 'Ändringen som inte hann publiceras',
+  'change.keptClosed':
+    'Texten avpublicerades {time} innan en redaktör hade bestämt om din ändring.',
+  'change.keptDraft': 'Utkastet nedan är den text som läsarna såg.',
+  'change.keptOther':
+    'Texten är inte publicerad, så ändringen kan inte skickas in. Den finns kvar här.',
+  'change.read': 'Läs ändringen',
+  'change.copy': 'Kopiera den',
+  'change.deleteIt': 'Radera den',
+  'change.label': 'Ändring av publicerad text',
+  'change.record.submitted': '{name} skickade in en ändring {time}.',
+  'change.record.taken_back': '{name} tog tillbaka ändringen {time}.',
+  'change.record.returned': '{name} returnerade ändringen {time}.',
+  'change.record.published': '{name} publicerade ändringen {time}.',
+  'change.record.closed': '{name} avpublicerade texten {time}, medan en ändring väntade.',
+  'change.record.access_removed':
+    'Ändringen togs tillbaka {time}, när skribentens tillgång togs bort.',
+  'review.explanation': 'Förklaring:',
+  'review.openArticle': 'Öppna artikeln i verktyget',
+  'review.differences': 'Det här ändras för läsarna',
+  'review.adjust': 'Justera ändringen',
+  'review.adjustWhat': 'Rubrik, ingress, text och bild',
+  'review.adjustSave': 'Spara justeringen',
+  'review.adjusted': 'Justeringen är sparad.',
+  'review.adjustFailed': 'Justeringen sparades inte. Det du skrev finns kvar här.',
+  'review.decision': 'Beslut',
+  'review.question': 'Behöver läsarna en rättelse?',
+  'review.yes': 'Ja, ett sakfel rättas',
+  'review.yesHint': 'Läsarna ser rättelsen under texten.',
+  'review.no': 'Nej, inget sakfel rättas',
+  'review.noHint': 'Läsarna ser bara att texten är uppdaterad.',
+  'review.language': 'Skriv på artikelns språk. Rättelsen kan inte ändras när den är publicerad.',
+  'problem.correct.missing': 'Välj om läsarna behöver en rättelse.',
+  'problem.what_changed.missing': 'Skriv vad som ändrades.',
+  'problem.why.missing': 'Skriv varför.',
+  'review.publish': 'Publicera ändringen',
+  'review.publishing': 'Publicerar…',
+  'review.after':
+    'Ändringen syns direkt. Adressen, namnet och publiceringsdatumet är kvar, och ”Uppdaterad” får en ny tid.',
+  'review.returnTitle': 'Returnera ändringen till {name}?',
+  'review.returnText':
+    'Den publicerade texten ligger kvar som den är. {name} kan arbeta om ändringen och skicka in den igen, eller radera den.',
+  'review.published': 'Ändringen är publicerad.',
+  'review.returned': 'Ändringen är returnerad till {name}.',
+  'review.notWaiting': 'Ändringen väntar inte längre',
+  'review.closed': 'Texten är avpublicerad, så ändringen kan inte publiceras. {name} har den kvar.',
+  'review.notFound': 'Ändringen finns inte.',
+  'review.changedTitle': 'Den publicerade texten har ändrats',
+  'review.changedAt': 'En redaktör ändrade den {time}, efter att {name} började.',
+  'review.changedSince': 'Den ändrades efter att {name} började.',
+  'review.changedText':
+    'Jämförelsen visar ändringen mot texten som läsarna ser nu. Kontrollera att inget försvinner.',
+  'review.hasChangesTitle': 'Det finns sparade ändringar som inte är publicerade',
+  'review.hasChangesText':
+    'En redaktör har ändrat i artikeln utan att publicera. De ändringarna försvinner om du publicerar den här.',
+  'review.openFirst': 'Öppna artikeln först',
+  'review.publishAnyway': 'Publicera ändå',
+  'review.failed': 'Ändringen är inte publicerad. Det du skrev finns kvar här. Försök igen.',
+  'review.noAnswer':
+    'Vi fick inget svar, så vi vet inte om ändringen är publicerad. Det du skrev finns kvar här. Försök igen.',
+  'review.unchanged':
+    'Ändringen är likadan som texten som läsarna redan ser, så det finns inget att publicera.',
+  'remove.writtenOne':
+    '1 ändring av en publicerad text raderas {date}. Texten ligger kvar som den är.',
+  'remove.writtenMany':
+    '{count} ändringar av publicerade texter raderas {date}. Texterna ligger kvar som de är.',
 } as const;
 
 export type TextKey = keyof typeof sv;
@@ -2439,6 +2579,148 @@ const en: Record<TextKey, string> = {
   'write.last.access_removed': 'Taken back {time}, when your access was removed',
   'delete.changed':
     'Something has changed since the page was opened, so nothing was deleted. See how it is now before you try again.',
+
+  // Changing a published text (US-0211)
+  'change.open': 'Change the text',
+  'change.openSaved': 'Open the change',
+  'change.about':
+    'You write a change that an editor approves. Meanwhile, readers see the text as it is now.',
+  'write.askToRemove': 'Do you want the text to be removed? Write to',
+  'change.byEditors': 'An editor changed the published text {time}. This is how it looks now.',
+  'change.state.draft': 'Change not submitted',
+  'change.state.waiting': 'Change waiting',
+  'change.state.returned': 'Change returned',
+  'change.last.draft': 'Change saved {time}',
+  'change.last.waiting': 'Change submitted {time}',
+  'change.last.returned': 'Change returned {time}',
+  'change.title': 'Change a published text',
+  'change.titleWaiting': 'Your change',
+  'change.failed': 'The change could not be fetched.',
+  'change.toText': 'To the text',
+  'change.none': 'The text is not published, and there is no change to it.',
+  'change.asUsual':
+    'Readers see the published text as usual until an editor has approved the change.',
+  'change.explanation': 'What have you changed, and why?',
+  'change.explanationHint': 'Required. Only the editors see it. At most 2,000 characters.',
+  'problem.explanation.write': 'Write what you have changed, and why.',
+  'problem.explanation.too_long': 'The explanation can have at most 2,000 characters.',
+  'change.submit': 'Submit the change',
+  'change.submitSaves': '“Submit the change” saves too.',
+  'change.editorReads': 'An editor reads the change and can adjust it before it is published.',
+  'change.mailLimit':
+    'The editors get an e-mail when you submit, but at most three a day about your texts. If you submit more times, the change still gets there.',
+  'change.compare': 'Show what differs',
+  'change.compareTitle': 'This differs',
+  'change.legend': 'Struck through is removed. Underlined on orange is new.',
+  'change.same': 'The change is the same as the published text.',
+  'change.before': 'Now:',
+  'change.now': 'The change:',
+  'change.delete': 'Delete the change',
+  'change.deleteTitle': 'Delete the change?',
+  'change.deleteText':
+    'What you have written in the change disappears. This cannot be undone. The published text stays as it is.',
+  'change.deleteKeptText':
+    'What you have written in the change disappears. This cannot be undone. The text stays as it is.',
+  'change.deleted': 'The change is deleted.',
+  'change.notDeleted': 'The change is not deleted. Try again.',
+  'change.deleteNoAnswer':
+    'We got no answer, so we do not know whether the change is deleted. Try again.',
+  'change.submitted': 'The change is submitted.',
+  'change.waits': 'It is waiting for a decision. Readers see the published text as usual.',
+  'change.takeBack': 'Take back the change',
+  'change.takenBack': 'The change is taken back. You can go on working with it.',
+  'change.takeBackFailed': 'The change was not taken back. Try again.',
+  'change.takeBackNoAnswer':
+    'We got no answer, so we do not know whether the change is taken back. Try again.',
+  'change.yourExplanation': 'Your explanation',
+  'change.returnedText':
+    'The text is published as it was. You can work on the change and submit it again, or delete it.',
+  'change.changedByEditor': 'An editor has adjusted the change.',
+  'change.publishedChanged':
+    'An editor has changed the published text since you started. Compare before you submit, so that nothing disappears by mistake.',
+  'change.unchanged':
+    'The change is the same as the published text, so there is nothing to submit.',
+  'change.notSubmitted': 'The change is saved, but not submitted.',
+  'change.saveFailed': 'The change was not saved. What you wrote is still here.',
+  'change.submitFailed': 'The change was not submitted. What you wrote is still here.',
+  'change.saveAgain': 'The change is not saved yet. Save again.',
+  'change.submitAgain': 'The change is not submitted yet. Submit it again.',
+  'change.savedForPicture': 'The change is saved, so that the picture can be added.',
+  'change.notWritable':
+    'The change is not saved, because it can no longer be changed here. This is how it is now.',
+  'change.gone':
+    'The change no longer exists. What you wrote is still here, and you can save it as a new change.',
+  'change.first.returned': 'An editor was first: the change is returned.',
+  'change.first.published': 'An editor was first: the change is published.',
+  'change.first.closed': 'An editor was first: the text is taken down.',
+  'change.keptTitle': 'The change that was not published in time',
+  'change.keptClosed':
+    'The text was taken down {time} before an editor had decided about your change.',
+  'change.keptDraft': 'The draft below is the text that readers saw.',
+  'change.keptOther':
+    'The text is not published, so the change cannot be submitted. It is still here.',
+  'change.read': 'Read the change',
+  'change.copy': 'Copy it',
+  'change.deleteIt': 'Delete it',
+  'change.label': 'Change to a published text',
+  'change.record.submitted': '{name} submitted a change {time}.',
+  'change.record.taken_back': '{name} took back the change {time}.',
+  'change.record.returned': '{name} returned the change {time}.',
+  'change.record.published': '{name} published the change {time}.',
+  'change.record.closed': '{name} took down the text {time}, while a change was waiting.',
+  'change.record.access_removed':
+    'The change was taken back {time}, when the contributor’s access was removed.',
+  'review.explanation': 'Explanation:',
+  'review.openArticle': 'Open the article in the tool',
+  'review.differences': 'This changes for readers',
+  'review.adjust': 'Adjust the change',
+  'review.adjustWhat': 'Headline, standfirst, text and picture',
+  'review.adjustSave': 'Save the adjustment',
+  'review.adjusted': 'The adjustment is saved.',
+  'review.adjustFailed': 'The adjustment was not saved. What you wrote is still here.',
+  'review.decision': 'Decision',
+  'review.question': 'Do readers need a correction?',
+  'review.yes': 'Yes, a factual error is corrected',
+  'review.yesHint': 'Readers see the correction below the text.',
+  'review.no': 'No, no factual error is corrected',
+  'review.noHint': 'Readers see only that the text is updated.',
+  'review.language':
+    'Write in the language of the article. The correction cannot be changed once it is published.',
+  'problem.correct.missing': 'Choose whether readers need a correction.',
+  'problem.what_changed.missing': 'Write what was changed.',
+  'problem.why.missing': 'Write why.',
+  'review.publish': 'Publish the change',
+  'review.publishing': 'Publishing…',
+  'review.after':
+    'The change is seen at once. The address, the name and the publication date stay, and “Updated” gets a new time.',
+  'review.returnTitle': 'Return the change to {name}?',
+  'review.returnText':
+    'The published text stays as it is. {name} can work on the change and submit it again, or delete it.',
+  'review.published': 'The change is published.',
+  'review.returned': 'The change is returned to {name}.',
+  'review.notWaiting': 'The change is no longer waiting',
+  'review.closed':
+    'The text is taken down, so the change cannot be published. {name} still has it.',
+  'review.notFound': 'The change does not exist.',
+  'review.changedTitle': 'The published text has been changed',
+  'review.changedAt': 'An editor changed it {time}, after {name} started.',
+  'review.changedSince': 'It was changed after {name} started.',
+  'review.changedText':
+    'The comparison shows the change against the text that readers see now. Check that nothing disappears.',
+  'review.hasChangesTitle': 'There are saved changes that are not published',
+  'review.hasChangesText':
+    'An editor has changed the article without publishing. Those changes disappear if you publish this one.',
+  'review.openFirst': 'Open the article first',
+  'review.publishAnyway': 'Publish anyway',
+  'review.failed': 'The change is not published. What you wrote is still here. Try again.',
+  'review.noAnswer':
+    'We got no answer, so we do not know whether the change is published. What you wrote is still here. Try again.',
+  'review.unchanged':
+    'The change is the same as the text that readers already see, so there is nothing to publish.',
+  'remove.writtenOne':
+    '1 change to a published text is deleted on {date}. The text stays as it is.',
+  'remove.writtenMany':
+    '{count} changes to published texts are deleted on {date}. The texts stay as they are.',
 };
 
 const TEXTS = { sv, en };

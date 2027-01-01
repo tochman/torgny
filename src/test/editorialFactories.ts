@@ -367,3 +367,82 @@ export function makeSubmission(overrides: Partial<Submission> = {}): Submission 
     ...overrides,
   };
 }
+
+const CHANGED_AT = '2027-01-09T13:05:00+00:00';
+const PUBLISHED_ROW = {
+  language: 'sv',
+  article_address: '/articles/byn',
+  changed_by_editors_at: null,
+  content: {
+    headline: 'Därför behövs byn',
+    standfirst: 'Kort om byn.',
+    body: 'Tre bibliotek har stängt.',
+    lead_image_url: null,
+    lead_image_alt: null,
+    lead_image_credit: null,
+  },
+};
+
+/** A change to a published text as the database gives it (US-0211). Its body has "Två" where readers see "Tre". */
+export function makeChangeRow(overrides: Record<string, unknown> = {}) {
+  return {
+    state: 'draft',
+    revision: 1,
+    saved_at: CHANGED_AT,
+    explanation: 'Jag räknade fel.',
+    published_changed: false,
+    changed_by_editor: false,
+    ...overrides,
+    content: {
+      ...PUBLISHED_ROW.content,
+      body: 'Två bibliotek har stängt.',
+      ...(overrides.content as object | undefined),
+    },
+  };
+}
+
+/** The writer's answer about it. `change`: null before the first save. */
+export function makeOwnChangeRow(
+  change: ReturnType<typeof makeChangeRow> | null,
+  overrides: Record<string, unknown> = {},
+) {
+  return {
+    text: makeTextRow({
+      state: 'published',
+      once_public: true,
+      publish_at: '2027-01-03T07:00:00+00:00',
+      article_address: '/articles/byn',
+      change: change && { state: change.state, at: CHANGED_AT, closed: false },
+    }),
+    published: PUBLISHED_ROW,
+    change,
+    records: (change?.state === 'waiting'
+      ? [{ kind: 'submitted', at: CHANGED_AT, comment: null }]
+      : []) as { kind: string; at: string; comment: string | null }[],
+    ...overrides,
+  };
+}
+
+/** The editors' answer about one that waits. */
+export function makeWaitingChangeRow(overrides: Record<string, unknown> = {}) {
+  const record = {
+    id: 1,
+    kind: 'submitted',
+    at: CHANGED_AT,
+    by: 'Nils Prov',
+    own: false,
+    comment: null,
+  };
+  return {
+    outcome: 'done',
+    contributor_name: 'Nils Prov',
+    record,
+    records: [record],
+    submitted_at: CHANGED_AT,
+    article_revision: 7,
+    has_changes: false,
+    published: PUBLISHED_ROW,
+    change: makeChangeRow({ state: 'waiting', revision: 3 }),
+    ...overrides,
+  };
+}

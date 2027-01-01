@@ -66,6 +66,41 @@ describe('what waits for a decision (US4.1)', () => {
     );
   });
 
+  it('has changes to published texts in the same list, the oldest first (US-0211 FR3.1)', async () => {
+    const later = '2026-12-30T09:12:00+00:00';
+    resource.listWaiting.mockImplementation(() =>
+      answered({
+        count: 3,
+        texts: [first, { ...first, id: 't-3', submittedAt: '2026-12-31T09:12:00+00:00' }],
+        changes: [{ ...first, id: 't-2', headline: 'En ändring', submittedAt: later }],
+      }),
+    );
+    renderAsEditor(<Inbox />);
+    const rows = await screen.findAllByTestId('inbox-row');
+    expect(rows.map((row) => row.querySelector('a')?.getAttribute('href'))).toEqual([
+      '/redaktion/inkommet/t-1',
+      '/redaktion/inkommet/t-2/andring',
+      '/redaktion/inkommet/t-3',
+    ]);
+    expect(screen.getAllByTestId('inbox-change')).toHaveLength(1);
+    expect(rows[1]).toHaveTextContent('Ändring av publicerad text');
+  });
+
+  it.each([
+    ['change_published', 'Ändringen är publicerad.'],
+    ['change_returned', 'Ändringen är returnerad till Nils Prov.'],
+  ])('says what was decided about a change: %s (US-0211)', async (kind, words) => {
+    resource.listWaiting.mockImplementation(() => answered({ count: 0, texts: [], changes: [] }));
+    renderAsEditor(<Inbox />, {
+      path: {
+        pathname: '/redaktion/inkommet',
+        state: { decided: { kind, name: 'Nils Prov' } },
+      },
+    });
+    expect(screen.getByTestId('inbox-decided')).toHaveTextContent(words);
+    expect(await screen.findByTestId('inbox-empty')).toBeInTheDocument();
+  });
+
   it('counts one in the singular', async () => {
     resource.listWaiting.mockImplementation(() => answered({ count: 1, texts: [first] }));
     renderAsEditor(<Inbox />);
