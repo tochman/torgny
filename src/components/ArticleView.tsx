@@ -181,6 +181,7 @@ function Hero({ article }: { article: ViewedArticle }) {
             src={article.leadImageUrl}
             alt={article.leadImageAlt}
             priority
+            sizes="(min-width: 768px) max(54vw, 800px), 100vw"
             objectPosition="50% 45%"
             motifKey={article.slug}
           />
@@ -255,7 +256,7 @@ function Byline({ article }: { article: ViewedArticle }) {
     >
       {contributor?.portraitUrl && (
         <span className="block h-14 w-14 shrink-0 overflow-hidden rounded-full">
-          <TreatedImage src={contributor.portraitUrl} kind="portrait" />
+          <TreatedImage src={contributor.portraitUrl} kind="portrait" sizes="56px" />
         </span>
       )}
       {contributor && (
@@ -471,6 +472,7 @@ function AuthorBox({ contributor }: { contributor: NonNullable<ViewedArticle['co
             src={contributor.portraitUrl}
             alt={contributor.portraitAlt}
             kind="portrait"
+            sizes="96px"
           />
         </div>
       )}

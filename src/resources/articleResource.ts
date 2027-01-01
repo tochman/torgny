@@ -73,9 +73,36 @@ function httpStatusOf(error: unknown): number | undefined {
   return typeof status === 'number' ? status : undefined;
 }
 
+declare global {
+  interface Window {
+    /** The page's first request, sent by index.html before this code had been fetched. */
+    torgnyEarly?: { body: string; response: Promise<Response | null> };
+  }
+}
+
+/** An early answer older than this is not used: the content can have changed. */
+const EARLY_ANSWER_MS = 30_000;
+
+/** The answer to index.html's request, once, if it asked for the same. Otherwise undefined. */
+async function earlyAnswer(body: InvokeBody): Promise<unknown> {
+  const early = window.torgnyEarly;
+  if (!early || early.body !== JSON.stringify(body)) return undefined;
+  delete window.torgnyEarly;
+  if (performance.now() > EARLY_ANSWER_MS) return undefined;
+  try {
+    const response = await early.response;
+    return response?.ok ? ((await response.json()) as unknown) : undefined;
+  } catch (error) {
+    console.warn(`[articleResource] the early "${body.action}" answer could not be read`, error);
+    return undefined;
+  }
+}
+
 type InvokeOutcome = { ok: true; data: unknown } | { ok: false; error: ArticleError };
 
 async function invoke(body: InvokeBody): Promise<InvokeOutcome> {
+  const early = await earlyAnswer(body);
+  if (early !== undefined) return { ok: true, data: early };
   try {
     const { data, error } = await getSupabaseClient().functions.invoke<unknown>(FUNCTION_NAME, {
       body,

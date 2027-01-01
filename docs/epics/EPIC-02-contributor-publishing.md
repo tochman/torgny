@@ -12,12 +12,12 @@
 
 ## User Stories
 
-**US-0201: Create and publish a contribution** ✅ Done
+**US-0201: Create and publish a contribution** 🚀 Deployed
 
 - As a **registered contributor**, in order to **ensure that I can share my ideas with readers on Torgny**, I would like to **write and publish an article or opinion piece**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, not yet released (PR #44). 11 quality targets can only be checked on the live site. The product owner approved the terms for contributors and the privacy policy on 2026-12-31.
+- **Status:** Deployed 2026-12-31 (PR #44). 11 quality targets can only be checked on the live site. The product owner approved the terms for contributors and the privacy policy on 2026-12-31.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -47,12 +47,12 @@
 - **Needed before it can go live:** a new version of the privacy policy (US-1002) and short terms for contributors. **Changed 2026-12-31:** both are written after good practice in the EU and Sweden and go live without a lawyer's check. They are reviewed in late January 2027. The product owner accepts that risk.
 - **Dependencies:** US-0205, US-0401, US-0601, US-0603, US-1002
 
-**US-0202: Publish in my chosen language** ✅ Done
+**US-0202: Publish in my chosen language** 🚀 Deployed
 
 - As a **contributor**, in order to **ensure that I can contribute in the language in which I express myself best**, I would like to **write in Swedish or English**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44).
+- **Status:** Deployed 2026-12-31, built as part of US-0201 (PR #44).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -114,12 +114,12 @@
 - **Moved:** the contributor editing permitted fields and controlling optional ones, to US-0212.
 - **Dependencies:** TBD
 
-**US-0206: Share my published work** ✅ Done
+**US-0206: Share my published work** 🚀 Deployed
 
 - As a **contributor**, in order to **ensure that I can bring readers from my own networks to Torgny**, I would like to **share a public link to my article**.
 
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, not yet released (PR #44). Live since US-0111: stable addresses, and previews with title, summary and image. New: the preview of a contributor's text says who wrote it, and contributors can copy the link in Mina texter. The site has no sitemap.
+- **Status:** Deployed 2026-12-31 (PR #44). Live since US-0111: stable addresses, and previews with title, summary and image. New: the preview of a contributor's text says who wrote it, and contributors can copy the link in Mina texter. The site has no sitemap.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
@@ -180,11 +180,11 @@
   - [ ] A series contains only contributions the owner is authorized to associate with it. Removing an article from a series does not delete the article or change its authorship.
 - **Dependencies:** TBD
 
-**US-0210: Save and manage contribution drafts** ✅ Done
+**US-0210: Save and manage contribution drafts** 🚀 Deployed
 
 - As a **contributor**, in order to **work on an article over time**, I would like to **save, reopen and manage unpublished drafts**.
 - **Epic:** EPIC-02
-- **Status:** Done 2026-12-31, built as part of US-0201 and not yet released (PR #44).
+- **Status:** Deployed 2026-12-31, built as part of US-0201 (PR #44).
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**

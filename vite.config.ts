@@ -19,6 +19,9 @@ export default defineConfig({
         target: 'http://127.0.0.1:54321',
         rewrite: (path) => path.replace(/^\/bilder\//, '/functions/v1/pictures/'),
       },
+      // Netlify's image service, which the same script stands in for. Without it the page shows the
+      // original picture.
+      '/.netlify/images': { target: 'http://127.0.0.1:54321' },
     },
   },
 });
