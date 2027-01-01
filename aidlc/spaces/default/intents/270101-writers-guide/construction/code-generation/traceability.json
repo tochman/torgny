@@ -1,0 +1,200 @@
+{
+  "stage": "code-generation",
+  "upstream_ids": [
+    "FR1.1",
+    "FR1.2",
+    "FR1.3",
+    "FR1.4",
+    "FR1.5",
+    "FR2.1",
+    "FR2.2",
+    "FR2.3",
+    "FR2.4",
+    "FR2.5",
+    "FR2.6",
+    "FR3.1",
+    "FR3.2",
+    "FR3.3",
+    "FR3.4",
+    "FR3.5",
+    "FR3.6",
+    "FR4.1",
+    "FR4.2",
+    "FR4.3",
+    "FR4.4",
+    "FR5.1",
+    "FR5.2",
+    "FR6.1",
+    "FR6.2",
+    "NFR1",
+    "NFR2",
+    "NFR3",
+    "NFR4",
+    "NFR5",
+    "NFR6",
+    "NFR7"
+  ],
+  "coverage": [
+    {
+      "id": "FR1.1",
+      "status": "OK",
+      "target": "docs/guide/guide.html"
+    },
+    {
+      "id": "FR1.2",
+      "status": "OK",
+      "target": "docs/guide/guide.html"
+    },
+    {
+      "id": "FR1.3",
+      "status": "OK",
+      "target": "docs/guide/guide.html"
+    },
+    {
+      "id": "FR1.4",
+      "status": "OK",
+      "target": "src/guide/guide.test.ts"
+    },
+    {
+      "id": "FR1.5",
+      "status": "OK",
+      "target": "docs/guide/guide.html"
+    },
+    {
+      "id": "FR2.1",
+      "status": "OK",
+      "target": "docs/guide/films.py"
+    },
+    {
+      "id": "FR2.2",
+      "status": "OK",
+      "target": "docs/guide/films.py"
+    },
+    {
+      "id": "FR2.3",
+      "status": "OK",
+      "target": "src/components/GuideFilms.tsx"
+    },
+    {
+      "id": "FR2.4",
+      "status": "OK",
+      "target": "docs/guide/voice/timing.json"
+    },
+    {
+      "id": "FR2.5",
+      "status": "OK",
+      "target": "src/i18n/dictionaries.ts"
+    },
+    {
+      "id": "FR2.6",
+      "status": "OK",
+      "target": "docs/guide/films.py"
+    },
+    {
+      "id": "FR3.1",
+      "status": "OK",
+      "target": "src/pages/ContributorsPage.tsx"
+    },
+    {
+      "id": "FR3.2",
+      "status": "OK",
+      "target": "supabase/functions/_shared/accessMail.ts"
+    },
+    {
+      "id": "FR3.3",
+      "status": "OK",
+      "target": "src/editorial/ContributorPages.tsx"
+    },
+    {
+      "id": "FR3.4",
+      "status": "OK",
+      "target": "public/guide/skriva-for-torgny.pdf"
+    },
+    {
+      "id": "FR3.5",
+      "status": "OK",
+      "target": "cypress/e2e/contributor.cy.ts"
+    },
+    {
+      "id": "FR3.6",
+      "status": "OK",
+      "target": "src/components/GuideFilms.tsx"
+    },
+    {
+      "id": "FR4.1",
+      "status": "OK",
+      "target": "src/i18n/dictionaries.ts"
+    },
+    {
+      "id": "FR4.2",
+      "status": "OK",
+      "target": "supabase/functions/_shared/textMail.ts"
+    },
+    {
+      "id": "FR4.3",
+      "status": "OK",
+      "target": "src/editorial/texts.ts"
+    },
+    {
+      "id": "FR4.4",
+      "status": "OK",
+      "target": "src/i18n/dictionaries.ts"
+    },
+    {
+      "id": "FR5.1",
+      "status": "OK",
+      "target": "docs/guide/README.md"
+    },
+    {
+      "id": "FR5.2",
+      "status": "OK",
+      "target": "src/guide/guide.test.ts"
+    },
+    {
+      "id": "FR6.1",
+      "status": "N/A",
+      "target": "Approved by the product owner before the voice-over was made; nothing to build"
+    },
+    {
+      "id": "FR6.2",
+      "status": "Deferred",
+      "target": "The product owner approves the finished guidebook and films before anything is published"
+    },
+    {
+      "id": "NFR1",
+      "status": "OK",
+      "target": "docs/guide/capture.cy.ts"
+    },
+    {
+      "id": "NFR2",
+      "status": "OK",
+      "target": "cypress/e2e/contributor.cy.ts"
+    },
+    {
+      "id": "NFR3",
+      "status": "OK",
+      "target": "docs/guide/films.py"
+    },
+    {
+      "id": "NFR4",
+      "status": "OK",
+      "target": "src/guide/guide.test.ts"
+    },
+    {
+      "id": "NFR5",
+      "status": "OK",
+      "target": "lighthouserc.json"
+    },
+    {
+      "id": "NFR6",
+      "status": "OK",
+      "target": "src/preview/edge.ts"
+    },
+    {
+      "id": "NFR7",
+      "status": "Deferred",
+      "target": "No test calls ElevenLabs; the 80% coverage is measured on the full suite in Build and Test"
+    }
+  ],
+  "reverse": []
+}

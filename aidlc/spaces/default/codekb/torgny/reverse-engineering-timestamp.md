@@ -2,21 +2,91 @@
 
 ## Run Record
 
-- Date: 2026-12-30
-- Commit: b983494863d45a600c6e9b2a5c3483b870d98513
-- Intent: contributor-publishing
+- Date: 2027-01-01
+- Commit: b16a12cc00a2eee6e6a8aae82a4ea2e237e8b950
+- Intent: writers-guide
 
-Focused scan for contributor publishing (US-0201, with parts of US-0202, US-0210, US-0401 and US-0601): sign-in, roles and how accounts are made; who may do what in the database and the image storage; the article model with its states, origin, languages and versions; contributors and their public profiles; the editor tool and which parts of it are free of an editor's rights; the contact form's function, e-mail and scheduled jobs; what the privacy policy says about accounts and contributors; and the tests and the release. It updates the store from the scan for US-1013 (intent contact-form). The contact form is live since then, and what the store said about contact, stored messages, scheduled jobs, limits and the privacy policy is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans, and line numbers there may have moved. Project files were read only, and the working tree had uncommitted changes to documents. Nothing was run, and neither the live site nor any service's dashboard was looked at.
+Focused scan for a guidebook and a film for writers (US-0214): the writer's path from the invitation page to a published, returned or declined text, with what the editor does and the e-mails; how the screens can be shown with made-up people; where links and files could go and what holds for static files; what the policy and the terms say that a video host would affect; and which tools the project has. It updates the store from the scan for US-0201 (intent contributor-publishing), which was made before contributor publishing was built. What the store said about contributors, accounts, functions, scheduled jobs, e-mail, pictures and personal data is corrected. The earlier coverage was out of date and is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans, shortened in places, and line numbers there may have moved. Project files were read only, and the working tree had uncommitted changes to documents. Nothing was run, and neither the live site nor any service's dashboard was looked at.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: contributor-publishing
-fingerprint: cab876c97d2c4f2de25f45a557d8747640a9969e
+intent: writers-guide
+fingerprint: a98653255d22b8a65ebefe00ecea866f094314fb
 analyzed:
   paths:
+    - src/pages/ContributorsPage.tsx
+    - src/pages/ContributorTermsPage.tsx
+    - src/pages/PrivacyPage.tsx
+    - src/domain/contributorTerms.ts
+    - src/domain/privacyPolicy.ts
+    - src/app/App.tsx
+    - src/app/navigation.ts
+    - src/components/ContactForm.tsx
+    - src/i18n/dictionaries.ts
+    - src/editorial/EditorialApp.tsx
+    - src/editorial/ContributorPages.tsx
+    - src/editorial/Frame.tsx
+    - src/editorial/SignInForm.tsx
+    - src/editorial/PasswordPage.tsx
+    - src/editorial/TermsToAccept.tsx
+    - src/editorial/MyTextsPage.tsx
+    - src/editorial/WriteTextPage.tsx
+    - src/editorial/WritingParts.tsx
+    - src/editorial/BodyField.tsx
+    - src/editorial/ImageUpload.tsx
+    - src/editorial/imageFile.ts
+    - src/editorial/PrivatePictures.tsx
+    - src/editorial/DeleteTextDialog.tsx
+    - src/editorial/HeldTextPage.tsx
+    - src/editorial/DeclinedTextPage.tsx
+    - src/editorial/InviteDialog.tsx
+    - src/editorial/InboxPage.tsx
+    - src/editorial/DecisionDialog.tsx
+    - src/editorial/SubmissionPanel.tsx
+    - src/editorial/contributorModel.ts
+    - src/editorial/paths.ts
+    - src/editorial/texts.ts
+    - supabase/functions/_shared/accessMail.ts
+    - supabase/functions/_shared/textMail.ts
+    - supabase/functions/_shared/passwordRules.ts
+    - supabase/migrations/20261231090000_contributor_writing.sql
+    - supabase/migrations/20261231100000_contributor_entry.sql
+    - supabase/migrations/20261231110000_contributor_decisions.sql
+    - supabase/migrations/20261231130000_after_the_decision.sql
+    - cypress/support/editorialStub.ts
+    - cypress/fixtures/site.ts
+    - cypress/e2e/contributor-entry.cy.ts
+    - cypress/e2e/contributor-writing.cy.ts
+    - cypress/e2e/contributor-decisions.cy.ts
+    - package.json
+    - netlify.toml
+    - vite.config.ts
+    - index.html
+    - lighthouserc.json
+    - .github/workflows/ci.yml
+  components:
+    - Contributor writing schema and functions
+    - Contributor entry schema and functions
+    - Contributor decisions schema and functions
+    - After the decision schema and functions
+    - Continuous integration and deployment
+shallow:
+  paths:
+    - src/editorial/AskForPassword.tsx
+    - src/editorial/EditorPages.tsx
+    - src/resources/accessResource.ts
+    - src/resources/contributorResource.ts
+    - supabase/migrations/20261231120000_contributor_pictures.sql
+    - supabase/migrations/20261231140000_leaving.sql
+    - supabase/functions/_shared/accessHandler.ts
+    - supabase/functions/_shared/mailHandler.ts
+    - supabase/functions/_shared/picturesHandler.ts
+    - supabase/functions/access/
+    - supabase/functions/mail/
+    - supabase/functions/pictures/
     - supabase/migrations/20261214130000_create_articles.sql
     - supabase/migrations/20261215090000_content_model.sql
     - supabase/migrations/20261215120000_finish_partial_stories.sql
@@ -49,23 +119,17 @@ analyzed:
     - src/editorial/session.tsx
     - src/editorial/sessionContext.ts
     - src/editorial/session.test.tsx
-    - src/editorial/SignInForm.tsx
-    - src/editorial/EditorialApp.tsx
     - src/editorial/ArticleEditPage.tsx
     - src/editorial/ArticleFields.tsx
     - src/editorial/ArticleListPage.tsx
     - src/editorial/ArticlePreview.tsx
     - src/editorial/PublishPanel.tsx
     - src/editorial/ArchiveSection.tsx
-    - src/editorial/BodyField.tsx
     - src/editorial/formatting.ts
     - src/editorial/ContributorsPage.tsx
     - src/editorial/ContributorDialog.tsx
     - src/editorial/Dialog.tsx
-    - src/editorial/ImageUpload.tsx
-    - src/editorial/imageFile.ts
     - src/editorial/model.ts
-    - src/editorial/paths.ts
     - src/editorial/unsaved.ts
     - src/editorial/useLoaded.ts
     - src/editorial/fieldProblems.ts
@@ -81,32 +145,20 @@ analyzed:
     - src/resources/editorialClient.ts
     - src/resources/supabaseClient.ts
     - src/resources/contactResource.ts
-    - src/app/App.tsx
     - src/app/contact.ts
-    - src/app/navigation.ts
     - src/app/SiteFooter.tsx
     - src/pages/AboutPage.tsx
     - src/pages/ContributorPage.tsx
-    - src/pages/ContributorsPage.tsx
-    - src/pages/PrivacyPage.tsx
-    - src/components/ContactForm.tsx
     - src/components/ArticleLabels.tsx
     - src/components/ContributorLink.tsx
     - src/domain/article.ts
-    - src/domain/privacyPolicy.ts
     - src/lib/backGuard.ts
     - src/architecture.test.ts
     - src/test/editorialFactories.ts
     - src/test/editorialRender.tsx
-    - cypress/support/editorialStub.ts
     - docs/legal/ansvarig-utgivare.md
-    - .github/workflows/ci.yml
     - .github/workflows/monitor.yml
-    - package.json
-    - netlify.toml
     - .env.example
-    - index.html
-    - vite.config.ts
     - vite.edge.config.ts
     - vitest.config.ts
     - vitest.integration.config.ts
@@ -114,22 +166,6 @@ analyzed:
     - eslint.config.js
     - tsconfig.app.json
     - tsconfig.integration.json
-  components:
-    - Contact edge function
-    - Contact messages schema and functions
-    - Articles edge function
-    - Write-draft edge function
-    - Editorial schema and functions
-    - Article versions function
-    - Article translations schema and functions
-    - Article corrections schema and functions
-    - Article dates function
-    - Reader language functions
-    - Article archive schema and functions
-    - Commons images schema and functions
-    - Uptime monitor
-shallow:
-  paths:
     - src/pages/AboutPage.test.tsx
     - src/pages/PrivacyPage.test.tsx
     - src/components/ReportError.tsx
@@ -138,7 +174,6 @@ shallow:
     - src/components/StatusMessage.tsx
     - src/components/TextPage.tsx
     - src/hooks/useScrollToNewPage.ts
-    - src/i18n/dictionaries.ts
     - src/i18n/language.ts
     - src/i18n/LanguageProvider.tsx
     - src/resources/articleResource.ts
@@ -224,14 +259,12 @@ shallow:
     - supabase/tests/analysis_review.test.sql
     - supabase/tests/article_archive.test.sql
     - supabase/functions/_shared/articleHandler.test.ts
-    - src/editorial/texts.ts
     - src/editorial/PublishPanel.test.tsx
     - src/editorial/ArticlePreview.test.tsx
     - src/editorial/CorrectionsSection.test.tsx
     - src/components/ArticleView.test.tsx
     - src/domain/article.test.ts
     - src/resources/editorialResource.test.ts
-    - cypress/fixtures/site.ts
     - cypress/e2e/article.cy.ts
     - cypress/e2e/editor.cy.ts
     - docs/FEATURES.md
@@ -313,7 +346,6 @@ shallow:
     - docs/user-stories/
     - README.md
     - package-lock.json
-    - lighthouserc.json
     - supabase/functions/_shared/draftFormat.ts
     - supabase/functions/_shared/draftTestData.ts
     - supabase/functions/_shared/editorialLine.test.ts

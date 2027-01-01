@@ -616,7 +616,12 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
               testId="edit-suggested-section"
             />
           </div>
-          <Field label={text('edit.headline')} name="headline" errors={errorsOf('headline')}>
+          <Field
+            label={text('edit.headline')}
+            name="headline"
+            hint={text('edit.headlineLimit')}
+            errors={errorsOf('headline')}
+          >
             {(control) => (
               <input
                 {...control}
@@ -628,7 +633,12 @@ export function WriteTextPage({ id, isNew }: WriteTextPageProps) {
               />
             )}
           </Field>
-          <Field label={text('edit.standfirst')} name="standfirst" errors={errorsOf('standfirst')}>
+          <Field
+            label={text('edit.standfirst')}
+            name="standfirst"
+            hint={text('edit.standfirstLimit')}
+            errors={errorsOf('standfirst')}
+          >
             {(control) => (
               <textarea
                 {...control}

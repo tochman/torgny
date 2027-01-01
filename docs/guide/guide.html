@@ -1,0 +1,415 @@
+<!doctype html>
+<!--
+  The guidebook for writers (US-0214). build.sh prints it to public/guide/skriva-for-torgny.pdf.
+  One section.p is one A5 page, and the page numbers in the table of contents are written by hand.
+
+  src/guide/guide.test.ts compares the words here with the code, through these attributes:
+    data-t    the key of a label in src/editorial/texts.ts or src/i18n/dictionaries.ts
+    data-n    the name of a limit or a time, listed in the test
+    data-mail the e-mail that the words come from (supabase/functions/_shared)
+  A picture's numbers are in the screen's own pixels: x, y, w, h is the part that is shown, and a, b, c, d the marking.
+-->
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Skriva för Torgny</title>
+<meta name="description" content="En guide för skribenter, från första mejlet till publicerad text.">
+<meta name="author" content="Torgny">
+<style>
+@font-face{font-family:A;src:url('../../node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2');font-weight:100 900}
+@font-face{font-family:S;src:url('../../node_modules/@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2');font-weight:200 900}
+/* A5 in whole pixels, so that the cover reaches the edge. */
+@page{size:560px 793.7px;margin:0}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;font-family:A,sans-serif;color:#111;-webkit-print-color-adjust:exact;counter-reset:page-number}
+h1,h2,h3,h4,p,ol,ul,figure,dl,dd{margin:0}
+.p{width:148mm;height:210mm;padding:16mm 15mm 14mm;position:relative;break-after:page;overflow:hidden;counter-increment:page-number}
+.p:last-child{break-after:auto}
+.p>footer{position:absolute;left:15mm;right:15mm;bottom:7mm;font-size:8.5pt;font-weight:600;display:flex;justify-content:space-between;color:#3a3a3a}
+.p>footer::after{content:counter(page-number)}
+.chapter,p.chapter{font-family:A;font-weight:800;font-size:9pt;line-height:1.3;letter-spacing:.05em;text-transform:uppercase;margin-bottom:2mm}
+.chapter::before{content:'';display:inline-block;width:9mm;height:1.2mm;background:#ff8200;margin-right:2mm;vertical-align:middle}
+/* The bookmarks lose the space where a heading breaks without this. */
+h1,h3,h4{white-space:break-spaces}
+h3{font-size:25pt;font-weight:900;letter-spacing:-.025em;line-height:1.05;margin-bottom:4mm}
+h4{font-size:14pt;font-weight:900;letter-spacing:-.01em;margin:6mm 0 1.5mm}
+p,li,dd{font-family:S,serif;font-size:11pt;line-height:1.42}
+p+p{margin-top:2.2mm}
+b{font-weight:700}
+a{color:inherit;text-decoration:underline #ff8200 .5mm;text-underline-offset:.8mm;white-space:nowrap}
+ol,ul{padding-left:6mm}
+li+li{margin-top:1.3mm}
+ul+p,ol+p{margin-top:3mm}
+p+ul,p+ol{margin-top:2mm}
+figure{margin:4mm 0 3.5mm}
+figcaption{font-size:9pt;font-weight:600;margin-top:1.4mm;color:#3a3a3a}
+.crop{position:relative;overflow:hidden;aspect-ratio:var(--w)/var(--h)}
+.crop img{position:absolute;max-width:none;width:calc(1280/var(--w)*100%);left:calc(-100%*var(--x)/var(--w));top:calc(-100%*var(--y)/var(--h))}
+.crop::before{content:'';position:absolute;inset:0;border:.3mm solid #111;z-index:1}
+.ring::after{content:'';position:absolute;border:.9mm solid #ff8200;border-radius:1mm;z-index:2;left:calc(100%*(var(--a) - var(--x))/var(--w));top:calc(100%*(var(--b) - var(--y))/var(--h));width:calc(100%*var(--c)/var(--w));height:calc(100%*var(--d)/var(--h))}
+.tip{background:#f4f2ef;padding:3.5mm 4.5mm;margin-top:4mm}
+.cover{width:560px;background:#111;color:#fff;padding-top:22mm}
+.cover img{width:52mm;height:auto;display:block}
+.cover h1{font-size:45pt;font-weight:900;line-height:.96;margin-top:36mm;letter-spacing:-.035em}
+.cover h1::after{content:'';display:block;width:22mm;height:2.4mm;background:#ff8200;margin:9mm 0 7mm}
+.cover p{font-family:A;font-size:13pt;font-weight:500;max-width:98mm}
+.cover p.date{position:absolute;left:15mm;bottom:7mm;font-size:8.5pt;font-weight:600;color:#cfcfcf}
+.toc{list-style:none;padding:0;margin-top:3mm}
+.toc li{margin:0}
+.toc a{font-family:A;font-weight:700;font-size:12pt;display:flex;padding:2.1mm 0;text-decoration:none}
+.toc span:first-child{width:11mm;color:#8a3a00;font-weight:900}
+.toc span:last-child{margin-left:auto}
+table{border-collapse:collapse;width:100%}
+td,th{font-size:11pt;text-align:left;padding:1.5mm 2mm 1.5mm 0;border-bottom:.25mm solid #d8d8d8;vertical-align:top;line-height:1.3;font-weight:400}
+th{font-weight:800}
+tbody th{width:42mm;font-weight:700}
+.mail{border:.35mm solid #111;padding:4mm 5mm;margin-top:4mm}
+.mail p{font-family:A;font-size:11pt;line-height:1.36;overflow-wrap:anywhere}
+.mail .subject{font-weight:800;border-bottom:.25mm solid #d8d8d8;padding-bottom:2mm;margin-bottom:2mm}
+.mails .mail{padding:2.4mm 4mm;margin-top:2.2mm}
+.mails .mail p{font-size:11pt;line-height:1.27}
+.mails .subject{border:0;padding:0;margin:0}
+.mails p+p{margin-top:.6mm}
+.states{display:grid;grid-template-columns:28mm 1fr;gap:3mm 4mm;margin-top:4mm;align-items:start}
+.states dt b{display:inline-block;border:.4mm solid #111;padding:1mm 2mm;font-size:9.5pt;font-weight:800}
+.way li{margin-top:2.1mm}
+</style>
+</head>
+<body>
+
+<section class="p cover">
+<img src="../../public/torgny-wordmark.svg" alt="Torgny">
+<h1>Skriva för Torgny</h1>
+<p>En guide för skribenter, från första mejlet till publicerad text.</p>
+<p class="date">Visar hur det ser ut den 1 januari 2027</p>
+</section>
+
+<section class="p">
+<h2 class="chapter">Innehåll</h2>
+<h3>Det här hittar du</h3>
+<ol class="toc">
+<li><a href="#hela-vagen"><span>1</span><span>Hela vägen på en sida</span><span>3</span></a></li>
+<li><a href="#hor-av-dig"><span>2</span><span>Hör av dig</span><span>4</span></a></li>
+<li><a href="#inbjudan"><span>3</span><span>Inbjudan, lösenord och villkor</span><span>5</span></a></li>
+<li><a href="#skriv"><span>4</span><span>Skriv din text</span><span>8</span></a></li>
+<li><a href="#bilder"><span>5</span><span>Bilder</span><span>11</span></a></li>
+<li><a href="#forhandsgranska"><span>6</span><span>Förhandsgranska</span><span>13</span></a></li>
+<li><a href="#skicka-in"><span>7</span><span>Skicka in</span><span>14</span></a></li>
+<li><a href="#beslut"><span>8</span><span>Redaktionens beslut</span><span>16</span></a></li>
+<li><a href="#publicerad"><span>9</span><span>När texten är publicerad</span><span>19</span></a></li>
+<li><a href="#granser"><span>10</span><span>Gränser och tider</span><span>20</span></a></li>
+<li><a href="#fel"><span>11</span><span>Om något går fel</span><span>22</span></a></li>
+</ol>
+<div class="tip"><p>Vill du hellre se hur det går till? Fyra korta filmer finns på <a href="https://torgnymagasin.se/skribenter">torgnymagasin.se/skribenter</a>.</p></div>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="hela-vagen">
+<h2 class="chapter">1. Hela vägen på en sida</h2>
+<h3>Från idé till publicerad text</h3>
+<ol class="way">
+<li><b>Hör av dig.</b> Mejla din idé eller en färdig text till redaktionen.</li>
+<li><b>Få en inbjudan.</b> Vill vi att du skriver för oss får du ett mejl med en länk.</li>
+<li><b>Kom in.</b> Välj ett lösenord och godkänn villkoren.</li>
+<li><b>Skriv.</b> Skriv i Torgnys verktyg och spara så ofta du vill.</li>
+<li><b>Lägg till bilder.</b> Det är frivilligt. Använd bara bilder som du har rätt till.</li>
+<li><b>Förhandsgranska.</b> Se texten så som läsarna kommer att se den.</li>
+<li><b>Skicka in.</b> Nu kan redaktionen läsa din text.</li>
+<li><b>Få svar.</b> Du får ett mejl när en redaktör har bestämt sig.</li>
+<li><b>Dela.</b> När texten är publicerad kan du skicka länken till vem du vill.</li>
+</ol>
+<div class="tip"><p><b>En redaktör bestämmer.</b> Redaktören bestämmer vad som publiceras och får ändra i texten. Att du har skickat in en text betyder inte att den publiceras.</p>
+<p><b>Ingen ersättning.</b> Torgny kan i dag inte betala för texter eller bilder.</p></div>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="hor-av-dig">
+<h2 class="chapter">2. Hör av dig</h2>
+<h3>Berätta vad du vill skriva</h3>
+<p>Du behöver inte ha skrivit för en tidning förut. Mejla din idé eller en färdig text till <a href="mailto:torgny-magasin@auctum.se">torgny-magasin@auctum.se</a>.</p>
+<figure><div class="crop" style="--x:60;--y:556;--w:664;--h:412"><img src="shots/01-skribenter.webp" alt="Rutan Så går det till på sidan för skribenter, med länken Skriv till redaktionen."></div>
+<figcaption>Rutan finns på torgnymagasin.se/skribenter.</figcaption></figure>
+<p>Du kan också klicka på <b data-t="invitation.link">Skriv till redaktionen</b> på sidan <a href="https://torgnymagasin.se/skribenter">torgnymagasin.se/skribenter</a>. Då öppnas ditt vanliga mejlprogram.</p>
+<p>Skriv gärna en krönika, en analys, en intervju eller en förklaring av något som händer just nu. Den kan vara på svenska eller engelska.</p>
+<p>Redaktionen läser allt som kommer in. Åsikterna i texten är dina egna.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="inbjudan">
+<h2 class="chapter">3. Inbjudan, lösenord och villkor</h2>
+<h3>Mejlet med din länk</h3>
+<p>Vill vi att du skriver för oss får du det här mejlet. Länken fungerar i <b><span data-n="invitation-days">7</span> dagar</b> och kan användas <b>en gång</b>.</p>
+<div class="mail" data-mail="invitation"><p class="subject">Du är inbjuden att skriva för Torgny</p>
+<p>Hej Nils Prov!</p>
+<p>Du är inbjuden att skriva för magasinet Torgny. Välj ett lösenord här, så kan du skriva och skicka in texter till redaktionen:</p>
+<p>https://torgnymagasin.se/redaktion/losenord#kod=…</p>
+<p>Länken fungerar i 7 dagar och kan användas en gång. Fungerar den inte, svara på det här mejlet så skickar vi en ny.</p></div>
+<h4>Välj ett lösenord</h4>
+<p>Det behöver minst <span data-n="password-min">12</span> tecken. Ta gärna flera ord i rad.</p>
+<figure style="width:76mm"><div class="crop ring" style="--x:392;--y:224;--w:500;--h:188;--a:393;--b:261;--c:494;--d:58"><img src="shots/02-losenord.webp" alt="Fältet där du väljer lösenord, med knapparna Spara och fortsätt och Visa lösenordet."></div></figure>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">3. Inbjudan, lösenord och villkor</p>
+<h3>Nästa gång loggar du in</h3>
+<p>Gå till <a href="https://torgnymagasin.se/redaktion">torgnymagasin.se/redaktion</a>. Skriv din e-postadress och ditt lösenord, och klicka på <b data-t="signIn.submit">Logga in</b>.</p>
+<figure style="width:72mm"><div class="crop ring" style="--x:384;--y:104;--w:512;--h:402;--a:393;--b:449;--c:156;--d:40"><img src="shots/19-logga-in.webp" alt="Sidan Logga in, med länken Glömt lösenordet? längst ner."></div></figure>
+<p>Kommer du inte ihåg lösenordet? Klicka på <b data-t="signIn.forgotten">Glömt lösenordet?</b> Då får du ett mejl med en länk som fungerar i <b><span data-n="password-hours">en</span> timme</b>, en gång. Du kan få högst <span data-n="password-mails">3</span> sådana mejl per dygn.</p>
+<div class="tip"><p><b>Har du redan ett konto i Fulcrum?</b> Det är samma konto om du använder samma adress. Då finns det ingen länk för lösenord i inbjudan. Använd lösenordet som du redan har. Byter du lösenord gäller det nya på båda ställena.</p></div>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">3. Inbjudan, lösenord och villkor</p>
+<h3>Läs och godkänn villkoren</h3>
+<p>Första gången får du läsa villkoren. De säger bland annat det här:</p>
+<figure><div class="crop" style="--x:300;--y:104;--w:680;--h:226"><img src="shots/03-villkor.webp" alt="Sidan Innan du skriver, med början av villkoren: En redaktör bestämmer."></div></figure>
+<ul>
+<li>En redaktör bestämmer vad som publiceras, och får ändra i text, rubrik och bilder utan att fråga.</li>
+<li>Du skriver under ditt riktiga namn, inte en pseudonym.</li>
+<li>Du har själv skrivit texten och har rätt att använda bilderna.</li>
+<li>Du behåller upphovsrätten. Torgny får publicera, redigera och översätta texten.</li>
+<li>Torgny betalar i dag inte för texter eller bilder.</li>
+</ul>
+<figure><div class="crop ring" style="--x:300;--y:612;--w:680;--h:68;--a:313;--b:617;--c:231;--d:58"><img src="shots/04-villkor-godkann.webp" alt="Slutet av villkoren, med knapparna Jag godkänner villkoren och Logga ut."></div></figure>
+<p>Klicka på <b data-t="terms.accept">Jag godkänner villkoren</b>, så är du inne. Ändrar vi något viktigt får du läsa och godkänna villkoren igen.</p>
+<p>Hela villkoren: <a href="https://torgnymagasin.se/skribentvillkor">torgnymagasin.se/skribentvillkor</a></p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="skriv">
+<h2 class="chapter">4. Skriv din text</h2>
+<h3>Börja med språk och rubrik</h3>
+<p>Dina texter finns i <b data-t="write.title">Mina texter</b>. Klicka på <b data-t="write.new">Ny text</b>. Välj språk först, svenska eller engelska. Det måste vara valt innan du kan skicka in.</p>
+<figure><div class="crop ring" style="--x:12;--y:118;--w:824;--h:448;--a:18;--b:184;--c:265;--d:83"><img src="shots/11-klar.webp" alt="Sidan där du skriver, med fälten Språk, Föreslå format, Föreslå sektion, Rubrik och Ingress."></div>
+<figcaption>Språk, förslag, rubrik och ingress. Texten och namnen är påhittade.</figcaption></figure>
+<p>Med <b data-t="write.suggestFormat">Föreslå format</b> och <b data-t="write.suggestSection">Föreslå sektion</b> säger du var du tycker att texten passar. Det är ett förslag: redaktionen bestämmer.</p>
+<p>Skriv en <b>rubrik</b>, högst <span data-n="headline">300</span> tecken, och en <b>ingress</b>, högst <span data-n="standfirst">2 000</span> tecken. Ingressen säger kort vad texten handlar om.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">4. Skriv din text</p>
+<h3>Skriv själva texten</h3>
+<p>Lämna en tom rad mellan styckena. Texten får ha högst <span data-n="body">200 000</span> tecken.</p>
+<figure><div class="crop ring" style="--x:12;--y:106;--w:824;--h:310;--a:18;--b:135;--c:802;--d:54"><img src="shots/08-text.webp" alt="Textfältet med raden av knappar: Mellanrubrik, Citat, Fet, Kursiv, Länk, Punktlista, Numrerad lista och Bild."></div>
+<figcaption>Markera orden först, och klicka sedan på en knapp.</figcaption></figure>
+<ul>
+<li><b data-t="format.heading">Mellanrubrik</b> och <b data-t="format.quote">Citat</b> gäller hela raden.</li>
+<li><b data-t="format.bold">Fet</b> och <b data-t="format.italic">Kursiv</b> gäller orden som du har markerat.</li>
+<li><b data-t="format.bullets">Punktlista</b> och <b data-t="format.numbers">Numrerad lista</b> gör en rad till en punkt.</li>
+<li><b data-t="format.link">Länk</b> frågar efter en text och en adress.</li>
+<li><b data-t="format.image">Bild</b> lägger in en bild, se kapitel 5.</li>
+</ul>
+<p>Knapparna sätter in tecken, som ## framför en mellanrubrik. Läsarna ser inte tecknen. Kortkommandon: Ctrl eller Cmd och B för fet, I för kursiv och S för att spara.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">4. Skriv din text</p>
+<h3>Spara själv, och spara ofta</h3>
+<p>Texten sparas <b>inte</b> av sig själv. Klicka på <b data-t="edit.save">Spara</b> då och då. Den första gången blir texten ett <b data-t="write.state.draft">Utkast</b>, som bara du ser.</p>
+<figure style="width:88mm"><div class="crop ring" style="--x:856;--y:190;--w:400;--h:212;--a:870;--b:243;--c:312;--d:40"><img src="shots/11-klar.webp" alt="Rutan Klar?, med tiden då texten sparades och knapparna Skicka in, Spara, Förhandsgranska och Radera."></div>
+<figcaption>I rutan ser du när du senast sparade.</figcaption></figure>
+<p>I rutan <b data-t="write.ready">Klar?</b> står det <b data-t="edit.unsaved">Ej sparade ändringar</b> när du har skrivit något nytt. Stänger du sidan utan att spara frågar webbläsaren först.</p>
+<h4>Ta bort ett utkast</h4>
+<p>Med <b data-t="write.delete">Radera</b> tar du bort ett utkast eller en text som du har fått tillbaka. Det går inte att ångra. En text som har varit publicerad kan du inte radera själv.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="bilder">
+<h2 class="chapter">5. Bilder</h2>
+<h3>En bild i texten</h3>
+<p>Ställ markören där bilden ska vara och klicka på <b data-t="format.image">Bild</b>. Är texten ny sparas den först som utkast.</p>
+<figure style="width:96mm"><div class="crop" style="--x:360;--y:52;--w:560;--h:616"><img src="shots/09-bild.webp" alt="Rutan Bild i texten, med fälten Bildfil, Alternativtext, Bildtext och Fotobyline och knappen Infoga bild."></div></figure>
+<ul>
+<li><b data-t="image.alt">Alternativtext</b> beskriver bilden för den som inte kan se den. Den måste finnas.</li>
+<li><b data-t="image.caption">Bildtext</b> är orden under bilden.</li>
+<li><b data-t="image.credit">Fotobyline</b> säger vem som har tagit bilden.</li>
+</ul>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">5. Bilder</p>
+<h3>Huvudbilden och reglerna</h3>
+<p><b data-t="edit.leadImage">Huvudbild</b> finns längst ner på sidan där du skriver. Den visas överst i artikeln. Du behöver inte ha någon.</p>
+<figure><div class="crop ring" style="--x:12;--y:494;--w:824;--h:130;--a:18;--b:530;--c:812;--d:62"><img src="shots/23-huvudbild.webp" alt="Fältet Huvudbild med knappen Välj fil och gränserna för bilder."></div></figure>
+<h4>Så får bilderna vara</h4>
+<ul>
+<li>JPEG, PNG eller WebP, högst <span data-n="picture-mb">10</span> MB.</li>
+<li>Högst <span data-n="pictures-text">50</span> bilder i en text. En bild som du har tagit bort kan räknas med i upp till två dygn.</li>
+<li>Högst <span data-n="pictures-day">100</span> uppladdade bilder per dygn.</li>
+<li>Huvudbildens alternativtext: högst <span data-n="lead-alt">1 000</span> tecken. Dess fotobyline: högst <span data-n="lead-credit">300</span> tecken.</li>
+<li>Större bilder minskas till <span data-n="picture-side">1 600</span> bildpunkter på den längsta sidan. Uppgifter om var bilden är tagen följer inte med.</li>
+</ul>
+<div class="tip"><p><b>Använd bara bilder som du har rätt till.</b> Ta egna, eller fråga den som har tagit bilden. Att den finns på nätet räcker inte.</p></div>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="forhandsgranska">
+<h2 class="chapter">6. Förhandsgranska</h2>
+<h3>Se texten som läsarna</h3>
+<p>Klicka på <b data-t="edit.preview">Förhandsgranska</b> i rutan <b data-t="write.ready">Klar?</b>. Då ser du texten så som den kommer att se ut på Torgny. Bara du ser förhandsgranskningen.</p>
+<figure><div class="crop" style="--x:24;--y:92;--w:1232;--h:590"><img src="shots/10-forhandsgranska.webp" alt="Förhandsgranskningen av en krönika, med en orange rad överst och knappen Tillbaka till texten."></div></figure>
+<p>Titta extra på det här:</p>
+<ul>
+<li>Är rubriken lätt att förstå?</li>
+<li>Finns det mellanrubriker i en lång text?</li>
+<li>Fungerar länkarna? De öppnas i en ny flik.</li>
+<li>Ser bilderna bra ut, och har de bildtext?</li>
+</ul>
+<p>Klicka på <b data-t="preview.back">Tillbaka till texten</b> för att fortsätta skriva. Förhandsgranskningen sparar inte texten.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="skicka-in">
+<h2 class="chapter">7. Skicka in</h2>
+<h3>När texten är klar</h3>
+<p>Klicka på <b data-t="write.submit">Skicka in</b>. Då sparas texten också. Den behöver ha språk, rubrik, ingress och text, och varje bild behöver en beskrivning.</p>
+<p>Saknas något får du en lista. Klicka på en rad i listan, så kommer du till rätt ställe.</p>
+<figure><div class="crop ring" style="--x:12;--y:84;--w:824;--h:430;--a:20;--b:185;--c:810;--d:127"><img src="shots/14-saknas.webp" alt="Listan Det här behöver rättas, med raderna Välj språk och Skriv en ingress."></div>
+<figcaption>Här saknas språk och ingress. Texten är sparad, men inte inskickad.</figcaption></figure>
+<p>Rätta, och klicka på <b data-t="write.submit">Skicka in</b> igen.</p>
+<div class="tip"><p>Redaktionen får ett mejl när du skickar in, men högst <span data-n="editor-mails">3</span> per dygn om just dina texter. Skickar du in fler gånger kommer texten ändå fram.</p></div>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">7. Skicka in</p>
+<h3>Nu väntar texten på svar</h3>
+<p>Texten har läget <b data-t="write.state.waiting">Väntar</b>. Du kan läsa den, men inte ändra den. Redaktören kan ändra i den.</p>
+<figure><div class="crop ring" style="--x:12;--y:84;--w:824;--h:400;--a:18;--b:336;--c:125;--d:56"><img src="shots/12-inskickad.webp" alt="En inskickad text med läget Väntar och knappen Ta tillbaka."></div></figure>
+<p>Du får <b>inget mejl</b> om att texten har kommit fram. Du ser det här, och i <b data-t="write.title">Mina texter</b>. Det finns ingen bestämd tid för svaret.</p>
+<h4>Om du ångrar dig</h4>
+<p>Klicka på <b data-t="write.takeBack">Ta tillbaka</b>. Det går så länge ingen redaktör har bestämt sig. Då blir texten ett utkast igen. Du kan ändra den och skicka in den på nytt, eller radera den.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="beslut">
+<h2 class="chapter">8. Redaktionens beslut</h2>
+<h3>Vad betyder svaret?</h3>
+<p>Du får ett mejl när en redaktör har bestämt sig. I <b data-t="write.title">Mina texter</b> ser du läget.</p>
+<dl class="states">
+<dt><b data-t="write.state.returned">Returnerad</b></dt><dd>Redaktören vill att du ändrar något. Läs kommentaren, ändra och skicka in igen.</dd>
+<dt><b data-t="write.state.declined">Avböjd</b></dt><dd>Texten publiceras inte. Du kan läsa den och kommentaren i <span data-n="declined-months">12</span> månader.</dd>
+<dt><b data-t="write.state.scheduled">Schemalagd</b></dt><dd>Texten är godkänd och publiceras vid en bestämd tid.</dd>
+<dt><b data-t="write.state.published">Publicerad</b></dt><dd>Alla kan läsa texten på torgnymagasin.se.</dd>
+</dl>
+<figure><div class="crop" style="--x:0;--y:84;--w:1280;--h:660"><img src="shots/16-alla-lagen.webp" alt="Mina texter med sex texter i olika lägen: Utkast, Väntar, Returnerad, Avböjd, Schemalagd och Publicerad."></div>
+<figcaption>Mina texter, med en text i varje läge.</figcaption></figure>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p mails">
+<p class="chapter">8. Redaktionens beslut</p>
+<h3>Mejlen du får</h3>
+<p>Kommentaren står aldrig i mejlet. Logga in och läs den.</p>
+<div class="mail" data-mail="returned"><p class="subject">Din text har fått en kommentar</p><p>Redaktionen har returnerat din text med en kommentar. Kommentaren finns i Torgnys verktyg. Där kan du ändra texten och skicka in den igen.</p></div>
+<div class="mail" data-mail="declined"><p class="subject">Beslut om din text</p><p>Redaktionen har avböjt din text. Det finns en kommentar till beslutet i Torgnys verktyg.</p></div>
+<div class="mail" data-mail="time_set"><p class="subject">Din text publiceras 15 januari 2027</p><p>Din text är schemalagd. Den publiceras i Torgny den 15 januari 2027 klockan 08:00, svensk tid.</p></div>
+<div class="mail" data-mail="time_changed"><p class="subject">Din text publiceras 15 januari 2027</p><p>Din text har fått en ny tid. Den publiceras i Torgny den 15 januari 2027 klockan 08:00, svensk tid.</p></div>
+<div class="mail" data-mail="published"><p class="subject">Din text är publicerad</p><p>Din text är publicerad i Torgny. Här kan alla läsa den: …</p></div>
+<div class="mail" data-mail="not_published"><p class="subject">Din text är inte publicerad</p><p>Din text är inte publicerad i Torgny. Den är ditt utkast igen. Du kan ändra den och skicka in den igen.</p></div>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">8. Redaktionens beslut</p>
+<h3>Om du får tillbaka texten</h3>
+<p>Öppna texten. Kommentaren står överst.</p>
+<figure><div class="crop ring" style="--x:12;--y:112;--w:824;--h:276;--a:20;--b:185;--c:810;--d:101"><img src="shots/17-returnerad.webp" alt="En returnerad text med rutan Kommentar från redaktionen."></div></figure>
+<p>En redaktör kan ha ändrat i texten. Då står det vid kommentaren. Läs därför igenom hela texten, ändra det du vill och klicka på <b data-t="write.submit">Skicka in</b>. Du kan skicka in den så många gånger som det behövs.</p>
+<h4>Om texten är avböjd</h4>
+<p>Då kan du inte ändra den eller skicka in den igen. Du kan läsa kommentaren, och kopiera det du vill ha kvar. Datumet då texten raderas står i <b data-t="write.title">Mina texter</b>.</p>
+<p>Ett nej till en text är inte ett nej till nästa. Du kan skicka in en ny när du vill.</p>
+<h4>Om texten är schemalagd</h4>
+<p>Då är den godkänd, och du kan inte ändra den själv. Den publiceras av sig själv när tiden är inne.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="publicerad">
+<h2 class="chapter">9. När texten är publicerad</h2>
+<h3>Nu kan alla läsa den</h3>
+<p>Texten har ditt namn, och du får en profil med en kort presentation. En redaktör skriver den. En bild av dig är frivillig.</p>
+<figure><div class="crop ring" style="--x:12;--y:84;--w:660;--h:240;--a:35;--b:248;--c:143;--d:54"><img src="shots/18-publicerad.webp" alt="En publicerad text i Mina texter, med länken Öppna på torgnymagasin.se och knappen Kopiera länk."></div></figure>
+<p>Klicka på <b data-t="write.copyLink">Kopiera länk</b> när du vill dela texten. Ditt namn syns när länken delas.</p>
+<h4>Om något behöver ändras</h4>
+<p>Du kan inte ändra en publicerad text själv. Skriv till <a href="mailto:torgny-magasin@auctum.se">torgny-magasin@auctum.se</a>. Gör det också om du vill att texten tas bort. Då bestämmer en redaktör.</p>
+<h4>Om texten avpubliceras</h4>
+<p>Redaktionen kan ta bort en text från webbplatsen, eller ta bort tiden för en schemalagd text. Då får du ett mejl, och texten blir ditt utkast igen. Redaktören kan fortfarande publicera den, tills du sparar en ändring.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="granser">
+<h2 class="chapter">10. Gränser och tider</h2>
+<h3>Bra att veta innan</h3>
+<table>
+<thead><tr><th scope="col">Vad</th><th scope="col">Gräns</th></tr></thead>
+<tbody>
+<tr><th scope="row">Rubrik</th><td>Högst <span data-n="headline">300</span> tecken</td></tr>
+<tr><th scope="row">Ingress</th><td>Högst <span data-n="standfirst">2 000</span> tecken</td></tr>
+<tr><th scope="row">Text</th><td>Högst <span data-n="body">200 000</span> tecken</td></tr>
+<tr><th scope="row">Bildfil</th><td>JPEG, PNG eller WebP, högst <span data-n="picture-mb">10</span> MB</td></tr>
+<tr><th scope="row">Bilder</th><td>Högst <span data-n="pictures-text">50</span> i en text, och <span data-n="pictures-day">100</span> uppladdade per dygn</td></tr>
+<tr><th scope="row">Huvudbild</th><td>Alternativtext högst <span data-n="lead-alt">1 000</span> tecken, fotobyline högst <span data-n="lead-credit">300</span></td></tr>
+<tr><th scope="row">Lösenord</th><td>Minst <span data-n="password-min">12</span> och högst <span data-n="password-max">72</span> tecken. Å, ä och ö räknas som två.</td></tr>
+<tr><th scope="row">Länken i inbjudan</th><td><span data-n="invitation-days">7</span> dagar, en gång</td></tr>
+<tr><th scope="row">Länk för nytt lösenord</th><td><span data-n="password-hours">En</span> timme, en gång. Högst <span data-n="password-mails">3</span> länkar per dygn.</td></tr>
+<tr><th scope="row">Mejl till redaktionen</th><td>Högst <span data-n="editor-mails">3</span> per dygn om just dina texter. Skickar du in fler gånger kommer texten ändå fram.</td></tr>
+<tr><th scope="row">Redaktörens kommentar</th><td>Högst <span data-n="comment">2 000</span> tecken</td></tr>
+</tbody>
+</table>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">10. Gränser och tider</p>
+<h3>Så länge sparas det du skriver</h3>
+<ul>
+<li><b>Utkast och returnerade texter:</b> tills du raderar dem. Förlorar du din tillgång till Torgny tas de bort efter <span data-n="leaving-days">30</span> dagar.</li>
+<li><b>Avböjda texter:</b> <span data-n="declined-months">12</span> månader efter beslutet, eller <span data-n="leaving-days">30</span> dagar efter att din tillgång har tagits bort om det är tidigare.</li>
+<li><b>Undantag:</b> Hade vi först godkänt texten är det alltid <span data-n="declined-months">12</span> månader. En text som har varit publicerad finns kvar tills en administratör tar bort den.</li>
+<li><b>Publicerade texter:</b> de finns kvar med ditt namn och din profil, också om du slutar skriva.</li>
+<li><b>Ditt namn och din mejladress:</b> <span data-n="person-months">12</span> månader efter att din tillgång har tagits bort.</li>
+</ul>
+<h4>Om du vill sluta</h4>
+<p>Skriv till <a href="mailto:torgny-magasin@auctum.se">torgny-magasin@auctum.se</a>, så tar en redaktör bort din tillgång. Spara först egna kopior av det du vill ha kvar.</p>
+<div class="tip"><p>Hela reglerna:<br><a href="https://torgnymagasin.se/skribentvillkor">torgnymagasin.se/skribentvillkor</a><br><a href="https://torgnymagasin.se/integritetspolicy">torgnymagasin.se/integritetspolicy</a></p></div>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p" id="fel">
+<h2 class="chapter">11. Om något går fel</h2>
+<h3>Om du inte kommer in</h3>
+<h4>”<span data-t="password.invalidTitle">Länken fungerar inte längre</span>”</h4>
+<p>Länken är använd, för gammal eller ersatt av en nyare. Har du aldrig varit inne? Svara på inbjudan, så skickar vi en ny. Har du redan ett lösenord? Logga in, eller klicka på <b data-t="signIn.forgotten">Glömt lösenordet?</b></p>
+<h4>”<span data-t="signIn.wrong">E-postadressen eller lösenordet stämmer inte.</span>”</h4>
+<p>Skriv adressen som inbjudan kom till. Har du ett konto i Fulcrum med samma adress är det samma lösenord.</p>
+<h4>”<span data-t="signIn.too_many">För många försök. Vänta en stund och försök igen.</span>”</h4>
+<p>Vänta några minuter innan du försöker igen.</p>
+<h4>Det kommer inget mejl om nytt lösenord</h4>
+<p>Titta i skräpposten. Du kan få högst <span data-n="password-mails">3</span> länkar per dygn, och Torgny skickar högst <span data-n="password-mails-all">10</span> sådana mejl per dygn till alla skribenter tillsammans. Försök igen nästa dag, eller skriv till oss.</p>
+<h4>”<span data-t="password.too_common">Lösenordet är för lätt att gissa. Välj ett annat.</span>”</h4>
+<p>Ta flera ord som inte hör ihop.</p>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+<section class="p">
+<p class="chapter">11. Om något går fel</p>
+<h3>Om något krånglar när du skriver</h3>
+<h4>”<span data-t="signIn.expiredTitle">Du har loggats ut</span>”</h4>
+<p>Texten finns kvar på sidan. Logga in igen i rutan, och klicka på <b data-t="edit.save">Spara</b>.</p>
+<h4>”<span data-t="write.conflictTitle">Texten har ändrats någon annanstans</span>”</h4>
+<p>Du har sparat en nyare version i en annan flik eller på en annan dator. Klicka på <b data-t="conflict.copy">Kopiera min text</b> först, så försvinner inget. Välj sedan vilken version som ska gälla.</p>
+<h4>”<span data-t="write.saveFailed">Texten sparades inte. Det du skrev finns kvar här.</span>”</h4>
+<p>Kontrollera nätet och spara igen. Stäng inte sidan förrän det står att texten är sparad.</p>
+<h4>”<span data-t="image.text_full">Texten har redan 50 bilder. Ta bort någon som inte används, eller vänta till i morgon.</span>”</h4>
+<p>En bild som du har tagit bort kan räknas med i upp till två dygn.</p>
+<div class="tip"><p><b>Hittar du inte svaret?</b> Skriv till <a href="mailto:torgny-magasin@auctum.se">torgny-magasin@auctum.se</a>. Berätta vad du gjorde och vad som stod på skärmen, så hjälper vi dig.</p></div>
+<footer aria-hidden="true">Skriva för Torgny</footer>
+</section>
+
+</body>
+</html>

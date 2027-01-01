@@ -185,7 +185,8 @@ export const sv = {
   'contributors.title': 'Skribenter',
   'contributor.error': 'Skribenten kunde inte visas.',
 
-  // Approved wording: change it only with the product owner's approval (US-0213).
+  // Approved wording: change it only with the product owner's approval (US-0213, US-0214). The page puts a
+  // link at {terms}.
   // Promises neither anonymity nor protection of sources (US-1007), and no payment.
   'invitation.title': 'Skriv för Torgny',
   'invitation.description':
@@ -194,13 +195,28 @@ export const sv = {
   'invitation.lead':
     'Det gör vi också. Därför söker vi fler som vill skriva för Torgny, om politik, idéer och Europa.',
   'invitation.what':
-    'Skriv en debattartikel, en analys eller en kommentar till något som händer just nu, på svenska eller engelska. Du behöver inte ha skrivit för en tidning förut. Det viktiga är att du har något att säga och goda argument för det.',
+    'Skriv en krönika, en analys, en intervju eller en förklaring av något som händer just nu, på svenska eller engelska. Du behöver inte ha skrivit för en tidning förut. Det viktiga är att du har något att säga och goda argument för det.',
   'invitation.howTitle': 'Så går det till',
   'invitation.how':
     'Mejla oss din idé eller en färdig text. Redaktionen läser allt som kommer in och bestämmer vad som publiceras. Åsikterna i texten är dina egna.',
+  'invitation.after':
+    'Vill vi att du skriver för oss får du en inbjudan med en länk. Du väljer ett lösenord, godkänner {terms} och skriver sedan i Torgnys eget verktyg. Där skickar du också in texten och ser vad redaktionen svarar.',
+  'invitation.after.terms': 'villkoren',
   'invitation.payment': 'Torgny kan i dag inte betala för texter.',
   'invitation.link': 'Skriv till redaktionen',
   'invitation.subject': 'Jag vill skriva för Torgny',
+  'guide.title': 'Se hur du gör',
+  'guide.about':
+    'Fyra korta filmer visar hela vägen, från första mejlet till publicerad text. Guiden har alla detaljer och går att skriva ut.',
+  'guide.filmName': 'Film {number}: {title}',
+  'guide.film1': 'Så kommer du med',
+  'guide.film2': 'Så skriver du',
+  'guide.film3': 'Så skickar du in',
+  'guide.film4': 'Efter beslutet',
+  'guide.failed': 'Filmen kan inte spelas här. Allt finns också i guiden.',
+  'guide.open': 'Öppna guiden (PDF, {size} MB)',
+  'guide.note':
+    'Filmerna har svenska och engelska undertexter. Rösten är gjord med AI. Filmerna och guiden visar hur det såg ut den 1 januari 2027.',
 
   'search.title': 'Sök',
   'search.description': 'Sök bland Torgnys artiklar och skribenter.',
@@ -489,13 +505,28 @@ export const en: Dictionary = {
   'invitation.lead':
     'So are we. That is why we are looking for more people to write for Torgny, about politics, ideas and Europe.',
   'invitation.what':
-    'Write an opinion piece, an analysis or a comment on something in the news, in Swedish or English. You do not need to have written for a publication before. What matters is that you have something to say and good arguments for it.',
+    'Write a column, an analysis, an interview or an explainer about something happening right now, in Swedish or English. You do not need to have written for a publication before. What matters is that you have something to say and good arguments for it.',
   'invitation.howTitle': 'How it works',
   'invitation.how':
     'E-mail us your idea or a finished text. The editors read everything that comes in and decide what is published. The opinions in the text are your own.',
+  'invitation.after':
+    "If we would like you to write for us, you get an invitation with a link. You choose a password, accept {terms} and then write in Torgny's own tool. That is also where you submit the text and see the editors' answer.",
+  'invitation.after.terms': 'the terms',
   'invitation.payment': 'Torgny cannot pay for texts today.',
   'invitation.link': 'Write to the editors',
   'invitation.subject': 'I would like to write for Torgny',
+  'guide.title': 'See how it works',
+  'guide.about':
+    'Four short films show the whole way, from the first e-mail to a published text. The guide has all the details and can be printed.',
+  'guide.filmName': 'Film {number}: {title}',
+  'guide.film1': 'How to join',
+  'guide.film2': 'How to write',
+  'guide.film3': 'How to submit',
+  'guide.film4': 'After the decision',
+  'guide.failed': 'The film cannot be played here. Everything is also in the guide.',
+  'guide.open': 'Open the guide in Swedish (PDF, {size} MB)',
+  'guide.note':
+    'The films are in Swedish with English subtitles, and the guide is in Swedish. The voice is made with AI. The films and the guide show how it looked on 1 January 2027.',
 
   'search.title': 'Search',
   'search.description': 'Search Torgny’s articles and contributors.',

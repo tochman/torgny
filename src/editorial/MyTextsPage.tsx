@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { CONTRIBUTORS_PATH } from '../app/navigation';
 import { useT } from '../i18n/language';
 import { listOwnTexts } from '../resources/contributorResource';
 import { NEW_ARTICLE, type PlaceState, textPath } from './paths';
@@ -40,6 +41,14 @@ export function MyTextsPage() {
             data-testid="first-text"
           >
             {text('write.first')}
+          </Link>
+          <Link
+            to={CONTRIBUTORS_PATH}
+            target="_blank"
+            className="self-start text-base font-bold"
+            data-testid="first-guide"
+          >
+            {text('write.guideFirst')}
           </Link>
         </div>
       )}

@@ -30,6 +30,15 @@ const press = (name: string) => userEvent.click(screen.getByRole('button', { nam
 describe('the text field (FR4.1)', () => {
   beforeEach(() => vi.resetAllMocks());
 
+  it('has the limits of contributors only on their own page (US-0214 FR4.3)', async () => {
+    const field = write('', 0);
+    expect(field).not.toHaveAccessibleDescription(expect.stringContaining('Högst'));
+    await press('Bild');
+    expect(screen.getByTestId('image-file')).toHaveAccessibleDescription(
+      'JPEG, PNG eller WebP, högst 10 MB.',
+    );
+  });
+
   it.each([
     ['Mellanrubrik', '## ord'],
     ['Citat', '> ord'],

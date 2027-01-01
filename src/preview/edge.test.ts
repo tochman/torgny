@@ -124,6 +124,8 @@ describe('the edge function', () => {
         '/assets/*',
         '/images/*',
         '/bilder/*',
+        // Without this the films cannot be searched in (US-0214 NFR6).
+        '/guide/*',
         '/torgny-wordmark.svg',
       ]),
     );

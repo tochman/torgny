@@ -162,6 +162,12 @@ describe('a contributor’s own texts (US2.1)', () => {
     renderAsContributor(<MyTextsPage />);
     expect(await screen.findByTestId('texts-empty')).toHaveTextContent('Du har inga texter än.');
     expect(screen.getByTestId('first-text')).toHaveAttribute('href', '/redaktion/texter/ny');
+    // In a new tab, and it says so (US-0214 FR3.3).
+    const guide = screen.getByRole('link', {
+      name: 'Ny här? Se filmerna och läs guiden (öppnas i en ny flik)',
+    });
+    expect(guide).toHaveAttribute('href', '/skribenter');
+    expect(guide).toHaveAttribute('target', '_blank');
   });
 
   it('offers another try when the texts cannot be loaded', async () => {

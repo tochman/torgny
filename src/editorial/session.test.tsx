@@ -358,6 +358,12 @@ describe('signing in to the editor tool (FR1)', () => {
       expect(menu.getAllByRole('link').map((link) => link.textContent)).toEqual(['Mina texter']);
       expect(screen.getByTestId('new-text')).toHaveAttribute('href', '/redaktion/texter/ny');
       expect(screen.getByTestId('foot-privacy')).toBeInTheDocument();
+      // In a new tab, so that unsaved text is kept (US-0214 FR3.3).
+      const guide = screen.getByRole('link', {
+        name: 'Guide för skribenter (öppnas i en ny flik)',
+      });
+      expect(guide).toHaveAttribute('href', '/skribenter');
+      expect(guide).toHaveAttribute('target', '_blank');
       expect(resource.listEditorialArticles).not.toHaveBeenCalled();
       expect(access.listWaiting).not.toHaveBeenCalled();
     });

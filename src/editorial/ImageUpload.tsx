@@ -69,7 +69,8 @@ export function ImageUpload({
       <Field
         label={label}
         name={name}
-        hint={text('image.fileHint')}
+        // The limits are for contributors' own pictures (US-0214 FR4.3).
+        hint={store ? `${text('image.fileHint')} ${text('image.limits')}` : text('image.fileHint')}
         errors={[...(error ? [text(`image.${error}`)] : []), ...(errors ?? [])]}
       >
         {(control) => (
