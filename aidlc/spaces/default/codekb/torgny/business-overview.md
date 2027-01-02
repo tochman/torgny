@@ -27,6 +27,7 @@ A visitor can also write to the editors with the form on the About page (US-1013
 - An invitation to write for Torgny at `/skribenter`, with an e-mail link (US-0213), four short films and a guidebook (US-0214), and a profile page for each contributor whose profile is visible. No page lists all contributors.
 - Contributor publishing by invitation (US-0201, US-0202, US-0206, US-0210), see below.
 - A reading list of saved articles, kept in the reader's own browser (US-0106).
+- Claps for an article, without an account (US-0311), see below.
 - An About page with Torgny's outlook, an explanation of the labels, and a contact section with the company, one e-mail address (US-1007) and a form for writing to the editors (US-1013). It links to the page with the editorial line, `/redaktionell-linje`.
 - A site in Swedish or English. The reader's choice is remembered on the device. Without a choice it is English when the browser asks for English and not Swedish, and otherwise Swedish; search engines always get Swedish. Articles keep the language they were written in, and of two language versions the one in the reader's language is shown.
 - Going between an article and its translation, with a line that says how the translation was made, and one search hit for the two (US-0103).
@@ -103,7 +104,8 @@ The first analyses arrived on 2026-12-16, and the first perspective piece was wr
 - Only an opposing view can be paired, and never with itself.
 - Every article has one language, and one contributor unless it is an external analysis. The two languages of an external analysis link to each other by themselves. An editor links two of Torgny's own articles, which must be in different languages and keep them while they are linked.
 - An ad always shows the advertising label and its sponsor, and links over https.
-- The site does not track readers.
+- The site does not track readers or measure visits. Measuring after consent is being planned (US-1014).
+- A reader can give an article at most 50 claps, and an editor can turn claps off for it.
 - Receiving, correcting or withdrawing an analysis never changes or publishes an article.
 - An external analysis is published only after an editor has selected that very version, unchanged, and never on a schedule. A newer version or a withdrawal stops it until there is a new decision.
 - Any editor can decide, and the same editor may publish. Every decision is kept. A rejection must have a note.
@@ -178,19 +180,28 @@ How it works in the code is in `architecture.md` under "A Contributor's Text Aft
 
 ## Clapping for an article (US-0311)
 
-In progress since 2027-01-01 (`docs/epics/EPIC-03-community-and-debate.md:179-211`). The wish: a reader shows appreciation by clapping, several times if they liked the article a lot, as on Medium. Nothing is built, and the story's list "To decide" is open: who can clap, the limit, where the button and total stand, whether two language versions share a total, which articles can get claps, and whether writers see them.
+Deployed 2027-01-02 (`docs/epics/EPIC-03-community-and-debate.md:179-191`). A reader shows appreciation by pressing the clap icon at the end of an article, without an account.
 
-What today's product sets as limits:
+- At most 50 claps for each article and browser. Claps can be taken back.
+- Everybody sees the total. An article and its linked translation share one total and one switch.
+- An editor can turn claps off for an article, in the tool.
+- The server keeps a random code made for each article and the number of claps. To stop mass clapping it also counts claps by a hashed IP address, which is deleted within 24 hours.
+- The icon was redrawn the same day: two hands with five fingers each (commit 69cd516).
 
-| Subject | Today |
-|---|---|
-| Readers | Have no accounts, and Torgny knows nothing about them. A limit for each reader has nothing on the server to rest on. |
-| Two languages | Are two articles. Corrections and dates belong to one; search and the reading list treat them as one. |
-| Kinds of article | Format and origin are known. Nothing says that an article is about a serious event. |
-| Words | No text on the site, in the terms or in the guide mentions reactions or numbers of readers |
-| Privacy policy | Lists everything that is saved in the browser, and says "no visitor statistics". It needs a new version before anything about claps is saved, see below. |
+How it works is in `architecture.md` under "How Claps Work".
 
-Where it touches the code is in `architecture.md` under "What a Visitor Can Make the Server Store" and "What an Article Page Costs, and What Is Cached", and with lines in `developer-scan.md` of the intent article-claps.
+## Measuring visits (US-1014)
+
+In progress since 2027-01-02 (`docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md:262-282`). Nothing is built, and the site has no Google code. The wish: see how many people read Torgny, how they find it and what they read, with Google Analytics, only for visitors who have said yes.
+
+- The property Torgnymagasin.se exists, with measurement ID G-DNQFCLXFF2.
+- Nothing may be loaded from Google or stored for it before a yes. Yes and no are equally easy, and the choice can be changed. After a withdrawn yes, measuring stops and its cookies are deleted.
+- Each opened page counts once. The tool, the contributors' pages and the links in invitations and password e-mails are never measured. No search words, names, addresses or form text are sent.
+- It needs a new version of the privacy policy and cookie information (US-1003, only planned). US-1004, also only planned, asks for a record of the choice with purposes, policy version and time.
+- Decided 2026-12-31: the texts follow good practice in the EU and Sweden, are published first and are reviewed in late January 2027.
+- Open in the epic (line 303): which figures Torgny needs, and whether a tool without cookies would give them without a question.
+
+What the code looks like around it is in `architecture.md` under "Page Views and Navigation", what the policy must change in `code-quality-assessment.md` under "Before visits can be measured".
 
 ## Guide for writers (US-0214)
 
@@ -206,14 +217,15 @@ Where the files are and what a test compares is in `code-structure.md` under "Wh
 
 ## Privacy policy (US-1002)
 
-Deployed 2026-12-29 (pull request #41) at `/integritetspolicy`, in Swedish and English. Version 2 came with the contact form and version 3, which applies from 2026-12-31, with contributor publishing. The wording is approved and a legal commitment by the company, so it changes only with the product owner's approval, and it must change when something it says is no longer true (`src/domain/privacyPolicy.ts:3-20`). A release stops when `PRIVACY_APPROVED` is not true. How the facts in the code were found is in `architecture.md` under "Personal Data Today".
+Deployed 2026-12-29 (pull request #41) at `/integritetspolicy`, in Swedish and English. Version 2 came with the contact form and version 3 with contributor publishing. Version 4, about claps, applies from 2027-01-02. The wording is approved and a legal commitment by the company, so it changes only with the product owner's approval, and it must change when something it says is no longer true (`src/domain/privacyPolicy.ts:3-20`). A release stops when `PRIVACY_APPROVED` is not true. How the facts in the code were found is in `architecture.md` under "Personal Data Today".
 
 | Subject | What it says |
 |---|---|
 | Data controller | Auctum Solutions AB publishes Torgny and is the controller. Organisation number, address and the e-mail address are given. |
-| Reading | No account, visitor statistics, tracking or advertising networks, and no consent needed. The language, the reading list and, for those who sign in, the session are stored in the browser. Torgny sets no cookies of its own. |
+| Reading | No account, visitor statistics, tracking or advertising networks, and no consent needed. The language, the reading list, the claps and, for those who sign in, the session are stored in the browser. Torgny sets no cookies of its own, but one from Cloudflare may come with pictures and articles. |
 | Legal basis | Legitimate interest, for running the site and for answering e-mail; the agreement with a contributor for what they write. Journalism has special exemptions. |
 | E-mail | Read by the person at the company who is responsible for Torgny; the mailbox is at one.com; deleted at most 12 months after the last contact, or kept while a text that came of it is on the site. No source protection is promised. |
+| Claps | A random code and the number of claps. A hashed IP address for up to 24 hours, against mass clapping, and up to 7 days more in backups. |
 | Contact form | Saved at Supabase and sent with Resend. The saved copy goes after 12 months. |
 | Writing for Torgny | What an editor enters, the account (shared with Fulcrum), texts, pictures, decisions and accepted terms; that editors do not see a draft before it is submitted; the e-mails; the profile, where only the portrait is optional; that Anthropic may be used for images and drafts |
 | How long | The table above, and up to 7 days in backups at Supabase |
@@ -371,10 +383,10 @@ This changed a decision from 2026-12-15 that the tool does not show the copies (
 
 `docs/FEATURES.md` gives the status of every story, `docs/epics/` the stories and acceptance criteria, and `docs/epics/OPEN-QUESTIONS.md` the undecided product questions.
 
-| Status on 2027-01-01, from `docs/FEATURES.md` | Stories |
+| Status on 2027-01-02, from `docs/FEATURES.md` and the epics | Stories |
 |---|---|
-| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0201, US-0202, US-0205, US-0206, US-0210, US-0211, US-0213, US-0214, US-0403, US-0501, US-0502, US-0506, US-0601, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002, US-1007, US-1013 |
-| In progress or partly live | US-0106 (saving an article; released, but still marked in progress), US-0311 (clapping for an article; nothing built), US-0401 (accounts and sign-in), US-0605 (roles) |
+| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0201, US-0202, US-0205, US-0206, US-0210, US-0211, US-0213, US-0214, US-0311, US-0403, US-0501, US-0502, US-0506, US-0601, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002, US-1007, US-1013 |
+| In progress or partly live | US-0106 (saving an article; released, but still marked in progress), US-0401 (accounts and sign-in), US-0605 (roles), US-1014 (measuring visits; nothing built) |
 
 EPIC-02, EPIC-04 and EPIC-06 were read again on 2027-01-01, the others on 2026-12-30. Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms for readers and records of personal data (US-1001, US-1006) are also only planned.
 

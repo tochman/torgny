@@ -259,25 +259,27 @@
 - **Changes earlier decisions:** Torgny stores no messages today, and US-1007 uses e-mail links. The link for reporting an error under each article (US-0607) stays an e-mail link.
 - **Dependencies:** US-0213, US-0607, US-1002, US-1005, US-1006, US-1007
 
-**US-1014: Measure visits with Google Analytics, after consent** 📋 Planned
+**US-1014: Measure visits with Google Analytics, after consent** 🚧 In progress
 
 - As a **Torgny product owner**, in order to **see how many people read Torgny, how they find it and what they read**, I would like to **measure visits with Google Analytics, but only for visitors who have said yes**.
 
 - **Epic:** EPIC-10
-- **Status:** Draft — not yet reviewed
+- **Status:** In progress since 2027-01-02.
 - **Priority:** TBD
 - **Complexity:** TBD
 - **Acceptance Criteria:**
-  - [ ] **User experience:** The visitor is asked, in Swedish and English, before anything is measured. Yes and no are equally easy to choose, and the choice can be changed later (US-1004).
-  - [ ] **Technical/product behaviour:** Nothing is loaded from Google, and no analytics cookie is set, before the visitor has said yes. After a no, everything on the site works as before.
-  - [ ] **Technical/product behaviour:** When a yes is withdrawn, measuring stops and the analytics cookies are deleted.
-  - [ ] **Technical/product behaviour:** After a yes, each page that is opened is counted once, also when the visitor moves between pages without a reload.
-  - [ ] **Technical/product behaviour:** The editor tool, the pages where contributors write and the links in invitations and password e-mails are never measured. No names, e-mail addresses, search words or text from forms are sent to Google.
-  - [ ] **Technical/product behaviour:** What Google Analytics measures automatically (such as scrolling, outbound links, site search and forms) is gone through, and what is not needed is turned off.
-  - [ ] **Business:** Before it goes live, a new version of the privacy policy (US-1002) and the cookie information (US-1003) say what is measured, why, for how long, and that Google receives the data. Today the policy says that Torgny sets no cookies of its own.
-  - [ ] **Business:** Google's data processing terms, transfers outside the EU/EEA and how long Google keeps the data are checked and recorded (US-1006, US-1010).
+  - [x] **User experience:** The visitor is asked, in Swedish and English, before anything is measured. Yes and no are equally easy to choose, and the choice can be changed later (US-1004).
+  - [x] **Technical/product behaviour:** Nothing is loaded from Google, and no analytics cookie is set, before the visitor has said yes. After a no, everything on the site works as before.
+  - [x] **Technical/product behaviour:** When a yes is withdrawn, measuring stops and the analytics cookies are deleted.
+  - [x] **Technical/product behaviour:** After a yes, each page that is opened is counted once, also when the visitor moves between pages without a reload.
+  - [x] **Technical/product behaviour:** The editor tool, the pages where contributors write and the links in invitations and password e-mails are never measured. No names, e-mail addresses, search words or text from forms are sent to Google.
+  - [x] **Technical/product behaviour:** What Google Analytics measures automatically (such as scrolling, outbound links, site search and forms) is gone through, and what is not needed is turned off.
+  - [x] **Business:** Before it goes live, a new version of the privacy policy (US-1002) and the cookie information (US-1003) say what is measured, why, for how long, and that Google receives the data. Today the policy says that Torgny sets no cookies of its own.
+  - [x] **Business:** Google's data processing terms, transfers outside the EU/EEA and how long Google keeps the data are checked and recorded (US-1006, US-1010).
   - [ ] **Technical/product behaviour:** Pages still meet the limits for loading time and layout shift, with and without consent.
 - **Prepared 2026-12-31:** the property Torgnymagasin.se exists in Google Analytics, with measurement ID G-DNQFCLXFF2. The site has no Google tag, so nothing is collected.
+- **Decided 2027-01-02:** the question, a link in the footer for changing the choice, and a cookie section in the privacy policy are built here. The choice is saved only in the visitor's browser. What is measured is page views, whether an article is read to the end, and clicks on links to other sites. Google keeps the data for 14 months, and its automatic measuring is turned off. The property stays in the account YearWheel. A cookie page of its own (US-1003) and a record of each choice (US-1004) are left for later.
+- **Built 2027-01-02, not released:** the question, the link in the footer, the counting after a yes, and version 5 of the privacy policy, which the product owner approved on the same day. Google's real script was tried in a local copy on the same day, with everything it sent stopped.
 - **Policy text, decided 2026-12-31:** the privacy policy and cookie information are written after good practice in the EU and Sweden (GDPR, the Swedish Electronic Communications Act, and guidance from IMY, PTS and the EDPB). They are published first and reviewed in late January 2027. The product owner accepts that risk.
 - **Dependencies:** US-1002, US-1003, US-1004, US-1006, US-1010
 
@@ -300,7 +302,7 @@
 - [x] US-1013: How long are saved messages kept? 12 months, decided 2026-12-30. That is the limit that the privacy policy sets for e-mail that does not lead to a published text.
 - [x] US-1013: Are messages read only in the mailbox, or also in the editor tool? Only in the mailbox at first, decided 2026-12-30.
 - [x] US-1013: Which address does Resend send from? torgny-magasin@inbox.auctum.se. Fulcrum already sends from inbox.auctum.se with Resend, and Torgny uses the same set-up, decided 2026-12-30.
-- [ ] US-1014: Which figures does Torgny need, and would a tool without cookies give them without a consent question?
+- [x] US-1014: Which figures does Torgny need, and would a tool without cookies give them without a consent question? Page views, reading to the end and links to other sites, with Google Analytics after consent, decided 2027-01-02.
 
 ## Scope boundaries
 

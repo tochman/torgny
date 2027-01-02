@@ -2,47 +2,119 @@
 
 ## Run Record
 
-- Date: 2027-01-01
-- Commit: bd5c29c3082ac31959dea203a0bebb809a1ca498
-- Intent: article-claps
+- Date: 2027-01-02
+- Commit: 69cd516d9b3c808aa3ed0c80569f64de09499dbd
+- Intent: google-analytics
 
-Focused scan for letting readers clap for an article (US-0311): the public article page, how article data reaches it, what identifies an article, what is saved in the browser, how a visitor without an account writes to the server, the database conventions, what the privacy policy promises, and the tests, release and monitor around them. It updates the store from the scan for US-0211 (intent edit-published-text), which was made before US-0211 was built. The function for changing published texts is live since 2027-01-01, and what the store said about it is corrected from its migration, the deploy file and the log of commits. Its pages in the tool were not read. The earlier coverage is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans, and line numbers there may have moved. Project files were read only. Nothing was run, and neither the live site nor any service was looked at.
+Focused scan for measuring visits with Google Analytics after consent (US-1014): how the site starts, how pages change, titles and addresses, what is saved in the browser, settings for the build, the layout and its parts, the privacy policy, headers, and the tests, release and monitor. It updates the store from the scan for US-0311 (intent article-claps), which was made before claps were built. What the store said about claps is corrected from the site's code in full, and from parts of the migration, the function and `supabase/README.md`. The earlier coverage is kept below as shallow, apart from the files read in full now. Text about other areas is kept from the earlier scans, and line numbers there may have moved. Project files were read only. No test, build or program of the project was run, and neither the live site nor Google Analytics was looked at.
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: article-claps
-fingerprint: ee8ea4614dc6178b908613d4f2d00e30237afa46
+intent: google-analytics
+fingerprint: 452e4d3a49f075fd3405a3cf34581c9dfec38314
 analyzed:
   paths:
+    - src/main.tsx
+    - src/vite-env.d.ts
+    - src/app/App.tsx
+    - src/app/App.test.tsx
+    - src/app/navigation.ts
+    - src/app/Layout.tsx
+    - src/app/SiteFooter.tsx
+    - src/app/SiteHeader.tsx
+    - src/app/SiteMenu.tsx
+    - src/app/LanguageSwitch.tsx
+    - src/app/contact.ts
+    - src/hooks/useDocumentMeta.ts
+    - src/hooks/useScrollToNewPage.ts
+    - src/hooks/useArticleFilters.ts
+    - src/hooks/useNearScreen.ts
+    - src/pages/HomePage.tsx
     - src/pages/ArticlePage.tsx
-    - src/pages/ArticlePage.test.tsx
+    - src/pages/SearchPage.tsx
+    - src/pages/ContributorPage.tsx
+    - src/pages/ContributorsPage.tsx
+    - src/pages/SectionPage.tsx
+    - src/pages/PrivacyPage.tsx
     - src/pages/PrivacyPage.test.tsx
-    - src/components/ArticleView.tsx
+    - src/pages/AboutPage.tsx
+    - src/pages/ReadingListPage.tsx
+    - src/pages/EditorialLinePage.tsx
+    - src/pages/ContributorTermsPage.tsx
+    - src/pages/NotFoundPage.tsx
+    - src/components/TextPage.tsx
+    - src/components/GuideFilms.tsx
+    - src/components/ArticleClaps.tsx
     - src/components/SaveArticle.tsx
+    - src/components/SearchForm.tsx
+    - src/components/StatusMessage.tsx
+    - src/lib/readingList.ts
+    - src/lib/clapMemory.ts
+    - src/lib/motion.ts
+    - src/lib/backGuard.ts
+    - src/i18n/language.ts
+    - src/i18n/LanguageProvider.tsx
+    - src/i18n/dictionaries.ts
+    - src/domain/privacyPolicy.ts
+    - src/resources/clapsResource.ts
+    - src/resources/supabaseClient.ts
+    - src/resources/useArticle.ts
+    - src/resources/articleResource.ts
+    - src/preview/edge.ts
+    - src/preview/linkPreview.ts
+    - src/editorial/EditorialApp.tsx
+    - src/editorial/paths.ts
+    - src/editorial/PasswordPage.tsx
+    - src/editorial/Frame.tsx
+    - src/styles/app.css
+    - src/styles/public.css
+    - src/styles/editorial.css
+    - src/architecture.test.ts
+    - src/earlyRequest.test.tsx
+    - src/test/setup.ts
+    - src/test/render.tsx
+    - cypress/support/commands.ts
+    - cypress/support/e2e.ts
+    - cypress/support/clapsStub.ts
+    - cypress/e2e/shell.cy.ts
+    - cypress/e2e/privacy.cy.ts
+    - cypress/e2e/article-claps.cy.ts
+    - scripts/articles-stub-server.ts
+    - .github/workflows/ci.yml
+    - .github/workflows/monitor.yml
+    - index.html
+    - netlify.toml
+    - lighthouserc.json
+    - package.json
+    - vite.config.ts
+    - vite.edge.config.ts
+    - vitest.config.ts
+    - eslint.config.js
+    - tsconfig.app.json
+    - cypress.config.ts
+    - .env.example
+  components:
+    - Application shell
+    - Pages
+    - Document metadata hook
+    - Link previews
+    - Page behaviour hooks
+    - Continuous integration and deployment
+    - Uptime monitor
+shallow:
+  paths:
+    - src/pages/ArticlePage.test.tsx
+    - src/components/ArticleView.tsx
     - src/components/SaveArticle.test.tsx
     - src/components/ReportError.tsx
     - src/components/RelatedContent.tsx
     - src/components/ContactForm.tsx
-    - src/components/StatusMessage.tsx
-    - src/hooks/useNearScreen.ts
-    - src/lib/readingList.ts
-    - src/lib/motion.ts
     - src/domain/article.ts
-    - src/domain/privacyPolicy.ts
-    - src/i18n/language.ts
-    - src/i18n/LanguageProvider.tsx
-    - src/styles/app.css
-    - src/preview/edge.ts
-    - src/preview/linkPreview.ts
     - src/editorial/ArticlePreview.tsx
-    - src/resources/articleResource.ts
-    - src/resources/useArticle.ts
     - src/resources/contactResource.ts
-    - src/resources/supabaseClient.ts
-    - src/architecture.test.ts
     - supabase/config.jsonc
     - supabase/functions/articles/index.ts
     - supabase/functions/contact/
@@ -59,30 +131,8 @@ analyzed:
     - supabase/tests/contact_messages.test.sql
     - supabase/tests/article_dates.test.sql
     - cypress/e2e/reading-list.cy.ts
-    - cypress/support/commands.ts
     - cypress/support/inMemoryRepository.ts
-    - scripts/articles-stub-server.ts
     - .github/workflows/
-    - index.html
-    - netlify.toml
-    - lighthouserc.json
-    - package.json
-    - vite.config.ts
-    - cypress.config.ts
-  components:
-    - Articles edge function
-    - Article request handler
-    - Contact edge function
-    - Contact messages schema and functions
-    - Article corrections schema and functions
-    - Article dates function
-    - Reader language functions
-    - Published changes schema and functions
-    - Link previews
-    - Continuous integration and deployment
-    - Uptime monitor
-shallow:
-  paths:
     - src/editorial/MyTextsPage.tsx
     - src/editorial/WriteTextPage.tsx
     - src/editorial/WritingParts.tsx
@@ -104,7 +154,6 @@ shallow:
     - src/editorial/contributorModel.ts
     - src/editorial/correctionsModel.ts
     - src/editorial/versions.ts
-    - src/editorial/paths.ts
     - src/editorial/unsaved.ts
     - src/resources/contributorResource.ts
     - src/resources/editorialCalls.ts
@@ -130,20 +179,10 @@ shallow:
     - docs/guide/guide.html
     - public/guide/
     - src/components/guideFiles.ts
-    - src/components/GuideFilms.tsx
     - supabase/tests/contributor_decisions.test.sql
     - supabase/tests/after_the_decision.test.sql
     - supabase/tests/contributorWriting.integration.test.ts
-    - src/pages/ContributorsPage.tsx
-    - src/pages/ContributorTermsPage.tsx
-    - src/pages/PrivacyPage.tsx
-    - src/app/App.tsx
-    - src/app/navigation.ts
-    - src/i18n/dictionaries.ts
-    - src/editorial/EditorialApp.tsx
-    - src/editorial/Frame.tsx
     - src/editorial/SignInForm.tsx
-    - src/editorial/PasswordPage.tsx
     - src/editorial/TermsToAccept.tsx
     - src/editorial/imageFile.ts
     - src/editorial/DeleteTextDialog.tsx
@@ -197,30 +236,15 @@ shallow:
     - src/editorial/ReportsPage.tsx
     - src/resources/editorialResource.ts
     - src/resources/editorialClient.ts
-    - src/app/contact.ts
-    - src/app/SiteFooter.tsx
-    - src/pages/AboutPage.tsx
-    - src/pages/ContributorPage.tsx
     - src/components/ArticleLabels.tsx
     - src/components/ContributorLink.tsx
-    - src/lib/backGuard.ts
     - src/test/editorialFactories.ts
     - src/test/editorialRender.tsx
     - docs/legal/ansvarig-utgivare.md
-    - .env.example
-    - vite.edge.config.ts
-    - vitest.config.ts
     - vitest.integration.config.ts
-    - eslint.config.js
-    - tsconfig.app.json
     - tsconfig.integration.json
     - src/pages/AboutPage.test.tsx
-    - src/components/SearchForm.tsx
     - src/components/SelectFilter.tsx
-    - src/components/TextPage.tsx
-    - src/hooks/useScrollToNewPage.ts
-    - src/test/setup.ts
-    - src/test/render.tsx
     - supabase/functions/articles/
     - supabase/functions/feed/
     - supabase/functions/write-draft/
@@ -229,18 +253,11 @@ shallow:
     - supabase/functions/_shared/feedRepository.ts
     - supabase/tests/commons_images.test.sql
     - cypress/e2e/about.cy.ts
-    - cypress/e2e/privacy.cy.ts
-    - cypress/e2e/shell.cy.ts
-    - cypress/support/e2e.ts
     - docs/epics/EPIC-10-trust-privacy-and-legal-compliance.md
-    - src/main.tsx
     - src/app/
-    - src/app/App.test.tsx
-    - src/hooks/useDocumentMeta.ts
     - src/components/ReportError.test.tsx
     - src/domain/editorialLine.ts
     - src/pages/ContributorsPage.test.tsx
-    - src/pages/EditorialLinePage.tsx
     - src/pages/EditorialLinePage.test.tsx
     - src/editorial/AttitudesPage.tsx
     - cypress/e2e/contributor.cy.ts
@@ -248,12 +265,8 @@ shallow:
     - src/preview/
     - src/preview/linkPreview.test.ts
     - src/hooks/useDocumentMeta.test.tsx
-    - src/hooks/useArticleFilters.ts
     - src/resources/supabaseClient.test.ts
     - src/components/TreatedImage.tsx
-    - src/pages/ReadingListPage.tsx
-    - src/pages/SearchPage.tsx
-    - src/pages/NotFoundPage.tsx
     - src/domain/articleBody.ts
     - supabase/functions/_shared/commonsHandler.test.ts
     - supabase/functions/_shared/commons.ts
@@ -299,9 +312,7 @@ shallow:
     - supabase/tests/article_translations.test.sql
     - supabase/tests/reader_language.test.sql
     - docs/epics/OPEN-QUESTIONS.md
-    - src/pages/HomePage.tsx
     - src/pages/HomePage.test.tsx
-    - src/pages/SectionPage.tsx
     - src/pages/SectionPage.test.tsx
     - src/pages/SearchPage.test.tsx
     - src/components/ArticleFilters.tsx
@@ -375,4 +386,10 @@ shallow:
     - supabase/functions/_shared/draftPrompt.test.ts
     - supabase/functions/_shared/draftHandler.test.ts
     - supabase/functions/commons-images/
+    - src/components/ArticleClaps.test.tsx
+    - src/lib/clapMemory.test.ts
+    - src/resources/clapsResource.test.ts
+    - src/i18n/language.test.tsx
+    - supabase/migrations/20270102090000_article_claps.sql
+    - supabase/functions/_shared/clapsHandler.ts
 ```

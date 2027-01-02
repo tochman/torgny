@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Article, Contributor, Language, LanguageVersion } from '../domain/article';
 import { type BodyBlock, type Inline, parseArticleBody, parseInline } from '../domain/articleBody';
@@ -500,10 +501,12 @@ function AuthorBox({ contributor }: { contributor: NonNullable<ViewedArticle['co
 
 export interface ArticleViewProps {
   article: ViewedArticle;
+  /** Put right after the article's text. The tool's preview has nothing there (US-1014 FR3.2). */
+  textEnd?: ReactNode;
 }
 
 /** One article (FR7.1–FR7.5). Optional parts render only when present. */
-export function ArticleView({ article }: ArticleViewProps) {
+export function ArticleView({ article, textEnd }: ArticleViewProps) {
   const { analysis, builtOn, writtenWithAi } = article.provenance ?? {};
   return (
     <article lang={article.language} data-testid="article">
@@ -515,18 +518,22 @@ export function ArticleView({ article }: ArticleViewProps) {
         <TranslationInfo article={article} />
         {analysis && <AnalysisStatement analysis={analysis} />}
         {writtenWithAi && <OpinionStatement />}
-        {analysis ? (
-          // Written for another site, with its own marks (review FR4.4).
-          <div data-testid="article-body">
-            <AnalysisText body={article.body} headingLevel={2} />
-          </div>
-        ) : (
-          <div className="article-body flex flex-col gap-5.5" data-testid="article-body">
-            {parseArticleBody(article.body).map((block, index) => (
-              <Block key={index} block={block} />
-            ))}
-          </div>
-        )}
+        {/* Together, so that what ends the text takes no gap of its own. */}
+        <div>
+          {analysis ? (
+            // Written for another site, with its own marks (review FR4.4).
+            <div data-testid="article-body">
+              <AnalysisText body={article.body} headingLevel={2} />
+            </div>
+          ) : (
+            <div className="article-body flex flex-col gap-5.5" data-testid="article-body">
+              {parseArticleBody(article.body).map((block, index) => (
+                <Block key={index} block={block} />
+              ))}
+            </div>
+          )}
+          {textEnd}
+        </div>
         <Corrections article={article} />
         {analysis && <AnalysisSources analysis={analysis} language={article.language} />}
         {builtOn && builtOn.length > 0 && (

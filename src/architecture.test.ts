@@ -153,6 +153,33 @@ describe('architecture: the editor tool is loaded on demand', () => {
   });
 });
 
+// US-1014: what is measured can be seen in one file, and no public page is left out.
+describe('architecture: visits are measured in one place', () => {
+  const isTest = (path: string) => path.startsWith('./test/') || /\.test\.tsx?$/.test(path);
+
+  it('only analytics.ts talks to Google (C1)', () => {
+    const users = Object.entries(sources)
+      .filter(([path, source]) => !isTest(path) && /googletagmanager|gtag|dataLayer/.test(source))
+      .map(([path]) => path);
+    expect(users).toEqual(['./lib/analytics.ts']);
+  });
+
+  it('every public page is counted, but not the one for an address that does not exist (FR3.1, FR4.6)', () => {
+    const pages = Object.keys(sources).filter((path) => /^\.\/pages\/\w+Page\.tsx$/.test(path));
+    const isCounted = (path: string) => /\busePublicPage\(\{/.test(sources[path] ?? '');
+    expect(pages.length).toBeGreaterThan(11);
+    expect(pages.filter((path) => !isCounted(path))).toEqual(['./pages/NotFoundPage.tsx']);
+  });
+
+  it('the tool is never counted (FR4.3)', () => {
+    const users = Object.entries(sources)
+      .filter(([path]) => path.startsWith('./editorial/'))
+      .filter(([, source]) => /usePublicPage|lib\/analytics|statisticsChoice/.test(source))
+      .map(([path]) => path);
+    expect(users).toEqual([]);
+  });
+});
+
 // The repository is public, and what Torgny's attitude to a party is must not stand in it (attitudes
 // FR5.3). The parties and the scale may, but never a party together with a step.
 describe("architecture: Torgny's attitudes to the parties are not in the source code", () => {

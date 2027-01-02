@@ -12,6 +12,7 @@ Torgny is a single-page React application on Netlify with a Supabase backend. It
 - `write-draft`, called from the tool, has Claude write a draft from a selected analysis and stores it as an unpublished article.
 - `commons-images`, called from the tool, searches Wikimedia Commons, copies a chosen file to the image storage, and asks Claude for search words and alt text (US-0614).
 - `contact` takes messages from the form on the About page, saves them in the private schema and sends them to Torgny's mailbox with Resend (US-1013).
+- `claps` counts readers' claps for articles (US-0311).
 - `access` sends invitations and links for passwords, and makes and deletes contributors' accounts; `mail` sends the e-mails about their texts; `pictures` gives readers the pictures in their published texts (US-0201).
 
 A received analysis never becomes an article by itself. An editor must select that version, prepare an article from it and publish it. A contributor's text never becomes public by itself either.
@@ -20,7 +21,7 @@ The database itself is shared with another project, Fulcrum, which has its own s
 
 ### Architectural Style
 
-Serverless client and API: static files, eight Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
+Serverless client and API: static files, nine Supabase functions, one Netlify edge function, one managed database with sign-in, file storage and scheduled work (`netlify.toml`, `supabase/functions/`, `supabase/migrations/`). The browser code is layered: pages, then hooks, then the resource layer, then the backend.
 
 ### Component Relationships
 
@@ -60,6 +61,8 @@ flowchart LR
   Cron --> Contact
   Contact --> Work
   Contact --> Resend[Resend]
+  Pages -->|claps| Claps[Claps edge function]
+  Claps --> Work
   EdRes -->|invite, choose password| Access[Access edge function]
   Access --> Auth
   Access --> Work
@@ -75,7 +78,7 @@ flowchart LR
   Admin[Administrator] -->|SQL editor and migrations| Work
 ```
 
-Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The link preview edge function at Netlify calls the same articles function. Editors and contributors run the tool, which uses its own resources. These sign in with Supabase Auth, upload images to storage, and call the `editorial_*` functions for an editor and the `contributor_*` functions for a contributor. Both work in the private schema `editorial`, and only an editor's publication writes to the public tables. Every edge function but `articles` reaches the private schema through database functions of its own, which the diagram leaves out. Riksdagsmonitor sends signed notifications to the feed function, and a job in the database calls it every hour. Write-draft sends the analysis and the attitudes to Anthropic and stores the answer as an article. Commons-images searches Wikimedia Commons, copies the chosen file and asks Claude for help with words. The contact form calls the contact function, which saves and then sends with Resend; an hourly job asks it to try again. The access function sends invitations and password links and makes accounts. After a decision, and every hour, the database calls the mail function, which sends what waits to contributors or to Torgny's mailbox. Readers get contributors' pictures at `/bilder/` through the pictures function, which a nightly job also asks to delete unused files. The stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations.
+Text fallback: the reader's browser runs pages and components. They use resource hooks, which use the article resource and its mappers. These call the articles edge function, which passes the request to the shared handler. The handler reads the public tables through a Supabase repository. The link preview edge function at Netlify calls the same articles function. Editors and contributors run the tool, which uses its own resources. These sign in with Supabase Auth, upload images to storage, and call the `editorial_*` functions for an editor and the `contributor_*` functions for a contributor. Both work in the private schema `editorial`, and only an editor's publication writes to the public tables. Every edge function but `articles` reaches the private schema through database functions of its own, which the diagram leaves out. Riksdagsmonitor sends signed notifications to the feed function, and a job in the database calls it every hour. Write-draft sends the analysis and the attitudes to Anthropic and stores the answer as an article. Commons-images searches Wikimedia Commons, copies the chosen file and asks Claude for help with words. The contact form calls the contact function, which saves and then sends with Resend; an hourly job asks it to try again. The clap icon calls the claps function, which saves through the database. The access function sends invitations and password links and makes accounts. After a decision, and every hour, the database calls the mail function, which sends what waits to contributors or to Torgny's mailbox. Readers get contributors' pictures at `/bilder/` through the pictures function, which a nightly job also asks to delete unused files. The stubs run the articles handler over sample data. An administrator reaches the database through the SQL editor and migrations.
 
 ### Data Flow
 
@@ -187,7 +190,7 @@ What is in `public/` is published at its path, without a fingerprint in the name
 
 ### Personal Data Today
 
-From the focused scan for US-1002 on 2026-12-29, extended with contributors on 2027-01-01. What follows is what the code shows. What the hosting services do by themselves cannot be seen in the code; what the policy states about them is listed last.
+From the focused scan for US-1002 on 2026-12-29, extended with contributors on 2027-01-01 and with claps on 2027-01-02. What follows is what the code shows. What the hosting services do by themselves cannot be seen in the code; what the policy states about them is listed last.
 
 **In the browser**
 
@@ -195,10 +198,11 @@ From the focused scan for US-1002 on 2026-12-29, extended with contributors on 2
 |---|---|---|---|---|
 | `torgny.interfaceLanguage` | Reader | `sv` or `en`, only after the reader has chosen | The browser's storage is cleared | The language in use goes with content requests |
 | `torgny.readingList` | Reader | For each saved article: address, the other language version's address, headline, language | The reader removes the article, or clears the storage | The addresses, when `/laslista` is opened |
+| `torgny.claps` | Reader | For each clapped article: a random code and the number of claps | The reader takes the claps back, or clears the storage | The code and the number, when the reader claps or takes back |
 | `torgny.editorial` | Editor, contributor | The sign-in session | Sign-out | To Supabase, with the person's requests |
 | `torgny.editor.section.<name>` | Editor | Whether a part of the page is open | The storage is cleared | No |
 
-The code uses no cookies, `sessionStorage`, IndexedDB, service worker or Cache API. The client for public pages has no sign-in and stores nothing (`supabaseClient.ts`).
+The code uses no cookies, `sessionStorage`, IndexedDB, service worker or Cache API. The client for public pages has no sign-in and stores nothing (`supabaseClient.ts`). How the site's own stores work is in `code-structure.md` under "Something kept in the browser".
 
 **From a reader's browser**
 
@@ -211,24 +215,26 @@ flowchart LR
   N -->|address of a contributor's picture| P[Pictures function at Supabase]
   F -->|query| D[(Database)]
   B -->|message, and name and e-mail if given| C[Contact function at Supabase]
+  B -->|article, random code and number of claps| K[Claps function at Supabase]
+  K -->|claps, and a hashed address for under 24 hours| D
   C -->|saved for 12 months| D
   C -->|e-mail| R[Resend]
   R --> M[The mailbox for contact]
   B -.->|or through the reader's own mail program| M
 ```
 
-Text fallback: a reader's browser gets pages, scripts and fonts from Netlify, and the address of a search page holds the search words. It sends search words, filters, language and the addresses in the reading list to the articles function at Supabase, which queries the database and stores nothing about the reader. Images come from the storage at Supabase or from the site, and contributors' pictures through Netlify from a function. Netlify's link preview function asks the articles function for an article or a contributor by address only. A message from the contact form goes to the contact function at Supabase, which saves it in the database for 12 months and sends it with Resend to the mailbox. The e-mail links on articles, the invitation and the policy open the reader's own mail program instead, and that mail never passes the site.
+Text fallback: a reader's browser gets pages, scripts and fonts from Netlify, and the address of a search page holds the search words. It sends search words, filters, language and the addresses in the reading list to the articles function at Supabase, which queries the database and stores nothing about the reader. Images come from the storage at Supabase or from the site, and contributors' pictures through Netlify from a function. Netlify's link preview function asks the articles function for an article or a contributor by address only. A clap goes to the claps function with a random code, which saves it together with a count under a hash of the IP address, kept under 24 hours. A message from the contact form goes to the contact function at Supabase, which saves it in the database for 12 months and sends it with Resend to the mailbox. The e-mail links on articles, the invitation and the policy open the reader's own mail program instead, and that mail never passes the site.
 
-There is no analytics, tracking, advertising network, embed, outside script or outside font. Ads are rows in Torgny's own table with a plain link. An editor can enter an image address on another https host, and readers' browsers would then contact it; images from Wikimedia Commons are copied instead.
+There is no analytics (planned in US-1014), tracking, advertising network, embed, outside script or outside font. Ads are rows in Torgny's own table with a plain link. An editor can enter an image address on another https host, and readers' browsers would then contact it; images from Wikimedia Commons are copied instead.
 
 **On the server**
 
-- The database holds nothing about readers except messages from the contact form, in `editorial.contact_messages`. Which tables hold data about contributors, editors, photographers and people named in texts is in `api-documentation.md` under "Personal data in the database".
-- No function of Torgny's reads or logs an IP address. `articles` logs the action and the database's error; for `saved`, and for a request with search words, only the error's code. `feed` logs source, id and reason, `write-draft` and `commons-images` ids, and `contact`, `access`, `mail` and `pictures` ids and codes, never what was written, a name, an address, a password or the code of a link. `link-preview` logs the kind of error.
+- The database holds nothing about readers except messages from the contact form, in `editorial.contact_messages`, and claps, in `editorial.article_claps` and `editorial.clap_addresses`. Which tables hold data about contributors, editors, photographers and people named in texts is in `api-documentation.md` under "Personal data in the database".
+- Only `claps` reads an IP address, from `CF-Connecting-IP`. It saves a hash made with a secret key, and never logs the address, the hash or the code. `articles` logs the action and the database's error; for `saved`, and for a request with search words, only the error's code. `feed` logs source, id and reason, `write-draft` and `commons-images` ids, and `contact`, `access`, `mail` and `pictures` ids and codes, never what was written, a name, an address, a password or the code of a link. `link-preview` logs the kind of error.
 - Search words never reach the function's log. An error can quote the request, so since US-1002 only its code is logged when a search fails (`articleHandler.ts:880-887`). The privacy policy depends on this.
 - Claude gets analyses, the line and the attitudes for a draft, and an article's headline and standfirst or an image for image help. Nothing about a reader, an editor or an account is sent, but texts can name people.
 
-**How long.** Contact messages 12 months. Contributors' data as in `business-overview.md`. Nothing else is deleted by age. An article's data goes with a permanent delete by an administrator, except the record of who deleted it, reports and corrections. An editor who is removed loses access, but the name and the account stay.
+**How long.** Contact messages 12 months. Counts by hashed address under 24 hours. Claps until the reader takes them back or the article is deleted for good. Contributors' data as in `business-overview.md`. Nothing else is deleted by age. An article's data goes with a permanent delete by an administrator, except the record of who deleted it, reports and corrections. An editor who is removed loses access, but the name and the account stay.
 
 **Where.** The database is in Stockholm, according to `linkPreview.ts:24-30` and `docs/legal/ansvarig-utgivare.md:92`. The preview's call and the pictures run in `eu-central-1`; readers' other calls are not pinned to a region.
 
@@ -448,14 +454,61 @@ E-mail to contributors goes other ways, through `access` and `mail`, with `_shar
 - If a function is ended between storing and sending, only the stored row tells. A contact message is therefore tried again when its last attempt began more than 50 minutes ago, and a draft attempt that is not finished in 8 minutes counts as failed when it is next read (`20261219090000:117-126`).
 - The migrations, tests and handlers are in a public repository, so any rule against spam can be read there.
 
+### How Claps Work
+
+Built in US-0311, live since 2027-01-02. Read in the scan for US-1014: the browser's part in full, the function and the migration only in parts.
+
+| Part | How it works |
+|---|---|
+| Icon | `ArticleClaps.tsx`, between the article and the save button (`ArticlePage.tsx:28-33`). The total is fetched first when the reader comes near it. Quick presses are gathered for one second into one call. |
+| In the browser | `clapMemory.ts`: a random code for each article and the number of claps. When storage is blocked they are remembered while the page is open. |
+| Call | `clapsResource.ts`, with `get`, `save` and `take_back`, 15 seconds. The client uses `keepalive`, so a call is finished after the reader has left (`supabaseClient.ts:32-38`). |
+| Counting | The browser sends how many claps it has given in all, so a repeated call changes nothing |
+| Limits | 50 for each code and article, and 1,000 in 24 hours for each address, counted under an advisory lock (`20270102090000_article_claps.sql:184-193`) |
+| Address | A hash made with the secret `CLAP_ADDRESS_KEY`. The job `clap-addresses-delete` removes counts before they are 24 hours old. |
+| Editors | Turn claps off and on with `editorial_set_claps`, in `ClapsSection.tsx` |
+| Release and monitor | The release stops without the secret (`ci.yml:185-197`) or when the function is not ready (`:248-260`). The monitor asks for `status` (`monitor.yml:270-287`). |
+
 ### What a Visitor Can Make the Server Store
 
-From the scan for US-0311 (clapping) on 2027-01-01. Nothing for claps is built. The contact form above is the only way for a visitor to store something, so these are the limits that anything similar meets:
+Two things: a message with the contact form, and claps. Anything similar meets these limits, from the scan for US-0311:
 
-- **No visitor is recognised.** No function reads an address or sets an id, so a limit can be held for each call or for everybody together, not for each person. An id or a hashed address would be new, and the privacy policy does not describe it.
-- **The same call again** is recognised by its content within 24 hours (`contact_save`), which does not work for calls that are alike by nature. No call from a visitor carries an id.
-- **The public key opens the database's own address too.** What is granted to `anon` can be called past any edge function. A function for an edge function only is granted to `service_role`, as `contact_*`.
-- **A number on `public.articles`** would be readable by all, move `updated_at` at every change through a trigger, and wait for the same row lock as an editor who publishes.
+- **No visitor is recognised.** The contact form is limited for everybody together. Claps are limited by a code that the browser makes up, and by a hashed address. Another use of the address would need a new text in the privacy policy.
+- **The same call again** is recognised by its content within 24 hours (`contact_save`), or changes nothing because it holds the whole number (`claps_save`).
+- **The public key opens the database's own address too.** What is granted to `anon` can be called past any edge function. A function for an edge function only is granted to `service_role`, as `contact_*` and `claps_*`.
+- **A number on `public.articles`** would be readable by all, move `updated_at` at every change through a trigger, and wait for the same row lock as an editor who publishes. Claps therefore have tables of their own.
+
+### Page Views and Navigation
+
+From the scan for US-1014 on 2027-01-02. Nothing measures visits today. This is what something that counts page views meets.
+
+**Start.** `index.html:14-53` begins the first content request, `main.tsx:11-15` renders `App` in `StrictMode`, and `App.tsx:114-121` puts the routes in `LanguageProvider` and `BrowserRouter`. In development `StrictMode` runs effects twice.
+
+**The border to the tool.** `/redaktion/*` is a route of its own outside `Layout` (`App.tsx:73-80`), and every public route is inside it. Code in `Layout` therefore never runs in the tool, for editors, contributors or links in e-mails. But moving between them does not always reload the page:
+
+- "To the site" in the tool is a client-side link (`Frame.tsx:59-65`), and the browser's back and forward can lead from the site to the tool. No public page links to the tool.
+- A script that was loaded on a public page is then still alive in the tool, with what it listens to. Leaving `Layout` must turn it off, or the page must be reloaded.
+- A password link is `/redaktion/losenord#kod=<code>` (`accessMail.ts:8`). The tool takes the code out of the address when it has been loaded (`EditorialApp.tsx:65-72`), which is after the page has started.
+- React Router and `previewFor` ignore the case of addresses and a slash at the end. A check of the address would have to do the same. The route does it by itself.
+
+**A new page.** `useScrollToNewPage.ts:19-42`, called in `Layout.tsx:10`, is the one place that follows navigation. A new page is a new `pathname`. Filters, search words and `#kontakt` change the address but not the page. There are no redirects on the public site. It remembers the last path in a ref, which also makes the second run in `StrictMode` harmless.
+
+**When the title is right.** `useDocumentMeta.ts:112-139` sets it in an effect and puts the old one back when the page is left.
+
+| Page | Title when the address changes |
+|---|---|
+| Home, sections, search, reading list, about, invitation, editorial line, not found | Right: a page's effects run before those of `Layout` |
+| `/articles/:slug`, `/skribenter/:slug` | The old one or "Torgny". The right one comes when the content is loaded (`ArticlePage.tsx:15-25, 44-50`, `ContributorPage.tsx:16-21, 77-83`) |
+| `/integritetspolicy`, `/skribentvillkor` | The same, until the page's code is loaded |
+| An article or contributor that could not be loaded | Never set (`ArticlePage.tsx:52-71`, `ContributorPage.tsx:84-100`) |
+
+- The title is no sign of a new page: it also changes with the interface language.
+- The first page's title comes from the server and is written differently. It has the origin before an article's headline, and is always Swedish on fixed pages (`linkPreview.ts:88-93, 115-129, 205-211`).
+- `useDocumentMeta` is also used by the tool, so a counter inside it would count the tool.
+
+**What is in the address.** `/sok?q=` holds the search words (`SearchPage.tsx:117, 125-130`), and the filters stand in the query (`useArticleFilters.ts:42-66`). Every public page but not found gives `useDocumentMeta` a canonical address without query and hash. `document.referrer` is the whole earlier address when the visitor comes from Torgny itself by a full load, so it can hold search words too. An unknown address shows `NotFoundPage`, with whatever the visitor wrote in it.
+
+**Headers.** The only content security policy is `frame-ancestors 'none'`, in `netlify.toml:47-51` and again in `edge.ts:12-15`, so nothing stops a script from Google and nothing must be opened. A stricter policy would need `googletagmanager.com` and `google-analytics.com` in both places, and would have to allow the script in `index.html`. `Referrer-Policy: no-referrer` holds for the tool only (`netlify.toml:55-65`).
 
 ### What an Article Page Costs, and What Is Cached
 
@@ -496,6 +549,7 @@ What that would cost: today the text pages fetch nothing and work when Supabase 
 | Function `feed` | The platform's key check is off. The function itself checks the source's signature, or the key of the hourly read. It uses the service role key. |
 | Functions `write-draft`, `commons-images` | The platform's key check is off. The function itself checks the editor's sign-in, and the database that the person is an editor right now. Service role key, and the key to Anthropic. |
 | Function `contact` | The platform's key check is off. Anybody may send, ask for a retry or ask for the status; the checks and limits are above. Service role key and the key to Resend. |
+| Function `claps` | The same. Anybody may read a total, save claps and take back those of a code that they know. The limits are above. Service role key and the key for the hash. |
 | Function `access` | The same. Inviting needs an editor's sign-in. Opening and using a link needs its code. Anybody may ask for a new password, for the status and for the cleaning, which do only what is due. |
 | Function `mail` | The same. Anybody may ask it to send what already waits; the database has the limits. |
 | Function `pictures` | The same. Gives a file only when the database says that its text is public right now. |
@@ -506,7 +560,7 @@ What that would cost: today the text pages fetch nothing and work when Supabase 
 | Triggers on a contributor's article | `refuse_contributor_change` stands under every function: whose the text is and its origin never change, the public row can be written only while editors hold the article, and its byline must be the working version's |
 | Kept versions | `editorial_versions` gives them to editors, without the sources that readers saw |
 | Rights within the tool | Two, both columns on `editorial.editors`, given and taken in the SQL editor: `may_change_attitudes` with `editorial.allow_attitudes`, and `is_admin` with `editorial.allow_admin`. A function that needs one answers `not_allowed` to an editor without it, rather than refusing the call, so the tool does not say "no access". `remove_editor` clears both. |
-| Database functions `feed_*`, `draft_*`, `contact_*`, `access_*`, `mail_*`, `commons_caller`, `image_help_*` and those for `pictures` | Run with the owner's rights. Only `service_role` may call them. Those behind an editor's request also check that the person is an editor. |
+| Database functions `feed_*`, `draft_*`, `contact_*`, `claps_*`, `access_*`, `mail_*`, `commons_caller`, `image_help_*` and those for `pictures` | Run with the owner's rights. Only `service_role` may call them. Those behind an editor's request also check that the person is an editor. |
 | Bucket `images` | Anyone can open an image by its address. Only editors can add one. Only an administrator can delete one, and only a file that a permanent delete has listed. Nobody can list or replace through the API. |
 | Bucket `contributor-pictures` | Private. Its writer can always open a file, and add one while the text can be changed. Editors can open those of texts that they hold. |
 
@@ -620,6 +674,7 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 | A link between languages stands beside the articles, not in them | It applies at once, and no version, save or publication can change it by accident |
 | A correction stands beside the article, without a key to it | It reaches readers without publishing the text, no save or earlier version can change it, and it outlives a permanent delete. Nothing ties it to the publication that changed the text. |
 | The reading list and the language are kept in the reader's browser only | Torgny holds nothing about a reader, but a list cannot follow the reader to another device |
+| Claps are sent as a whole number under a code for each article | A call can be repeated, and two articles cannot be tied to one reader, but a reader who clears the browser can clap again |
 | A contact message is saved before it is sent | A mail service that is down loses nothing, but Torgny then holds personal data, with a job that deletes it after 12 months. The link on articles is still an e-mail link. |
 | The limits on the contact form are common to everybody | No IP address is needed, but one person can use up the hour for all |
 | The company's details and the address are constants in `contact.ts` | The contact section, the policy and the terms cannot come apart, but a change there also changes their published text |
@@ -627,8 +682,9 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 
 ### Improvement Opportunities
 
-- An article has no id that is common to its language versions, which anything that refers to an article over time would need (US-0106, and claps in US-0311 if the versions share a total).
-- Nothing lets the server limit one visitor without limiting all. See "What a Visitor Can Make the Server Store".
+- An article has no id that is common to its language versions, which anything that refers to an article over time would need (US-0106). Claps add up linked versions when they are read.
+- Nothing but claps lets the server limit one visitor without limiting all. See "What a Visitor Can Make the Server Store".
+- Nobody at Torgny can see how many read it. See "Page Views and Navigation".
 - Readers have no accounts, and closed sign-up is part of what protects an editor's access. See "Accounts Today".
 - Addresses do not carry the interface language.
 - Two mechanisms join language versions: a link for own articles, a shared id for external analyses. Search and alternates know only the first.
@@ -1124,6 +1180,32 @@ flowchart LR
 
 Text fallback: the first save makes a draft, which only editors see. A draft can be published now or scheduled, except that an external analysis cannot be scheduled. A scheduled article becomes public by itself, or goes back to draft if it is cancelled. Saved changes to a published article wait until they are published or discarded. Unpublishing turns the article back into a draft, and its address answers 404. Publishing it again gives it a new date and the same address. An article in any state can be archived, which also takes it down. It then comes back as a draft, or an administrator deletes it for good. A contributor's text has more steps before this, in the table under "Contributors and Their Texts".
 
+### Opening a page and moving on
+
+```mermaid
+sequenceDiagram
+  participant R as Reader
+  participant L as Layout
+  participant P as Page
+  participant M as useDocumentMeta
+  R->>L: Open a public address
+  L->>P: Show the page for the route
+  alt Text page or list
+    P->>M: Title and canonical address at once
+  else Article or contributor
+    P->>P: Load the content
+    P->>M: Title and canonical address when it is ready
+  end
+  R->>L: Follow a link, without a reload
+  L->>L: New pathname, start at the top
+  M->>M: Put the old title back
+  L->>P: Show the next page
+  R->>L: Change a filter or search words
+  L->>L: Same pathname, same page
+```
+
+Text fallback: a public address is drawn inside `Layout`. Text pages and lists give their title and canonical address at once, articles and contributors when their content has come. A followed link changes the pathname without a reload: `Layout` starts at the top, the old title is put back, and the next page sets its own. A changed filter or search word changes only the query, and it is still the same page. The tool is outside `Layout`.
+
 ### Releasing a change
 
 ```mermaid
@@ -1138,14 +1220,14 @@ flowchart TD
   DBT --> Guard
   Guard --> Accept[Accept Fulcrum's migrations]
   Accept --> Mig[Apply migrations]
-  Mig --> Func[Deploy the eight functions]
+  Mig --> Func[Deploy the nine functions]
   Func --> Addr[Tell the database where the feed function is]
   Addr --> Site[Build and deploy site]
   Site --> Smoke[Smoke test]
   Monitor[Monitor twice a day] --> Live[Live site, guidebook and films, sign-in form and functions]
 ```
 
-Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address, terms or a policy that are not marked as approved, and an open public sign-up. It then makes an empty file for each migration of Fulcrum, applies Torgny's migrations, deploys the eight functions, tells the database the address that the hourly read calls, writes the project's id in `netlify.toml`, builds and deploys the site, and runs a smoke test. The smoke test also checks that the functions refuse what they should. Separately, a monitor probes the live site, the guidebook and the films, the tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
+Text fallback: a push to main starts four jobs in parallel. When all pass, the deploy first refuses a placeholder contact address, terms or a policy that are not marked as approved, a missing key for claps, and an open public sign-up. It then makes an empty file for each migration of Fulcrum, applies Torgny's migrations, deploys the nine functions, tells the database the address that the hourly read calls, checks that claps can be accepted, writes the project's id in `netlify.toml`, builds and deploys the site, and runs a smoke test. The smoke test also checks that the functions refuse what they should. Separately, a monitor probes the live site, the guidebook and the films, the tool's sign-in form and the functions twice a day. A push that only changes `docs/`, `aidlc/` or `.thadeus/` starts neither checks nor deploy.
 
 **The shared database.** Fulcrum's migrations are in the same list as Torgny's, and `supabase db push` refuses migrations that it has no file for. The deploy therefore reads the applied migrations whose names begin with `fulcrum` and writes an empty file for each (`ci.yml`, "Accept the migrations of Fulcrum"). Any other unknown migration still stops the deploy. The files exist only in that run. The dates of Fulcrum's migrations are not visible in this repository. Since the push also expects new files to sort last (platform knowledge), a later date there could stop one of Torgny's.
 

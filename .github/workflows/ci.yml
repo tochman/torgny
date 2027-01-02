@@ -20,6 +20,9 @@ env:
   # Placeholder values for builds that talk to a stubbed backend. Not secrets.
   PLACEHOLDER_SUPABASE_URL: http://localhost:54321
   PLACEHOLDER_SUPABASE_ANON_KEY: ci-placeholder-anon-key
+  # A made-up ID, so that the question about statistics is shown (US-1014 NFR1). Nothing reaches Google: the
+  # browser tests answer its addresses themselves, and Lighthouse never says yes.
+  PLACEHOLDER_GA_MEASUREMENT_ID: G-TEST
 
 jobs:
   checks:
@@ -59,6 +62,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ env.PLACEHOLDER_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ env.PLACEHOLDER_SUPABASE_ANON_KEY }}
+          VITE_GA_MEASUREMENT_ID: ${{ env.PLACEHOLDER_GA_MEASUREMENT_ID }}
       # Cypress against `vite preview`; the articles edge function is stubbed with cy.intercept.
       - run: npm run test:e2e:ci
       - name: Upload screenshots on failure
@@ -86,6 +90,7 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ env.PLACEHOLDER_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ env.PLACEHOLDER_SUPABASE_ANON_KEY }}
+          VITE_GA_MEASUREMENT_ID: ${{ env.PLACEHOLDER_GA_MEASUREMENT_ID }}
       # `vite preview` plus a local stand-in for the articles function (scripts/articles-stub-server.ts).
       # Fails when LCP > 2.5 s or CLS > 0.1 on /, an article or /eu (lighthouserc.json, NFR3).
       - run: npm run lighthouse
@@ -285,6 +290,9 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+          # Public: every visitor who says yes can read it. Only this build has it (US-1014 NFR5). The privacy
+          # policy names the cookie _ga_<ID>, so a new ID needs a new version of the policy.
+          VITE_GA_MEASUREMENT_ID: G-DNQFCLXFF2
       # The image service takes images from Torgny's own storage only, whose address is not in the code.
       - name: Write the Supabase project in netlify.toml
         run: |

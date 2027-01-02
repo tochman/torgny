@@ -230,5 +230,13 @@
     "scope": "content-guide",
     "status": "complete",
     "request": "2341e570"
+  },
+  {
+    "uuid": "01a2d5d2-6b50-7bc4-9a3e-2461f047c00c",
+    "slug": "google-analytics",
+    "dirName": "270102-google-analytics",
+    "scope": "content-guide",
+    "status": "in-flight",
+    "request": "5ebd3f22"
   }
 ]

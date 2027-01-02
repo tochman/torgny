@@ -1,6 +1,6 @@
 # API Documentation
 
-The APIs are the content API for readers, the database functions of the tool (for editors and for contributors), and seven more edge functions: for analyses from other sites, drafts, images on Wikimedia Commons, the contact form, invitations and passwords, e-mails about texts, and contributors' pictures.
+The APIs are the content API for readers, the database functions of the tool (for editors and for contributors), and eight more edge functions: for analyses from other sites, drafts, images on Wikimedia Commons, the contact form, claps, invitations and passwords, e-mails about texts, and contributors' pictures.
 
 ## Content API
 
@@ -335,6 +335,19 @@ What leaves Torgny: the search words or the file's title to Wikimedia Commons, f
 - Through Resend: `POST https://api.resend.com/emails`, with an `Idempotency-Key`. Failures are recorded as `no_key`, `unreachable` or `http_<status>`.
 - The site calls it with `sendContactMessage` in `contactResource.ts` and a limit of 15 seconds. Everything but `received` and `limit` becomes `failed`.
 
+## Clapping for an article
+
+`POST {VITE_SUPABASE_URL}/functions/v1/claps`, since 2027-01-02 (US-0311). Anybody may call it. From `supabase/README.md`, "Claps", and `clapsResource.ts`.
+
+| Body | Answer |
+|---|---|
+| `{ "action": "get", "article" }` | `{ "outcome": "open", "total" }`, or `{ "outcome": "closed" }` when the article is not public or claps are off |
+| `{ "action": "save", "article", "code", "claps" }` | `{ "outcome": "saved", "claps", "total" }`, `closed`, or `limit` after 1,000 claps from one address in 24 hours. `claps` is all that the reader has given, 1 to 50. |
+| `{ "action": "take_back", "article", "code" }` | `{ "outcome": "taken_back", "total" }`, also when claps are off |
+| `{ "action": "status" }` | `{ "ready": true or false }`: whether the function has its key and sees the caller's address |
+
+It reaches the database with `claps_get`, `claps_save` and `claps_take_back`, for `service_role` only. Editors use `editorial_claps` and `editorial_set_claps`.
+
 ## Invitations and passwords
 
 `POST {VITE_SUPABASE_URL}/functions/v1/access`. The logic is in `supabase/functions/_shared/accessHandler.ts`, which was searched and not read in full. A request is at most 4,096 bytes.
@@ -371,7 +384,7 @@ Nothing is sent after `taken_back` or `access_removed`, or when an editor publis
 
 ## What the functions have in common
 
-Updated on 2027-01-01. `contact` is the only function with which anybody can make Torgny store something new, and `access` the only one with which anybody can have an e-mail sent to somebody with access (`forgot`).
+Updated on 2027-01-02. `contact` and `claps` are the only functions with which anybody can make Torgny store something new, and `access` the only one with which anybody can have an e-mail sent to somebody with access (`forgot`).
 
 | | `articles` | `feed` | `write-draft` | `commons-images` | `contact` | `access` | `mail` | `pictures` |
 |---|---|---|---|---|---|---|---|---|
@@ -385,7 +398,8 @@ Updated on 2027-01-01. `contact` is the only function with which anybody can mak
 - CORS is the same block, copied in the functions that browsers call: any origin, the headers `authorization, x-client-info, apikey, content-type`, and `POST, OPTIONS`.
 - The anon key is in the site's code, so the platform's key check stops nobody who has read it. It is no protection against spam.
 - A result that is not an error is 200 with `outcome`. An error is `{ "error": "<word>" }` with 400, 401, 403, 405 or 500, and never says more.
-- None reads the caller's IP address, and none answers 429. `contact`, `access` and `mail` have limits for everybody together, in the database.
+- `claps` came after this table was made. Its platform check is off, it uses the service role, takes at most 1,000 bytes, and accepts no claps without its secret.
+- Only `claps` reads the caller's IP address, and none answers 429. `contact`, `access` and `mail` have limits for everybody together, in the database.
 - Supabase stops a function after 400 seconds, according to `20261219090000_perspective_drafts.sql:117-126`.
 
 ## Browser addresses
@@ -418,7 +432,7 @@ Updated on 2027-01-01. `contact` is the only function with which anybody can mak
 | `/redaktion/partier` | Editor: the attitudes to the parties |
 | anything else | Not found, marked `noindex` |
 
-Addresses are the same in both interface languages. The tool is marked `noindex` and is not linked from the site.
+Addresses are the same in both interface languages. The case of letters and a slash at the end make no difference. Only `/sok?q=` holds something that a reader has written, and only `#kod=` a secret. What this means for counting page views is in `architecture.md` under "Page Views and Navigation". The tool is marked `noindex` and is not linked from the site.
 
 Netlify answers every address with `index.html` and status 200, so a missing page is not a 404 at the HTTP level. A request with a `Range` header, as Facebook sends, gets the whole page with status 200 since US-0002 (see "A shared link" in `architecture.md`). On public pages an edge function (`src/preview/edge.ts`) adds the page's title, text and image to that file for link previews. For an article it asks the content API's `get`; a 404, an error or no answer within 1.5 seconds gives the general preview without a canonical address. Its answers are not cached.
 
@@ -529,6 +543,9 @@ And those for contributors, in the migrations of US-0201:
 | `draft_budget` | One row with the highest cost in US dollars for a calendar month. Changed in the SQL editor. |
 | `party_attitudes` | Every version of the attitudes: `version`, all eight parties with a step, who saved and when. Rows are only added. |
 | `contact_messages` | Messages from the contact form: reason, message, name and address if given, language, when it came, was last tried and was sent, and a code for the last failure. Deleted after 12 months by the job `contact-delete`. |
+| `article_claps` | Claps: article, the browser's random code, number (1 to 50) and when it last changed. Goes with the public article. |
+| `clap_addresses` | Claps for each hashed address and hour, without article or code. Deleted before 24 hours by the job `clap-addresses-delete`. |
+| `claps_off` | The articles whose claps are turned off, by whom and when |
 | `contributors` | People who may write: name, address, language of the e-mails, account, profile, who invited, when removed and when erased |
 | `access_links` | Links in e-mails: a fingerprint, for whom, what for, when sent, held and used |
 | `code_mails` | When e-mails with links were sent, for the limits |
@@ -550,15 +567,16 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 
 For a function that only the backend may call, `20261224090000_commons_images.sql:535-551` is the short model: revoke from `public`, `anon` and `authenticated` by name, then grant to `service_role`. Since `service_role` has no access to the tables in `editorial`, such a function is also the only way for an edge function to write there.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. Each other group has a test file of its own: `source_analyses` (`feed_*`), `perspective_drafts` (`draft_*`), `party_attitudes`, `article_archive`, `article_versions`, `article_translations`, `article_corrections`, `commons_images`, `contact_messages`, `contributor_writing` (also `access_*`, `contributor_*` and `tool_me`), `contributor_entry`, `contributor_decisions`, `contributor_pictures`, `after_the_decision` (`mail_*`), `leaving` and `published_changes`. A new `public` function with another prefix is not covered by any of them.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. Each other group has a test file of its own: `source_analyses` (`feed_*`), `perspective_drafts` (`draft_*`), `party_attitudes`, `article_archive`, `article_versions`, `article_translations`, `article_corrections`, `commons_images`, `contact_messages`, `contributor_writing` (also `access_*`, `contributor_*` and `tool_me`), `contributor_entry`, `contributor_decisions`, `contributor_pictures`, `after_the_decision` (`mail_*`), `leaving`, `published_changes` and `article_claps`. A new `public` function with another prefix is not covered by any of them.
 
 ### Personal data in the database
 
-Only `editorial.contact_messages` holds anything about readers. The address and account of a contributor are in the private schema, never in the profile.
+Only `editorial.contact_messages`, `article_claps` and `clap_addresses` hold anything about readers. The address and account of a contributor are in the private schema, never in the profile.
 
 | Table | Personal data | Who can read it |
 |---|---|---|
 | `editorial.contact_messages` | `message`, `name`, `email`, `language` and times | Nobody through the API; the function `contact`, and an administrator of the project in the SQL editor |
+| `editorial.article_claps`, `editorial.clap_addresses` | A random code for each article, and a hash of an IP address | Nobody through the API; the function `claps` |
 | `editorial.contributors` | Name, e-mail address, account, and when invited and removed | Editors, in "Tillgång"; the person, name only |
 | `editorial.contributor_texts` and the bucket `contributor-pictures` | What the person has written and added | The person. Editors see what has been submitted, in their own copy. |
 | `editorial.review_records`, `editorial.change_records` | Comments, explanations and who decided | Editors. The person sees the comment, not who. |
@@ -573,7 +591,7 @@ Only `editorial.contact_messages` holds anything about readers. The address and 
 | `editorial.analysis_versions.content` | Received analyses, which can name politicians | Editors |
 | `auth.users` (Supabase's own) | E-mail address and a hash of the password of each account. Common with Fulcrum. | The service; an administrator of the project |
 
-How long: contact messages 12 months, contributors' data as in `business-overview.md`, everything else until somebody deletes it. No function deletes an editor or an analysis. See "Personal Data Today" in `architecture.md`.
+How long: contact messages 12 months, hashed addresses under 24 hours, contributors' data as in `business-overview.md`, everything else until somebody deletes it. No function deletes an editor or an analysis. See "Personal Data Today" in `architecture.md`.
 
 ### What the database requires of an article
 

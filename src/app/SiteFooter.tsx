@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n/language';
 import { LanguageSwitch } from './LanguageSwitch';
@@ -12,11 +13,18 @@ import {
 const LINK =
   'text-base font-bold text-paper no-underline decoration-accent decoration-3 underline-offset-4 hover:underline';
 
+export interface SiteFooterProps {
+  /** Opens the question about statistics again. Left out when this build measures nothing (US-1014 NFR5). */
+  onOpenStatistics?: () => void;
+  /** Gets focus back when the question closes. */
+  statisticsButtonRef?: RefObject<HTMLButtonElement | null>;
+}
+
 /**
  * Site footer (FR4.5): wordmark, tagline, Läslista, Om Torgny, Kontakt, Integritetspolicy (US-1002
- * FR2.1) and the language switch.
+ * FR2.1), Kakor och statistik (US-1014 FR2.2) and the language switch.
  */
-export function SiteFooter() {
+export function SiteFooter({ onOpenStatistics, statisticsButtonRef }: SiteFooterProps) {
   const t = useT();
   return (
     <footer className="surface-dark bg-ink text-paper">
@@ -36,6 +44,17 @@ export function SiteFooter() {
           <Link to={PRIVACY_PATH} className={LINK} data-testid="footer-privacy">
             {t('privacy.title')}
           </Link>
+          {onOpenStatistics && (
+            <button
+              ref={statisticsButtonRef}
+              type="button"
+              onClick={onOpenStatistics}
+              className={`bg-transparent p-0 ${LINK}`}
+              data-testid="footer-statistics"
+            >
+              {t('statistics.footer')}
+            </button>
+          )}
           <LanguageSwitch variant="link" testId="footer-language-switch" />
         </nav>
       </div>

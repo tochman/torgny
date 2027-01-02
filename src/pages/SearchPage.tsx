@@ -8,7 +8,7 @@ import { SearchForm } from '../components/SearchForm';
 import { Skeleton } from '../components/Skeleton';
 import { cleanSearchText, isSearchable } from '../domain/article';
 import { useArticleFilters } from '../hooks/useArticleFilters';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useT } from '../i18n/language';
 import { useArticleFeed, useContributorSearch, useFilterOptions } from '../resources/useArticle';
 
@@ -116,7 +116,7 @@ export function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const searched = searchParams.get('q');
   const text = cleanSearchText(searched ?? '');
-  useDocumentMeta({
+  usePublicPage({
     title: `${t('search.title')} – Torgny`,
     description: t('search.description'),
     canonicalUrl: `${window.location.origin}/sok`,

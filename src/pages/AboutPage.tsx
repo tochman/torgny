@@ -4,7 +4,7 @@ import { EDITORIAL_LINE_PATH } from '../app/navigation';
 import { ContactForm } from '../components/ContactForm';
 import { CONTENT_ORIGINS } from '../domain/article';
 import { EDITORIAL_LINE, type EditorialLine } from '../domain/editorialLine';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useLanguage } from '../i18n/language';
 
 const HEADING = 'm-0 text-4xl font-black tracking-tight md:text-subhead';
@@ -18,7 +18,7 @@ const LINK =
  */
 export function AboutPage({ line = EDITORIAL_LINE }: { line?: EditorialLine }) {
   const { language, t } = useLanguage();
-  useDocumentMeta({
+  usePublicPage({
     title: `${t('about.title')} – Torgny`,
     description: t('about.description'),
     canonicalUrl: `${window.location.origin}/om-torgny`,

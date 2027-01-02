@@ -1,7 +1,7 @@
 import { CONTRIBUTOR_TERMS_PATH } from '../app/navigation';
 import { TextPage } from '../components/TextPage';
 import { contributorTerms } from '../domain/contributorTerms';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useLanguage } from '../i18n/language';
 
 /**
@@ -10,7 +10,7 @@ import { useLanguage } from '../i18n/language';
  */
 export default function ContributorTermsPage() {
   const { language, t, formatDate } = useLanguage();
-  useDocumentMeta({
+  usePublicPage({
     title: `${t('terms.title')} – Torgny`,
     description: t('terms.description'),
     canonicalUrl: `${window.location.origin}${CONTRIBUTOR_TERMS_PATH}`,

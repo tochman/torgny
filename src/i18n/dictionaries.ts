@@ -325,6 +325,23 @@ export const sv = {
   'privacy.description': 'Vilka personuppgifter Torgny hanterar, varför och hur länge.',
   'privacy.invitationLink': 'Så hanterar vi dina uppgifter',
 
+  // The question about statistics (US-1014). Approved wording, which is what the visitor says yes or no to. If
+  // what is measured changes, raise QUESTION_VERSION in src/lib/statisticsChoice.ts.
+  'statistics.question': 'Får vi räkna ditt besök?',
+  'statistics.text':
+    'Med Google Analytics ser vi vad som läses på Torgny. Säger du ja får Google veta vilka sidor du öppnar, om du läser klart och vilka webbplatser du går vidare till, och kakor sparas i din webbläsare i högst 12 månader. Allt fungerar lika bra om du säger nej.',
+  'statistics.more': 'Läs mer i integritetspolicyn',
+  'statistics.no': 'Nej',
+  'statistics.yes': 'Ja',
+  'statistics.close': 'Stäng',
+  'statistics.footer': 'Kakor och statistik',
+  'statistics.saidYes': 'Du sa ja den {date}.',
+  'statistics.saidNo': 'Du sa nej den {date}.',
+  'statistics.change':
+    'Ändrar du till nej slutar vi räkna och tar bort kakorna. Det som redan har skickats finns kvar hos Google.',
+  'statistics.counted': 'Ditt besök räknas.',
+  'statistics.notCounted': 'Ditt besök räknas inte.',
+
   // The terms themselves are in src/domain/contributorTerms.ts (US-0201).
   'terms.title': 'Villkor för skribenter',
   'terms.description': 'Det här gäller när du skriver för Torgny.',
@@ -640,6 +657,21 @@ export const en: Dictionary = {
   'privacy.title': 'Privacy policy',
   'privacy.description': 'Which personal data Torgny handles, why and for how long.',
   'privacy.invitationLink': 'How we handle your details',
+
+  'statistics.question': 'May we count your visit?',
+  'statistics.text':
+    'Google Analytics shows us what is read on Torgny. If you say yes, Google learns which pages you open, whether you read to the end and which websites you go on to, and cookies are kept in your browser for up to 12 months. Everything works just as well if you say no.',
+  'statistics.more': 'Read more in the privacy policy',
+  'statistics.no': 'No',
+  'statistics.yes': 'Yes',
+  'statistics.close': 'Close',
+  'statistics.footer': 'Cookies and statistics',
+  'statistics.saidYes': 'You said yes on {date}.',
+  'statistics.saidNo': 'You said no on {date}.',
+  'statistics.change':
+    'If you change to no, we stop counting and remove the cookies. What has already been sent stays with Google.',
+  'statistics.counted': 'Your visit is counted.',
+  'statistics.notCounted': 'Your visit is not counted.',
 
   'terms.title': 'Terms for contributors',
   'terms.description': 'What applies when you write for Torgny.',
