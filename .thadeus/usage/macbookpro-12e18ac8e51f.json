@@ -7369,11 +7369,11 @@
       "totals": {
         "usd": 0,
         "tokens": {
-          "input": 420,
-          "output": 307252,
+          "input": 474,
+          "output": 329680,
           "cacheCreate5m": 2423232,
-          "cacheCreate1h": 1436495,
-          "cacheRead": 47158813
+          "cacheCreate1h": 1508782,
+          "cacheRead": 55331924
         }
       },
       "byStage": {
@@ -7663,22 +7663,22 @@
           "totals": {
             "usd": 0,
             "tokens": {
-              "input": 18,
-              "output": 5152,
+              "input": 72,
+              "output": 27580,
               "cacheCreate5m": 0,
-              "cacheCreate1h": 18748,
-              "cacheRead": 2205089
+              "cacheCreate1h": 91035,
+              "cacheRead": 10378200
             }
           },
           "byModel": {
             "claude-opus-5-6": {
               "usd": 0,
               "tokens": {
-                "input": 18,
-                "output": 5152,
+                "input": 72,
+                "output": 27580,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 18748,
-                "cacheRead": 2205089
+                "cacheCreate1h": 91035,
+                "cacheRead": 10378200
               }
             }
           },
@@ -7686,11 +7686,11 @@
             "main": {
               "usd": 0,
               "tokens": {
-                "input": 18,
-                "output": 5152,
+                "input": 72,
+                "output": 27580,
                 "cacheCreate5m": 0,
-                "cacheCreate1h": 18748,
-                "cacheRead": 2205089
+                "cacheCreate1h": 91035,
+                "cacheRead": 10378200
               }
             }
           }
@@ -7700,11 +7700,11 @@
         "claude-opus-5-6": {
           "usd": 0,
           "tokens": {
-            "input": 420,
-            "output": 307252,
+            "input": 474,
+            "output": 329680,
             "cacheCreate5m": 2423232,
-            "cacheCreate1h": 1436495,
-            "cacheRead": 47158813
+            "cacheCreate1h": 1508782,
+            "cacheRead": 55331924
           }
         },
         "<synthetic>": {
@@ -7722,11 +7722,11 @@
         "main": {
           "usd": 0,
           "tokens": {
-            "input": 236,
-            "output": 100521,
+            "input": 290,
+            "output": 122949,
             "cacheCreate5m": 0,
-            "cacheCreate1h": 1436495,
-            "cacheRead": 27685865
+            "cacheCreate1h": 1508782,
+            "cacheRead": 35858976
           }
         },
         "aidlc-developer-agent": {
@@ -7737,6 +7737,80 @@
             "cacheCreate5m": 2423232,
             "cacheCreate1h": 0,
             "cacheRead": 19472948
+          }
+        }
+      }
+    },
+    "01a2d5d2-6b50-7bc4-9a3e-2461f047c00c": {
+      "totals": {
+        "usd": 0,
+        "tokens": {
+          "input": 6,
+          "output": 844,
+          "cacheCreate5m": 0,
+          "cacheCreate1h": 22635,
+          "cacheRead": 1001297
+        }
+      },
+      "byStage": {
+        "reverse-engineering": {
+          "totals": {
+            "usd": 0,
+            "tokens": {
+              "input": 6,
+              "output": 844,
+              "cacheCreate5m": 0,
+              "cacheCreate1h": 22635,
+              "cacheRead": 1001297
+            }
+          },
+          "byModel": {
+            "claude-opus-5-6": {
+              "usd": 0,
+              "tokens": {
+                "input": 6,
+                "output": 844,
+                "cacheCreate5m": 0,
+                "cacheCreate1h": 22635,
+                "cacheRead": 1001297
+              }
+            }
+          },
+          "byAgent": {
+            "main": {
+              "usd": 0,
+              "tokens": {
+                "input": 6,
+                "output": 844,
+                "cacheCreate5m": 0,
+                "cacheCreate1h": 22635,
+                "cacheRead": 1001297
+              }
+            }
+          }
+        }
+      },
+      "byModel": {
+        "claude-opus-5-6": {
+          "usd": 0,
+          "tokens": {
+            "input": 6,
+            "output": 844,
+            "cacheCreate5m": 0,
+            "cacheCreate1h": 22635,
+            "cacheRead": 1001297
+          }
+        }
+      },
+      "byAgent": {
+        "main": {
+          "usd": 0,
+          "tokens": {
+            "input": 6,
+            "output": 844,
+            "cacheCreate5m": 0,
+            "cacheCreate1h": 22635,
+            "cacheRead": 1001297
           }
         }
       }
