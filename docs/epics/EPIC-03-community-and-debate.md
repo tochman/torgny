@@ -176,12 +176,12 @@
   - [ ] The appeal process does not disclose private information about reporters or other participants.
 - **Dependencies:** US-0306, US-0604, US-0608
 
-**US-0311: Clap for an article** ✅ Done
+**US-0311: Clap for an article** 🚀 Deployed
 
 - As a **reader**, in order to **show the writer how much I appreciated an article, without having to write a comment**, I would like to **clap for it, several times if I liked it a lot**.
 
 - **Epic:** EPIC-03
-- **Status:** Done 2027-01-02: built and approved, not released yet.
+- **Status:** Deployed 2027-01-02.
 - **Plan when work starts:** the express plan with mockups. That is the saved plan `content-guide`.
 - **Priority:** TBD
 - **Complexity:** TBD
