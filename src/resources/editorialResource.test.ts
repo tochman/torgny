@@ -1060,6 +1060,30 @@ describe('editorialResource', () => {
     });
   });
 
+  it('reads and changes whether readers can clap (US-0311 FR4.2)', async () => {
+    const at = '2027-01-02T08:14:00Z';
+    const on = { outcome: 'done', on: true, other_version: true };
+    rpc.mockResolvedValueOnce(answer({ ...on, turned_off_by: null, turned_off_at: null }));
+    expect(await resource.getClapsSetting('a-1')).toEqual({
+      ok: true,
+      data: { on: true, turnedOff: undefined, otherVersion: true },
+    });
+    rpc.mockResolvedValueOnce(
+      answer({ ...on, on: false, turned_off_by: 'Eva', turned_off_at: at }),
+    );
+    expect(await resource.setClaps('a-1', false)).toEqual({
+      ok: true,
+      data: { on: false, turnedOff: { by: 'Eva', at }, otherVersion: true },
+    });
+    expect(rpc.mock.calls).toEqual([
+      ['editorial_claps', { p_article: 'a-1' }],
+      ['editorial_set_claps', { p_article: 'a-1', p_on: false }],
+    ]);
+    // Somebody else has archived the article meanwhile.
+    rpc.mockResolvedValueOnce(answer({ outcome: 'archived' }));
+    expect(await resource.setClaps('a-1', true)).toEqual({ ok: false, error: 'invalid_data' });
+  });
+
   it('links, removes and handles, and reads what is linked then (US-0710 FR6)', async () => {
     const linked = makeAnalysisRow({
       linked_at: '2026-12-16T08:00:00Z',

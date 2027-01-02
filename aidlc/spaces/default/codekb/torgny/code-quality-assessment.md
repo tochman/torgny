@@ -4,7 +4,7 @@ This assessment comes from reading the code. No test, build or linter was run. L
 
 ## Summary
 
-The code is small, consistent and well tested for its size. The tool, the receipt of analyses and contributors' texts have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, functions in the database whose whole text is in no file, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. A contributor's text has room for one content and one state, so a change cannot wait beside the published text. For personal data, the code collects little about readers and has rules for how long messages and contributors' data are kept; the rest has none. For accounts, the project's Auth is shared with another product. The guide for writers repeats what the code says, and a test compares only a part of it.
+The code is small, consistent and well tested for its size. The tool, the receipt of analyses and contributors' texts have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, functions in the database whose whole text is in no file, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. For anything that readers without accounts do, the server cannot tell one from another. For personal data, the code collects little about readers and has rules for how long messages and contributors' data are kept; the rest has none. For accounts, the project's Auth is shared with another product. The guide for writers repeats what the code says, and a test compares only a part of it.
 
 ## Tests
 
@@ -73,7 +73,7 @@ Some tests describe the product as it is and fail when it changes on purpose:
 - `article.cy.ts:98-106,152-179` and `ArticlePage.test.tsx:127`: an address shows its own version, and the interface keeps its language.
 - `section.cy.ts`, `search.cy.ts` and `contributor.cy.ts`: numbers of cards.
 - The Cypress shell test (`shell.cy.ts:81-103`): no public page, `/skribenter` included, has a disabled button or says "kommer snart" or "prenumerera".
-- `editor_tool.test.sql:96-100`: the tool has forty-five `editorial_*` functions.
+- `editor_tool.test.sql:96-100`: the tool has forty-nine `editorial_*` functions.
 - `source_analyses.test.sql`: there are six `feed_*` functions, and receiving a new version changes no article.
 - `perspective_drafts.test.sql`: there are five `draft_*` functions, and the whole answers of `draft_material`, of `draft` in an article and of the provenance are compared.
 - `editorialLine.test.ts`: each version of the line has a fingerprint (from an earlier scan; how it treats the attitudes now was not re-read).
@@ -107,22 +107,31 @@ The READMEs, API table and design guidelines are good, and comments explain why 
 
 ## Technical debt
 
-### Before a contributor can change a published text
+### Before a reader can clap for an article
 
-From the scan for US-0211 on 2027-01-01. The facts, with lines, are in `developer-scan.md` of the intent edit-published-text and in `architecture.md` under "A Contributor's Text After Publication".
+From the scan for US-0311 on 2027-01-01. Nothing is built. Facts with lines are in `developer-scan.md` of the intent article-claps, and how it hangs together is in `architecture.md` under "What a Visitor Can Make the Server Store".
 
 | Issue | Where | Effect |
 |---|---|---|
-| One row, one state and one revision for each text | `editorial.contributor_texts` | No place for a change beside the published copy |
-| A submission writes over the editors' working version | `contributor_submit`, `20261231110000:649-666` | Changes that an editor has saved but not published would be lost without a question |
-| `held_by` means two things: who may edit, and whether editors see the article | `editorial.is_open`, lists, translations, versions | A public text that its writer holds would be closed for corrections, take-down and archive |
-| A public text that is not `accepted` counts as taken down | `editorial.text_fate`, `clean_text` in `20261231140000` | The night jobs have no case for a public text with a change that waits |
-| Files are found by naming the places that can hold them | `pictures_to_delete`, `may_open_picture`, `erase_person`, `delete_text` | A change kept in a new place loses its pictures the next night, or is left behind when a person goes |
-| `update` of a text that waits is not refused | `editorial.publish_article`, `editorial_publish` | It would accept the text without a record or an e-mail. By reading; the tool does not offer it. |
-| The writer's copy changes without notice when an editor publishes changes | `20261231110000:1001-1006` | The writer finds another text than they left, and nothing says so |
-| The language of a linked text can be changed by a submission | `contributor_submit` against the lock of `20261226090000` | After a take-down, a resubmission in the other language ends in an unexpected error. By reading, not tried. |
-| The e-mails assume a text that is not public | `textMail.ts` | Five of seven would mislead about a change |
-| The guidebook and film 4 say that it cannot be done | `docs/guide/` | No test notices sentences. A new voice and new subtitles are manual work. |
+| No limit for one visitor exists | `contact_save`, `20261230090000:112-118` | A limit that is common to all lets one person stop the others |
+| No call from a visitor has an id | `contactHandler.ts` | A call that is tried again after a lost answer cannot be told from a new one |
+| One failing query fails the whole article | `articleHandler.ts:500-514` | A number fetched in `get` could take the article down, and is fetched twice for each opening |
+| A table with an ordinary key to an article stops permanent delete | `editorial_delete`, `editorial.delete_text` | It must cascade, be named there, or have no key |
+| The policy lists all that is saved in the browser | `privacyPolicy.ts:54-60`, `139-145` | A new key needs a new version and the product owner's approval before release. No test finds a key that is not told. |
+| The stand-ins know only `articles` | `commands.ts:34`, `articles-stub-server.ts:115-118` | Another function gets 404 in Lighthouse, which then measures the article without it |
+| pgTAP has one connection and a clock that stands still | `supabase/tests/` | Calls at the same time and limits over time need made-up times or an integration test |
+| A public page may have no disabled button | `shell.cy.ts:81` | A limit that is reached must be shown in another way |
+
+### What is left after changes to published texts
+
+US-0211 solved most of what its scan found: a change has a row, a state and a record of its own, the functions for pictures, nights and erasing know it, and the writer sees when an editor has changed the text. What remains, by reading:
+
+| Issue | Where | Effect |
+|---|---|---|
+| `held_by` means two things: who may edit, and whether editors see the article | `editorial.is_open`, lists, translations, versions | Kept as it was; a change avoids it by standing beside the text |
+| `update` of a text that waits is not refused | `editorial.publish_article`, `editorial_publish` | It would accept the text without a record or an e-mail. The tool does not offer it. Not looked at again. |
+| The language of a linked text can be changed by a submission | `contributor_submit` against the lock of `20261226090000` | After a take-down, a resubmission in the other language ends in an unexpected error. Not tried. |
+| No sentence in the guidebook or the films is tested | `docs/guide/` | They were corrected by hand for US-0211, and must be again when it changes |
 
 ### The guide and the words for writers
 
@@ -217,7 +226,7 @@ US-0607 and US-0108 solved most of what the scans for them found. What remains i
 | Issue | Where | Effect |
 |---|---|---|
 | `updated_at` changes on any row update | `20261214130000_create_articles.sql:36-50` | Cannot be shown as the date of a change. Readers get `changed_at` instead, from `changes_published`. |
-| Nothing says whether a change was small or material | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | By decision, every published change counts as an update. Only a correction says what it was. US-0211 asks for the two to be told apart where the policy requires it. |
+| Nothing says whether a change was small or material | `editorial.article_events`, `20261216090000_editor_tool.sql:79-92` | By decision, every published change counts as an update. Only a correction says what it was. For a contributor's change, the editor must say whether readers need one (US-0211). |
 | A corrected text and its correction are two steps | `PublishPanel.tsx`, `CorrectionsSection.tsx` | One can be forgotten, and nothing ties them together. The publish panel does not mention corrections; the section for corrections warns about changes that are not published. |
 | An update can be published without a difference | `editorial_publish` | It becomes `changes_published` all the same, and readers see "Uppdaterad". The tool offers it only when something differs. |
 | `first_published_at` is filled late for a scheduled article | `editorial.lock_article` | Empty until the next change in the tool, although the article is public |
@@ -246,7 +255,7 @@ What the scan for US-0201 on 2026-12-30 found was solved by it. What remains:
 
 | Issue | Where | Effect |
 |---|---|---|
-| The newest text of many functions is in no file | `pg_temp.change` in `20261231110000` to `20261231140000` | It must be put together from several migrations. A change that does not find its words stops the migration. |
+| The newest text of many functions is in no file | `pg_temp.change` in `20261231110000` to `20270101090000` | It must be put together from several migrations. A change that does not find its words stops the migration. |
 | No staging, and no local database here | `ci.yml`; database tests need Docker | Invitations, e-mails and sign-in settings can be tried for real only against the live project, which Fulcrum shares |
 | No autosave | `WriteTextPage.tsx` | A browser that closes without a warning loses what is not saved |
 | Editors' images are public before approval | Bucket `images` | An uploaded image that is never used stays reachable at its address. Contributors' pictures are private until the text is public. |
@@ -259,7 +268,7 @@ Built in `20261223090000_article_archive.sql`. What remains:
 | Issue | Where | Effect |
 |---|---|---|
 | The tool refuses an unknown state | `ARTICLE_STATES` and `isState` in `src/editorial/model.ts`, and the states in `contributorModel.ts` | A new state would fail the whole list in a tool that is already open. The archive is a separate field for that reason. |
-| A new table that points at an article must be added to the delete | `editorial_delete`, newest in `20261231140000_leaving.sql` | Only the link between translations cascades, so a forgotten table of another kind stops every permanent delete |
+| A new table that points at an article must be added to the delete | `editorial_delete`, newest in `20261231140000_leaving.sql` | Of the tables that point at an article, only the link between translations cascades, so a forgotten table of another kind stops every permanent delete |
 | The guard names the columns it lets through | `refuse_archived_change`, `20261223090000_article_archive.sql:111-114` | A new column that points at another article cannot be cleared on an archived one until it is added there |
 | Images are linked by text only | `lead_image_url` and the body in the article tables and contributors' texts, `article_events.content`, `public.contributors.portrait_url` | "Used only by this article" is worked out by searching every address in every text and copy |
 | Pairs are cut without notice | `paired_article_id … on delete set null` in `20261215090000_content_model.sql:64` and `20261216090000_editor_tool.sql:60` | Deleting an article unpairs the other side silently |
@@ -304,7 +313,7 @@ Line numbers here are from earlier scans and may have moved.
 | The records belong to articles and texts only | `editorial.article_events`, `editorial.article_removals`, `editorial.review_records` | Nothing else that happens in the editorial work can be recorded there, such as a change of a profile or a setting |
 | Functions are replaced in later migrations | Listed in `code-structure.md` | The current text of a function is in the last migration that names it, or in several |
 | Profiles have no record of who saved them | `20261216090000_editor_tool.sql:1079` | The notice about somebody else's change cannot say who |
-| Migration names must sort after the newest | `20261231140000_leaving.sql` | Until 2026 ended, a name after the day's date would have sorted before it. `supabase db push` refuses such a one or applies it out of order (platform knowledge). |
+| Migration names must sort after the newest | `20270101090000_published_changes.sql` | Until 2026 ended, a name after the day's date would have sorted before it. `supabase db push` refuses such a one or applies it out of order (platform knowledge). |
 | The list of migrations is shared with another project | `ci.yml:186-203` | Fulcrum's migrations are accepted by the beginning of their name. A migration there with another name stops Torgny's deploy, and their dates can interfere with the order. |
 | HTTP errors are merged | `articleResource.ts`, `invoke` | For public content, refused access or an invalid request looks like a network problem. Only 404 is told apart. The contact form has its own resource and is not affected. |
 | Removal of `author_name` is unfinished | `20261215090000_content_model.sql:91-94`, `articleHandler.ts:517-518` | An unused column and response field |

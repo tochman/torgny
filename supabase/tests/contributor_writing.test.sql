@@ -563,6 +563,8 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('editorial_corrections', 'anna', '', null, 'Rättat ord'),
   ('editorial_publish_correction', 'anna', '$A, ''Nytt'', ''Skäl'', null', pg_temp.id(12), '"done"'),
   ('editorial_withdraw_correction', 'anna', '(select id from made where name = ''correction''), ''Skäl''', null, '"done"'),
+  ('editorial_claps', 'anna', '$A', pg_temp.id(12), '"done"'),
+  ('editorial_set_claps', 'anna', '$A, false', pg_temp.id(11), '"done"'),
   ('editorial_translation', 'anna', '$A', pg_temp.id(15), 'Vanligt 16'),
   ('editorial_translation', 'anna', 'pg_temp.id(13)', null, 'Vanligt 11'),
   ('editorial_set_translation', 'anna', '$A, pg_temp.id(13), ''reviewed''', pg_temp.id(11), '"done"'),
@@ -642,6 +644,9 @@ insert into calls (name, who, arguments, ordinary, works) values
   ('contact_due', 'service', '', null, default),
   ('contact_result', 'service', 'gen_random_uuid(), null', null, '^answered'),
   ('contact_waiting', 'service', '', null, default),
+  ('claps_get', 'service', '$A', pg_temp.id(12), '"open"'),
+  ('claps_save', 'service', '$A, gen_random_uuid(), 1, repeat(''a'', 64)', pg_temp.id(12), '"saved"'),
+  ('claps_take_back', 'service', '$A, gen_random_uuid()', pg_temp.id(12), '"taken_back"'),
   ('draft_material', 'service', 'pg_temp.person(''anna''), (select id from made where name = ''skriv-a''), repeat(''a'', 16), ''sv''', null, '"ready"'),
   ('draft_start', 'service', 'pg_temp.person(''anna''), (select id from made where name = ''skriv-b''), repeat(''b'', 16), ''sv'', 1, ''m'', 0.1',
     null, '"started"'),
@@ -682,7 +687,8 @@ create function pg_temp.kept(p_id uuid) returns jsonb language sql as $$
     (select count(*) from editorial.article_events where article_id = p_id),
     (select count(*) from editorial.article_removals where article_id = p_id),
     (select count(*) from editorial.article_reports where article_id = p_id),
-    (select count(*) from editorial.article_corrections where article_id = p_id));
+    (select count(*) from editorial.article_corrections where article_id = p_id),
+    (select count(*) from editorial.claps_off where article_id = p_id));
 $$;
 -- The whole answer of one call about one article, also of an error, and whether it changed the article.
 create function pg_temp.about(p_name text, p_who text, p_arguments text, p_article uuid, out answer text, out changed boolean)

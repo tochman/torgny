@@ -14,6 +14,11 @@ vi.mock('../resources/useArticle', () => ({
   useRelated: (slug: string) => useRelated(slug),
 }));
 
+const getClaps = vi.fn<(article: string) => Promise<number | undefined>>();
+vi.mock('../resources/clapsResource', () => ({
+  getClaps: (article: string) => getClaps(article),
+}));
+
 const { ArticlePage } = await import('./ArticlePage');
 
 function renderAt(path: string) {
@@ -25,7 +30,22 @@ describe('ArticlePage', () => {
     useArticle.mockReset();
     useRelated.mockReset();
     useRelated.mockReturnValue({ state: 'loading', reload: vi.fn() });
+    // No answer: the article is shown without waiting for it.
+    getClaps.mockReset().mockReturnValue(new Promise(() => undefined));
     document.title = 'Torgny';
+  });
+
+  it('has the claps right after every article, outside its language (US-0311 FR2.1)', async () => {
+    const article = makeArticle({ language: 'en' });
+    useArticle.mockReturnValue({ state: 'ready', data: article, reload: vi.fn() });
+    getClaps.mockResolvedValue(128);
+    renderAt('/articles/europa');
+    const claps = await screen.findByTestId('claps');
+    expect(getClaps).toHaveBeenCalledExactlyOnceWith(article.id);
+    expect(screen.getByTestId('article')).not.toContainElement(claps);
+    expect(claps.compareDocumentPosition(screen.getByTestId('save-article'))).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
   });
 
   it('shows related content after the article, outside its language (FR1.1, NFR1)', () => {

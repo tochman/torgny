@@ -821,6 +821,22 @@ const sv = {
   'corrections.already_withdrawn':
     'Någon annan har redan tagit bort rättelsen från läsarna. Här visas hur det är nu.',
 
+  // Claps (US-0311).
+  'section.claps': 'Applåder',
+  'claps.on': 'Läsarna kan applådera',
+  'claps.off': 'Avstängda',
+  'claps.failed': 'Inställningen för applåder kunde inte hämtas.',
+  'claps.helpOn':
+    'Stäng av applåder om de kan se fel ut, till exempel för en nyhet om ett attentat eller ett dödsfall.',
+  'claps.atOnce': 'Det gäller direkt.',
+  'claps.atOnceBoth': 'Det gäller direkt, också för den andra språkversionen.',
+  'claps.kept': 'Applåderna som redan finns sparas.',
+  'claps.helpOff': 'Läsarna ser varken ikonen eller antalet.',
+  'claps.offBoth': 'Det gäller också den andra språkversionen.',
+  'claps.turnedOff': 'Avstängt av {name} {time}.',
+  'claps.turnOff': 'Stäng av applåder',
+  'claps.turnOn': 'Slå på applåder',
+
   'password.title': 'Välkommen till Torgny',
   'password.intro': 'Du är inbjuden att skriva för Torgny. Välj ett lösenord så är du klar.',
   'password.hint': 'Minst 12 tecken.',
@@ -2180,6 +2196,21 @@ const en: Record<TextKey, string> = {
     'The article is no longer published, so the correction has not been published. What you wrote is still here.',
   'corrections.already_withdrawn':
     'Somebody else has already taken the correction away from readers. This is how it is now.',
+
+  'section.claps': 'Claps',
+  'claps.on': 'Readers can clap',
+  'claps.off': 'Turned off',
+  'claps.failed': 'The setting for claps could not be loaded.',
+  'claps.helpOn':
+    'Turn claps off if they could look wrong, for example for news about an attack or a death.',
+  'claps.atOnce': 'It applies at once.',
+  'claps.atOnceBoth': 'It applies at once, also to the other language version.',
+  'claps.kept': 'The claps that already exist are kept.',
+  'claps.helpOff': 'Readers see neither the icon nor the total.',
+  'claps.offBoth': 'This also applies to the other language version.',
+  'claps.turnedOff': 'Turned off by {name} {time}.',
+  'claps.turnOff': 'Turn claps off',
+  'claps.turnOn': 'Turn claps on',
 
   'password.title': 'Welcome to Torgny',
   'password.intro': 'You are invited to write for Torgny. Choose a password and you are done.',

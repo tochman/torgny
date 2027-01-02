@@ -489,6 +489,11 @@
     "contact": {
       "verify_jwt": false
     },
+    // Readers clap for articles with this one. Anybody may call it: it checks what it saves, and the database
+    // limits it (functions/_shared/clapsHandler.ts).
+    "claps": {
+      "verify_jwt": false
+    },
     // Readers' browsers fetch contributors' published pictures from this one, without a key, and so does the
     // database every night when files that nothing uses are to be deleted
     // (functions/_shared/picturesHandler.ts).

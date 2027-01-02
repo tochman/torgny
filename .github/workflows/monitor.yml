@@ -267,6 +267,25 @@ jobs:
             *) ok=false; detail="$detail function contact did not answer;" ;;
           esac
 
+          # Claps (US-0311 C2). Without its key or the caller's address the function accepts none. Asking
+          # leaves no clap behind. What to do is in supabase/README.md, "Claps".
+          ready=""
+          for attempt in 1 2 3; do
+            code=$(curl --silent --output claps.json --max-time 15 --write-out '%{http_code}' \
+              -X POST "$VITE_SUPABASE_URL/functions/v1/claps" \
+              -H 'Content-Type: application/json' --data '{"action":"status"}') || code="000"
+            if [ "$code" = "200" ] && [ "$(jq -r '.ready? | type' claps.json)" = "boolean" ]; then
+              ready=$(jq -r '.ready' claps.json)
+              echo "function claps: ready: $ready (attempt $attempt)"; break
+            fi
+            echo "function claps: HTTP $code (attempt $attempt)"; sleep 10
+          done
+          case "$ready" in
+            true) ;;
+            false) ok=false; detail="$detail no claps are accepted;" ;;
+            *) ok=false; detail="$detail function claps did not answer;" ;;
+          esac
+
           # Contributors' pictures (US-0201). The address must lead to the function, which says no to a
           # made-up name. Without that the site answers with a page, and every picture is missing. What to
           # do is in supabase/README.md, "Contributors' pictures".

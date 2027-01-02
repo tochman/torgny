@@ -5,6 +5,7 @@
 // (cypress/fixtures/site.ts), so every action answers with the production contract.
 import { handleArticlesRequest } from '../../supabase/functions/_shared/articleHandler.ts';
 import { SITE, type SiteData } from '../fixtures/site.ts';
+import { createClapsStub } from './clapsStub.ts';
 import { createInMemoryRepository } from './inMemoryRepository.ts';
 
 type Action =
@@ -42,6 +43,13 @@ Cypress.Commands.add('stubArticlesApi', (options: StubOptions = {}) => {
       req.reply({ statusCode: response.status, body: response.body });
     });
   }).as('articlesApi');
+
+  // Every article asks for its claps near its end (US-0311).
+  const claps = createClapsStub();
+  cy.intercept('POST', '**/functions/v1/claps', (req) => {
+    const body: unknown = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
+    req.reply({ statusCode: 200, body: claps(body) });
+  }).as('clapsApi');
 });
 
 /** Asserts that the page does not scroll sideways (NFR2). */
@@ -76,7 +84,7 @@ declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Cypress {
     interface Chainable {
-      /** Stubs POST **\/functions/v1/articles with the sample site data. */
+      /** Stubs POST **\/functions/v1/articles with the sample site data, and **\/functions/v1/claps. */
       stubArticlesApi(options?: StubOptions): Chainable<void>;
       assertNoHorizontalScroll(): Chainable<void>;
       checkSeriousA11y(): Chainable<void>;

@@ -44,6 +44,7 @@ import {
   type ArticleDates,
   type ArticleListItem,
   type ArticleVersion,
+  type ClapsSetting,
   type CommonsPick,
   type CommonsSearchOutcome,
   type CommonsWords,
@@ -65,6 +66,7 @@ import {
   toArticleList,
   toArticleRow,
   toArticleVersions,
+  toClapsSetting,
   toCommonsPick,
   toCommonsSearch,
   toCommonsWords,
@@ -396,6 +398,18 @@ export function publishCorrection(
 export function withdrawCorrection(correctionId: string, note: string): Answer<CorrectionsOutcome> {
   const args = { p_correction: correctionId, p_note: note };
   return call('editorial_withdraw_correction', args, toCorrectionsOutcome);
+}
+
+// Claps (US-0311) --------------------------------------------------------------------------
+
+/** Whether readers can clap for an article, and who turned it off (claps FR4.2). */
+export function getClapsSetting(articleId: string): Answer<ClapsSetting> {
+  return call('editorial_claps', { p_article: articleId }, toClapsSetting);
+}
+
+/** Turns claps off or on, at once, also for the other language version (claps FR4.2). */
+export function setClaps(articleId: string, on: boolean): Answer<ClapsSetting> {
+  return call('editorial_set_claps', { p_article: articleId, p_on: on }, toClapsSetting);
 }
 
 // Contributors ---------------------------------------------------------------------------

@@ -1,6 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import leaving from '../../supabase/migrations/20261231140000_leaving.sql?raw';
+import claps from '../../supabase/migrations/20270102090000_article_claps.sql?raw';
 import { CONTACT_EMAIL } from '../app/contact';
 import { PRIVACY_POLICY } from '../domain/privacyPolicy';
 import { LANGUAGE_STORAGE_KEY } from '../i18n/language';
@@ -18,6 +19,7 @@ const APPROVED = {
       'Vem ansvarar?',
       'När du läser Torgny',
       'Det som sparas i din webbläsare',
+      'När du applåderar en artikel',
       'När du skriver till oss',
       'När du skriver för Torgny',
       'Så länge sparar vi det du skriver',
@@ -29,6 +31,12 @@ const APPROVED = {
     binding: [
       'Auctum Solutions AB, org.nr 556486-3206, Spinnerivägen 1, #5029, 448 50 Tollered, ger ut Torgny och är personuppgiftsansvarigt. Frågor om dina uppgifter skickar du till torgny-magasin@auctum.se.',
       'Netlify, som driver webbplatsen, sparar sina loggar i 30 dagar och därefter i arkiv i upp till 13 månader. Supabase, som driver databasen, sparar sina i upp till 7 dagar.',
+      // Claps, as a whole (US-0311 FR6.1).
+      'Dina applåder, om du applåderar en artikel: en slumpmässig kod för artikeln och hur många applåder du har gett den. De försvinner härifrån när du ångrar dem.',
+      'Du behöver inget konto. I vår databas hos Supabase sparar vi den slumpmässiga koden från din webbläsare, vilken artikel det gäller, hur många applåder du har gett den och när antalet senast ändrades. Koden är ny för varje artikel. Andra läsare ser bara det sammanlagda antalet.',
+      'Applåderna finns kvar tills du ångrar dem eller artikeln tas bort för gott. Du kan bara ångra dem i samma webbläsare. Har du rensat webbläsarens data finns applåderna kvar, men varken du eller vi kan längre se att de är dina.',
+      'För att stoppa den som försöker lämna väldigt många applåder räknar vi hur många som kommer från samma IP-adress. Vi sparar inte adressen, utan en kod som räknas fram ur den med en hemlig nyckel, tillsammans med timmen och antalet applåder. Det sparas skilt från applåderna, så att det inte visar vad någon har applåderat, och tas bort inom 24 timmar.',
+      'Rättslig grund: vårt berättigade intresse av att visa vad läsarna uppskattar och att skydda applåderna mot missbruk.',
       // "När du skriver till oss" as a whole (US-1013 FR6.1).
       'Vi får det du skriver och, om du anger dem, ditt namn och din mejladress. Vi använder det för att svara dig, bedöma din idé eller text och rätta fel.',
       'Skriver du i kontaktformuläret sparas meddelandet i vår databas hos Supabase och skickas till vår brevlåda med tjänsten Resend. Kopian i databasen tas bort automatiskt efter 12 månader. Resend sparar mejlet i upp till 30 dagar.',
@@ -55,7 +63,7 @@ const APPROVED = {
       'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, kontona och bilderna, som finns i Stockholm), Resend (skickar meddelanden från kontaktformuläret, inbjudningar, länkar för lösenord och besked om texter), one.com (mejlen) och Anthropic (AI-hjälp till redaktionen). Vi säljer inga uppgifter. Netlify, Supabase, Resend och Anthropic kan behandla uppgifter utanför EU, bland annat i USA. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify och Resend och EU:s standardavtalsklausuler för Supabase, Resend och Anthropic.',
       'Du kan begära att få veta vilka uppgifter vi har om dig, få dem rättade eller borttagna, begära att vi begränsar användningen och invända mot den. Skriver du för Torgny kan du också få ut det du har lämnat till oss i en fil. Mejla torgny-magasin@auctum.se, så svarar vi inom en månad. Vi fattar inga automatiska beslut om dig. Är du missnöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.',
     ],
-    version: 'Version 3, gäller från 31 december 2026.',
+    version: 'Version 4, gäller från 2 januari 2027.',
   },
   en: {
     title: 'Privacy policy',
@@ -64,6 +72,7 @@ const APPROVED = {
       'Who is responsible?',
       'When you read Torgny',
       'What is stored in your browser',
+      'When you clap for an article',
       'When you write to us',
       'When you write for Torgny',
       'How long we keep what you write',
@@ -75,6 +84,11 @@ const APPROVED = {
     binding: [
       'Auctum Solutions AB, company registration number 556486-3206, Spinnerivägen 1, #5029, SE-448 50 Tollered, Sweden, publishes Torgny and is the data controller. Send questions about your data to torgny-magasin@auctum.se.',
       'Netlify, which runs the website, keeps its logs for 30 days and then in an archive for up to 13 months. Supabase, which runs the database, keeps its logs for up to 7 days.',
+      'Your claps, if you clap for an article: a random code for the article and how many claps you have given it. They are removed from here when you undo them.',
+      'You do not need an account. In our database at Supabase we store the random code from your browser, which article it is for, how many claps you have given it and when the number last changed. The code is new for each article. Other readers see only the total.',
+      "The claps remain until you undo them or the article is deleted for good. You can only undo them in the same browser. If you have cleared your browser's data, the claps remain, but neither you nor we can see any longer that they are yours.",
+      'To stop anyone who tries to leave a very large number of claps, we count how many come from the same IP address. We do not store the address, but a code that is calculated from it with a secret key, together with the hour and the number of claps. This is stored apart from the claps, so that it does not show what anybody has clapped for, and is deleted within 24 hours.',
+      'Legal basis: our legitimate interest in showing what readers appreciate and in protecting the claps from misuse.',
       'We receive what you write and, if you give them, your name and e-mail address. We use it to answer you, consider your idea or text and correct errors.',
       'If you use the contact form, your message is saved in our database at Supabase and sent to our mailbox with the service Resend. The copy in the database is deleted automatically after 12 months. Resend keeps the e-mail for up to 30 days.',
       'The messages are read by the person at Auctum Solutions AB who is responsible for Torgny. The mailbox is at one.com.',
@@ -96,7 +110,7 @@ const APPROVED = {
       "Our providers: Netlify (the website), Supabase (the database, the accounts and the pictures, which are in Stockholm), Resend (sends messages from the contact form, invitations, links for passwords and decisions about texts), one.com (e-mail) and Anthropic (AI help for the editors). We do not sell any data. Netlify, Supabase, Resend and Anthropic may process data outside the EU, including in the USA. This is based on the EU-U.S. Data Privacy Framework for Netlify and Resend and the EU's standard contractual clauses for Supabase, Resend and Anthropic.",
       'You can ask what data we have about you, have it corrected or deleted, ask us to restrict how we use it and object to its use. If you write for Torgny, you can also receive what you have given us in a file. E-mail torgny-magasin@auctum.se and we will answer within one month. We make no automated decisions about you. If you are not satisfied, you can complain to the Swedish Authority for Privacy Protection, imy.se.',
     ],
-    version: 'Version 3, applies from 31 December 2026.',
+    version: 'Version 4, applies from 2 January 2027.',
   },
 };
 
@@ -195,6 +209,16 @@ it('promises the times that the database keeps (leaving NFR4.31)', () => {
     expect(person).toMatch(new RegExp(`\\b${months} (?:månader|months)`));
     expect(invitation).toMatch(new RegExp(`\\b${months} (?:månader|months).*\\b${months} `));
     expect(link).toMatch(new RegExp(`\\b${linkDays} (?:dagar|days)`));
+  }
+});
+
+it('promises the 24 hours that the database keeps for the addresses of claps (US-0311 FR5.4)', () => {
+  const [, minute, hours] =
+    /'clap-addresses-delete',\s*'(\d+) \* \* \* \*',[^;]*interval '(\d+) hours'/.exec(claps) ?? [];
+  // It runs every hour, at this minute, and deletes what is this old, so nothing gets older than both together.
+  expect(Number(hours) + Number(minute) / 60).toBeLessThan(24);
+  for (const language of ['sv', 'en'] as const) {
+    expect(JSON.stringify(PRIVACY_POLICY.texts[language])).toMatch(/(?:inom|within) 24 (?:timmar|hours)/);
   }
 });
 

@@ -92,7 +92,7 @@ The log gets the name of the action and the database's error. For `saved`, and f
 
 Called as `POST {VITE_SUPABASE_URL}/rest/v1/rpc/<name>` with the person's own sign-in. The tool begins with `tool_me`, which answers who it is: `editor` with a name; `contributor` with name, id, language, byline and the terms to accept, if any; or `none`.
 
-There are forty-five `editorial_*` functions. Every one except `editorial_me` refuses a caller who is not an editor right now. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions". A function about one article answers `state_changed` or `not_found` when a contributor holds it.
+There are forty-nine `editorial_*` functions. Every one except `editorial_me` refuses a caller who is not an editor right now. Where the newest text of each stands is in `code-structure.md`, under "Newest definitions". A function about one article answers `state_changed` or `not_found` when a contributor holds it.
 
 About articles and contributors:
 
@@ -130,6 +130,15 @@ About contributors' texts and access (US-0201):
 | `editorial_restore_access` | `p_contributor` | `active`, `must_be_invited`, `is_editor`, `state_changed` or `not_found` |
 | `editorial_connect_profile` | `p_contributor`, `p_profile` | `done`, `profile_taken`, `has_texts` or `not_found` |
 | `editorial_save_profile` | `p_contributor`, `p_id`, `p_updated_at`, `p_profile` | As `editorial_save_contributor`, and `has_texts`. A new profile is hidden until the person's first text is public. |
+
+About changes to contributors' published texts (`20270101090000_published_changes.sql`, US-0211):
+
+| Function | Arguments | Answer |
+|---|---|---|
+| `editorial_change` | `p_id` | `done` with the change that waits beside what readers see, `state_changed` when none waits, or `not_found` |
+| `editorial_save_change` | `p_id`, `p_revision`, `p_content` | `saved` with the change, `problems`, `conflict`, or as above |
+| `editorial_return_change` | `p_id`, `p_revision`, `p_comment` | `done`, `comment_missing`, `conflict`, or as above |
+| `editorial_publish_change` | `p_id`, `p_revision`, `p_article_revision`, `p_correct`, `p_what_changed`, `p_why`, `p_replace` | `done`, `no_answer` (nobody has said whether readers need a correction), `problems`, `conflict`, `has_changes` (editors have changes that are not published), `unchanged`, or as above |
 
 About reports and corrections (`20261228090000_article_corrections.sql`). All but the first answer `done` with the same fields as it, for the article:
 
@@ -204,6 +213,16 @@ Called in the same way, from `contributorResource.ts`. All but the two that read
 | `contributor_delete` | `p_id`, `p_revision` | `deleted`, `once_public`, `conflict`, `state_changed` or `not_found` | `state_changed` |
 | `contributor_opened` | `p_id` | `done` or `not_found`. The notice of a text taken down then goes away. | |
 | `contributor_picture_room` | `p_id` | `ok`, `text_full` (50 files), `day_full` (100 in 24 hours), `state_changed`, `terms_required` or `not_found` | `state_changed` |
+
+A change to a published text has functions of its own since US-0211, in `20270101090000_published_changes.sql`:
+
+| Function | Further arguments | Answer |
+|---|---|---|
+| `contributor_change` | `p_id`, and no `p_contributor` | `done` with the text, its change and what readers see now, `terms_required` or `not_found` |
+| `contributor_save_change` | `p_id`, `p_revision`, `p_content` | `saved`, `problems`, `conflict`, `state_changed`, `terms_required` or `not_found` |
+| `contributor_submit_change` | `p_id`, `p_revision` | `submitted`, `unchanged`, or as above |
+| `contributor_take_back_change` | `p_id` | `taken_back`, `state_changed`, `terms_required` or `not_found` |
+| `contributor_delete_change` | `p_id`, `p_revision` | `deleted`, `conflict`, `state_changed`, `terms_required` or `not_found` |
 
 The state of a text in these answers is `draft`, `waiting`, `returned`, `declined`, `scheduled` or `published`. The table has `accepted` for the last two. An answer about a text also has its `revision`, its record of submissions and decisions, `publish_at`, `article_address`, `delete_on`, `once_public`, `taken_down_at` and `take_down_unseen`, made by `editorial.contributor_text_json`. Pictures are uploaded to the bucket `contributor-pictures` under `<text>/<uuid>.jpg` or `.webp`, and the text holds `/bilder/<text>/<file>`. What the fields may hold and what is needed to submit is in `developer-scan.md` of the intent writers-guide.
 
@@ -341,8 +360,10 @@ What leaves Torgny: the search words or the file's title to Wikimedia Commons, f
 | `published`, `time_set` | The writer | `accepted`, for a text that is public at once or has a time |
 | `time_changed` | The writer | `time_changed` |
 | `not_published` | The writer | `taken_down`, `time_cancelled` |
+| `change_submitted` | Torgny's mailbox | `submitted` in `change_records` (US-0211) |
+| `change_returned`, `change_published` | The writer | `returned`, `published` in `change_records` |
 
-Nothing is sent after `taken_back` or `access_removed`, or when an editor publishes changes, which makes no record. In 24 hours at most 20 are sent in all, at most 10 of them `submitted`, and at most 3 `submitted` about one contributor's texts. Over the last limit the e-mail is given up, and the text is in the inbox all the same. Only one e-mail waits for each text; a newer one replaces it.
+Nothing is sent after `taken_back` or `access_removed`, or when an editor publishes changes of their own, which makes no record. One e-mail about a text and one about its change can wait at the same time. In 24 hours at most 20 are sent in all, at most 10 of them `submitted`, and at most 3 `submitted` about one contributor's texts. Over the last limit the e-mail is given up, and the text is in the inbox all the same. Only one e-mail waits for each text; a newer one replaces it.
 
 ## Contributors' pictures
 
@@ -512,6 +533,8 @@ And those for contributors, in the migrations of US-0201:
 | `access_links` | Links in e-mails: a fingerprint, for whom, what for, when sent, held and used |
 | `code_mails` | When e-mails with links were sent, for the limits |
 | `contributor_texts` | The contributor's copy of each text, one row, with its state (`draft`, `waiting`, `returned`, `declined`, `accepted`), a revision, whether an editor changed it and whether the notice of a take-down has been seen |
+| `text_changes` | A contributor's change to a published text, at most one for each: the changed fields, the explanation, state (`draft`, `waiting`, `returned`), revision and a fingerprint of the public text it was started from |
+| `change_records` | What has happened to changes, who and when: `submitted`, `taken_back`, `returned`, `published`, `closed`. Rows are only added, and go with the text. |
 | `review_records` | Each submission, decision and comment, who and when: `submitted`, `taken_back`, `returned`, `declined`, `accepted`, `time_changed`, `time_cancelled`, `taken_down`, `access_removed`. A comment belongs to `returned` and `declined` only. |
 | `terms_versions`, `terms_acceptances` | The versions of the terms and whether they must be accepted, and who accepted which when |
 | `outgoing_mail` | E-mails about texts that wait, and for a while those that were sent, for the limits |
@@ -527,7 +550,7 @@ Rules for a new function, because Postgres and Supabase both let everybody run n
 
 For a function that only the backend may call, `20261224090000_commons_images.sql:535-551` is the short model: revoke from `public`, `anon` and `authenticated` by name, then grant to `service_role`. Since `service_role` has no access to the tables in `editorial`, such a function is also the only way for an edge function to write there.
 
-`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. Each other group has a test file of its own: `source_analyses` (`feed_*`), `perspective_drafts` (`draft_*`), `party_attitudes`, `article_archive`, `article_versions`, `article_translations`, `article_corrections`, `commons_images`, `contact_messages`, `contributor_writing` (also `access_*`, `contributor_*` and `tool_me`), `contributor_entry`, `contributor_decisions`, `contributor_pictures`, `after_the_decision` (`mail_*`) and `leaving`. A new `public` function with another prefix is not covered by any of them.
+`supabase/tests/editor_tool.test.sql` fails if a function or table in `editorial`, or a function named `editorial_*`, is left open, and if an editor is refused by any `editorial_*` function. Each other group has a test file of its own: `source_analyses` (`feed_*`), `perspective_drafts` (`draft_*`), `party_attitudes`, `article_archive`, `article_versions`, `article_translations`, `article_corrections`, `commons_images`, `contact_messages`, `contributor_writing` (also `access_*`, `contributor_*` and `tool_me`), `contributor_entry`, `contributor_decisions`, `contributor_pictures`, `after_the_decision` (`mail_*`), `leaving` and `published_changes`. A new `public` function with another prefix is not covered by any of them.
 
 ### Personal data in the database
 
@@ -538,7 +561,7 @@ Only `editorial.contact_messages` holds anything about readers. The address and 
 | `editorial.contact_messages` | `message`, `name`, `email`, `language` and times | Nobody through the API; the function `contact`, and an administrator of the project in the SQL editor |
 | `editorial.contributors` | Name, e-mail address, account, and when invited and removed | Editors, in "Tillgång"; the person, name only |
 | `editorial.contributor_texts` and the bucket `contributor-pictures` | What the person has written and added | The person. Editors see what has been submitted, in their own copy. |
-| `editorial.review_records` | Comments and who decided | Editors. The person sees the comment, not who. |
+| `editorial.review_records`, `editorial.change_records` | Comments, explanations and who decided | Editors. The person sees the comment, not who. |
 | `editorial.terms_acceptances`, `access_links`, `code_mails`, `outgoing_mail` | When terms were accepted and links sent; an e-mail's contents while it waits | Nobody through the API |
 | `public.contributors` | `name`, `role`, `bio`, `portrait_url`, `portrait_alt`, `topics`, `language` | Everybody, from `visible_from`; editors always |
 | `public.articles` | `contributor_id`, the deprecated `author_name`, `lead_image_credit` and `lead_image_source_url` (the photographer), and people named in the text or in `provenance` | Everybody, once published and due |

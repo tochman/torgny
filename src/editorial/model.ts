@@ -1061,6 +1061,29 @@ export function toTranslationOverview(value: unknown): TranslationOverview {
   return result.overview;
 }
 
+/** Whether readers can clap for an article (US-0311 FR4.2). */
+export interface ClapsSetting {
+  on: boolean;
+  /** Who turned claps off and when. */
+  turnedOff?: { by: string; at: string };
+  /** The setting covers another language version too. */
+  otherVersion: boolean;
+}
+
+/** Only for an article that the page has open, so that it is missing or archived is not expected. */
+export function toClapsSetting(value: unknown): ClapsSetting {
+  const row = asRow(value, 'claps');
+  if (row.outcome !== 'done') throw new InvalidAnswerError('outcome');
+  const on = check(row, 'on', isBoolean);
+  return {
+    on,
+    turnedOff: on
+      ? undefined
+      : { by: check(row, 'turned_off_by', isString), at: check(row, 'turned_off_at', isString) },
+    otherVersion: check(row, 'other_version', isBoolean),
+  };
+}
+
 /** Whether two versions of the fields are the same. Used for "Unsaved changes" (FR3.6). */
 export function sameContent(a: ArticleContent, b: ArticleContent): boolean {
   return (Object.keys(EMPTY_CONTENT) as (keyof ArticleContent)[]).every((key) =>

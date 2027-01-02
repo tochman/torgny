@@ -33,7 +33,7 @@ Line numbers outside the files named in `reverse-engineering-timestamp.md` as an
 - Browser: `index.html`, `src/main.tsx`, `src/app/App.tsx`. The script in `index.html` already asks for the content of the homepage, a section or an article.
 - Tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`. It loads `EditorPages.tsx` or `ContributorPages.tsx`, depending on who signs in. The addresses are in `api-documentation.md` under "Browser addresses".
 - Backend for readers: `supabase/functions/articles/index.ts`
-- Backend for the tool: the `editorial_*` and `contributor_*` functions and `tool_me`, in the migrations from `20261216090000_editor_tool.sql`. The newest migration is `20261231140000_leaving.sql`. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
+- Backend for the tool: the `editorial_*` and `contributor_*` functions and `tool_me`, in the migrations from `20261216090000_editor_tool.sql`. The newest migration is `20270101090000_published_changes.sql`. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
 - Link previews: `src/preview/edge.ts`
 - Receiving: `supabase/functions/feed/index.ts`, and the job `feed-read` in the database
 - Writing drafts: `supabase/functions/write-draft/index.ts`, called by `requestDraft` in `editorialResource.ts`
@@ -150,7 +150,9 @@ Limits on where such code can stand, in `src/architecture.test.ts`: only the del
 
 ### Where a published text is shown to its writer, and changed by editors
 
-From the scan for US-0211 on 2027-01-01. How it works is in `architecture.md` under "A Contributor's Text After Publication".
+How it works is in `architecture.md` under "A Contributor's Text After Publication". US-0211 added these files, which have been found by name and not read: in `src/editorial/` `ChangeTextPage.tsx` and `KeptChange.tsx` for the writer, `ReviewChangePage.tsx` for the editor, `Comparison.tsx`, `DeleteChangeDialog.tsx` and `changeModel.ts`; `cypress/e2e/published-changes.cy.ts`; `supabase/tests/published_changes.test.sql`. `architecture.test.ts:95-102` says which of them belong to whom.
+
+The table is from the scan before US-0211 was built, so lines may have moved and some of it has been changed by it.
 
 | To change | Places |
 |---|---|
@@ -160,7 +162,7 @@ From the scan for US-0211 on 2027-01-01. How it works is in `architecture.md` un
 | The editors' inbox | `editorial_waiting` and `editorial_past_submissions` in `20261231110000`, `InboxPage.tsx` |
 | The decision | `editorial.refuse_text` and `editorial_publish` in `20261231110000`, `SubmissionPanel.tsx`, `DecisionDialog.tsx`, and `PublishPanel.tsx`, which shows other buttons while a text waits |
 | A new kind of record | The checks on `editorial.review_records` (`20261231090000:116-130`, `20261231110000:34-50`, `20261231140000:42-48`), `editorial.queue_mail`, `contributorModel.ts`, `Records.tsx` and the `record.*` texts |
-| Showing what differs | `diffText` in `versions.ts:122`. `Comparison` is private in `VersionsDialog.tsx:77` and compares an `ArticleContent`. |
+| Showing what differs | `diffText` in `versions.ts:122`. `Comparison` was private in `VersionsDialog.tsx`; there is now a file `Comparison.tsx`. |
 | Where text or pictures of a change may be kept | Wherever it is, it must be known to `public.pictures_to_delete`, `editorial.may_open_picture`, `editorial.image_is_used`, `editorial.delete_text`, `editorial_delete`, `editorial.text_fate`, `editorial.clean_text` and `editorial.erase_person` |
 | Tests | `contributor_decisions.test.sql`, `after_the_decision.test.sql`, `contributorWriting.integration.test.ts`, `contributor-writing.cy.ts`, `contributor-decisions.cy.ts`, `editorialStub.ts` |
 | What is said outside the tool | `guide.html:339`, film 4, perhaps the terms and the policy; see "Words that differ" in `business-overview.md` |
@@ -217,6 +219,8 @@ Here "the writer" is the job that has Claude write drafts. In `supabase/function
 ### Newest definitions
 
 Functions that have been replaced. The others stand where they were made. The migrations of US-0201 also change functions in another way: a helper, `pg_temp.change`, replaces a few words in the function that is there. The whole text of such a function is then in no file. Start from the migration in the middle column and apply the changes in the last one, and search all migrations for the function's name.
+
+`20270101090000_published_changes.sql` (US-0211) then changed words in these, on top of what the table says: `editorial.queue_mail`, `mail_next`, `editorial.contributor_text_json`, `editorial_waiting`, `editorial.any_article_json`, `editorial_records`, `editorial.take_down`, `editorial.remove_access`, `editorial_removal_preview`, `editorial.clean_one`, `editorial.due`, `editorial.erase_person`, `editorial.picture_room`, `editorial.may_open_picture`, `editorial.image_is_used`, `editorial.list_unused_images` and `pictures_to_delete`.
 
 | Function | Last written whole in | Changed by words in |
 |---|---|---|
@@ -362,6 +366,19 @@ Tests that such a page meets:
 | Build and deploy | `vite.edge.config.ts`, last in `npm run build`, makes `netlify/edge-functions/link-preview.js`, which Git ignores. `ci.yml:251-272` builds and uploads it. |
 | Live checks | The smoke test after a deploy, with `check_part` for a request with `Range` (`ci.yml:321`), and `check_preview` in `monitor.yml:71` |
 
+### What stands at the end of an article
+
+From the scan for US-0311 on 2027-01-01. Inside the article element, which has the article's language, `ArticleView.tsx:505-542` ends with corrections, sources of an analysis, the analyses it builds on, and the author box. Beside it, in the interface language, `ArticlePage.tsx:25-33` puts `SaveArticle`, `ReportError` and `RelatedContent`, for every kind of article. `ArticlePage.test.tsx:31-61` holds that apart. The tool's preview draws only the first part.
+
+| For something a reader presses there | Model |
+|---|---|
+| Look, name and messages of a button | `SaveArticle.tsx:27-82`: a status that is always in the page, an alert only for a failure, the headline in hidden text |
+| Something kept in the browser | `readingList.ts`: checks what it reads, follows other tabs, and answers false when storage is blocked |
+| Something sent to be stored | `contactResource.ts`, `contactHandler.ts`, `contact_save` |
+| Something fetched without disturbing the article | `RelatedContent.tsx` with `useNearScreen.ts` |
+| Reduced motion | `app.css:254-263` for styles, `motion.ts:14, 26` for code |
+| Missing | A gathered announcement for several quick presses, a way to write numbers, and plurals |
+
 ### Where something for a signed-in reader would touch the code
 
 Nothing of this kind exists. These are the places and limits that are there today.
@@ -373,7 +390,7 @@ Nothing of this kind exists. These are the places and limits that are there toda
 | Routes | In `App.tsx`, inside `Layout` |
 | Navigation | The right-hand group in `SiteHeader.tsx:74-99`, `MORE_ITEMS` in `SiteMenu.tsx:16`, the footer, and the addresses in `navigation.ts`. `shell.cy.ts` checks that every header item fits from 305 px, in both languages. |
 | Page headers | `netlify.toml` sets `noindex` and `no-referrer` only for `/redaktion`. `useDocumentMeta` can set `robots`. The link preview function runs for every other page and gives an unknown address the general preview. |
-| Something beside an article that is not part of it | `ArticlePage.tsx:13-29` adds `ReportError` and `RelatedContent` around `ArticleView`, so the tool's preview does not get them |
+| Something beside an article that is not part of it | See "What stands at the end of an article" |
 | Something on a card | `ArticleCard.tsx:36-70` is one link. The link to the other language stands after it (`:76-88`), since a control cannot be inside a link. |
 | A page with a list | `ReadingListPage.tsx` and `SearchPage.tsx`: heading, `Skeleton`, `StatusMessage` with a retry, list. `EmptyState` for an empty one, and `ArticleFeedList` with `LoadMore`, which moves focus to the first new card. |
 | Reading data | `useResource` in `useArticle.ts` is private to the file, only reads, and keeps nothing. The only public code that sends something to be stored is `contactResource.ts`. |
@@ -442,11 +459,11 @@ Words that are easily mixed up:
   - stand-ins in `cypress/support/` and `scripts/articles-stub-server.ts` if the site calls it. The stub server answers 404 for anything but `articles`.
   - a paragraph in `supabase/README.md`, also about its secret
 - **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`; the jobs for `contact`, `mail`, `pictures` and `access` work out theirs from that. A job that only runs SQL needs neither, as `contact-delete` and `texts-clean`. `source_analyses.test.sql:329` shows how a job's schedule is tested. The jobs are listed in `technology-stack.md`.
-- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20261231140000_leaving.sql`. Names of today's date do that again since 2027-01-01. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
+- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20270101090000_published_changes.sql`. Names of today's date do that again since 2027-01-01. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
 - **Function for editors**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration
-  - the number of functions in `supabase/tests/editor_tool.test.sql` (`:96-100`), forty-five today. The test calls every function with this prefix as people who are not editors and expects a refusal.
+  - the number of functions in `supabase/tests/editor_tool.test.sql` (`:96-100`), forty-nine today. The test calls every function with this prefix as people who are not editors and expects a refusal.
   - a call in `editorialResource.ts` and a mapper in `model.ts`, `contributorModel.ts`, `analysisModel.ts` or `attitudesModel.ts`
   - the mocked functions at the top of the page's test, such as `ArticleEditPage.test.tsx`
   - a stand-in in `cypress/support/editorialStub.ts`, which answers 404 for an unknown name

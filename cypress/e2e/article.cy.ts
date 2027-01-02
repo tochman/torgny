@@ -17,7 +17,9 @@ const EN_SLUG = 'liberal-democracy-needs-better-arguments';
 
 /** Related content is loaded when the reader nears the end of the article (NFR3). */
 function readToTheEnd() {
-  cy.get('[data-testid="author-box"]').scrollIntoView();
+  // The last thing before what is loaded near the end. Cypress shows the page in a frame, where the margin of
+  // useNearScreen has no effect.
+  cy.get('[data-testid="report-error"]').scrollIntoView();
 }
 
 describe('Article page', () => {

@@ -9,7 +9,7 @@ Torgny is an online magazine about politics, ideas and Europe, for readers in Sw
 | Person | What they can do |
 |---|---|
 | Reader | Read and search everything that is published, without an account |
-| Contributor | Invited by an editor. Sign in at `/redaktion` to write, save, preview and submit texts with pictures, take a submitted text back, read the editors' comment, change a returned text and submit it again, delete texts that were never public, and read a published one and copy its link (US-0201). Cannot change a published text. Sees only their own texts and never publishes. |
+| Contributor | Invited by an editor. Sign in at `/redaktion` to write, save, preview and submit texts with pictures, take a submitted text back, read the editors' comment, change a returned text and submit it again, delete texts that were never public, and read a published one and copy its link (US-0201). Can suggest a change to a published text, which an editor decides about (US-0211). Sees only their own texts and never publishes. |
 | Editor | Sign in at `/redaktion` to write, preview, schedule, publish, change, take down, archive and restore articles, to compare an article with its earlier versions and put one back, to link a translation to its original, to find images on Wikimedia Commons, to add and change contributors, to invite people to write and take away or give back their access, to publish, return or decline what they submit, to enter reports of errors and publish corrections, and to read received analyses, decide about them, publish them, link them to articles and ask for a draft from a selected one. Every editor can do all of this. An editor who has been given the right can also change the attitudes to the parties. |
 | Administrator in the tool | An editor with the administrator right (US-0612). Can also delete an archived article permanently. |
 | Administrator of Supabase | Add and remove editors, give and take away the administrator right and the right to change the attitudes, enter ads, add sources and their secrets, set the budget and the key for drafts, and change anything directly in the database |
@@ -158,30 +158,39 @@ How long things are kept:
 | Name, e-mail address, decisions, account | 12 months after the access was removed. The account only if it was made for Torgny and is not used for anything else. |
 | Invitation that is never used | 12 months after it was last sent |
 
-Limits of what is built: no open registration, no automatic saving, no several authors, no confirmation to the writer that a text has come in, no change to a published text, and a writer cannot close the account in the tool.
+Limits of what is built: no open registration, no automatic saving, no several authors, no confirmation to the writer that a text has come in, and a writer cannot close the account in the tool.
 
 **Words that differ.** US-0214 made the e-mails say "avböjt" and "schemalagd", as the tool does. Terms and policy still say "tackar nej". The terms give the 12 months for a declined text without the exceptions above.
 
 ## Changing a published text (US-0211)
 
-In progress since 2027-01-01 (`docs/epics/EPIC-02-contributor-publishing.md:199-213`). The wish: a contributor corrects or improves their own text after publication by submitting changes. Decided 2026-12-30: every such change is reviewed by an editor before it is public. Nothing else is decided, and nothing is built.
+Deployed 2027-01-01 (pull request #47, `docs/epics/EPIC-02-contributor-publishing.md:199-220`). A contributor corrects or improves their own text after publication by submitting a change, and an editor decides. According to the epic it has not been tried with real e-mails, a screen reader, Safari or Firefox.
 
-| Today | |
+- The writer explains what is changed and why. An editor publishes the change or sends it back with a comment. There is no decline. Readers see the published text as usual until then.
+- One text has at most one change at a time. Headline, standfirst, body and the lead image can be changed; address, byline, label and date of publication stay.
+- Before publishing, the editor says whether readers need a visible correction, and it is then published in the same step.
+- Changes give e-mails as new texts do, within the same limits.
+- When an editor changes a published text directly, its writer sees in the tool that it was changed, and when.
+- Removing a published text is still asked for by e-mail.
+- The guidebook and film 4 were corrected in the same release. They were not read again in the scan for US-0311.
+
+How it works in the code is in `architecture.md` under "A Contributor's Text After Publication".
+
+## Clapping for an article (US-0311)
+
+In progress since 2027-01-01 (`docs/epics/EPIC-03-community-and-debate.md:179-211`). The wish: a reader shows appreciation by clapping, several times if they liked the article a lot, as on Medium. Nothing is built, and the story's list "To decide" is open: who can clap, the limit, where the button and total stand, whether two language versions share a total, which articles can get claps, and whether writers see them.
+
+What today's product sets as limits:
+
+| Subject | Today |
 |---|---|
-| The writer | Reads the whole published text in the tool, opens it and copies its address. To have something changed they write an e-mail to Torgny, and the tool says so. |
-| An editor | Changes the text in the working version and publishes the changes. Readers see nothing before that. The address, byline, label and date of publication stay, and the article shows "Uppdaterad". |
-| The writer's own copy | Is then replaced with what was published. The writer is not told. |
-| Small and material changes | Nothing in the data tells them apart. An editor decides whether readers also get a correction, by the guideline of US-0607 below. |
+| Readers | Have no accounts, and Torgny knows nothing about them. A limit for each reader has nothing on the server to rest on. |
+| Two languages | Are two articles. Corrections and dates belong to one; search and the reading list treat them as one. |
+| Kinds of article | Format and origin are known. Nothing says that an article is about a serious event. |
+| Words | No text on the site, in the terms or in the guide mentions reactions or numbers of readers |
+| Privacy policy | Lists everything that is saved in the browser, and says "no visitor statistics". It needs a new version before anything about claps is saved, see below. |
 
-What is said in words today:
-
-- The guidebook and the fourth film say that a writer cannot change a published text and shall write to the editors. Both would become wrong, and so would three texts in the tool. No test notices the sentences.
-- No sentence in the terms or the privacy policy becomes false, but neither says what happens to a change that waits or is declined.
-- Five of the seven e-mails would mislead if they were sent about a change, since the text stays public.
-
-The product questions, among them whether one change or several can wait, what return and decline mean, how long a change that was not accepted is kept, and what happens when an editor has changed the text meanwhile, are listed with their options in `developer-scan.md` of the intent edit-published-text, together with each sentence and its place. How it works in the code is in `architecture.md` under "A Contributor's Text After Publication".
-
-EPIC-02 still leaves open whether a contributor can withdraw a contribution. EPIC-06 has a criterion that waits for this story: a contributor edits only their own article, only within what US-0211 allows, and the server refuses everything else (US-0612).
+Where it touches the code is in `architecture.md` under "What a Visitor Can Make the Server Store" and "What an Article Page Costs, and What Is Cached", and with lines in `developer-scan.md` of the intent article-claps.
 
 ## Guide for writers (US-0214)
 
@@ -364,8 +373,8 @@ This changed a decision from 2026-12-15 that the tool does not show the copies (
 
 | Status on 2027-01-01, from `docs/FEATURES.md` | Stories |
 |---|---|
-| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0201, US-0202, US-0205, US-0206, US-0210, US-0213, US-0214, US-0403, US-0501, US-0502, US-0506, US-0601, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002, US-1007, US-1013 |
-| In progress or partly live | US-0106 (saving an article; released, but still marked in progress), US-0211 (changing a published text), US-0401 (accounts and sign-in), US-0605 (roles) |
+| Deployed | US-0001, US-0002, US-0101, US-0102, US-0103, US-0104, US-0105, US-0108, US-0110, US-0111, US-0201, US-0202, US-0205, US-0206, US-0210, US-0211, US-0213, US-0214, US-0403, US-0501, US-0502, US-0506, US-0601, US-0603, US-0607, US-0609, US-0612, US-0613, US-0614, US-0701, US-0703, US-0704, US-0705, US-0706, US-0710, US-0711, US-0713, US-0901, US-1002, US-1007, US-1013 |
+| In progress or partly live | US-0106 (saving an article; released, but still marked in progress), US-0311 (clapping for an article; nothing built), US-0401 (accounts and sign-in), US-0605 (roles) |
 
 EPIC-02, EPIC-04 and EPIC-06 were read again on 2027-01-01, the others on 2026-12-30. Everything else is a planned draft that has not been reviewed. What readers see of sources (US-0107), processed images (US-0109) and the editorial calendar (US-0610) build on the editor tool. Terms for readers and records of personal data (US-1001, US-1006) are also only planned.
 

@@ -111,7 +111,7 @@ Writing a draft is described under "How a Draft Is Written", and a contributor's
 
 ### Contributors and Their Texts
 
-Built in US-0201, live since 2026-12-31, in the six migrations from `20261231090000` to `20261231140000`. What the writer sees is in the scan of the intent writers-guide, `developer-scan.md`; the limits are in `business-overview.md`.
+Built in US-0201, live since 2026-12-31, in the six migrations from `20261231090000` to `20261231140000`. Changes to a published text came with US-0211 in `20270101090000`, see the next section. What the writer sees is in the scan of the intent writers-guide, `developer-scan.md`; the limits are in `business-overview.md`.
 
 **A person.** A row in `editorial.contributors`: invited until the terms are accepted, then active, and removed when `removed_at` is set. It holds the account, the address and the profile (`profile_id`). The profile is a row in `public.contributors`, hidden until `visible_from`, which a trigger sets when the first text becomes public.
 
@@ -138,17 +138,21 @@ Built in US-0201, live since 2026-12-31, in the six migrations from `20261231090
 
 ### A Contributor's Text After Publication
 
-From the scan for US-0211 on 2027-01-01. A contributor cannot change a published text in the tool today. The file and line of each statement are in `developer-scan.md` of the intent edit-published-text, with the open decisions.
+Since US-0211, live 2027-01-01, a contributor writes a change to a published text and an editor publishes it or sends it back. It is built in `20270101090000_published_changes.sql`, which was read in full; the pages in the tool were not.
 
-**What the writer can do.** Read the whole text, as last published, on the page where it was written; open and copy its public address; and write an e-mail. `contributor_save`, `contributor_submit` and `contributor_delete` answer `state_changed` for `accepted`, and no picture can be added.
+- **A change is a row of its own.** `editorial.text_changes` holds at most one for each text, as `draft`, `waiting` or `returned`, with an explanation to the editors. The writer's copy, the working version and the public row are untouched until an editor publishes it, so editors can go on working with the article. `contributor_save`, `contributor_submit` and `contributor_delete` still answer `state_changed` for a published text; the change has functions of its own.
+- **What can be changed**: headline, standfirst, body and lead image. The change keeps a fingerprint of the public text it was started from.
+- **Publishing** (`editorial_publish_change`) lays the change over what readers see, runs the ordinary checks, writes through `editorial.release`, keeps a copy as `changes_published`, refreshes the writer's copy, and writes a correction in the same step if the editor says that readers need one. It answers `has_changes` when editors have saved something that is not published, until they accept that it goes.
+- **The record** is `editorial.change_records`, apart from `review_records`. It gives three kinds of e-mail of its own, and one about the change can wait beside one about the text.
+- **The change goes** when it is published, when the writer deletes it, when the text is deleted, and 30 days after the access was removed. Taking the text down closes one that waits.
 
-**What already holds for a change**
+**What held before and still does**
 
 - A saved change to a public article stays in `editorial.articles` until somebody publishes it. Only `editorial.release` writes the public text, in one step, so readers never see half a change.
 - The publication action `update` keeps the address, the byline, the origin and the publication date, leaves a full copy and moves "Uppdaterad".
-- The action `publish` is refused for an article that is already published. `update` is the only way, and for a contributor's text it makes no record of a decision, so the writer gets no e-mail.
+- The action `publish` is refused for an article that is already published. For an editor's own changes `update` is the only way, and for a contributor's text it makes no record of a decision, so the writer gets no e-mail. Since US-0211 the writer sees in the tool that the text was changed, and when.
 
-**What is built for a text that is not public**
+**Why a change is not kept in the text's own row.** From the scan before US-0211. The parts below are for a text that is not public. The functions for pictures, for the nights and for erasing a person have since been told about changes.
 
 | Part | What it does | If a public text went through it |
 |---|---|---|
@@ -444,6 +448,25 @@ E-mail to contributors goes other ways, through `access` and `mail`, with `_shar
 - If a function is ended between storing and sending, only the stored row tells. A contact message is therefore tried again when its last attempt began more than 50 minutes ago, and a draft attempt that is not finished in 8 minutes counts as failed when it is next read (`20261219090000:117-126`).
 - The migrations, tests and handlers are in a public repository, so any rule against spam can be read there.
 
+### What a Visitor Can Make the Server Store
+
+From the scan for US-0311 (clapping) on 2027-01-01. Nothing for claps is built. The contact form above is the only way for a visitor to store something, so these are the limits that anything similar meets:
+
+- **No visitor is recognised.** No function reads an address or sets an id, so a limit can be held for each call or for everybody together, not for each person. An id or a hashed address would be new, and the privacy policy does not describe it.
+- **The same call again** is recognised by its content within 24 hours (`contact_save`), which does not work for calls that are alike by nature. No call from a visitor carries an id.
+- **The public key opens the database's own address too.** What is granted to `anon` can be called past any edge function. A function for an edge function only is granted to `service_role`, as `contact_*`.
+- **A number on `public.articles`** would be readable by all, move `updated_at` at every change through a trigger, and wait for the same row lock as an editor who publishes.
+
+### What an Article Page Costs, and What Is Cached
+
+| Step | Calls `get` | Cached |
+|---|---|---|
+| Link preview at Netlify, before the page is sent | Yes, at most 1.5 seconds (`linkPreview.ts:171-203`) | No (`edge.ts:60-61`) |
+| The early request in `index.html`, or else `useArticle` | Yes, once | No; the early answer is used once, within 30 seconds |
+| Related content, within 600 px of the end | No, `related` | No |
+
+Opening an article therefore calls `get` twice, each with six queries at once and a count (`articleHandler.ts:500-514`). One that fails takes the whole article with it. The function sends no cache header, and no page asks again by itself, so a number in the answer is right when the page opens and then stands still. Related content shows the other way: a request of its own, which takes no space until it is ready and is left out without a word when it fails.
+
 ### Texts That Need a Release
 
 From the scan for US-1007 on 2026-12-29. No text on a fixed page can be changed without a release. The contact address, the About page, the invitation, the privacy policy, the terms and the editorial line are all code, as are the words of every e-mail, and no table or tool page holds page text. The guidebook and the films are files, and are also made again by hand. What editors can change is articles, contributors, corrections and the attitudes to the parties.
@@ -559,7 +582,8 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 | The tool calls database functions directly, not an edge function | Each save or publication is one transaction, and the rules are in one place |
 | Working versions and received analyses live in a private schema, apart from what readers see | Neither can leak through the API. Changes to a published article wait until they are published. |
 | A contributor's text has two copies, one for each side | An editor cannot read a draft before it is submitted, and a writer cannot change what an editor is deciding about. What changes hands is written in each step. |
-| A contributor's text is held by one side at a time | No two people can write over each other, but nobody can work on a change while the text stays open to the other side. See "A Contributor's Text After Publication". |
+| A contributor's text is held by one side at a time | No two people can write over each other. |
+| A change to a published text is a row beside it | The text stays open to the editors while the writer works, and a change started from an older text is noticed by its fingerprint. See "A Contributor's Text After Publication". |
 | Editors and contributors have functions with different names | The access tests cover each kind, and neither can be called by the other |
 | A link's code stands after `#`, and only its fingerprint is stored | No log or database gives a working link |
 | E-mails about texts are queued by the database in the same transaction as the decision | A decision is never lost or told wrongly because the mail service is down |
@@ -592,7 +616,7 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 | Database changes are additive first and removed later | The old site keeps working during a deploy. The removal step for `author_name` is still to be done. |
 | Homepage slots are chosen by newest item per format, external analyses left out of the lead; the ad is the newest one that is active | No manual curation exists. Publishing or unpublishing changes the homepage at once. |
 | Images are styled in the browser | Ordinary photos can be used; every visit repeats the work |
-| Records are only added, and foreign keys do not cascade, except those of `article_translations` | A delete must name each table it clears |
+| Records are only added, and foreign keys do not cascade, except those of `article_translations`, `text_changes` and `change_records` | A delete must name each table it clears |
 | A link between languages stands beside the articles, not in them | It applies at once, and no version, save or publication can change it by accident |
 | A correction stands beside the article, without a key to it | It reaches readers without publishing the text, no save or earlier version can change it, and it outlives a permanent delete. Nothing ties it to the publication that changed the text. |
 | The reading list and the language are kept in the reader's browser only | Torgny holds nothing about a reader, but a list cannot follow the reader to another device |
@@ -603,8 +627,8 @@ Built in US-0612, in `20261223090000_article_archive.sql`; `editorial_delete` an
 
 ### Improvement Opportunities
 
-- A contributor cannot suggest a change to a published text, and is not told when an editor makes one (US-0211).
-- An article has no id that is common to its language versions, which anything that refers to an article over time would need (US-0106).
+- An article has no id that is common to its language versions, which anything that refers to an article over time would need (US-0106, and claps in US-0311 if the versions share a total).
+- Nothing lets the server limit one visitor without limiting all. See "What a Visitor Can Make the Server Store".
 - Readers have no accounts, and closed sign-up is part of what protects an editor's access. See "Accounts Today".
 - Addresses do not carry the interface language.
 - Two mechanisms join language versions: a link for own articles, a shared id for external analyses. Search and alternates know only the first.
@@ -760,32 +784,31 @@ sequenceDiagram
 
 Text fallback: the writer writes, adds pictures and saves, and submits when the text is ready. The database puts an e-mail to Torgny's mailbox in the queue and asks the mail function to send it. An editor finds the text in "Inkommet", reads it and may change it. Publishing it, or setting a time, returning it with a comment or declining it with one each puts an e-mail to the writer in the queue. A returned text can be changed and submitted again. Until an editor has decided, the writer can take the text back. The first publication also makes the writer's profile visible.
 
-### How a contributor's published text is changed today
+### How a contributor's published text is changed
 
 ```mermaid
 sequenceDiagram
   participant W as Writer
-  participant T as Tool
-  participant E as Editor
   participant D as Database
+  participant E as Editor
   participant P as public.articles
-  W->>T: Opens the published text
-  T-->>W: The text to read, the public address, Skriv till Torgny
-  W->>E: E-mail with what should change
-  E->>T: Changes the article and saves
-  T->>D: editorial_save
+  W->>D: contributor_save_change
+  W->>D: contributor_submit_change, with an explanation
   Note over D,P: Readers still see the old text
-  E->>T: Publicera ändringar
-  T->>D: editorial_publish, update
-  D->>P: The new text, same address and date
-  D->>D: Event changes_published with a copy, and the writer's copy refreshed
-  Note over D,W: No record of a decision and no e-mail
-  opt The error affected understanding
-    E->>T: Publishes a correction
+  D-->>E: E-mail to Torgny, and the change in the inbox
+  E->>D: editorial_change, and perhaps editorial_save_change
+  alt Published
+    E->>D: editorial_publish_change, with or without a correction
+    D->>P: The new text, same address and date
+    D->>D: Copy kept, correction written, change removed
+    D-->>W: E-mail
+  else Sent back
+    E->>D: editorial_return_change, with a comment
+    D-->>W: E-mail
   end
 ```
 
-Text fallback: the writer opens the published text in the tool and can only read it, open its public address and write an e-mail. An editor makes the change in the article and saves it, which readers do not see. When the editor publishes the changes, the public text is replaced in one step with the same address and publication date, a full copy is kept with the event `changes_published`, and the writer's copy in the tool is refreshed. The writer gets no message. If the error affected how the text is understood, the editor also publishes a correction, as a step of its own.
+Text fallback: the writer saves a change to the published text and submits it with an explanation. Readers still see the old text. Torgny's mailbox gets an e-mail, and an editor looks at the change beside the published text and may adjust it. If the editor publishes it, the public text is replaced in one step with the same address and publication date, a full copy is kept, a correction to readers is written if the editor says that one is needed, and the writer gets an e-mail. If the editor sends it back, the writer gets the comment by e-mail and can go on with the change. Until an editor has decided, the writer can take it back. An editor can still change the article directly, as before; the writer then gets no e-mail.
 
 ### Sending a message with the contact form
 

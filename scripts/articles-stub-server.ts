@@ -10,10 +10,14 @@ import {
   type PicturesRepository,
 } from '../supabase/functions/_shared/picturesHandler.ts';
 import { SITE } from '../cypress/fixtures/site.ts';
+import { createClapsStub } from '../cypress/support/clapsStub.ts';
 import { createInMemoryRepository } from '../cypress/support/inMemoryRepository.ts';
 
 const PORT = Number(process.env.ARTICLES_STUB_PORT ?? 54321);
 const PATH = '/functions/v1/articles';
+/** An article's claps, so that what they cost is measured too (US-0311 NFR2). */
+const CLAPS_PATH = '/functions/v1/claps';
+const answerClaps = createClapsStub();
 const MAX_BODY_BYTES = 16 * 1024;
 
 const CORS_HEADERS = {
@@ -112,7 +116,7 @@ const server = createServer((req, res) => {
     sendSmallerPicture(new URL(req.url ?? '', 'http://127.0.0.1').searchParams, res);
     return;
   }
-  if (path !== PATH) {
+  if (path !== PATH && path !== CLAPS_PATH) {
     send(res, 404, { error: 'Not found.' });
     return;
   }
@@ -131,6 +135,10 @@ const server = createServer((req, res) => {
         input = text === '' ? null : JSON.parse(text);
       } catch {
         send(res, 400, { error: 'Request body must be JSON.' });
+        return;
+      }
+      if (path === CLAPS_PATH) {
+        send(res, 200, answerClaps(input));
         return;
       }
       return handleArticlesRequest(input, repository, console).then((response) => send(res, response.status, response.body));

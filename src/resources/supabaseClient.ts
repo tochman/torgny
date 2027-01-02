@@ -12,6 +12,7 @@ export interface SupabaseFunctionsClient {
 }
 
 let client: SupabaseFunctionsClient | undefined;
+let lastingClient: SupabaseFunctionsClient | undefined;
 
 export class MissingSupabaseConfigError extends Error {
   constructor(missing: string[]) {
@@ -24,8 +25,19 @@ export class MissingSupabaseConfigError extends Error {
 }
 
 export function getSupabaseClient(): SupabaseFunctionsClient {
-  if (client) return client;
+  client ??= connect();
+  return client;
+}
 
+/** As above, and the browser finishes its calls after the reader has left the page (US-0311 FR3.1). */
+export function getLastingClient(): SupabaseFunctionsClient {
+  lastingClient ??= connect({
+    customFetch: (input, init) => fetch(input, { ...init, keepalive: true }),
+  });
+  return lastingClient;
+}
+
+function connect(options?: { customFetch: typeof fetch }): SupabaseFunctionsClient {
   const url = import.meta.env.VITE_SUPABASE_URL;
   const anonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
   const missing = [
@@ -36,10 +48,10 @@ export function getSupabaseClient(): SupabaseFunctionsClient {
     throw new MissingSupabaseConfigError(missing);
   }
 
-  client = {
+  return {
     functions: new FunctionsClient(`${url.replace(/\/+$/, '')}/functions/v1`, {
       headers: { Authorization: `Bearer ${anonKey}`, apikey: anonKey },
+      ...options,
     }),
   };
-  return client;
 }

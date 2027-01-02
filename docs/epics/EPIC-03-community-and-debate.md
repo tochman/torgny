@@ -6,7 +6,7 @@
 
 > Comments, structured debate, discussion following and participation. Torgny should encourage thoughtful participation rather than maximize comment volume or outrage, and support interaction across Swedish and English.
 
-**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307, US-0308, US-0309, US-0310
+**Stories:** US-0301, US-0302, US-0303, US-0304, US-0305, US-0306, US-0307, US-0308, US-0309, US-0310, US-0311
 
 **Status:** Working draft — product review required. Stories are draft requirements, not approved implementation scope.
 
@@ -175,6 +175,39 @@
   - [ ] An appeal does not automatically reverse the original moderation action.
   - [ ] The appeal process does not disclose private information about reporters or other participants.
 - **Dependencies:** US-0306, US-0604, US-0608
+
+**US-0311: Clap for an article** ✅ Done
+
+- As a **reader**, in order to **show the writer how much I appreciated an article, without having to write a comment**, I would like to **clap for it, several times if I liked it a lot**.
+
+- **Epic:** EPIC-03
+- **Status:** Done 2027-01-02: built and approved, not released yet.
+- **Plan when work starts:** the express plan with mockups. That is the saved plan `content-guide`.
+- **Priority:** TBD
+- **Complexity:** TBD
+- **Background:** Medium has the same function. A reader there can clap up to 50 times for one article, and everybody sees the total.
+- **Acceptance Criteria:**
+  - [x] **User experience:** Given a published article, when a reader presses the clap button, then their clap is counted and the button shows it at once.
+  - [x] **User experience:** Given a reader has clapped, when they press again, then one more clap is added, up to a limit for each reader and article.
+  - [x] **User experience:** Given a reader has reached the limit, when they press again, then nothing is added, and a text in Swedish and English says that the limit is reached.
+  - [x] **User experience:** The reader sees the article's total and how many of the claps are their own, also when they come back in the same browser.
+  - [x] **User experience:** Given a reader has clapped by mistake, when they choose to take their claps back, then their claps are removed from the total.
+  - [x] **User experience:** Readers see only an icon and the total, as on Medium. An article without claps shows the icon and no zero.
+  - [x] **Accessibility:** The button works with the keyboard alone and with a screen reader, which hears the reader's own number without being interrupted for every clap. Movement is left out for readers who have asked for less of it.
+  - [x] **Technical/product behaviour:** Given a reader claps several times quickly, when the claps are sent, then they go together in few calls, and a call that is tried again is not counted twice.
+  - [x] **Technical/product behaviour:** Given the claps cannot be saved, when the reader has clapped, then they are told, and the number does not show claps that were lost.
+  - [x] **Technical/product behaviour:** The server holds the limit for each call and slows down automatic clapping. Only published articles can get claps.
+  - [x] **Technical/product behaviour:** Claps never slow down or block the article. If the number cannot be fetched, the article is shown without it.
+  - [x] **Privacy:** What Torgny saves cannot show what a person has clapped for. The privacy policy says what is saved in the browser and on the server before the function is released.
+  - [x] **Business:** Claps are described as appreciation, not as votes or agreement, and do not decide which articles are shown first.
+- **Decided by the product owner 2027-01-01:**
+  - Everybody can clap, without an account, up to 50 times for each article. Somebody who clears their browser or changes device can clap again, so the total is a friendly signal and not exact statistics.
+  - A random code in the browser, a new one for each article, identifies the reader's claps. The reader's IP address is saved hashed, apart from the claps, only to stop mass clapping, and is deleted after 24 hours.
+  - An article in Swedish and its English translation share one total while they are linked.
+  - All published articles can get claps, and an editor can turn claps off for a single article.
+- **Proposed, approved with the requirements:** the button and the total are only at the end of the article. Writers do not see the claps in the tool yet; that can become a story of its own.
+- **Not included:** lists of who has clapped, a button for disliking, e-mails about claps, and lists of the most applauded articles.
+- **Dependencies:** US-1002 (the privacy policy)
 
 
 ## Outstanding product decisions
