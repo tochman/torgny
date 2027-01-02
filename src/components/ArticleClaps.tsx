@@ -16,9 +16,15 @@ const PAUSE_MS = 1_000;
 /** How long the bubble stays after the last press. */
 const BUBBLE_MS = 4_000;
 
-const HAND =
-  'M8.6 12.6 5.3 9.3a1.4 1.4 0 0 1 2-2l4.3 4.3M11 11 6.8 6.8a1.4 1.4 0 0 1 2-2l5 5M13.2 9.2 9.9 5.9a1.4 1.4 0 0 1 2-2l5.3 5.3V7.4a1.5 1.5 0 0 1 3 0v6.4a6 6 0 0 1-1.8 4.3l-1 1a6 6 0 0 1-8.5 0l-4.6-4.6a1.4 1.4 0 0 1 2-2l2.3 2.3';
-const LINES = 'M17.2 1v2.2M20.7 2.2l-1.3 1.7M3 17.5l-1.8.8M5.2 20.5l-1.2 1.5';
+/**
+ * Two hands that clap, drawn for Torgny in a square of 512: the lines, the palm and fingers of the hand in
+ * front, and the marks beside them.
+ */
+const HANDS =
+  'M62 212l9 16-9 4-7 4-6 6-4 6-3 8-2 8 1 9 2 8 91 145 18 23 20 20 22 15 24 10 10 2 15 3 20-1 15-2 11-4 9-3 15-8 19-14 13-13 7-8 12-18 7-15 3-10 4-19 2-27 8-17 5-19 3-18 1-19-1-20-3-20-9-41-23-80-5-10-7-7-9-6-9-3-10 0-10 2-9 4-8 7-5 8-4 10-1 0-38-59-6-7-8-5-13-4-7 0-7 1-12 6-9 10-9-5-10-3-9-1-10 2-9 5-8 7-5 9-3 11-11 1-10 4-8 6-6 9-4 9-1 11 2 10 5 11-10 4-7 4-6 6-4 8-3 8-1 9 1 9zM318 170l-2-2-8-27 0-8 2-6 4-4 6-3 7 0 4 2 4 2 2 3 2 5 27 97 7 37 0 5-2 2-3 0-2-2-21-74-3-7-4-7-6-5-6-4zM65 272l-1-5 0-5 2-4 4-4 4-2 5-1 5 1 4 3 3 3 58 94 6 4 6 0 5-3 3-4 1-4-1-4-80-129-1-4 0-5 1-4 2-4 5-3 6-1 6 1 5 4 80 128 4 3 5 2 5-2 5-4 2-5 0-5-85-135-1-5 0-4 1-4 2-4 5-3 7-2 6 2 4 4 84 134 4 3 4 2 5-1 6-4 3-5-1-6-72-115-2-8 3-7 5-5 6-2 7 2 5 4 79 126 3 3 4 2 5 0 4-3 3-4 1-4-18-61 0-8 3-7 6-4 7-2 8 2 5 4 3 6 24 87 8 38 2 27-2 25-3 16-9 21-9 14-11 12-7 6-15 11-21 10-20 4-15 0-20-3-19-9-13-8-12-10-12-12-11-13-10-15zM270 195l-3 2-3-2-61-98-2-5 1-6 3-5 4-3 5-2 5 1 4 1 4 4 57 91 0 3-9 9zM171 138l-3 1-2-2-21-34-1-6 2-5 4-4 5-3 8 0 6 4 22 33-1 4-11 5zM121 139l-9 8-2-1-4-6-2-6 1-6 3-4 4-4 6-1 5 0 7 5 4 6 0 2-2 2z';
+const FRONT_HAND =
+  'M63 273l83 133 11 15 11 14 11 12 13 10 13 8 20 9 20 3 15 0 21-5 21-10 16-11 7-6 10-12 10-14 9-21 3-17 2-25-2-27-8-38-24-88-4-6-6-5-8-2-8 2-6 5-4 8 0 8 18 60-1 4-2 4-3 1-4 1-3-2-3-2-80-127-6-4-7-2-7 3-6 5-2 4-1 4 2 9 72 115 1 4-2 4-5 4-5 1-3-2-3-2-84-135-5-4-7-2-8 2-5 4-3 4-1 5 0 5 2 5 84 135 0 4-1 4-5 3-4 2-4-1-3-3-80-128-6-5-7-1-6 1-6 4-3 4-1 5 0 5 1 5 80 128 1 4-1 4-2 2-5 3-5 0-4-3-59-94-3-4-5-2-5-2-6 1-5 3-4 4-2 5 0 6z';
+const MARKS = 'M344 20v34M422 42l-20 30M482 106l-34 14';
 
 type ClappedArticle = Pick<Article, 'id' | 'headline' | 'language'>;
 type Notice = 'max' | 'saveFailed' | 'undoFailed' | 'limit';
@@ -303,22 +309,18 @@ function Claps({ article, fetchedTotal }: { article: ClappedArticle; fetchedTota
           <svg
             // A new one for each press, so that the movement starts again.
             key={presses}
-            width="34"
-            height="34"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            strokeLinecap="round"
+            width="40"
+            height="40"
+            viewBox="0 0 512 512"
+            fill="currentColor"
             aria-hidden="true"
             className={`overflow-visible ${presses > 0 ? 'animate-clap' : ''}`}
           >
             {own > 0 && (
-              <path d={HAND} stroke="none" className="fill-accent" data-testid="claps-own-mark" />
+              <path d={FRONT_HAND} className="fill-accent" data-testid="claps-own-mark" />
             )}
-            <path d={HAND} />
-            <path d={LINES} />
+            <path d={HANDS} fillRule="evenodd" />
+            <path d={MARKS} stroke="currentColor" strokeWidth="24" strokeLinecap="round" />
           </svg>
           <span className="sr-only">
             {t('claps.button')}
