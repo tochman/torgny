@@ -231,6 +231,21 @@ export const sv = {
   'search.emptyText': 'Kontrollera stavningen eller prova ett annat ord.',
   'search.emptyFilteredText': 'Ändra sökningen, eller rensa filtren för att söka bland alla artiklar.',
 
+  // Claps (US-0311). Readers see only the icon, the total and the short words in the bubble. Appreciation,
+  // never votes or agreement (FR2.5).
+  'claps.button': 'Applådera',
+  'claps.total.one': '{count} applåd',
+  'claps.total.other': '{count} applåder',
+  'claps.own': '+{count}',
+  'claps.given': 'Du har gett {count} av 50 applåder.',
+  'claps.undo': 'Ångra',
+  'claps.undoLong': 'Ta tillbaka mina applåder',
+  'claps.undone': 'Dina applåder är borttagna.',
+  'claps.max': '+50 är max',
+  'claps.saveFailed': 'Kunde inte sparas',
+  'claps.undoFailed': 'Kunde inte ångras',
+  'claps.limit': 'För många applåder från ditt nätverk i dag',
+
   // Saved articles (US-0106). The list is only in the browser: never promise more than that.
   'save.button': 'Spara artikeln',
   'save.saved': 'Artikeln finns i din läslista.',
@@ -540,6 +555,19 @@ export const en: Dictionary = {
   'search.emptyArticlesTitle': 'No articles match “{text}”',
   'search.emptyText': 'Check the spelling or try another word.',
   'search.emptyFilteredText': 'Change your search, or clear the filters to search all articles.',
+
+  'claps.button': 'Clap',
+  'claps.total.one': '{count} clap',
+  'claps.total.other': '{count} claps',
+  'claps.own': '+{count}',
+  'claps.given': 'You have given {count} of 50 claps.',
+  'claps.undo': 'Undo',
+  'claps.undoLong': 'Take back my claps',
+  'claps.undone': 'Your claps have been removed.',
+  'claps.max': '+50 is the limit',
+  'claps.saveFailed': 'Could not be saved',
+  'claps.undoFailed': 'Could not be undone',
+  'claps.limit': 'Too many claps from your network today',
 
   'save.button': 'Save the article',
   'save.saved': 'The article is in your reading list.',

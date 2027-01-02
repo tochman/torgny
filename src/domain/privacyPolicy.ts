@@ -6,7 +6,8 @@
 // something new that is stored or logged, or another time for how long it is kept.
 //
 // The times for contributors are what the database does: editorial.texts_end and editorial.a_year_after in
-// supabase/migrations/20261231140000_leaving.sql. PrivacyPage.test.tsx compares them.
+// supabase/migrations/20261231140000_leaving.sql. So are the 24 hours for claps: the job
+// "clap-addresses-delete" in 20270102090000_article_claps.sql. PrivacyPage.test.tsx compares them.
 //
 // To change it: change both languages, raise `version` by one, set `appliesFrom` to the day when the
 // new text is published, and update PrivacyPage.test.tsx.
@@ -29,8 +30,8 @@ export interface PrivacyPolicy {
 }
 
 export const PRIVACY_POLICY: PrivacyPolicy = {
-  version: 3,
-  appliesFrom: '2026-12-31',
+  version: 4,
+  appliesFrom: '2027-01-02',
   texts: {
     sv: {
       title: 'Integritetspolicy',
@@ -55,9 +56,20 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
           points: [
             'Ditt val av språk, om du byter språk.',
             'Din läslista, om du sparar en artikel. När du öppnar listan skickas artiklarnas adresser till vår server för att visa dem. Vi sparar dem inte där.',
+            'Dina applåder, om du applåderar en artikel: en slumpmässig kod för artikeln och hur många applåder du har gett den. De försvinner härifrån när du ångrar dem.',
             'Din inloggning, om du skriver för Torgny eller arbetar i redaktionen, tills du loggar ut.',
             'Inget av detta kräver samtycke, eftersom det behövs för en funktion som du själv har valt. Du tar bort det genom att rensa webbläsarens data för webbplatsen.',
             'Torgny använder inga egna kakor. Servern som levererar bilder och artiklar kan skicka en säkerhetskaka från Cloudflare, som skiljer människor från robotar och gäller i ungefär 30 minuter.',
+          ],
+        },
+        {
+          heading: 'När du applåderar en artikel',
+          points: [
+            'Du behöver inget konto. I vår databas hos Supabase sparar vi den slumpmässiga koden från din webbläsare, vilken artikel det gäller, hur många applåder du har gett den och när antalet senast ändrades. Koden är ny för varje artikel. Andra läsare ser bara det sammanlagda antalet.',
+            'Applåderna finns kvar tills du ångrar dem eller artikeln tas bort för gott. Du kan bara ångra dem i samma webbläsare. Har du rensat webbläsarens data finns applåderna kvar, men varken du eller vi kan längre se att de är dina.',
+            'För att stoppa den som försöker lämna väldigt många applåder räknar vi hur många som kommer från samma IP-adress. Vi sparar inte adressen, utan en kod som räknas fram ur den med en hemlig nyckel, tillsammans med timmen och antalet applåder. Det sparas skilt från applåderna, så att det inte visar vad någon har applåderat, och tas bort inom 24 timmar.',
+            'Det som har tagits bort kan finnas i säkerhetskopior hos Supabase i upp till 7 dagar.',
+            'Rättslig grund: vårt berättigade intresse av att visa vad läsarna uppskattar och att skydda applåderna mot missbruk.',
           ],
         },
         {
@@ -140,9 +152,20 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
           points: [
             'Your choice of language, if you change it.',
             "Your reading list, if you save an article. When you open the list, the articles' addresses are sent to our server to show them. We do not store them there.",
+            'Your claps, if you clap for an article: a random code for the article and how many claps you have given it. They are removed from here when you undo them.',
             'Your sign-in, if you write for Torgny or work as an editor, until you sign out.',
             "None of this requires consent, because it is needed for a function you have chosen yourself. You remove it by clearing your browser's data for the site.",
             'Torgny sets no cookies of its own. The server that delivers images and articles may send a security cookie from Cloudflare, which tells people from robots and lasts about 30 minutes.',
+          ],
+        },
+        {
+          heading: 'When you clap for an article',
+          points: [
+            'You do not need an account. In our database at Supabase we store the random code from your browser, which article it is for, how many claps you have given it and when the number last changed. The code is new for each article. Other readers see only the total.',
+            "The claps remain until you undo them or the article is deleted for good. You can only undo them in the same browser. If you have cleared your browser's data, the claps remain, but neither you nor we can see any longer that they are yours.",
+            'To stop anyone who tries to leave a very large number of claps, we count how many come from the same IP address. We do not store the address, but a code that is calculated from it with a secret key, together with the hour and the number of claps. This is stored apart from the claps, so that it does not show what anybody has clapped for, and is deleted within 24 hours.',
+            'What has been deleted may remain in backups at Supabase for up to 7 days.',
+            'Legal basis: our legitimate interest in showing what readers appreciate and in protecting the claps from misuse.',
           ],
         },
         {

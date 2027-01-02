@@ -70,6 +70,7 @@ Rules:
 | `editorial.contributor_texts` | `editorial.contributors` | no action | The writer's own copy. The article gets the same id when the text is first submitted, without a key. |
 | `editorial.articles` `from_contributor` | `editorial.contributors` | no action | Who submitted the article. `held_by` says whether the editors or the contributor can change it now. |
 | `editorial.review_records` | `editorial.contributor_texts` | no action | Every submission, decision and comment. `actor` has no key, since it is a contributor or an editor. |
+| `editorial.text_changes`, `editorial.change_records` | `editorial.contributor_texts` | cascade | A change to a published text, and what has happened to changes (US-0211). `actor` has no key. |
 | `editorial.access_links` | `editorial.contributors`; `account_id` to `auth.users` | no action; cascade | Links that were sent |
 | `editorial.terms_acceptances` | `editorial.contributors`, `editorial.terms_versions` | no action | Which terms were accepted when |
 | `editorial.outgoing_mail` | `editorial.review_records`, `editorial.contributor_texts`, `editorial.contributors` | set null | E-mails that wait. The row outlives the text, so that a deletion gives no room for more. |
@@ -95,7 +96,7 @@ Rules:
 
 The two articles of an external analysis are joined by the value they share, not by a reference. Two own articles are joined by `article_translations`, which points at the working versions, so a draft can be linked. `paired_article_id` points at the public row, which is why a draft cannot be chosen as the other side.
 
-A contributor's text is three rows with the same id and no key between them: the writer's copy, the working version and the public row. Each has room for one content. Anything else that holds a text or its pictures must be known by name to `editorial.delete_text`, `editorial.erase_person`, `editorial_delete`, and the functions that open and clean pictures, see "A Contributor's Text After Publication" in `architecture.md`.
+A contributor's text is three rows with the same id and no key between them: the writer's copy, the working version and the public row. Each has room for one content; a change to a published text is a fourth row, in `text_changes`. Anything else that holds a text or its pictures must be known by name to `editorial.delete_text`, `editorial.erase_person`, `editorial_delete`, and the functions that open and clean pictures, see "A Contributor's Text After Publication" in `architecture.md`.
 
 Among the tables from before contributor publishing, apart from `article_translations`, which cascades, and `paired_article_id`, which is set to null, no reference gives way at a delete, so an analysis with a version, decision or link cannot be removed by accident, and neither can an article with a record, a link or a draft run. Contributors' texts are deleted by functions that name what goes (`editorial.delete_text`).
 

@@ -131,6 +131,13 @@
   --shadow-lift: 0 14px 28px -18px rgb(120 40 0 / 45%);
   --animate-reveal: torgny-reveal 600ms var(--ease-out-torgny) both;
   --animate-fade-in: torgny-fade-in 300ms ease-out both;
+  --animate-clap: torgny-clap 250ms var(--ease-out-torgny);
+
+  @keyframes torgny-clap {
+    40% {
+      transform: scale(1.18) rotate(-6deg);
+    }
+  }
 
   @keyframes torgny-reveal {
     from {

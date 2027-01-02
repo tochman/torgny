@@ -21,6 +21,7 @@ import { DetailFields, ReceivedText, TextFields, type ArticleFieldsProps } from 
 import { AiLabel } from './AnalysisParts';
 import { ArticlePreview } from './ArticlePreview';
 import type { CorrectionsOverview } from './correctionsModel';
+import { ClapsSection } from './ClapsSection';
 import { CorrectionsSection } from './CorrectionsSection';
 import { ConfirmDialog, ReasonField } from './Dialog';
 import { DeleteForGood } from './DeleteForGood';
@@ -998,6 +999,8 @@ export function ArticleEditPage({ id, isNew, fromInbox = false, onDecided }: Art
                 />
               </Collapsible>
             )}
+            {/* Loaded again when the article is linked to another version: the setting covers both. */}
+            {isStored && !archived && <ClapsSection key={link?.other.id} articleId={id} />}
             {stored && (
               <Collapsible
                 name="history"

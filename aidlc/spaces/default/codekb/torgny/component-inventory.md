@@ -41,7 +41,7 @@
   - Publishing, scheduling, publishing changes, discarding and unpublishing: `PublishPanel`, which asks with `ConfirmDialog` before discarding or unpublishing. For a contributor's text that waits it shows the decision instead.
   - Archiving, taking out of the archive and permanent deletion: `ArchiveSection`, `DeleteForGood`
   - Reports of errors and corrections to readers, for one article and for all: `CorrectionsSection`, `ReportsPage`, `correctionsModel.ts`
-  - Contributors' submitted texts: `InboxPage`, `SubmissionPanel`, `DecisionDialog`, `Records`, and `HeldTextPage` and `DeclinedTextPage` for texts that are not the editors' now
+  - Contributors' submitted texts: `InboxPage`, `SubmissionPanel`, `DecisionDialog`, `Records`, and `HeldTextPage` and `DeclinedTextPage` for texts that are not the editors' now. Changes to their published texts: `ReviewChangePage`, `Comparison` (US-0211; not read)
   - Profiles and access: `ContributorsPage`, `ContributorDialog`, `AccessSection`, `InviteDialog`, `RemoveAccessDialog`, `ProfileChoice`, `ProfileDialog`
   - Attitudes to the parties: `AttitudesPage`, `attitudesModel.ts`
   - Shared parts: `ui.tsx`, `Dialog`, `useLoaded`, `texts.ts`, `paths.ts`, `stockholmTime.ts`, `menuLink.ts`, `useRouteId.ts`, `useSaveKeys.ts`
@@ -53,7 +53,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Contributor pages
 
 - **Location**: in `src/editorial/`: `ContributorPages.tsx`, `PasswordPage.tsx`, `AskForPassword.tsx`, `TermsToAccept.tsx`, `MyTextsPage.tsx`, `WriteTextPage.tsx`, `WritingParts.tsx`, `DeleteTextDialog.tsx`, `PrivatePictures.tsx`, `contributorModel.ts`
-- **Does**: everything a contributor meets in the tool: choosing and recovering a password, accepting the terms, the list of own texts, writing with pictures and preview, submitting, taking back, the editors' comment, deleting, and reading a published text, opening it and copying its link. A published text has no field and no way to submit, only a line with the address to write to. The limits for lengths and pictures are told beside the fields, and the pages link to the guidebook and the films (US-0214). `PrivatePictures` shows pictures that are not public with the person's own sign-in; the editors use it too. The screens, labels and limits are described one by one in the scan of the intent writers-guide, `developer-scan.md`.
+- **Does**: everything a contributor meets in the tool: choosing and recovering a password, accepting the terms, the list of own texts, writing with pictures and preview, submitting, taking back, the editors' comment, deleting, and reading a published text, opening it and copying its link. A published text is changed on a page of its own since US-0211 (`ChangeTextPage.tsx`, `KeptChange.tsx`, `DeleteChangeDialog.tsx`, `changeModel.ts`; found by name, not read). The limits for lengths and pictures are told beside the fields, and the pages link to the guidebook and the films (US-0214). `PrivatePictures` shows pictures that are not public with the person's own sign-in; the editors use it too. The screens, labels and limits are described one by one in the scan of the intent writers-guide, `developer-scan.md`.
 - **Uses**: Editor tool (its shared parts), Resource layer, Shared components, Domain module (the terms), Access edge function (the rules for passwords)
 
 ## Source analysis pages
@@ -165,7 +165,7 @@ An article has one language, chosen in the form and locked while the article is 
 ## Mail edge function
 
 - **Location**: `supabase/functions/mail/`, and in `supabase/functions/_shared/`: `mailHandler.ts`, `textMail.ts`, `mailRepository.ts`, `mailer.ts`
-- **Does**: sends the e-mails about contributors' texts that wait in the database, one at a time, when the database calls it after a decision and every hour. `textMail.ts` holds the words of the seven kinds, in both languages. Says whether something has waited too long. Has no kind for a change to a published text.
+- **Does**: sends the e-mails about contributors' texts that wait in the database, one at a time, when the database calls it after a decision and every hour. `textMail.ts` holds the words of the kinds, in both languages; since US-0211 the database has ten, three of them about a change to a published text. Says whether something has waited too long.
 - **Uses**: After the decision schema and functions, Resend
 
 ## Pictures edge function
@@ -227,6 +227,12 @@ An article has one language, chosen in the form and locked while the article is 
 - **Location**: `supabase/migrations/20261231140000_leaving.sql`
 - **Does**: taking away and giving back access (`editorial_removal_preview`, `editorial_remove_access`, `editorial_restore_access`), what happens to each text and when (`text_fate`), and the nightly jobs `texts-clean`, `people-clean` and `accounts-clean` with a record of their runs (`cleaning_runs`); `editorial_declined_text` and a new `editorial_delete`
 - **Uses**: After the decision schema and functions, Access edge function
+
+## Published changes schema and functions
+
+- **Location**: `supabase/migrations/20270101090000_published_changes.sql`
+- **Does**: a contributor's change to a published text (US-0211): the tables `text_changes` and `change_records`, five `contributor_*` and four `editorial_*` functions for signed-in people only, publishing with or without a correction in one step, three kinds of e-mail, and words added to the functions for pictures, nights and people who leave. Answers and arguments are in `api-documentation.md`.
+- **Uses**: Editorial schema and functions, Contributor writing schema and functions, After the decision schema and functions, Leaving schema and functions, Article corrections schema and functions
 
 ## Article versions function
 

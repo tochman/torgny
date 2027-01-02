@@ -1,4 +1,5 @@
 import { useParams } from 'react-router-dom';
+import { ArticleClaps } from '../components/ArticleClaps';
 import { ArticleView } from '../components/ArticleView';
 import { RelatedContent } from '../components/RelatedContent';
 import { ReportError } from '../components/ReportError';
@@ -25,6 +26,7 @@ function ArticleWithMeta({ article }: { article: Article }) {
   return (
     <>
       <ArticleView article={article} />
+      <ArticleClaps key={`claps-${article.slug}`} article={article} />
       <SaveArticle key={`save-${article.slug}`} article={article} />
       <ReportError article={article} />
       {/* Outside the article element, which has the article's language. A new article starts afresh. */}

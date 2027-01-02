@@ -32,7 +32,7 @@ Cross-epic unresolved decisions and capabilities that still need scope ownership
 | EPIC-00 | [Bug fixes and minor tasks](EPIC-00-bug-fixes-and-minor-tasks.md) | Defects and small self-contained corrections. | 2 |
 | EPIC-01 | [Editorial publishing](EPIC-01-editorial-publishing.md) | Editorial content, reader experience and language versions. | 10 |
 | EPIC-02 | [Contributor publishing](EPIC-02-contributor-publishing.md) | Contributor publishing, profiles and audience building. | 14 |
-| EPIC-03 | [Community and debate](EPIC-03-community-and-debate.md) | Comments, structured debate and participation. | 10 |
+| EPIC-03 | [Community and debate](EPIC-03-community-and-debate.md) | Comments, structured debate and participation. | 11 |
 | EPIC-04 | [Accounts, profiles and identity](EPIC-04-accounts-profiles-and-identity.md) | Accounts, identity, profiles and preferences. | 8 |
 | EPIC-05 | [Discovery and personalization](EPIC-05-discovery-and-personalization.md) | Search, navigation and personalized discovery. | 8 |
 | EPIC-06 | [Editorial operations and moderation](EPIC-06-editorial-operations-and-moderation.md) | Editorial workflows, translation review and moderation. | 11 |

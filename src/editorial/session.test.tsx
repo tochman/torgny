@@ -40,6 +40,8 @@ const resource = vi.hoisted(() => ({
   getArticleDates: vi.fn(),
   getCorrections: vi.fn(),
   listCorrections: vi.fn(),
+  getClapsSetting: () =>
+    Promise.resolve({ ok: true, data: { on: true, otherVersion: false } }),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const access = vi.hoisted(() => ({

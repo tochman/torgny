@@ -1,6 +1,6 @@
 # Technology Stack
 
-Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scans since 2026-12-22 only the CI file and the version ranges in `package.json` were re-read, last earlier on 2027-01-01; no package has been added since. The scan for US-0211 the same day re-read neither.
+Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scans since 2026-12-22 only the CI file and the version ranges in `package.json` were re-read, last earlier on 2027-01-01; no package has been added since. The scan for US-0211 the same day re-read neither; the one for US-0311 after it re-read both, and no package has been added.
 
 ## Languages and runtimes
 
@@ -26,7 +26,7 @@ Versions are those locked in `package-lock.json` unless noted. They come from th
 | Fontsource Source Serif 4 | 5.3.2 | Article text |
 | Vite, `@vitejs/plugin-react` | 8.4.3, 6.3.1 | Development server and build |
 
-No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The tool's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library. Films are shown with the browser's own `<video>` element and subtitles in WebVTT.
+No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The tool's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library. Icons are SVG written in the components, and movement is CSS; there is no library for either. Films are shown with the browser's own `<video>` element and subtitles in WebVTT.
 
 There is also no library or service for analytics, tracking, advertising, cookie consent or captcha (checked 2026-12-30, also in `supabase/`), and none for making a PDF, recording a screen, playing or editing video, or speech (`package.json`, 2027-01-01). E-mail is sent with Resend's HTTP API and `fetch`, without a library. From the browser, the tool's calls (60 seconds, 15 for a contributor's pages) and the contact form's (15 seconds) have a time limit; the public pages' reads have none.
 

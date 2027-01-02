@@ -222,5 +222,13 @@
     "scope": "content-guide",
     "status": "complete",
     "request": "047417c6"
+  },
+  {
+    "uuid": "01a2d32c-3451-7c9b-8e1f-34e898f042e7",
+    "slug": "article-claps",
+    "dirName": "270101-article-claps",
+    "scope": "content-guide",
+    "status": "in-flight",
+    "request": "2341e570"
   }
 ]

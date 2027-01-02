@@ -4,9 +4,10 @@ import type { Language } from '../domain/article';
 import { DICTIONARIES, type MessageKey } from './dictionaries';
 
 /**
- * One of the two things Torgny stores on a reader's device (NFR8). The other is the reading list, once
- * the reader has saved an article (src/lib/readingList.ts). The editor tool also keeps the session of a
- * signed-in editor (src/resources/editorialClient.ts).
+ * One of the three things Torgny stores on a reader's device (NFR8). The others are the reading list, once
+ * the reader has saved an article (src/lib/readingList.ts), and the reader's own claps, once they have
+ * clapped (src/lib/clapMemory.ts). The editor tool also keeps the session of a signed-in editor
+ * (src/resources/editorialClient.ts).
  */
 export const LANGUAGE_STORAGE_KEY = 'torgny.interfaceLanguage';
 export const DEFAULT_LANGUAGE: Language = 'sv';

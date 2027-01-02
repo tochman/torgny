@@ -710,7 +710,23 @@ Cypress.Commands.add('stubEditorial', () => {
     profile_missing: profileOfContributor() === null,
   });
 
+  /** Claps are on for every article from the start (US-0311). */
+  const clapsOff = new Set<unknown>();
+  const clapsAnswer = (id: unknown): Row => ({
+    outcome: 'done',
+    on: !clapsOff.has(id),
+    turned_off_by: clapsOff.has(id) ? EDITOR.name : null,
+    turned_off_at: clapsOff.has(id) ? NOW : null,
+    other_version: translations.some((link) => [link.translation, link.original].includes(id as string)),
+  });
+
   const functions: Record<string, (args: Row) => unknown> = {
+    editorial_claps: (args) => clapsAnswer(args.p_article),
+    editorial_set_claps: (args) => {
+      if (args.p_on) clapsOff.delete(args.p_article);
+      else clapsOff.add(args.p_article);
+      return clapsAnswer(args.p_article);
+    },
     editorial_corrections: (args) => correctionsOf(args.p_article),
     editorial_add_report: (args) => {
       const report = {

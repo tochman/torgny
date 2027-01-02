@@ -180,6 +180,21 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      # Without the key no claps are accepted (US-0311 C2). It is set by hand, see supabase/README.md, "Claps".
+      # Only the names are read out of the answer, and nothing in it is printed.
+      - name: Check that the key for claps is set
+        run: |
+          set -euo pipefail
+          names=$(curl --fail --silent --show-error --max-time 30 --retry 5 --retry-delay 5 --retry-all-errors \
+            "https://api.supabase.com/v1/projects/$SUPABASE_PROJECT_REF/secrets" \
+            -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" | jq -r '.[].name')
+          if ! grep -qx 'CLAP_ADDRESS_KEY' <<< "$names"; then
+            echo "::error::The secret CLAP_ADDRESS_KEY is not set in Supabase. Set it under Edge Functions, Secrets, as supabase/README.md says under Claps. Nothing was deployed."
+            exit 1
+          fi
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
       # The Fulcrum project has its own schema in the same database, and its migrations are in the same
       # list. `db push` refuses migrations that it has no file for, so each of them gets an empty file
       # here. Any other unknown migration still stops the deploy.
@@ -217,6 +232,8 @@ jobs:
           supabase functions deploy commons-images --yes --remote="$SUPABASE_PROJECT_REF"
           # Open to everybody: it checks and limits what it saves itself (US-1013 FR3.1, FR4).
           supabase functions deploy contact --yes --remote="$SUPABASE_PROJECT_REF"
+          # As contact: readers clap without an account (US-0311 NFR1).
+          supabase functions deploy claps --yes --remote="$SUPABASE_PROJECT_REF"
           # Invitations, and choosing a password. It checks who may do what itself (US-0201 NFR1).
           supabase functions deploy access --yes --remote="$SUPABASE_PROJECT_REF"
           # Open to everybody: it asks the database whether a picture is public (US-0201 pictures NFR1.42).
@@ -226,6 +243,21 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      # Whether the function has its key, and sees the caller's address (US-0311 C2, A1). Without either it
+      # accepts no claps, so the site that shows them is not released. This leaves no clap behind.
+      - name: Check that claps can be accepted
+        run: |
+          code=$(curl --silent --output claps.json --write-out '%{http_code}' --max-time 15 \
+            --retry 5 --retry-delay 5 \
+            -X POST "$VITE_SUPABASE_URL/functions/v1/claps" \
+            -H 'Content-Type: application/json' --data '{"action":"status"}')
+          echo "claps status: HTTP $code"
+          if [ "$code" != "200" ] || [ "$(jq -r '.ready?' claps.json)" != "true" ]; then
+            echo "::error::the claps function cannot accept claps: no CLAP_ADDRESS_KEY, or no address in CF-Connecting-IP (HTTP $code). The site was not changed."
+            exit 1
+          fi
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       # The hourly read of the sources starts in the database, which cannot know its own address
       # (US-0710 FR2.2). Writing the same address again changes nothing.
       - name: Tell the database where the feed function is
@@ -517,6 +549,12 @@ jobs:
             exit 1
           fi
           refused mail_next '{}'
+
+          # Claps (US-0311 NFR1). Only the function may save them, since it holds the limits, and only an
+          # editor turns them off. No article has this id, so nothing would be saved.
+          refused claps_save "{\"p_article\":\"$nobody\",\"p_code\":\"$nobody\",\"p_claps\":1,\"p_address_hash\":\"x\"}"
+          refused claps_take_back "{\"p_article\":\"$nobody\",\"p_code\":\"$nobody\"}"
+          refused editorial_set_claps "{\"p_article\":\"$nobody\",\"p_on\":true}"
 
           # Contributors' pictures (US-0201). The address must lead to the function, which says no to a
           # made-up name. Without the header the site answered itself, and every picture is missing.

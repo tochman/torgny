@@ -238,6 +238,59 @@ delete from editorial.contact_messages where id in ('...');
 
 Look through the mailbox too: the copies there are deleted by hand. Resend's copies disappear after 30 days.
 
+### Claps
+
+Readers clap for an article with the icon at its end, at most 50 times each, without an account (US-0311). The site calls the function `claps`, which has no sign-in. It takes a `POST` with one of four actions:
+
+| Action | Body | Answer |
+|---|---|---|
+| `get` | `{ "action": "get", "article" }` | `{ "outcome": "open", "total" }`, or `{ "outcome": "closed" }` when the article is not public or an editor has turned claps off |
+| `save` | `{ "action": "save", "article", "code", "claps" }` | `{ "outcome": "saved", "claps", "total" }`, `closed`, or `{ "outcome": "limit" }` when 1,000 claps have come from the same address in 24 hours. `code` is the random code that the browser made for the article. `claps` is how many the reader has given the article in all, so a call that is repeated counts once |
+| `take_back` | `{ "action": "take_back", "article", "code" }` | `{ "outcome": "taken_back", "total" }`. It works also when claps are off |
+| `status` | `{ "action": "status" }` | `{ "ready": true \| false }`: whether the function has its key and sees the caller's address. Nothing is saved |
+
+| Table in `editorial` | What it holds |
+|---|---|
+| `article_claps` | A reader's code, the article, the number of claps and when it last changed. The rows stay when the article is taken down or archived, and go when it is deleted for good |
+| `clap_addresses` | How many claps have come from an address each hour, with the address as a hash. It says nothing about which article or reader. The job `clap-addresses-delete` runs every hour and deletes a row before it is 24 hours old. The privacy policy depends on that time |
+| `claps_off` | The articles that claps are turned off for, by whom and when |
+
+`claps_get`, `claps_save` and `claps_take_back` can only be called by `claps`, with the service key. `editorial_claps` and `editorial_set_claps` are for the tool: an editor turns claps off and on under **Applåder** on the article's page. An article and its translation share one total and one switch while they are linked.
+
+**The key for the addresses** is the secret `CLAP_ADDRESS_KEY`. It must be set before the first release with claps, otherwise the release stops before anything has changed. Make it with `openssl rand -hex 32`, and save it in the Supabase dashboard under **Edge Functions → Secrets**. It takes effect without a release. Never write it in a file in the project, and nobody needs to keep a copy. A new key does no harm: the count for each address starts again from zero, and the claps stay.
+
+**When something fails,** look at the log of `claps` in the Supabase dashboard. It never holds an address, a hash or a code.
+
+| What you see | What to do |
+|---|---|
+| The release stops with "The secret CLAP_ADDRESS_KEY is not set in Supabase" | Set it, see above, and run the job again |
+| The monitor says "no claps are accepted", or the release "the claps function cannot accept claps" | The log says which of the next two it is, when a reader has tried to clap |
+| `CLAP_ADDRESS_KEY is not set` | Set it, see above |
+| `there is no address in CF-Connecting-IP` | Supabase no longer sends the reader's address in that header. Do not read it from `X-Forwarded-For` instead: a caller can write that one, and would get past the limit |
+| `the limit for an address is reached` | Nothing is wrong. Either somebody is clapping automatically, or many readers share a network. It passes within 24 hours |
+| `request failed: database error …` | The code is Postgres' own. Look at whether the latest migration has been applied |
+| The monitor says "function claps did not answer" | Look at whether the latest release deployed it |
+
+**Check an article's claps** in the SQL editor when the total looks wrong. This shows how many came each hour, and from how many readers:
+
+```sql
+select date_trunc('hour', c.updated_at) as hour, count(*) as readers, sum(c.claps) as claps
+from editorial.article_claps c
+join public.articles a on a.id = c.article_id
+where a.slug = '...'
+group by 1
+order by 1;
+```
+
+**Remove claps** that are not from readers by the time they came. It cannot be undone, and what is saved cannot show whose they were:
+
+```sql
+delete from editorial.article_claps c
+using public.articles a
+where a.id = c.article_id and a.slug = '...'
+  and c.updated_at >= '2027-01-02 13:00+01' and c.updated_at < '2027-01-02 14:00+01';
+```
+
 ### Add or remove an editor
 
 Only someone with administrator access to Supabase can do this. Public sign-up must be closed first, see below.
@@ -706,9 +759,10 @@ A release applies the migrations, then deploys the function, then the site, so e
 - **After the release of `20261222090000_party_attitudes.sql`, no draft can be written until the attitudes to the parties are saved in the tool.** Give the product owner the right to change them, and let the product owner choose and save all eight. If the functions are rolled back, the older `write-draft` uses the attitudes that were in its own code. Leave the migration in place: the saved versions stay.
 - **Leave the editor tool's migration in place.** The read rule it changed is what hides scheduled articles: putting the old rule back would show them at once. Drafts and old versions are only in the schema `editorial`, so never drop it without a backup.
 - **The contact form and version 2 of the privacy policy go together.** Both are in the site, so they are released and rolled back at the same time. Messages that have already been received are still kept for 12 months after a rollback, although version 1 of the policy does not say so.
+- **Claps and version 4 of the privacy policy go together** in the same way. Roll back the site first: the older site has no icon. The functions after it can be rolled back or left, and the older ones work with the migration. Leave the migration in place: the claps that readers have given stay, and the job goes on deleting the addresses' counts.
 
 ## Tests
 
-`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. `contributor_writing.test.sql` tries who can call each function for contributors, the links, the limit for invitations, saving and submitting, and that no function that editors had before can reach a contributor's article. `contributor_entry.test.sql` tries the terms, whose account an invitation belongs to, links for a forgotten password, and that earlier sign-ins end when a new one is chosen. `after_the_decision.test.sql` tries which decision gives which e-mail, the three limits, the new attempts, taking down, going on with a text and deleting it, and who can call each function. `leaving.test.sql` tries what happens to a text in every state when its writer loses access, that nothing goes a day too early or after access was given back, which accounts are kept, and who can call each function. No test calls the AI service, Wikimedia or Resend. This needs Docker.
+`supabase start` then `supabase test db` runs the pgTAP tests in `tests/` against the migrations and `seed.sql`: drafts, unpublished ads and ads outside their period stay hidden from the public role, the public role cannot write, every homepage format and every section has published sample content, the filter options come from published articles only, search finds and ranks published articles and contributors and never a draft, and the content rules (published needs a section, only opposing views pair, https ad links, an ad ends after it starts) hold. `editor_tool.test.sql` shows that a visitor, an account that is not an editor and a removed editor can neither read nor change editorial content. `source_analyses.test.sql` and `analysis_review.test.sql` do the same for analyses: receiving, deciding, marking, publishing, and what readers may see. `perspective_drafts.test.sql` does it for drafts: asking, writing, the budget, the flags and publishing. `analysis_languages.test.sql` tries the coverage area of a source and the id that joins the two languages of an analysis. `party_attitudes.test.sql` shows who can read and change the attitudes to the parties, that versions are kept, and that readers never get them. Its attitudes are invented. `commons_images.test.sql` tries the Commons page of a lead image from save to publication, who may call the functions of `commons-images`, and that AI help with images counts in the budget. `article_versions.test.sql` tries which versions of an article are kept, and that only editors can read them. `reader_language.test.sql` tries that two language versions are listed, counted and found as one, in the reader's language, and that one that is not public never hides the other. `article_dates.test.sql` tries what counts as an update of an article, and that readers get only the times, and only of public articles. `contact_messages.test.sql` tries who can reach the messages from the contact form, that a repeated one is saved once, the limits, the new attempts, the alert and the deletion. `contributor_writing.test.sql` tries who can call each function for contributors, the links, the limit for invitations, saving and submitting, and that no function that editors had before can reach a contributor's article. `contributor_entry.test.sql` tries the terms, whose account an invitation belongs to, links for a forgotten password, and that earlier sign-ins end when a new one is chosen. `after_the_decision.test.sql` tries which decision gives which e-mail, the three limits, the new attempts, taking down, going on with a text and deleting it, and who can call each function. `leaving.test.sql` tries what happens to a text in every state when its writer loses access, that nothing goes a day too early or after access was given back, which accounts are kept, and who can call each function. `article_claps.test.sql` tries who can call each function for claps, the limits for a reader and for an address, that a repeated call counts once, the shared total and switch of two language versions, and that no address's count gets 24 hours old. No test calls the AI service, Wikimedia or Resend. This needs Docker.
 
 `npm run test:integration` then runs the editor tool's own code against the same local Supabase, with sign-in and file storage. CI runs both.

@@ -47,6 +47,9 @@ const resource = vi.hoisted(() => ({
   decideReport: vi.fn(),
   publishCorrection: vi.fn(),
   withdrawCorrection: vi.fn(),
+  // ClapsSection.test.tsx tests the rest.
+  getClapsSetting: () =>
+    Promise.resolve({ ok: true, data: { on: true, otherVersion: false } }),
 }));
 vi.mock('../resources/editorialResource', () => resource);
 const access = vi.hoisted(() => ({
@@ -918,6 +921,7 @@ describe('writing an article (FR3)', () => {
       expect(screen.queryByTestId('save')).toBeNull();
       expect(screen.queryByTestId('publish-panel')).toBeNull();
       expect(screen.queryByTestId('article-delete')).toBeNull();
+      expect(screen.queryByTestId('section-claps')).toBeNull();
 
       resource.restoreArticle.mockImplementation(() =>
         answered({ outcome: 'done', article: makeEditorialArticle({ revision: 6 }) }),
@@ -1048,6 +1052,7 @@ describe("a contributor's text (US-0201)", () => {
       'section-sources',
       'section-translation',
       'section-corrections',
+      'section-claps',
       'archive-section',
       'edit-contributor',
     ])
@@ -1259,6 +1264,7 @@ describe("a contributor's text (US-0201)", () => {
       'section-sources',
       'section-translation',
       'section-corrections',
+      'section-claps',
       'archive-section',
       'edit-contributor',
       'edit-origin',
