@@ -1,7 +1,7 @@
 import { PRIVACY_PATH } from '../app/navigation';
 import { TextPage } from '../components/TextPage';
 import { PRIVACY_POLICY } from '../domain/privacyPolicy';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useLanguage } from '../i18n/language';
 
 /**
@@ -13,7 +13,7 @@ export default function PrivacyPage() {
   const { language, t, formatDate } = useLanguage();
   const { version, appliesFrom, texts } = PRIVACY_POLICY;
   const policy = texts[language];
-  useDocumentMeta({
+  usePublicPage({
     title: `${t('privacy.title')} – Torgny`,
     description: t('privacy.description'),
     canonicalUrl: `${window.location.origin}${PRIVACY_PATH}`,

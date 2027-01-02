@@ -4,7 +4,8 @@ import { ContentLabel } from '../components/ContentLabel';
 import { StatusMessage } from '../components/StatusMessage';
 import { TreatedImage } from '../components/TreatedImage';
 import type { Contributor } from '../domain/article';
-import { OG_LOCALES, useDocumentMeta } from '../hooks/useDocumentMeta';
+import { OG_LOCALES } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useT } from '../i18n/language';
 import { articleCount } from '../lib/text';
 import { useArticleFeed, useContributor } from '../resources/useArticle';
@@ -13,7 +14,7 @@ import { NotFoundPage } from './NotFoundPage';
 function Profile({ contributor }: { contributor: Contributor }) {
   const t = useT();
   const feed = useArticleFeed({ contributor: contributor.slug });
-  useDocumentMeta({
+  usePublicPage({
     title: `${contributor.name} – Torgny`,
     description: contributor.bio,
     canonicalUrl: `${window.location.origin}/skribenter/${contributor.slug}`,

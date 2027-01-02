@@ -4,7 +4,7 @@ import { ArticleCard } from '../components/ArticleCard';
 import { EmptyState } from '../components/EmptyState';
 import { Skeleton } from '../components/Skeleton';
 import { StatusMessage } from '../components/StatusMessage';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useT } from '../i18n/language';
 import {
   type SavedEntry,
@@ -112,7 +112,7 @@ export function ReadingListPage() {
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [announcement, setAnnouncement] = useState('');
   const [hasFailed, setHasFailed] = useState(false);
-  useDocumentMeta({
+  usePublicPage({
     title: `${t('readingList.title')} – Torgny`,
     description: t('readingList.description'),
     canonicalUrl: `${window.location.origin}${READING_LIST_PATH}`,

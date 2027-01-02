@@ -15,12 +15,12 @@ Line numbers outside the files named in `reverse-engineering-timestamp.md` as an
 | `src/hooks/` | Title and meta tags, filters in the address, loading near the screen, where a new page starts |
 | `src/i18n/` | Swedish and English texts of the public site, language provider, formatting |
 | `src/preview/` | The Netlify edge function that writes link previews; bundled by `vite.edge.config.ts` |
-| `src/lib/` | Image detection, treatment and sizes, motion, text helpers, a guard for the browser's back button, the reading list |
+| `src/lib/` | Image detection, treatment and sizes, motion, text helpers, a guard for the browser's back button, the reading list, the reader's own claps |
 | `src/styles/` | Tailwind setup and design tokens; `editorial.css` belongs to the tool |
 | `src/guide/` | One test, which compares the guidebook and the films with the code |
 | `src/test/` | Test data, render helpers, test of the sample content migration; `editorial*` files for the tool |
-| `supabase/functions/<name>/` | The entry of each of the eight functions: `articles` (with its database queries), `feed`, `write-draft`, `commons-images`, `contact`, `access`, `mail`, `pictures` |
-| `supabase/functions/_shared/` | The logic of the eight functions, the checks of a contact message and of a password that the site uses too, the words of the e-mails, the editorial line, the list of parties, and their tests |
+| `supabase/functions/<name>/` | The entry of each of the nine functions: `articles` (with its database queries), `feed`, `write-draft`, `commons-images`, `contact`, `claps`, `access`, `mail`, `pictures` |
+| `supabase/functions/_shared/` | The logic of the nine functions, the checks of a contact message and of a password that the site uses too, the words of the e-mails, the editorial line, the list of parties, and their tests |
 | `supabase/migrations/`, `supabase/tests/` | Schema, sample content, pgTAP tests and three integration tests |
 | `cypress/` | Browser tests, sample site data, in-memory repository, stand-in for the tool's backend |
 | `scripts/` | Stand-in for the function `articles`, used by Lighthouse |
@@ -33,12 +33,13 @@ Line numbers outside the files named in `reverse-engineering-timestamp.md` as an
 - Browser: `index.html`, `src/main.tsx`, `src/app/App.tsx`. The script in `index.html` already asks for the content of the homepage, a section or an article.
 - Tool: `src/editorial/EditorialApp.tsx`, loaded on demand by `App.tsx`. It loads `EditorPages.tsx` or `ContributorPages.tsx`, depending on who signs in. The addresses are in `api-documentation.md` under "Browser addresses".
 - Backend for readers: `supabase/functions/articles/index.ts`
-- Backend for the tool: the `editorial_*` and `contributor_*` functions and `tool_me`, in the migrations from `20261216090000_editor_tool.sql`. The newest migration is `20270101090000_published_changes.sql`. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
+- Backend for the tool: the `editorial_*` and `contributor_*` functions and `tool_me`, in the migrations from `20261216090000_editor_tool.sql`. The newest migration is `20270102090000_article_claps.sql`. Later ones replace functions of the earlier ones, so read the newest first; see "Newest definitions".
 - Link previews: `src/preview/edge.ts`
 - Receiving: `supabase/functions/feed/index.ts`, and the job `feed-read` in the database
 - Writing drafts: `supabase/functions/write-draft/index.ts`, called by `requestDraft` in `editorialResource.ts`
 - Image search: `supabase/functions/commons-images/index.ts`, called by `searchCommons`, `pickCommonsImage` and `suggestCommonsWords` in `editorialResource.ts`
 - Contact form: `supabase/functions/contact/index.ts`, called by `sendContactMessage` in `contactResource.ts` and by the job `contact-retry`
+- Claps: `supabase/functions/claps/index.ts`, called from `clapsResource.ts`
 - Invitations and passwords: `supabase/functions/access/index.ts`, called from `accessResource.ts` and by the job `accounts-clean`
 - E-mails about texts: `supabase/functions/mail/index.ts`, called by the database only
 - Contributors' pictures: `supabase/functions/pictures/index.ts`, called by Netlify for `/bilder/*` and by the job `pictures-clean`
@@ -368,7 +369,7 @@ Tests that such a page meets:
 
 ### What stands at the end of an article
 
-From the scan for US-0311 on 2027-01-01. Inside the article element, which has the article's language, `ArticleView.tsx:505-542` ends with corrections, sources of an analysis, the analyses it builds on, and the author box. Beside it, in the interface language, `ArticlePage.tsx:25-33` puts `SaveArticle`, `ReportError` and `RelatedContent`, for every kind of article. `ArticlePage.test.tsx:31-61` holds that apart. The tool's preview draws only the first part.
+From the scan for US-0311 on 2027-01-01, corrected on 2027-01-02. Inside the article element, which has the article's language, `ArticleView.tsx:505-542` ends with corrections, sources of an analysis, the analyses it builds on, and the author box. Beside it, in the interface language, `ArticlePage.tsx:25-35` puts `ArticleClaps`, `SaveArticle`, `ReportError` and `RelatedContent`, for every kind of article. `ArticlePage.test.tsx:31-61` holds that apart. The tool's preview draws only the first part.
 
 | For something a reader presses there | Model |
 |---|---|
@@ -377,7 +378,7 @@ From the scan for US-0311 on 2027-01-01. Inside the article element, which has t
 | Something sent to be stored | `contactResource.ts`, `contactHandler.ts`, `contact_save` |
 | Something fetched without disturbing the article | `RelatedContent.tsx` with `useNearScreen.ts` |
 | Reduced motion | `app.css:254-263` for styles, `motion.ts:14, 26` for code |
-| Missing | A gathered announcement for several quick presses, a way to write numbers, and plurals |
+| Quick presses gathered into one call, numbers and a bubble with the count | `ArticleClaps.tsx` |
 
 ### Where something for a signed-in reader would touch the code
 
@@ -394,6 +395,37 @@ Nothing of this kind exists. These are the places and limits that are there toda
 | Something on a card | `ArticleCard.tsx:36-70` is one link. The link to the other language stands after it (`:76-88`), since a control cannot be inside a link. |
 | A page with a list | `ReadingListPage.tsx` and `SearchPage.tsx`: heading, `Skeleton`, `StatusMessage` with a retry, list. `EmptyState` for an empty one, and `ArticleFeedList` with `LoadMore`, which moves focus to the first new card. |
 | Reading data | `useResource` in `useArticle.ts` is private to the file, only reads, and keeps nothing. The only public code that sends something to be stored is `contactResource.ts`. |
+
+### Something kept in the browser
+
+From the scan for US-1014 on 2027-01-02. The keys are listed in `architecture.md` under "Personal Data Today".
+
+`readingList.ts:65-170` and `clapMemory.ts:45-103` are built the same way, without a library:
+
+- a constant for the key, and a parser that checks what is stored, since anybody can change it
+- the last stored text and its parsed value are kept, so that React gets the same object while nothing has changed
+- a set of listeners, and the event `storage` for changes by other tabs
+- a hook with `useSyncExternalStore(subscribe, read, () => default)`
+
+They differ when storage is blocked: the reading list answers false and the page says so, while claps are remembered for as long as the page is open. The second suits an answer that must hold for the visit. The language is state in `LanguageProvider`, and does not follow other tabs.
+
+The comment in `language.ts:6-11` counts the things that Torgny stores, and must follow when one is added.
+
+### Where a question to every visitor would go
+
+From the same scan. No page asks visitors anything today.
+
+| Part | Place |
+|---|---|
+| The question | `Layout.tsx:12-22`, which holds the skip link, header, `main` and footer. It is drawn on all public pages and never in the tool. |
+| "Change your choice" | The `nav` in `SiteFooter.tsx:26-40`. `LanguageSwitch.tsx:17-30` with `variant="link"` is a button that looks like the links there. `MORE_ITEMS` in the menu takes only links (`SiteMenu.tsx:16-21`). |
+| Two equal buttons | The same style for both: filled (`App.tsx:26-33`) or outlined (`SaveArticle.tsx:34`, `ReadingListPage.tsx:93`). Both are at least 44 px high. |
+| A dialog | The public site has one, the menu, a native `<dialog>` with focus trap, Esc and return of focus. `src/editorial/Dialog.tsx` may not be imported. |
+| Layers | 10 for bubbles and labels, 50 for the skip link (`app.css:204-213`). Nothing on the public site is `fixed` or `sticky`. A fixed question would cover the footer, focused elements and the claps, unless the page makes room. |
+| Focus and movement | The ring in `app.css:187-195`, orange inside `surface-dark`. Reduced motion in `:261-270`. |
+| Print | There are no print styles, so a fixed question would be printed |
+| Texts | Keys in both `sv` and `en` in `dictionaries.ts`. They are in every reader's first download and in the link preview function, which bundles the dictionaries. |
+| Version of the policy | May not be read from `privacyPolicy.ts`: `architecture.test.ts:113-129` keeps that file out of the first download |
 
 ### Forms on the public site
 
@@ -426,7 +458,7 @@ Words that are easily mixed up:
 
 ## Where a new field or filter goes
 
-- **Something stored on a reader's device**: `language.ts`, and since US-0106 `src/lib/readingList.ts` (`torgny.readingList`), are the places on the public site. `language.test.tsx` asserts that choosing a language stores one item, and that a guess stores none. `src/test/setup.ts` clears localStorage after each test. The planned list of stored information is US-1003. Anything new must also be told in the privacy policy, `src/domain/privacyPolicy.ts` (US-1002).
+- **Something stored on a reader's device**: `language.ts`, `src/lib/readingList.ts` and `src/lib/clapMemory.ts` are the places on the public site. The pattern is under "Something kept in the browser". `language.test.tsx` asserts that choosing a language stores one item, and that a guess stores none. `src/test/setup.ts` clears localStorage after each test. The planned list of stored information is US-1003. Anything new must also be told in the privacy policy, `src/domain/privacyPolicy.ts` (US-1002).
 - **Field on article cards**: a migration if the column is new, `SUMMARY_COLUMNS` in `articles/index.ts`, `ArticleSummaryRow` in `articleHandler.ts`, `ArticleSummary` and its mapper in `src/domain/article.ts`, then `src/test/factories.ts` and `cypress/support/inMemoryRepository.ts`. The search function returns only ids, so it needs no change.
 - **Field on the article page only**: as above, with `ARTICLE_COLUMNS`, `ArticleRow`, `Article` and `toArticle` instead, and `ArticleView.tsx`.
 - **Field that editors write**: also `editorial.articles` and the functions that name its columns (`content_of`, `article_json`, `release`, `editorial_save`, `editorial_discard`; `20261224090000_commons_images.sql` is a whole example), `ArticleContent` in `src/editorial/model.ts`, a field in `ArticleFields.tsx`, and a line in `Comparison` in `VersionsDialog.tsx`. Kept versions from before it will lack it.
@@ -443,11 +475,12 @@ Words that are easily mixed up:
   - its version, if it has one: a column in `editorial.draft_runs` and a parameter of `draft_start`. A new parameter makes a second function unless the old one is dropped; give it a default, so that the function that is live still can call it (`20261222090000` drops and recreates `draft_start` this way).
   - tests that compare whole answers: `perspective_drafts.test.sql`, `party_attitudes.test.sql`, `draftHandler.test.ts`, `draftPrompt.test.ts`
 - **A new reason why no draft can be started**: `Refusal` or the handler's answers in `draftHandler.ts`, `DRAFT_ANSWERS` in `analysisModel.ts`, `REFUSED` in `AnalysisDraft.tsx`, and a text. An older open tool cannot read it.
-- **A changed privacy policy**: both languages, `version`, `appliesFrom` and `PRIVACY_APPROVED` in `src/domain/privacyPolicy.ts`, and `PrivacyPage.test.tsx`. Needs the product owner's approval.
+- **A changed privacy policy**: both languages, `version`, `appliesFrom` and `PRIVACY_APPROVED` in `src/domain/privacyPolicy.ts` (`:22-34`), `PrivacyPage.test.tsx` and `cypress/e2e/privacy.cy.ts`, which count the headings and name the version. Needs the product owner's approval.
 - **Changed terms for contributors**: both languages and the version in `src/domain/contributorTerms.ts`, `TERMS_APPROVED`, and a row in `editorial.terms_versions` with the same day, which says whether everybody must accept them again. Described in `supabase/README.md` under "Invitations and sign-in".
 - **An e-mail about a text**: `textMail.ts`, the kinds in `editorial.queue_mail` and `mail_next` and the check on `editorial.outgoing_mail` (`20261231130000:61-63`), and `textMail.test.ts`. An e-mail that the guidebook shows must also be changed in `guide.html`, or `guide.test.ts` fails; a new kind has to be added to the list in that test.
 - **A label, limit or e-mail that the guidebook shows**: also `guide.html`, and the PDF built again; see "Where the guide and the films are".
 - **A changed editorial line**: both languages, `version` and `approvedOn` in `editorialLine.ts`, and a new fingerprint in `editorialLine.test.ts`.
+- **A setting for the site's build**: a name that begins with `VITE_` in `src/vite-env.d.ts` (`:3-6`), `.env.example` and `README.md`, and a value in the deploy step "Build frontend" (`ci.yml:283-287`). The checks build with values of their own; see `technology-stack.md` under "Configuration names".
 - **Another source**: a row in `editorial.sources` and a secret in Supabase, as described at the top of `20261217090000_source_analyses.sql`. Its coverage area is described at the top of `20261220090000_analysis_languages.sql`.
 - **Another edge function**:
   - a folder in `supabase/functions/` with `index.ts` and its own `deno.json`
@@ -456,14 +489,14 @@ Words that are easily mixed up:
   - the JWT check in `supabase/config.jsonc`, if callers have no Supabase key
   - its secrets, which are set by hand in Supabase
   - checks in the smoke test and in `monitor.yml`, of a kind that stores and sends nothing. Every function but `commons-images` has one.
-  - stand-ins in `cypress/support/` and `scripts/articles-stub-server.ts` if the site calls it. The stub server answers 404 for anything but `articles`.
+  - stand-ins in `cypress/support/` and `scripts/articles-stub-server.ts` if the site calls it. The stub server answers 404 for an unknown one.
   - a paragraph in `supabase/README.md`, also about its secret
 - **Another scheduled job**: `cron.schedule` in a migration, and a function like `editorial.start_feed_read`, which calls the edge function with a key from Vault. The deploy must tell the database the function's address, as `set_feed_address` does for `feed`; the jobs for `contact`, `mail`, `pictures` and `access` work out theirs from that. A job that only runs SQL needs neither, as `contact-delete` and `texts-clean`. `source_analyses.test.sql:329` shows how a job's schedule is tested. The jobs are listed in `technology-stack.md`.
-- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20270101090000_published_changes.sql`. Names of today's date do that again since 2027-01-01. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
+- **Migration**: `YYYYMMDDHHMMSS_snake_name.sql`. The name must sort after the newest, `20270102090000_article_claps.sql`. Names of today's date do that again since 2027-01-01. The database is shared with Fulcrum, see "Releasing a change" in `architecture.md`; a name must not begin with `fulcrum`. New functions must be closed to the public again, see `api-documentation.md`. Add the migration to the list in `supabase/README.md`, with what happens after a rollback.
 - **Function for editors**:
   - a `security definer` function `public.editorial_*` that starts with `editorial.require_editor()` and answers one JSON value
   - the revoke and grant lines at the end of the migration
-  - the number of functions in `supabase/tests/editor_tool.test.sql` (`:96-100`), forty-nine today. The test calls every function with this prefix as people who are not editors and expects a refusal.
+  - the number of functions in `supabase/tests/editor_tool.test.sql` (`:99`), fifty-one today. The test calls every function with this prefix as people who are not editors and expects a refusal.
   - a call in `editorialResource.ts` and a mapper in `model.ts`, `contributorModel.ts`, `analysisModel.ts` or `attitudesModel.ts`
   - the mocked functions at the top of the page's test, such as `ArticleEditPage.test.tsx`
   - a stand-in in `cypress/support/editorialStub.ts`, which answers 404 for an unknown name

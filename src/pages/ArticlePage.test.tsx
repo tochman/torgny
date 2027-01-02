@@ -1,6 +1,7 @@
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { saveStatisticsChoice } from '../lib/statisticsChoice';
 import type { ResourceHook } from '../resources/useArticle';
 import type { Article, RelatedContent } from '../domain/article';
 import { makeArticle, makeExternalArticle, makeSummary } from '../test/factories';
@@ -174,6 +175,60 @@ describe('ArticlePage', () => {
     expect(alternate('sv')).toBe(`${window.location.origin}/articles/varmen`);
     unmount();
     expect(document.head.querySelector('link[rel="alternate"]')).toBeNull();
+  });
+
+  describe('the end of the text (US-1014 FR3.2)', () => {
+    /** What is told when an element comes into view. Related content and claps look at their own. */
+    const watched = new Map<Element, (entries: { isIntersecting: boolean }[]) => void>();
+    const ends = () =>
+      (window.dataLayer ?? []).filter((entry) => (entry as IArguments)[1] === 'read_to_end');
+
+    beforeEach(() => {
+      vi.stubEnv('VITE_GA_MEASUREMENT_ID', 'G-TEST');
+      watched.clear();
+      vi.stubGlobal(
+        'IntersectionObserver',
+        class {
+          constructor(private tell: (entries: { isIntersecting: boolean }[]) => void) {}
+          observe(element: Element) {
+            watched.set(element, this.tell);
+          }
+          disconnect() {}
+        },
+      );
+      useArticle.mockReturnValue({
+        state: 'ready',
+        data: makeArticle({ slug: 'slutet' }),
+        reload: vi.fn(),
+      });
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+      delete window.dataLayer;
+    });
+
+    it('is right after the text, and is counted once when the reader comes there', () => {
+      saveStatisticsChoice('yes');
+      renderAt('/articles/slutet');
+      const end = screen.getByTestId('text-end');
+      expect(screen.getByTestId('article-body').nextElementSibling).toBe(end);
+      const tell = watched.get(end);
+      tell?.([{ isIntersecting: false }]);
+      expect(ends()).toHaveLength(0);
+      tell?.([{ isIntersecting: true }]);
+      tell?.([{ isIntersecting: true }]);
+      expect(ends()).toHaveLength(1);
+    });
+
+    it('is not watched without a yes, and not counted in a browser that cannot watch', () => {
+      renderAt('/articles/slutet');
+      expect(watched.has(screen.getByTestId('text-end'))).toBe(false);
+      vi.stubGlobal('IntersectionObserver', undefined);
+      act(() => saveStatisticsChoice('yes'));
+      expect(screen.getByTestId('article')).toBeInTheDocument();
+      expect(ends()).toHaveLength(0);
+    });
   });
 
   it('renders the not-found page for not_found (FR7.6)', () => {

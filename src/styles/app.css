@@ -166,6 +166,12 @@
     text-size-adjust: 100%;
   }
 
+  /* While the question about statistics is shown, what gets keyboard focus is scrolled clear of it: it takes
+     at most half the window (US-1014 NFR3). Not for its own buttons, which are always in view. */
+  html:has(.statistics-question:not(:focus-within)) {
+    scroll-padding-bottom: 50dvh;
+  }
+
   body {
     margin: 0;
     background: var(--color-paper);

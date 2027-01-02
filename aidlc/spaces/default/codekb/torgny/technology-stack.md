@@ -1,6 +1,6 @@
 # Technology Stack
 
-Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scans since 2026-12-22 only the CI file and the version ranges in `package.json` were re-read, last earlier on 2027-01-01; no package has been added since. The scan for US-0211 the same day re-read neither; the one for US-0311 after it re-read both, and no package has been added.
+Versions are those locked in `package-lock.json` unless noted. They come from the scan of 2026-12-21 and earlier. In the scans since 2026-12-22 only the CI file and the version ranges in `package.json` were re-read, last earlier on 2027-01-01; no package has been added since. The scan for US-0211 the same day re-read neither; the one for US-0311 after it re-read both, and no package has been added. The scan for US-1014 on 2027-01-02 read `package.json` again: no package for claps, analytics or consent.
 
 ## Languages and runtimes
 
@@ -28,7 +28,7 @@ Versions are those locked in `package-lock.json` unless noted. They come from th
 
 No library for forms, text editing, Markdown, translation, dates or comparing texts (diff) is in use. Dates are written with the browser's `Intl.DateTimeFormat`. The tool's text field is a plain one with formatting buttons of its own, articles and analyses are parsed by the project's own code, versions are compared by `src/editorial/versions.ts`, and images are scaled in the browser without a library. The interface texts are two dictionaries in code, not an i18n library. Icons are SVG written in the components, and movement is CSS; there is no library for either. Films are shown with the browser's own `<video>` element and subtitles in WebVTT.
 
-There is also no library or service for analytics, tracking, advertising, cookie consent or captcha (checked 2026-12-30, also in `supabase/`), and none for making a PDF, recording a screen, playing or editing video, or speech (`package.json`, 2027-01-01). E-mail is sent with Resend's HTTP API and `fetch`, without a library. From the browser, the tool's calls (60 seconds, 15 for a contributor's pages) and the contact form's (15 seconds) have a time limit; the public pages' reads have none.
+There is also no library or service for analytics, tracking, advertising, cookie consent or captcha (checked again in `src/` and `package.json` on 2027-01-02, also in `supabase/`), and none for making a PDF, recording a screen, playing or editing video, or speech (`package.json`, 2027-01-01). E-mail is sent with Resend's HTTP API and `fetch`, without a library. From the browser, the tool's calls (60 seconds, 15 for a contributor's pages), the contact form's and claps' (15 seconds) have a time limit; the public pages' reads have none.
 
 ## Backend
 
@@ -39,7 +39,7 @@ There is also no library or service for analytics, tracking, advertising, cookie
 | Resend | HTTP API | Sends contact messages and news of submitted texts to Torgny's mailbox, and invitations, password links and decisions to contributors, from `inbox.auctum.se`. Key and daily limit shared with Fulcrum. |
 | Supabase Storage | | The public bucket `images` for editors' images, and the private bucket `contributor-pictures` for contributors': JPEG and WebP, at most 5 MB. An administrator may delete a file in `images` that a permanent delete has listed. There is no policy to replace. |
 | `@supabase/supabase-js` | major version 2, from each function's `deno.json` | Database queries in the functions |
-| `pg_cron` | from Supabase | Nine jobs, below |
+| `pg_cron` | from Supabase | Ten jobs, below |
 | `pg_net` | from Supabase | The database's calls to the functions `feed`, `contact`, `mail`, `pictures` and `access` |
 | Supabase Vault | from Supabase | The key of the hourly read and the address that the others are worked out from |
 | Web Crypto | in Deno | Checking HMAC-SHA256 signatures, random link codes and their fingerprints |
@@ -51,6 +51,7 @@ There is also no library or service for analytics, tracking, advertising, cookie
 
 | Job | When (UTC) | Does |
 |---|---|---|
+| `clap-addresses-delete` | 7 minutes past every hour | Counts of claps by hashed address, before they are 24 hours old |
 | `feed-read` | 17 minutes past every hour | Reads the sources of analyses |
 | `contact-retry` | 37 past every hour | Contact messages not yet sent |
 | `mail-retry` | 52 past every hour | E-mails about texts not yet sent |
@@ -104,10 +105,11 @@ Values are never in the repository.
 
 | Name | Where it is used |
 |---|---|
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, link preview bundle, sign-up check, smoke test, monitor. CI's checks build with `http://localhost:54321` and a placeholder key. |
+| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | Site build, link preview bundle, sign-up check, smoke test, monitor. CI's checks build with `http://localhost:54321` and a placeholder key. They are the only `VITE_` names. Both are optional in `src/vite-env.d.ts:3-6`, and only the deploy step "Build frontend" gets the real values (`ci.yml:283-287`). |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY` | Provided to the function `articles` by Supabase |
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the other seven functions by Supabase |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided to the other eight functions by Supabase |
 | `RESEND_API_KEY` | Read by `contact`, `access` and `mail`. Set by hand in Supabase, under Edge Functions, Secrets. The same key as Fulcrum's. Without it messages are saved but not sent. |
+| `CLAP_ADDRESS_KEY` | Read by `claps`, for the hash of an address. Set by hand in the same place. The deploy stops without it. |
 | `ANTHROPIC_API_KEY` | Read by `write-draft` and `commons-images`. Set by hand in the same place. Without it no draft can be asked for, and the image search gives no AI help. |
 | `FEED_SECRET_<SOURCE ID>`, such as `FEED_SECRET_RIKSDAGSMONITOR` | The secret shared with a source, at least 32 characters. Set by hand in the same place. |
 | `feed_read_key`, `feed_address` | In Vault. A migration makes the key, and the deploy sets the address. |
@@ -116,7 +118,9 @@ Values are never in the repository.
 | `ARTICLES_STUB_PORT` | Local stub server, 54321 by default |
 | `CHROME` | Another Chrome than the usual one, for making the guide |
 
-In the deploy, each secret is given to the single steps that need it, never to the whole job. A function's own secret takes effect without a release, and no step checks that it is there.
+In the deploy, each secret is given to the single steps that need it, never to the whole job. A function's own secret takes effect without a release, and only `CLAP_ADDRESS_KEY` is checked.
+
+A value that is set only in "Build frontend" is missing in development, in the unit tests, in the builds for Cypress and Lighthouse, and in a preview that Netlify builds (`netlify.toml:4-6`). A measurement ID for US-1014 kept there, as an optional `VITE_` name, would mean that none of them can ask or send. It is public, so it need not be a secret. Nothing decides a name yet.
 
 ### Settings for the local stack
 
@@ -126,7 +130,7 @@ From `supabase/config.jsonc`, read in full on 2026-12-30. CI does not push this 
 |---|---|
 | Schemas open to the API | `public` and `graphql_public`, not `editorial` |
 | Most rows in one API answer | 1000 |
-| JWT check per function | Off for all but `articles`. `feed`, `write-draft`, `commons-images` and `access` check the caller themselves where it matters; `contact`, `pictures` and `mail` may be called by anybody. Not set for `articles`, so the platform's default applies. |
+| JWT check per function | Off for all but `articles`. `feed`, `write-draft`, `commons-images` and `access` check the caller themselves where it matters; `contact`, `claps`, `pictures` and `mail` may be called by anybody. Not set for `articles`, so the platform's default applies. |
 | Function secrets and Vault | Commented-out examples only |
 | Sign-up | Closed. The deploy also checks that it is closed in the hosted project. |
 | E-mail confirmation | Off |

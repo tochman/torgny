@@ -4,7 +4,7 @@ This assessment comes from reading the code. No test, build or linter was run. L
 
 ## Summary
 
-The code is small, consistent and well tested for its size. The tool, the receipt of analyses and contributors' texts have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, functions in the database whose whole text is in no file, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. For anything that readers without accounts do, the server cannot tell one from another. For personal data, the code collects little about readers and has rules for how long messages and contributors' data are kept; the rest has none. For accounts, the project's Auth is shared with another product. The guide for writers repeats what the code says, and a test compares only a part of it.
+The code is small, consistent and well tested for its size. The tool, the receipt of analyses and contributors' texts have strict access rules that tests enforce. The main weaknesses are repeated lists of allowed values, tables that accept articles the site cannot show when they are entered past the tool, functions in the database whose whole text is in no file, and little that can be tried under real conditions before production. For analyses, the weakness is articles that editors write from them: the link names no version, a new version is not pointed out, and publishing does not look at the analysis. Perspective pieces have all three. For languages, own articles and external analyses are joined in two ways, and search merges only the first. For changes, readers are told of corrections only, and nothing records whether another change was small or material. For anything but claps that readers without accounts do, the server cannot tell one from another. For personal data, the code collects little about readers and has rules for how long messages, addresses behind claps and contributors' data are kept; the rest has none. For accounts, the project's Auth is shared with another product. The guide for writers repeats what the code says, and a test compares only a part of it.
 
 ## Tests
 
@@ -16,8 +16,8 @@ The code is small, consistent and well tested for its size. The tool, the receip
 | Architecture | `src/architecture.test.ts` | Supabase imports stay in `src/resources/`; public pages never load the tool; contributors never load the editors' pages, nor the other way round; the terms and the policy come only with their own pages; only the tool uses `partyAttitudes`; nothing in the site imports the AI library; no file gives a party an attitude |
 | Database | `supabase/tests/*.test.sql` | Read policies, no public inserts, constraints, search, sample content. For the tool: who may do what (every `editorial_*` called as a visitor, a stranger, a removed, deleted and blocked user, and an editor, who must be refused by none), saving, publishing, scheduling, unpublishing, discarding and the record with its copies. For dates: what counts as an update, and that readers get only two times, of public articles. For versions: which copies are listed, in which order and to whom. For translations: the link, its mark, what readers get, and the pair as one search hit. For the reader's language: which version is given in lists, counts and search. For the archive: archive, restore, delete, the administrator right, images and the record. For analyses: access, versions, failures, links, withdrawal, the hourly job, decisions, marks, publishing, languages and what readers see. For drafts: access, refusals, budget, locked label and source, and the flag. For the attitudes: the right, versions, conflicts, and a draft started without the new parameter. For Commons: the new field through save, publish and discard, and the shared budget. For the contact form: who can reach messages, repeated ones, the limits, new attempts, the alert and deletion. For contributors, six files: links and limits, terms, saving and submitting, decisions and profiles, pictures, e-mails, and what goes when somebody leaves |
 | Integration | `editorTool.integration.test.ts`, `feed.integration.test.ts`, `contributorWriting.integration.test.ts` in `supabase/tests/` | The code of the tool, the feed and the writer against a local Supabase, with an invented answer instead of Claude's, from a signed notification to what a reader gets, and a contributor's path with races repeated 20 times. The tool's test runs until an editor's access is taken away. |
-| Browser | `cypress/e2e/` | Homepage, article, section, search, reading list, about, privacy policy, contributor profile, the invitation to write with the guide's files, shell, the editor tool, its analyses and the attitudes, and six specs for contributors; axe at 390 and 1440 px on public pages and at every tested width in the tool; no sideways scroll at 320, 834, 1280 and 1920 px |
-| Speed | `lighthouserc.json` | Largest paint within 2.5 s and layout shift within 0.1 on the homepage, the lead article, `/eu` and `/skribenter` |
+| Browser | `cypress/e2e/` | Homepage, article, section, search, reading list, claps, about, privacy policy, contributor profile, the invitation to write with the guide's files, shell, the editor tool, its analyses and the attitudes, and six specs for contributors; axe at 390 and 1440 px on public pages and at every tested width in the tool; no sideways scroll at 320, 834, 1280 and 1920 px |
+| Speed | `lighthouserc.json` | Largest paint within 2.5 s and layout shift within 0.1 on the homepage, the lead article, `/eu` and `/skribenter`, as the median of three runs on a phone. Measured for claps on 2027-01-02: home 1.89 to 2.00 s, the article 2.40 to 2.41 s, `/eu` 2.26 to 2.33 s, `/skribenter` 0.76 s. The article has 0.09 s left. |
 
 How they run: `checks` runs the unit tests with coverage, `e2e` Cypress, `lighthouse` the speed check, and `database` pgTAP and the integration tests. All four must pass before a deploy. The database jobs need Docker locally; this machine has none, so they run in CI on a pull request.
 
@@ -46,6 +46,7 @@ Gaps:
 - The order of lists and search is written three times: in SQL or the query, in the Cypress repository and in the handler tests' fake. Only the database tests try the real search order, and none tries the real list query.
 - Lighthouse collects the accessibility score but does not require one, and nothing limits the size of the bundle or of a file in `public/`.
 - Nothing tests text resizing.
+- Cypress answers the calls it knows with `cy.intercept` and lets every other request through: `cypress.config.ts` has no `blockHosts`. A call to an outside service would really be made.
 - No test looks at the whole public site for a cookie, a new stored item or a request to a new host. What the privacy policy says about them can therefore become untrue without a warning. One statement is guarded: `articleHandler.test.ts:1450-1490` checks that search words are not logged when a search fails.
 - No e-mail can be looked at as the recipient sees it. Only its words are tested.
 - The films have been tried by hand in Chromium and Safari, not in Firefox.
@@ -73,7 +74,7 @@ Some tests describe the product as it is and fail when it changes on purpose:
 - `article.cy.ts:98-106,152-179` and `ArticlePage.test.tsx:127`: an address shows its own version, and the interface keeps its language.
 - `section.cy.ts`, `search.cy.ts` and `contributor.cy.ts`: numbers of cards.
 - The Cypress shell test (`shell.cy.ts:81-103`): no public page, `/skribenter` included, has a disabled button or says "kommer snart" or "prenumerera".
-- `editor_tool.test.sql:96-100`: the tool has forty-nine `editorial_*` functions.
+- `editor_tool.test.sql:99`: the tool has fifty-one `editorial_*` functions.
 - `source_analyses.test.sql`: there are six `feed_*` functions, and receiving a new version changes no article.
 - `perspective_drafts.test.sql`: there are five `draft_*` functions, and the whole answers of `draft_material`, of `draft` in an article and of the provenance are compared.
 - `editorialLine.test.ts`: each version of the line has a fingerprint (from an earlier scan; how it treats the attitudes now was not re-read).
@@ -107,20 +108,46 @@ The READMEs, API table and design guidelines are good, and comments explain why 
 
 ## Technical debt
 
-### Before a reader can clap for an article
+### Before visits can be measured
 
-From the scan for US-0311 on 2027-01-01. Nothing is built. Facts with lines are in `developer-scan.md` of the intent article-claps, and how it hangs together is in `architecture.md` under "What a Visitor Can Make the Server Store".
+From the scan for US-1014 on 2027-01-02. Nothing is built. How pages change is in `architecture.md` under "Page Views and Navigation", and where the parts fit in `code-structure.md` under "Where a question to every visitor would go".
 
 | Issue | Where | Effect |
 |---|---|---|
-| No limit for one visitor exists | `contact_save`, `20261230090000:112-118` | A limit that is common to all lets one person stop the others |
-| No call from a visitor has an id | `contactHandler.ts` | A call that is tried again after a lost answer cannot be told from a new one |
-| One failing query fails the whole article | `articleHandler.ts:500-514` | A number fetched in `get` could take the article down, and is fetched twice for each opening |
-| A table with an ordinary key to an article stops permanent delete | `editorial_delete`, `editorial.delete_text` | It must cascade, be named there, or have no key |
-| The policy lists all that is saved in the browser | `privacyPolicy.ts:54-60`, `139-145` | A new key needs a new version and the product owner's approval before release. No test finds a key that is not told. |
-| The stand-ins know only `articles` | `commands.ts:34`, `articles-stub-server.ts:115-118` | Another function gets 404 in Lighthouse, which then measures the article without it |
-| pgTAP has one connection and a clock that stands still | `supabase/tests/` | Calls at the same time and limits over time need made-up times or an integration test |
-| A public page may have no disabled button | `shell.cy.ts:81` | A limit that is reached must be shown in another way |
+| The title comes after the page | `useDocumentMeta.ts:112-139`, `ArticlePage.tsx:44-50`, `ContributorPage.tsx:77-83` | A page view sent when the address changes gets "Torgny" or the page before for every article |
+| Google's script measures by itself | Its settings, outside the repository | By default it sends the whole address, with search words, and the referrer. Its enhanced measurement can also count changes of address, searches, forms and links, and then a page counts twice. To be turned off in the property, and the address and referrer given by the code (platform knowledge). |
+| A loaded script lives on in the tool | `Frame.tsx:59-65`, back and forward | See the architecture. Not loading it there is not enough. |
+| Google's cookies are set on the whole domain | Site at `torgnymagasin.se` | Withdrawing must delete `_ga` and `_ga_<ID>` with the same domain and path as they were set with, and stop the script first, or they come back (platform knowledge) |
+| The article page is 0.09 s from its limit | See "Tests" | Everything in the layout is in the first download. Lighthouse meets a first visit without an answer, so the question is measured only in a build that has an ID. A large text in it can become the largest element. |
+| A question on every page meets every browser test | All specs in `cypress/e2e/`, `App.test.tsx` | It can cover what is clicked, and is counted among buttons and landmarks. Without an ID it should not be there; the specs about it need a build or a switch with a made-up ID, and a stand-in for `googletagmanager.com` and `google-analytics.com`. |
+| The code would not notice that measuring has stopped | `ci.yml:307-572`, `monitor.yml` | The checks use `curl`, which runs no script, and Chrome without an answer. They can show that `/` names no Google address before consent, not that visits are counted. |
+| No record of consent | US-1004, planned | The browser can keep the choice, its time and a version. Nothing on the server can show it later. |
+
+**What the privacy policy says that would be untrue or incomplete** (`src/domain/privacyPolicy.ts`, Swedish and English lines):
+
+| Lines | Says today |
+|---|---|
+| 39, 135 | Torgny collects as little as possible. To be weighed. |
+| 48, 144 | "ingen besöksstatistik, ingen spårning", "no visitor statistics, no tracking" |
+| 49, 145 | Who gets the IP address and the page's address: Google is missing |
+| 51, 147 | Legitimate interest as the only legal basis for reading. Measuring needs consent. |
+| 56-61, 152-157 | The list of what is stored in the browser, and that none of it needs consent |
+| 62, 158 | Torgny sets no cookies of its own |
+| 120, 216 | The closed list of recipients and transfers outside the EU |
+| 124, 220 | The rights, without how to withdraw consent |
+| 128, 224 | The version and its date |
+
+No other page was found that says something measuring makes untrue. The terms for contributors were only searched for such words, and the guidebook was not read.
+
+### What is left after claps
+
+US-0311 solved what its scan found. What remains, by reading a part of it:
+
+| Issue | Where | Effect |
+|---|---|---|
+| The limit rests on a header from the platform | `CF-Connecting-IP`, `supabase/README.md` | If it goes, no claps are accepted. The release and the monitor check. |
+| The policy lists all that is saved in the browser | `privacyPolicy.ts:54-63`, `150-159` | A new key needs a new version and the product owner's approval. No test finds a key that is not told. |
+| A public page may have no disabled button | `shell.cy.ts:81-104` | A limit that is reached must be shown in another way |
 
 ### What is left after changes to published texts
 
@@ -313,7 +340,7 @@ Line numbers here are from earlier scans and may have moved.
 | The records belong to articles and texts only | `editorial.article_events`, `editorial.article_removals`, `editorial.review_records` | Nothing else that happens in the editorial work can be recorded there, such as a change of a profile or a setting |
 | Functions are replaced in later migrations | Listed in `code-structure.md` | The current text of a function is in the last migration that names it, or in several |
 | Profiles have no record of who saved them | `20261216090000_editor_tool.sql:1079` | The notice about somebody else's change cannot say who |
-| Migration names must sort after the newest | `20270101090000_published_changes.sql` | Until 2026 ended, a name after the day's date would have sorted before it. `supabase db push` refuses such a one or applies it out of order (platform knowledge). |
+| Migration names must sort after the newest | `20270102090000_article_claps.sql` | Until 2026 ended, a name after the day's date would have sorted before it. `supabase db push` refuses such a one or applies it out of order (platform knowledge). |
 | The list of migrations is shared with another project | `ci.yml:186-203` | Fulcrum's migrations are accepted by the beginning of their name. A migration there with another name stops Torgny's deploy, and their dates can interfere with the order. |
 | HTTP errors are merged | `articleResource.ts`, `invoke` | For public content, refused access or an invalid request looks like a network problem. Only 404 is told apart. The contact form has its own resource and is not affected. |
 | Removal of `author_name` is unfinished | `20261215090000_content_model.sql:91-94`, `articleHandler.ts:517-518` | An unused column and response field |
@@ -333,7 +360,7 @@ The code has no TODO, FIXME or HACK comments in the site, the functions, the tes
 ## Security
 
 - The browser holds only the public anon key and, for an editor or contributor, their own session. No secrets are in the repository.
-- Readers' identity is not used anywhere: the code sets no cookies, and no function reads or stores an IP address. What the hosting services log by themselves is outside the repository.
+- Readers' identity is not used anywhere: the code sets no cookies. Only `claps` reads an IP address, and stores a hash of it for under 24 hours. What the hosting services log by themselves is outside the repository.
 - Public roles can only read. Drafts and scheduled articles are kept out by the read policy, and drafts also by each query.
 - Readers can read every column of a published row in `public.articles` past the content API, and of a visible profile in `public.contributors`. A new column there is public from the start, so a change that waits must never be kept there.
 - Editorial content, contributors' texts and received analyses are in a private schema. Each of the tool's functions checks the caller in the database at every request, so a removed editor or contributor is refused at once. The tests call every function as a visitor, a stranger and a removed person.

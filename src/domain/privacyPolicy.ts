@@ -9,6 +9,10 @@
 // supabase/migrations/20261231140000_leaving.sql. So are the 24 hours for claps: the job
 // "clap-addresses-delete" in 20270102090000_article_claps.sql. PrivacyPage.test.tsx compares them.
 //
+// What is measured after a yes is what src/lib/analytics.ts sends, and the 12 months are in
+// src/lib/statisticsChoice.ts. The 14 months, and that Google measures nothing more by itself, are settings in
+// Google Analytics, which no test can see (US-1014 FR5).
+//
 // To change it: change both languages, raise `version` by one, set `appliesFrom` to the day when the
 // new text is published, and update PrivacyPage.test.tsx.
 import { COMPANY, CONTACT_EMAIL } from '../app/contact';
@@ -30,13 +34,13 @@ export interface PrivacyPolicy {
 }
 
 export const PRIVACY_POLICY: PrivacyPolicy = {
-  version: 4,
+  version: 5,
   appliesFrom: '2027-01-02',
   texts: {
     sv: {
       title: 'Integritetspolicy',
       introduction:
-        'Torgny samlar in så lite som möjligt om dig som läser. Här står vilka personuppgifter vi hanterar, varför och hur länge.',
+        'Torgny samlar in så lite som möjligt om dig som läser, och räknar ditt besök bara om du har sagt ja. Här står vilka personuppgifter vi hanterar, varför och hur länge.',
       sections: [
         {
           heading: 'Vem ansvarar?',
@@ -45,21 +49,38 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         {
           heading: 'När du läser Torgny',
           points: [
-            'Du behöver inget konto. Vi har ingen besöksstatistik, ingen spårning och inga annonsnätverk.',
+            'Du behöver inget konto. Vi har inga annonsnätverk. Besöksstatistik har vi bara för den som har sagt ja. Den beskrivs i nästa avsnitt.',
             'När du öppnar en sida får våra leverantörer din IP-adress, sidans adress och uppgifter om din webbläsare. Det behövs för att visa sidan och skydda den mot missbruk. Netlify, som driver webbplatsen, sparar sina loggar i 30 dagar och därefter i arkiv i upp till 13 månader. Supabase, som driver databasen, sparar sina i upp till 7 dagar.',
             'När du söker skickas sökorden till Netlify och Supabase och kan finnas i deras loggar. Vi sparar dem inte själva.',
             'Rättslig grund: vårt berättigade intresse av att driva och skydda webbplatsen.',
           ],
         },
         {
-          heading: 'Det som sparas i din webbläsare',
+          heading: 'Besöksstatistik, om du säger ja',
           points: [
-            'Ditt val av språk, om du byter språk.',
-            'Din läslista, om du sparar en artikel. När du öppnar listan skickas artiklarnas adresser till vår server för att visa dem. Vi sparar dem inte där.',
-            'Dina applåder, om du applåderar en artikel: en slumpmässig kod för artikeln och hur många applåder du har gett den. De försvinner härifrån när du ångrar dem.',
-            'Din inloggning, om du skriver för Torgny eller arbetar i redaktionen, tills du loggar ut.',
-            'Inget av detta kräver samtycke, eftersom det behövs för en funktion som du själv har valt. Du tar bort det genom att rensa webbläsarens data för webbplatsen.',
-            'Torgny använder inga egna kakor. Servern som levererar bilder och artiklar kan skicka en säkerhetskaka från Cloudflare, som skiljer människor från robotar och gäller i ungefär 30 minuter.',
+            'Vi använder Google Analytics för att se hur många som läser Torgny, hur de hittar hit och vad de läser. Inget mäts och inget skickas till Google innan du har sagt ja. Säger du nej, eller svarar du inte, fungerar allt lika bra.',
+            'Säger du ja får Google veta vilka sidor du öppnar, när och ungefär hur länge, om du läser en artikel till slutet, vilka andra webbplatser du går vidare till och vilken webbplats du kom från. Av andra webbplatser skickas bara domännamnet.',
+            'Google får också din IP-adress och uppgifter om din webbläsare, som språk och skärmstorlek. Med dem räknar Google ut ungefär vilket land du är i och vilken typ av enhet du har. Enligt Google sparas IP-adressen inte i Google Analytics.',
+            'En kaka med ett slumpmässigt nummer gör att flera besök från samma webbläsare kan kopplas ihop. Vi skickar inte ditt namn, din mejladress, det du söker efter, det du skriver i formulär, dina applåder eller din läslista. Verktyget där skribenter och redaktörer arbetar mäts inte.',
+            'Uppgifterna används inte för annonser. Googles annonsfunktioner är avstängda.',
+            'Google sparar uppgifterna i 14 månader, och ett nytt besök förlänger inte tiden. Sammanställda siffror, som hur många gånger en sida har öppnats, kan finnas kvar längre.',
+            'Ditt svar gäller i 12 månader och sparas bara i din webbläsare. Sedan frågar vi igen. Det gör vi också om vi ändrar vad som mäts.',
+            'Du kan ändra dig när som helst med ”Kakor och statistik” längst ned på Torgnys sidor. Ändrar du till nej slutar vi räkna och tar bort kakorna. Det som redan har skickats finns kvar hos Google tills tiden där har gått ut.',
+            'Rättslig grund: ditt samtycke.',
+          ],
+        },
+        {
+          heading: 'Kakor och annat som sparas i din webbläsare',
+          text: 'Här är allt som kan sparas i din webbläsare när du använder Torgny. Bara kakorna från Google Analytics kräver att du har sagt ja. Det andra behövs för något som du själv har valt, för att minnas ditt svar eller för att skydda webbplatsen. Du kan ta bort allt genom att rensa webbläsarens data för webbplatsen.',
+          points: [
+            'Ditt val av språk (torgny.interfaceLanguage), om du byter språk. Sparas av Torgny tills du rensar. Kräver inget ja.',
+            'Din läslista (torgny.readingList), om du sparar en artikel. När du öppnar listan skickas artiklarnas adresser till vår server för att visa dem. Vi sparar dem inte där. Listan sparas av Torgny tills du rensar. Kräver inget ja.',
+            'Dina applåder (torgny.claps), om du applåderar en artikel: en slumpmässig kod för artikeln och hur många applåder du har gett den. De försvinner härifrån när du ångrar dem. Sparas annars av Torgny tills du rensar. Kräver inget ja.',
+            'Ditt svar om besöksstatistik (torgny.statistics), om du svarar: ja eller nej, när du svarade och på vilken version av frågan. Sparas av Torgny, gäller i 12 månader och ersätts när du svarar igen. Kräver inget ja.',
+            'Din inloggning (torgny.editorial), om du skriver för Torgny eller arbetar i redaktionen. Sparas av Torgny tills du loggar ut. Kräver inget ja.',
+            'Vilka delar av verktyget som är öppna (torgny.editor.section och delens namn), om du arbetar i redaktionen och öppnar eller stänger en del. Sparas av Torgny tills du rensar. Kräver inget ja.',
+            'En säkerhetskaka från Cloudflare (__cf_bm), som servern som levererar bilder och artiklar kan skicka. Den skiljer människor från robotar och gäller i ungefär 30 minuter. Kräver inget ja.',
+            'Kakor från Google Analytics (_ga och _ga_DNQFCLXFF2), bara om du har sagt ja. De innehåller ett slumpmässigt nummer för din webbläsare och uppgifter som håller ihop ett besök. De tas bort om du ändrar till nej, och finns annars kvar i högst 12 månader från ditt ja.',
           ],
         },
         {
@@ -117,11 +138,11 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         },
         {
           heading: 'Vilka får uppgifterna?',
-          text: 'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, kontona och bilderna, som finns i Stockholm), Resend (skickar meddelanden från kontaktformuläret, inbjudningar, länkar för lösenord och besked om texter), one.com (mejlen) och Anthropic (AI-hjälp till redaktionen). Vi säljer inga uppgifter. Netlify, Supabase, Resend och Anthropic kan behandla uppgifter utanför EU, bland annat i USA. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify och Resend och EU:s standardavtalsklausuler för Supabase, Resend och Anthropic.',
+          text: 'Våra leverantörer: Netlify (webbplatsen), Supabase (databasen, kontona och bilderna, som finns i Stockholm), Resend (skickar meddelanden från kontaktformuläret, inbjudningar, länkar för lösenord och besked om texter), one.com (mejlen), Anthropic (AI-hjälp till redaktionen) och, bara om du har sagt ja, Google Ireland Limited (besöksstatistiken). Vi säljer inga uppgifter. Netlify, Supabase, Resend, Anthropic och Google kan behandla uppgifter utanför EU, bland annat i USA, där Google LLC kan få dem. Det sker med stöd av EU:s regelverk för överföring till USA (Data Privacy Framework) för Netlify, Resend och Google och EU:s standardavtalsklausuler för Supabase, Resend och Anthropic.',
         },
         {
           heading: 'Dina rättigheter',
-          text: `Du kan begära att få veta vilka uppgifter vi har om dig, få dem rättade eller borttagna, begära att vi begränsar användningen och invända mot den. Skriver du för Torgny kan du också få ut det du har lämnat till oss i en fil. Mejla ${CONTACT_EMAIL}, så svarar vi inom en månad. Vi fattar inga automatiska beslut om dig. Är du missnöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.`,
+          text: `Du kan begära att få veta vilka uppgifter vi har om dig, få dem rättade eller borttagna, begära att vi begränsar användningen och invända mot den. Har du sagt ja till besöksstatistik kan du när som helst ta tillbaka det med ”Kakor och statistik” längst ned på Torgnys sidor. Skriver du för Torgny kan du också få ut det du har lämnat till oss i en fil. Mejla ${CONTACT_EMAIL}, så svarar vi inom en månad. Vi fattar inga automatiska beslut om dig. Är du missnöjd kan du klaga hos Integritetsskyddsmyndigheten, imy.se.`,
         },
         {
           heading: 'Ändringar',
@@ -132,7 +153,7 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
     en: {
       title: 'Privacy policy',
       introduction:
-        'Torgny collects as little as possible about you as a reader. This page says which personal data we handle, why and for how long.',
+        'Torgny collects as little as possible about you as a reader, and counts your visit only if you have said yes. This page says which personal data we handle, why and for how long.',
       sections: [
         {
           heading: 'Who is responsible?',
@@ -141,21 +162,38 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         {
           heading: 'When you read Torgny',
           points: [
-            'You do not need an account. We have no visitor statistics, no tracking and no advertising networks.',
+            'You do not need an account. We have no advertising networks. We have visitor statistics only for those who have said yes. The next section describes them.',
             "When you open a page, our providers receive your IP address, the page's address and details about your browser. This is needed to show the page and protect it from misuse. Netlify, which runs the website, keeps its logs for 30 days and then in an archive for up to 13 months. Supabase, which runs the database, keeps its logs for up to 7 days.",
             'When you search, the search words are sent to Netlify and Supabase and may be in their logs. We do not store them ourselves.',
             'Legal basis: our legitimate interest in running and protecting the website.',
           ],
         },
         {
-          heading: 'What is stored in your browser',
+          heading: 'Visitor statistics, if you say yes',
           points: [
-            'Your choice of language, if you change it.',
-            "Your reading list, if you save an article. When you open the list, the articles' addresses are sent to our server to show them. We do not store them there.",
-            'Your claps, if you clap for an article: a random code for the article and how many claps you have given it. They are removed from here when you undo them.',
-            'Your sign-in, if you write for Torgny or work as an editor, until you sign out.',
-            "None of this requires consent, because it is needed for a function you have chosen yourself. You remove it by clearing your browser's data for the site.",
-            'Torgny sets no cookies of its own. The server that delivers images and articles may send a security cookie from Cloudflare, which tells people from robots and lasts about 30 minutes.',
+            'We use Google Analytics to see how many people read Torgny, how they find it and what they read. Nothing is measured and nothing is sent to Google before you have said yes. If you say no, or do not answer, everything works just as well.',
+            'If you say yes, Google learns which pages you open, when and roughly for how long, whether you read an article to the end, which other websites you go on to and which website you came from. For other websites, only the domain name is sent.',
+            'Google also receives your IP address and details about your browser, such as its language and the size of your screen. From these, Google works out roughly which country you are in and what type of device you have. According to Google, the IP address is not stored in Google Analytics.',
+            'A cookie with a random number makes it possible to connect several visits from the same browser. We do not send your name, your e-mail address, what you search for, what you write in forms, your claps or your reading list. The tool where contributors and editors work is not measured.',
+            "The data is not used for advertising. Google's advertising functions are turned off.",
+            'Google keeps the data for 14 months, and a new visit does not extend the time. Summarised figures, such as how many times a page has been opened, may remain longer.',
+            'Your answer is valid for 12 months and is stored only in your browser. After that we ask again. We also do so if we change what is measured.',
+            "You can change your mind at any time with “Cookies and statistics” at the bottom of Torgny's pages. If you change to no, we stop counting and remove the cookies. What has already been sent stays with Google until the time there has run out.",
+            'Legal basis: your consent.',
+          ],
+        },
+        {
+          heading: 'Cookies and other things stored in your browser',
+          text: "This is everything that can be stored in your browser when you use Torgny. Only the cookies from Google Analytics require that you have said yes. The rest is needed for something you have chosen yourself, to remember your answer or to protect the website. You can remove all of it by clearing your browser's data for the site.",
+          points: [
+            'Your choice of language (torgny.interfaceLanguage), if you change it. Stored by Torgny until you clear it. Does not require a yes.',
+            "Your reading list (torgny.readingList), if you save an article. When you open the list, the articles' addresses are sent to our server to show them. We do not store them there. The list is stored by Torgny until you clear it. Does not require a yes.",
+            'Your claps (torgny.claps), if you clap for an article: a random code for the article and how many claps you have given it. They are removed from here when you undo them. Otherwise stored by Torgny until you clear them. Does not require a yes.',
+            'Your answer about visitor statistics (torgny.statistics), if you answer: yes or no, when you answered and which version of the question. Stored by Torgny, valid for 12 months and replaced when you answer again. Does not require a yes.',
+            'Your sign-in (torgny.editorial), if you write for Torgny or work as an editor. Stored by Torgny until you sign out. Does not require a yes.',
+            "Which parts of the tool are open (torgny.editor.section and the part's name), if you work as an editor and open or close a part. Stored by Torgny until you clear it. Does not require a yes.",
+            'A security cookie from Cloudflare (__cf_bm), which the server that delivers images and articles may send. It tells people from robots and lasts about 30 minutes. Does not require a yes.',
+            'Cookies from Google Analytics (_ga and _ga_DNQFCLXFF2), only if you have said yes. They contain a random number for your browser and details that hold a visit together. They are removed if you change to no, and otherwise remain for at most 12 months from your yes.',
           ],
         },
         {
@@ -213,11 +251,11 @@ export const PRIVACY_POLICY: PrivacyPolicy = {
         },
         {
           heading: 'Who receives the data?',
-          text: "Our providers: Netlify (the website), Supabase (the database, the accounts and the pictures, which are in Stockholm), Resend (sends messages from the contact form, invitations, links for passwords and decisions about texts), one.com (e-mail) and Anthropic (AI help for the editors). We do not sell any data. Netlify, Supabase, Resend and Anthropic may process data outside the EU, including in the USA. This is based on the EU-U.S. Data Privacy Framework for Netlify and Resend and the EU's standard contractual clauses for Supabase, Resend and Anthropic.",
+          text: "Our providers: Netlify (the website), Supabase (the database, the accounts and the pictures, which are in Stockholm), Resend (sends messages from the contact form, invitations, links for passwords and decisions about texts), one.com (e-mail), Anthropic (AI help for the editors) and, only if you have said yes, Google Ireland Limited (visitor statistics). We do not sell any data. Netlify, Supabase, Resend, Anthropic and Google may process data outside the EU, including in the USA, where Google LLC may receive it. This is based on the EU-U.S. Data Privacy Framework for Netlify, Resend and Google and the EU's standard contractual clauses for Supabase, Resend and Anthropic.",
         },
         {
           heading: 'Your rights',
-          text: `You can ask what data we have about you, have it corrected or deleted, ask us to restrict how we use it and object to its use. If you write for Torgny, you can also receive what you have given us in a file. E-mail ${CONTACT_EMAIL} and we will answer within one month. We make no automated decisions about you. If you are not satisfied, you can complain to the Swedish Authority for Privacy Protection, imy.se.`,
+          text: `You can ask what data we have about you, have it corrected or deleted, ask us to restrict how we use it and object to its use. If you have said yes to visitor statistics, you can withdraw it at any time with “Cookies and statistics” at the bottom of Torgny's pages. If you write for Torgny, you can also receive what you have given us in a file. E-mail ${CONTACT_EMAIL} and we will answer within one month. We make no automated decisions about you. If you are not satisfied, you can complain to the Swedish Authority for Privacy Protection, imy.se.`,
         },
         {
           heading: 'Changes',

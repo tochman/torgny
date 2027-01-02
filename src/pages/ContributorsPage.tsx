@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { CONTACT_EMAIL } from '../app/contact';
 import { CONTRIBUTOR_TERMS_PATH, PRIVACY_PATH } from '../app/navigation';
 import { GuideFilms } from '../components/GuideFilms';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useT } from '../i18n/language';
 
 /**
@@ -13,7 +13,7 @@ import { useT } from '../i18n/language';
 export function ContributorsPage() {
   const t = useT();
   const [beforeTerms, afterTerms] = t('invitation.after').split('{terms}');
-  useDocumentMeta({
+  usePublicPage({
     title: `${t('invitation.title')} – Torgny`,
     description: t('invitation.description'),
     canonicalUrl: `${window.location.origin}/skribenter`,

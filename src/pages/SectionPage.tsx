@@ -4,7 +4,7 @@ import { ArticleFilters } from '../components/ArticleFilters';
 import { EmptyState } from '../components/EmptyState';
 import type { Section } from '../domain/article';
 import { useArticleFilters } from '../hooks/useArticleFilters';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useT } from '../i18n/language';
 import type { PageScope } from '../resources/articleResource';
 import { useArticleFeed, useFilterOptions } from '../resources/useArticle';
@@ -27,7 +27,7 @@ export function SectionPage({ section }: { section: SectionPageKey }) {
   const filters = useArticleFilters({ fixedCoverage: isSverige });
   const { format, coverage, topic, language } = filters.chosen;
 
-  useDocumentMeta({
+  usePublicPage({
     title: `${sectionName} – Torgny`,
     description: t(`sectionDescription.${section}`),
     canonicalUrl: `${window.location.origin}/${section}`,

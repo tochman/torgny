@@ -3,7 +3,7 @@
 ## Application shell
 
 - **Location**: `src/main.tsx`, `src/app/`
-- **Does**: routes, skip link, header with sections and search link, menu with focus handling, footer with links to the reading list, About, Contact and the privacy policy (the menu has the same except Contact), language switch, and the contact address and the company's details (`contact.ts`). Loads the tool on demand, outside the public header and footer, and also the pages for the privacy policy and the terms for contributors, so that no other page carries their text.
+- **Does**: routes, the layout that all public pages and never the tool are drawn in, skip link, header with sections and search link, menu with focus handling, footer with links to the reading list, About, Contact and the privacy policy (the menu has the same except Contact), language switch, and the contact address and the company's details (`contact.ts`). Loads the tool on demand, outside the public header and footer, and also the pages for the privacy policy and the terms for contributors, so that no other page carries their text.
 - **Uses**: Pages, Editor tool, Interface language, Shared components
 
 ## Pages
@@ -16,7 +16,7 @@
 
 - **Location**: `src/components/`, `src/components/home/`
 - **Does**:
-  - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`, `SaveArticle` for the reading list, and `ReportError`, an e-mail link with the article filled in
+  - Reading: `ArticleView`, `ArticleMeta`, `ArticleLabels`, `RelatedContent`, `ArticleClaps` with the clap icon and its bubble, `SaveArticle` for the reading list, and `ReportError`, an e-mail link with the article filled in
   - Sources: `ArticleSources` with the statement before an external analysis, its sources, the analyses that an own article builds on, and the statement that a piece is Torgny's opinion and written with AI; `AnalysisText`, which shows the text of an analysis and links to other sites
   - Lists: `ArticleCard`, `ArticleFeedList`, `ArticleFilters`, `FormatFilter`, `SelectFilter`, `LoadMore`, `ContributorLink`
   - Forms: `SearchForm`, and `ContactForm` with its reasons, message, name and address, the hidden field against robots, and its states for sending, received, limit and failure
@@ -25,7 +25,7 @@
   - Feedback: `Skeleton`, `StatusMessage`, `EmptyState`
   - Basics: `ContentLabel`, `TreatedImage`, `pictureAddress.ts`
   - Text pages: `TextPage`, which draws the editorial line, the privacy policy and the terms, also in the tool, and makes links of the contact address and `imy.se`
-- **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent` and `ContactForm` also use the Resource layer. `ContactForm` shares the check of a message with the Contact edge function. `ContactForm`, `ReportError` and `TextPage` use the contact address in the Application shell.
+- **Uses**: Domain module, Interface language, Image treatment and motion helpers. `RelatedContent`, `ContactForm` and `ArticleClaps` also use the Resource layer. `ContactForm` shares the check of a message with the Contact edge function. `ContactForm`, `ReportError` and `TextPage` use the contact address in the Application shell.
 
 `ArticleLabels` shows the format and origin of an article. The source of an external analysis stands where the contributor does, in the byline and on cards. `ArticleView` links to the opposing side with `PairLink` and to the other language of an external analysis with `LanguageVersionLink`. `TranslationInfo` shows how a translation was made and links to the other version of an own article. All three take no space when there is nothing to show, and neither do the line by the date and the section that `ArticleView` has for corrections. `ArticleCard` has a link to the other language below a search hit that has one. List cards name the article's language through `ArticleMeta`; the homepage cards only set `lang`.
 
@@ -74,6 +74,7 @@ An article has one language, chosen in the form and locked while the article is 
 - **Does**:
   - For public pages: calls the function, maps answers and errors. Hooks: `useArticle`, `useHome`, `useRelated`, `useContributor`, `useContributorSearch`, `useSavedArticles`, `useFilterOptions`, and `useArticleFeed` with pages of nine. All of them only read, and there is no cache, except that the first request of a page can begin in `index.html` before the code is loaded. All but `useArticle` and `useFilterOptions` send the reader's language and load again when it changes. Errors are `not_found` for 404, `invalid_data` for an answer that cannot be read, and `network` for everything else, also a refused request. The client for these pages (`supabaseClient.ts`) has no sign-in, stores nothing and sets no time limit.
   - For the contact form: `contactResource.ts` sends a message and answers `received`, `limit` or `failed`, within 15 seconds. It never logs what was written.
+  - For claps: `clapsResource.ts` gets, saves and takes back, within 15 seconds, and finishes a call after the reader has left the page
   - For editors: `editorialResource.ts` signs in, calls the `editorial_*` functions, asks for drafts, searches Commons, and uploads and removes images, through the full client in `editorialClient.ts`
   - For contributors and access: `contributorResource.ts` (own texts and pictures) and `accessResource.ts` (who the person is, invitations, passwords, waiting texts). `editorialCalls.ts` holds the call that all three use: 401 becomes `session_ended`, 403 `no_access`, other 4xx `invalid`, and the rest `network`.
 - **Uses**: Domain module, the functions of every component below over HTTP
@@ -81,13 +82,13 @@ An article has one language, chosen in the form and locked while the article is 
 ## Interface language
 
 - **Location**: `src/i18n/`
-- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; without a choice it guesses English or Swedish from the browser, and does not store the guess. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the language part stores nothing else; the public site's only other stored item is the reading list, `torgny.readingList` (`src/lib/readingList.ts`). The tool has its own texts and also stores the session, as `torgny.editorial`, and which folding sections are open. The Resource layer sends the language with its requests, and it decides which of two language versions is shown.
+- **Does**: Swedish and English texts of the public site, the current choice, dates in Swedish time, and an announcement for screen readers when the language changes. Stores `torgny.interfaceLanguage` on the device when the reader chooses; without a choice it guesses English or Swedish from the browser, and does not store the guess. The choice is read once at start, and `LanguageSwitch` in `src/app/` changes it from the header, menu, footer and tool. A test asserts that the language part stores nothing else; the public site's other stored items are the reading list and the reader's claps (`src/lib/readingList.ts`, `src/lib/clapMemory.ts`). The tool has its own texts and also stores the session, as `torgny.editorial`, and which folding sections are open. The Resource layer sends the language with its requests, and it decides which of two language versions is shown.
 - **Uses**: nothing
 
 ## Image treatment and motion helpers
 
 - **Location**: `src/lib/`
-- **Does**: detects images already in Torgny's style, draws the treatment for the rest, chooses sizes of pictures (`pictureSizes.ts`), and provides motion classes that respect reduced motion. `backGuard.ts` in the same folder lets the tool stop the browser's back button, and `readingList.ts` keeps the articles that a reader has saved, in the browser only.
+- **Does**: detects images already in Torgny's style, draws the treatment for the rest, chooses sizes of pictures (`pictureSizes.ts`), and provides motion classes that respect reduced motion. `backGuard.ts` in the same folder lets the tool stop the browser's back button, `readingList.ts` keeps the articles that a reader has saved, in the browser only, and `clapMemory.ts` the reader's own claps.
 - **Uses**: nothing
 
 ## Document metadata hook
@@ -155,6 +156,12 @@ An article has one language, chosen in the form and locked while the article is 
 - **Location**: `supabase/functions/contact/`, and in `supabase/functions/_shared/`: `contactHandler.ts`, `contactMessage.ts`, `contactRepository.ts`
 - **Does**: takes a message from the contact form, refuses robots and wrong fields, saves the message, answers, and sends it to Torgny's mailbox with Resend. Tries again with what was not sent, and says whether something has waited too long. The recipient and the Swedish text are fixed, so it sends to nobody else. Logs only ids and codes.
 - **Uses**: Contact messages schema and functions, Resend
+
+## Claps edge function
+
+- **Location**: `supabase/functions/claps/`, and `clapsHandler.ts` with its repository in `supabase/functions/_shared/`
+- **Does**: gives an article's total, saves and takes back a reader's claps, and says whether it is ready. Makes a hash of the caller's address for the limit. Not read in full.
+- **Uses**: Claps schema and functions
 
 ## Access edge function
 
@@ -310,6 +317,12 @@ An article has one language, chosen in the form and locked while the article is 
 - **Does**: the table `editorial.contact_messages`, four `contact_*` functions for the Contact edge function with the limits and the check for repeated messages, the hourly job `contact-retry`, and the nightly job `contact-delete`, which removes messages after 12 months
 - **Uses**: `pg_cron`, `pg_net` and Vault (the address of the feed function)
 
+## Claps schema and functions
+
+- **Location**: `supabase/migrations/20270102090000_article_claps.sql`
+- **Does**: the tables `article_claps`, `clap_addresses` and `claps_off`, three `claps_*` functions for the Claps edge function, `editorial_claps` and `editorial_set_claps` for editors, and the hourly job `clap-addresses-delete`. Not read in full.
+- **Uses**: Database schema, Editorial schema and functions, Article translations schema and functions, `pg_cron`
+
 ## Sample and seed content
 
 - **Location**: `supabase/migrations/20261215090100_sample_content.sql`, `supabase/seed.sql`, `public/images/sample/`
@@ -322,20 +335,20 @@ An article has one language, chosen in the form and locked while the article is 
 - **Does**: unit, component, browser, database and integration tests, and the stand-in backends.
   - The `articles` function, which only reads: the real handler over `cypress/fixtures/site.ts`, whose people and texts are made up and mostly Swedish. Used by `cy.stubArticlesApi()` and by `scripts/articles-stub-server.ts` for an ordinary browser. `SITE_WITH_CORRECTION` adds a correction, `SITE_WITH_TRANSLATION` a linked translation and `SITE_WITH_BOTH_LANGUAGES` an analysis in two languages.
   - The tool, `cypress/support/editorialStub.ts`, only inside Cypress: sign-in, the `editorial_*` functions except discard, `write-draft`, image upload, invitations, passwords, terms, and a contributor's texts from draft to decision, with one editor, one contributor, one article and two sample analyses. It remembers what is saved, and a test can change access, terms, sign-in and what somebody else does. It keeps one state and one list of records for each text id, does not check rights, sends no e-mail, and answers 404 for a function it does not know.
-  - The contact form is answered with `cy.intercept` in `about.cy.ts`.
+  - The contact form is answered with `cy.intercept` in `about.cy.ts`, and claps in `commands.ts` with `clapsStub.ts`, which `scripts/articles-stub-server.ts` uses too.
   - The guide: `src/guide/guide.test.ts` compares labels, limits, e-mails and file sizes in the guidebook and films with the code.
 - **Uses**: Article request handler, Resource layer
 
 ## Continuous integration and deployment
 
 - **Location**: `.github/workflows/ci.yml`, `netlify.toml`, `lighthouserc.json`
-- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, terms or a policy that are not marked as approved, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. It deploys each of the eight functions with a line of its own and tells the database where the feed function is, but neither sets nor checks secrets for any function. The smoke test also asks for a part of a page as Facebook does, and requires the whole page with a title, an image, and the same image for X, and that the policy and the terms have their own titles.
+- **Does**: four check jobs, then the production deploy from `main` and a smoke test. The deploy stops on a placeholder contact address, terms or a policy that are not marked as approved, a missing key for claps, an open public sign-up, or a migration in the shared database that belongs neither to Torgny nor to Fulcrum. It deploys each of the nine functions with a line of its own, tells the database where the feed function is, and checks that `claps` is ready before the site is changed. The key for claps is the only function secret that it checks. The smoke test also asks for a part of a page as Facebook does, and requires the whole page with a title, an image, and the same image for X, and that the policy and the terms have their own titles.
 - **Uses**: Test suites and stubs
 
 ## Uptime monitor
 
 - **Location**: `.github/workflows/monitor.yml`
-- **Does**: twice a day, probes the live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage, the invitation page `/skribenter`, the terms, the privacy policy and the newest article have the right `og:title` and a `twitter:image` when asked for in part with `Range`, that the guidebook and the films can be fetched in parts with the right type, that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification, that `write-draft` refuses a call without a sign-in, that `access` says no to a made-up link and that deletions are not late, that `/bilder/` leads to the function `pictures`, whose cleaning is not late, and that no contact message and no e-mail about a text has waited too long. Opens or closes a GitHub issue. It does not see whether a source is read in time; the tool shows that.
+- **Does**: twice a day, probes the live pages and the actions `home`, `list`, `related`, `saved`, `search_contributors`, `filters` and `contributor`, checks that the homepage, the invitation page `/skribenter`, the terms, the privacy policy and the newest article have the right `og:title` and a `twitter:image` when asked for in part with `Range`, that the guidebook and the films can be fetched in parts with the right type, that the homepage renders a heading, that `/redaktion` shows its sign-in form, that the feed function refuses an unsigned notification, that `write-draft` refuses a call without a sign-in, that `access` says no to a made-up link and that deletions are not late, that `claps` is ready, that `/bilder/` leads to the function `pictures`, whose cleaning is not late, and that no contact message and no e-mail about a text has waited too long. Opens or closes a GitHub issue. It does not see whether a source is read in time; the tool shows that.
 - **Uses**: the live site and functions
 
 ## Product and design documentation

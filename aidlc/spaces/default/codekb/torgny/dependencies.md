@@ -35,6 +35,7 @@ flowchart TD
   Draft[functions/write-draft] --> Shared
   Commons[functions/commons-images] --> Shared
   Contact[functions/contact] --> Shared
+  Claps[functions/claps] --> Shared
   Access[functions/access] --> Shared
   Mail[functions/mail] --> Shared
   Pictures[functions/pictures] --> Shared
@@ -46,7 +47,7 @@ flowchart TD
   Scripts --> Cypress
 ```
 
-Text fallback: the app uses pages, components, hooks and texts, and loads the tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook, and `ContactForm` sends its message through them; the others get their data from a page. Resources use the domain. The tool uses resources, `ArticleView`, `AnalysisText` and `TextPage` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle`, `articleDescription` and `articleAlternates` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. On the backend side, the eight functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other outside that folder.
+Text fallback: the app uses pages, components, hooks and texts, and loads the tool on demand. Pages use components, resources, hooks and texts. Components use texts, domain types and helpers. Among the components, `RelatedContent` loads its own data through resources and uses a hook, `ContactForm` sends its message and `ArticleClaps` its claps through them; the others get their data from a page. Resources use the domain. The tool uses resources, `ArticleView`, `AnalysisText` and `TextPage` among the components, the domain, the metadata hook, the language and the back-button guard. `src/preview/` uses the domain and the dictionaries, and `ArticlePage` takes `articleTitle`, `articleDescription` and `articleAlternates` from it so that the page and the preview agree. Type imports from the domain elsewhere are left out. On the backend side, the nine functions, Cypress and the stub server use the shared folder, and the stub server also uses the sample data in `cypress/`. The functions share no code with each other outside that folder.
 
 Some links go the other way: the resources for the tool use the types and answer checks in `src/editorial/` (`model.ts`, `analysisModel.ts`, `attitudesModel.ts`, `contributorModel.ts`), and the tool uses the language switch and wordmark address in `src/app/`. `ContactForm`, `ReportError` and `TextPage` in `src/components/`, and `privacyPolicy.ts` and `contributorTerms.ts` in `src/domain/`, take the contact address from `src/app/contact.ts`, which imports nothing; the policy, the terms and `AboutPage` also take the company's details from there. `src/preview/` is built on its own and uses the domain, the dictionaries and the page list in `src/app/navigation.ts`. In the tests, `cypress/e2e/editor.cy.ts` uses `diffText` from `src/editorial/versions.ts`.
 
@@ -143,18 +144,20 @@ Text fallback: the record of publications, the links to analyses and the draft r
 
 Riksdagsmonitor's feed, Anthropic's API, Wikimedia Commons and Resend are the only outside services that the backend calls. For a draft, Anthropic gets the analysis, the editorial line and the attitudes to the parties, and nothing about readers, editors or contributors' accounts.
 
+Google Analytics is planned (US-1014) and not in use. It would be the first script from another company on the site, and the first outside service that a reader's browser calls besides Supabase and Netlify. Google's script can be loaded with a `<script>` element, without a package. No rule in ESLint or `src/architecture.test.ts` says which files may name an outside service other than Supabase and the AI library.
+
 The site loads no third-party scripts, and its fonts, sample images, guidebook and films come from its own domain. Images uploaded by editors come from Supabase Storage, contributors' pictures from `/bilder/` on the site's own address. An article, contributor or ad may point to an image on another https address. The documents and references in an analysis are links to other sites. Torgny never tries them; an editor can mark one that no longer works.
 
 ElevenLabs made the voice of the films. It is used by hand when a voice is made again, gets only the script, and has nothing to do with the running site.
 
 ### Services that can handle personal data
 
-Written for the privacy policy (US-1002), from the repository at 2026-12-29, and completed with what the published policy says, last version 3. "Not stated" means that the repository does not say; it has to be looked up in the service or its agreement. The policy's statements about the services were not checked against them.
+Written for the privacy policy (US-1002), from the repository at 2026-12-29, and completed with what the published policy says, last version 4, where Google is not mentioned. "Not stated" means that the repository does not say; it has to be looked up in the service or its agreement. The policy's statements about the services were not checked against them.
 
 | Service | What Torgny sends or keeps there | Location and time stated in the repository |
 |---|---|---|
 | Netlify | Every page request, with the search words when a search page is loaded or reloaded (`/sok?q=`) | Policy: logs for 30 days, then an archive for up to 13 months; can be handled in the USA, under the Data Privacy Framework |
-| Supabase | Every content request, with search words, filters, language and the addresses in a reading list. The database with contributors, editors and contact messages, the sign-in accounts, the images. | The database is in Stockholm (`src/preview/linkPreview.ts:24-30`, `docs/legal/ansvarig-utgivare.md:92`). The preview's call and `/bilder/` are pinned to Frankfurt, `eu-central-1`. Readers' calls are not pinned; the same comment says that Supabase otherwise runs the function near the caller. Policy: logs for up to 7 days, backups up to 7 days, a possible security cookie from Cloudflare, and standard contractual clauses for transfers. |
+| Supabase | Every content request, with search words, filters, language and the addresses in a reading list. Claps with a random code, and a hash of the IP address for under 24 hours. The database with contributors, editors and contact messages, the sign-in accounts, the images. | The database is in Stockholm (`src/preview/linkPreview.ts:24-30`, `docs/legal/ansvarig-utgivare.md:92`). The preview's call and `/bilder/` are pinned to Frankfurt, `eu-central-1`. Readers' calls are not pinned; the same comment says that Supabase otherwise runs the function near the caller. Policy: logs for up to 7 days, backups up to 7 days, a possible security cookie from Cloudflare, and standard contractual clauses for transfers. |
 | Anthropic | For a draft: analysis, editorial line, attitudes. For image help: an article's headline and standfirst, or an image from Commons with its title and description. Names can occur in these texts. | Policy: normally deleted within 30 days; standard contractual clauses for transfers |
 | Wikimedia Commons | The editor's search words, from Torgny's function and not from the editor's browser | Not stated |
 | GitHub | Source code, CI and alerts. No reader data. | Not stated |

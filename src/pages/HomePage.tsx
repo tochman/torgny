@@ -7,7 +7,7 @@ import { LeadStory } from '../components/home/LeadStory';
 import { NewsCard } from '../components/home/NewsCard';
 import { OpposingViewsCard } from '../components/home/OpposingViewsCard';
 import type { HomeSlots } from '../domain/article';
-import { useDocumentMeta } from '../hooks/useDocumentMeta';
+import { usePublicPage } from '../hooks/usePublicPage';
 import { useT } from '../i18n/language';
 import { useHome } from '../resources/useArticle';
 
@@ -76,7 +76,7 @@ function HomeModules({ home }: { home: HomeSlots }) {
 /** The homepage (FR6): every slot filled automatically with the newest item of its format. */
 export function HomePage() {
   const t = useT();
-  useDocumentMeta({
+  usePublicPage({
     title: t('home.title'),
     description: t('home.description'),
     canonicalUrl: `${window.location.origin}/`,
